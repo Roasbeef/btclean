@@ -82,7 +82,7 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop where
         ∃ ms, (∀ s ∈ ms, Fresh G.base m heap [] s) ∧ V.holds heap (q 0) ms (fun _ => none) 0)
 
 instance {G : Program} {V : CoinMapView} : CoeOut (CoinMapLibrary G V) (CoinMapRules V) :=
-  ⟨fun lib => ⟨lib.more, lib.same⟩⟩
+  ⟨fun lib => ⟨lib.mono, lib.more, lib.same⟩⟩
 
 variable {G : Program} {g : Flags} {fs : Word} {S : Given} {A : Activation} {V : CoinMapView}
   {sp : Word} {depth k n : Nat} {w l new ms ks : List (Word × Nat)} {m m' : Memory} {r : Nat → Word}
