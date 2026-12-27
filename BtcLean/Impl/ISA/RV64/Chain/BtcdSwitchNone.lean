@@ -75,7 +75,7 @@ theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
   rw [ite_eq_left bound]
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).call lib coins (k := 0) ?_
-    (leads_verifyNone (S := S) (back := 0x2dd7ec#64) parts ?_ ?_ ?_ ?_ (lists.same ?_)) ?_ ?_ ?_
+    (leads_verifyEmpty (S := S) (back := 0x2dd7ec#64) parts ?_ ?_ ?_ ?_ (lists.same ?_)) ?_ ?_ ?_
     with [q₁, heap] result
   · refine (run.scratch lib coins (by hold_side) rfl rfl).now.ready .refl ?_ rfl thread ?_ ?_ ?_
       (by omega) (Nat.zero_le _) ?_

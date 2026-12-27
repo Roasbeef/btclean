@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.VerifyResult
   known to be invalid.
 
   Checked claims:
-  * `leads_verifyNone`: for two empty lists the function returns empty slices and no error.
+  * `leads_verifyEmpty`: for two empty lists the function returns empty slices and no error.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -27,7 +27,7 @@ abbrev noPlace (D L back : Word) : VerifyPlace := ⟨D, L, [], [], [], [], 0#64,
 
 set_option maxRecDepth 65536 in
 /-- For two empty lists the function returns empty slices and no error. -/
-theorem leads_verifyNone (code : Linked G.p VerifyPart.image m)
+theorem leads_verifyEmpty (code : Linked G.p VerifyPart.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 24)] [(D, 48), (L, 48)] (G.deep + 408) 0)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24)) (one : r 11 = D) (two : r 12 = L)
     (lists : SwitchLists G m D L [] [] [] []) :
