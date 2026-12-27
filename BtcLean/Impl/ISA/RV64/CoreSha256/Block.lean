@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.Core.Sha (chaining rounds)
 variable {p : Permissions} {lib : Library} {u v : State} {cell guard : Word}
 
 /-- The state when the block function returns. -/
-def Returned (u v : State) : Prop :=
+def Compressed (u v : State) : Prop :=
   v.pc = u.regs 1 ∧ (∀ j ∈ saved, v.regs j = u.regs j) ∧
     chaining v.mem (u.regs 10) =
       rounds (chaining u.mem (u.regs 10)) (ShaReply.argument u.mem (u.regs 11) (64 * u.regs 12))
@@ -32,7 +32,7 @@ def Returned (u v : State) : Prop :=
 /-- The last part of the function restores the registers and returns. -/
 theorem finish (call : TransformCall p u cell guard) (rev : ∀ q, Reverses q lib reverseEntry)
     (done : AtEnd p u cell guard v) :
-    Served (p.limit (Changed u)) lib (fun w => Returned u w ∧ Kept p u w) v := by
+    Served (p.limit (Changed u)) lib (fun w => Compressed u w ∧ Kept p u w) v := by
   obtain ⟨kept, A, stage, held⟩ := done
   have lt : (u.regs 12).toNat - 1 < (u.regs 12).toNat := by
     have := call.some
@@ -107,11 +107,11 @@ theorem finish (call : TransformCall p u cell guard) (rev : ∀ q, Reverses q li
 /-- The linked block function computes the compression function for each block. -/
 theorem transform (call : TransformCall p u cell guard)
     (rev : ∀ q, Reverses q lib reverseEntry) :
-    Served p lib (fun v => Returned u v ∧
+    Served p lib (fun v => Compressed u v ∧
       Changes [(u.regs 2 - 640, 640), (u.regs 10, 32)] u.mem v.mem) u := by
   have loop_ : ∀ (left i : Nat) (v : State), left + i + 1 = (u.regs 12).toNat →
       AtHead p u cell guard i v →
-      Served (p.limit (Changed u)) lib (fun w => Returned u w ∧ Kept p u w) v := by
+      Served (p.limit (Changed u)) lib (fun w => Compressed u w ∧ Kept p u w) v := by
     intro left
     induction left with
     | zero =>
