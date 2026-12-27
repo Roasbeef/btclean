@@ -143,7 +143,7 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     if s.regs 14 = btcdRV64ByteTypeBase then new 24 23 24 fun i => m (s.regs 10 + word i)
     else if s.regs 14 = btcdRV64IntTypeBase then
       new (8 * (s.regs 11).toNat) (s.regs 11) (s.regs 11) fun i => m (s.regs 10 + word i)
-    else new 96 3 4 fun i => m (s.regs 10 + word i)
+    else new (48 * (s.regs 12).toNat) (s.regs 11) (2 * s.regs 12) fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
       if i < (s.regs 12).toNat then m (s.regs 11 + word i)

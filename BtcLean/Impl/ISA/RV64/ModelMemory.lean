@@ -83,8 +83,8 @@ structure Scene.Fits (c : Scene) : Prop where
   sig : c.sig.length ≤ 10000
   /-- The output script is within the consensus limit. -/
   pk : c.pk.length ≤ 10000
-  /-- The witness has few items. -/
-  items : c.items.length ≤ 1000
+  /-- The table has room for the items of the witness. -/
+  items : c.items.length ≤ 2000
   /-- They are not too long. -/
   size : c.items.flatten.length ≤ 2 ^ 40
 

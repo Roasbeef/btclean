@@ -28,8 +28,9 @@ below.
 Further limits on btcd:
 
 * WITNESS comes with P2SH, and no policy flag is set.
-* The witness has at most 1,000 items, and the items and the signature budget
-  stay below 2^31.
+* If the witness has more than 1,000 items, then the runtime must be able to
+  move the table of the main stack, and the heap must have room for it. The
+  items and the signature budget stay below 2^31.
 * On RV64 the caller passes the cached transaction hashes if a witness program
   runs, and for version 0 they are the hashes of the transaction. btcd itself
   passes nil if no input of the transaction has a witness. A witness program in

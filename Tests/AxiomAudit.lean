@@ -19796,6 +19796,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.program_input
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.judges_native
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.judges_nested
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.long_call
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.native_accepts
+#assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.nested_accepts
+#assert_axioms BtcLean.Impl.ISA.RV64.Runtime.grows_rows
+#assert_axioms BtcLean.Impl.ISA.RV64.Runtime.row_price
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.finishes
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.refuses_native
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.refuses_unexpected
