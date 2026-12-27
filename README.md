@@ -467,6 +467,7 @@ For project-defined classes, instances live with the target type when that
 type belongs to this project, or with the class when the type comes from a
 dependency. The checker selects a single type argument and rejects cases
 where it cannot determine an owner; it needs no per-instance allowlist.
+It also rejects a theorem in which the name of binary code is a variable.
 `lake test` decodes the full SegWit activation block,
 fetching it from a block explorer on first run and caching it locally (it is
 public chain data, so it is not committed). See `CONTRIBUTING.md` for the
