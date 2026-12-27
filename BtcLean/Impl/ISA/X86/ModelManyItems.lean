@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.EngineLongSupplies
 import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.LoopModelPrices
 import BtcLean.Impl.ISA.X86.LoopRowsLibrary
+import BtcLean.Impl.ISA.X86.ModelLibrary
 import BtcLean.Impl.ISA.X86.ModelRuntime
 
 /-!
@@ -31,8 +32,8 @@ theorem copy_cheap : ∀ n ≤ 1000, heap.charge (24 * n) ≤ spares := fun n fe
 
 /-- The runtime of the example serves a long witness of a P2WSH script. -/
 theorem long_witness (few : count ≤ 4000000) :
-    LongWitness permissions (Services.loopLibrary arena) heap d count spares where
-  grows := (Services.rows_services usable d).guarded
+    LongWitness permissions linkedLibrary heap d count spares where
+  grows := (Services.rows_services usable d).guarded.joined walled user
   price := by
     refine ⟨128, Services.row_price arena, ?_⟩
     change 3 * (count - 1) * 128 + 8 * ((24 * (count - 1) + 7) / 8) +
@@ -41,8 +42,8 @@ theorem long_witness (few : count ≤ 4000000) :
 
 /-- It also serves a tapscript that starts with many items. -/
 theorem long_supplies (few : count ≤ 4000001) :
-    LongSupplies permissions (Services.loopLibrary arena) heap d count spares where
-  grows := (Services.rows_services usable d).guarded
+    LongSupplies permissions linkedLibrary heap d count spares where
+  grows := (Services.rows_services usable d).guarded.joined walled user
   price := by
     refine ⟨128, Services.row_price arena, ?_⟩
     change 3 * (count - 1) * 128 + 8 * ((24 * (count - 1) + 7) / 8) ≤ 2 ^ 32

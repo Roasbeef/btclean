@@ -218,7 +218,8 @@ theorem write (serves : w.Serves p lib H d I start)
     (b : Bench p H L w sp g depth I start first l cost msg m)
     (at_ : Enters w.kind.entry ret sp g m u) (deep : 8 + d ≤ depth)
     (canonical : ret.toNat < 2 ^ 47) (sink : u.regs 0 = w.sink) (ptr : u.regs 3 = src)
-    (len : u.regs 1 = word input.length) (enough : input.length ≤ (u.regs 7).toNat)
+    (len : u.regs 1 = word input.length)
+    (enough : input.length ≤ (u.regs 7).toNat ∧ (u.regs 7).toNat < 2 ^ 63)
     (source : Source p H ⟨sp, depth, L.top⟩ m src input.length)
     (apart : Clear (w.parts m) src input.length)
     (bytes : ShaReply.argument m src (word input.length) = input)
@@ -258,7 +259,7 @@ theorem write (serves : w.Serves p lib H d I start)
     obtain ⟨ptr', cap, holds⟩ := lent.sink
     refine (calls.write I start ptr' cap msg input u (fun _ mem => mem) (fun _ _ => rfl)
       (at_.enter frame text deep slots canonical) (by rw [sink]; exact holds) short paid
-      len enough
+      len enough.1
       (by rw [ptr]; exact read) (by
         rw [sink, ptr]
         change Port.parts _ _ = _ at same

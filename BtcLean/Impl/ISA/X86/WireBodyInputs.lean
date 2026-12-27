@@ -69,7 +69,7 @@ theorem input_step {j : Nat}
     (whole.spans.ins.field (8 * j) 8 (by omega))) fun t ⟨m, h, at_, args⟩ => ?_
   refine (input_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs.codes
     (needs.serves plain) le_rfl (h.lend at_ calls (by decide)) own args (whole.spans.input j lt)
-    (whole.spans.unlock j lt) (whole.full.unlock j lt).1 small
+    (whole.spans.unlock j lt) (whole.full.unlock j lt) small
     (Sink.wide plain (by
       refine (congrArg List.length joined).trans_lt ?_
       rw [List.length_append]

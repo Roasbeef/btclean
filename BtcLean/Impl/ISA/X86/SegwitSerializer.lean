@@ -52,7 +52,7 @@ theorem serializes (env : Env p lib H (depth - 184) I start e fee v raw i) (hash
     rw [base']
     exact sink.toGoOwned.callee f (k := 184) (d := depth - 184) (top := 208) (by dsimp only; omega)
       (by decide : 208 ≤ 184 + 24)
-  have long := env.size.2.2
+  have long := env.size.2.2.2
   refine env.opening frame (by rw [← stack]; exact run) closure access args owned table cached
     (by omega) fun s1 o z a0 h1 => ?_
   refine h1.prevouts env hashed a0 (by omega) fun s2 a from_ h2 => ?_

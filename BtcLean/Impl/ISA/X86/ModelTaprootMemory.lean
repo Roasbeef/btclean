@@ -82,6 +82,15 @@ theorem minted_low (r : Room ledge items) (few : x.toNat < 0x7d00000000d0)
     minted body i input pk items outs amount x = start body i input [] pk x :=
   (minted_outside r (.inl few)).trans (laden_same r (by omega) away)
 
+/-- The stack bound of the goroutine is still there. -/
+theorem minted_guard (r : Room ledge items) :
+    readLE (minted body i input pk items outs amount) (thread + 16) 8 = stackLimit := by
+  refine (Spend.TxRead.Spans.keep (P := fun x : Word => 0x79fffffffff8 ≤ x.toNat ∧
+    x.toNat < 0x7a0000000000) (fun x h => minted_low r (by omega) (by omega))
+      (interval (by decide) fun x lo hi => ?_)).trans start_guard
+  rw [guard_at] at lo hi
+  exact ⟨lo, hi⟩
+
 /-- The linked program is still there. -/
 theorem minted_rooted (r : Room ledge items) (h : Rooted x) :
     Stored x ∧ minted body i input pk items outs amount x = start body i input [] pk x := by
@@ -171,8 +180,9 @@ theorem minted_witness (r : Room ledge items) :
 /-- The inputs of Execute last, and they lie outside the frame of NewEngine. -/
 theorem stored_lasts (h : Stored x) : lasts x ∧ 296 ≤ (x - old).toNat := by
   rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
-  rcases h with ⟨low, free⟩ | high
+  rcases h with ⟨low | bound, free⟩ | high
   · exact ⟨.inl (.inl ⟨low, free⟩), by omega⟩
+  · exact ⟨.inl (.inr (.inl bound)), by omega⟩
   exact ⟨.inr high, by omega⟩
 
 /-- The allocator never hands out a byte that the caller relies on. -/
@@ -185,17 +195,21 @@ theorem lasts_busy (h : lasts x) : Busy 0 x := by
 
 /-- What the caller relies on misses the arena and the stack below its own frame. -/
 theorem lasts_apart (alive : Span lasts a n) (away : DisjointRead old 296 a n)
-    (low : 0x4000000 ≤ b.toNat) (high : b.toNat + k ≤ 0x7e0000000000) :
+    (low : 0x4000000 ≤ b.toNat) (high : b.toNat + k ≤ 0x7e0000000000)
+    (gap : b.toNat + k ≤ 0x79fffffffff8 ∨ 0x7a0000000000 ≤ b.toNat := by decide) :
     DisjointRead b k a n := by
   intro j hj
   have off := away j hj
   rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at off
   have byte : (a + BitVec.ofNat 64 j).toNat < 0x4000000 ∨
+      0x79fffffffff8 ≤ (a + BitVec.ofNat 64 j).toNat ∧
+        (a + BitVec.ofNat 64 j).toNat < 0x7a0000000000 ∨
       0x7e0000000000 ≤ (a + BitVec.ofNat 64 j).toNat := by
-    rcases alive.2 j hj with (low | high) | high
+    rcases alive.2 j hj with (low | bound | high) | high
     · exact .inl low.1
+    · exact .inr (.inl bound)
     · omega
-    exact .inr high.1
+    exact .inr (.inr high.1)
   rw [BitVec.toNat_sub]
   omega
 

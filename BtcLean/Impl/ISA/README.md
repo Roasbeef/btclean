@@ -6278,10 +6278,22 @@ SHA-1 and RIPEMD-160.
   replaces it at the start on a processor with SHA or AVX2 instructions. These
   theorems do not cover the other block functions.
 
-## btcd's hash functions on RV64
+## btcd's hash functions
 
-The theorems about btcd assume contracts for its hash functions. On RV64 the
-linked code of btcd now meets these contracts.
+The theorems about btcd assumed contracts for its hash functions. On both
+processors the linked code of btcd now meets these contracts. `validated` in
+[EveryCaller](Spend/EveryCaller.lean) states the verdict on every spend with that
+code.
+
+On x86-64, `Agrees.placed` in [ModelImplemented](X86/ModelImplemented.lean) turns
+a theorem about the contracts into one about the linked code, `Agrees.implements`
+in [EngineImplemented](X86/EngineImplemented.lean) replaces the contracts in any
+theorem about NewEngine and Execute, and `split_services` in
+[HashServices](X86/HashServices.lean) meets the contracts with the replies of the
+code. The functions themselves are in `X86/GoSha256`, `X86/GoSha1`,
+`X86/GoRipemd160` and `X86/GoHash160`.
+
+On RV64:
 
 * `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
   theorem. It covers every spend in range, for a caller with cached hashes and
@@ -6417,3 +6429,39 @@ state what the program needs from the functions that it calls. Examples are
 DisconnectBlock, the coin view, the read of a block, and FlushStateToDisk. They
 also assume that the node has no prune locks and that the log for time
 measurements is off.
+
+## Core's secp256k1 functions on RV64 (work in progress)
+
+The theorems about VerifyScript above still assume contracts for the functions
+of libsecp256k1. These contracts are being replaced by proofs about the linked
+code against the definitions in `BtcLean/Crypto`. So far there are theorems for
+the following functions. A function with calls takes the statements about the
+called functions as premises. These theorems are not yet joined into one
+statement about the linked code, and no contract has been removed.
+
+* Conversions between bytes, field elements and scalars:
+  [Bytes](RV64/CoreSecp/Bytes.lean).
+* Field products, squares, reductions and tests for zero:
+  [FieldMultiply](RV64/CoreSecp/FieldMultiply.lean),
+  [FieldNormalize](RV64/CoreSecp/FieldNormalize.lean) and
+  [FieldZero](RV64/CoreSecp/FieldZero.lean). Square roots:
+  [FieldSqrt](RV64/CoreSecp/FieldSqrt.lean).
+* Scalar addition, negation, product and reduction:
+  [ScalarArithmetic](RV64/CoreSecp/ScalarArithmetic.lean).
+* Point doubling and addition: [GejDouble](RV64/CoreSecp/GejDouble.lean),
+  [GejAdd](RV64/CoreSecp/GejAdd.lean) and
+  [GejAddRatio](RV64/CoreSecp/GejAddRatio.lean).
+* The point with a given x coordinate: [GeSetXo](RV64/CoreSecp/GeSetXo.lean).
+* The stored form of public keys: [Storage](RV64/CoreSecp/Storage.lean).
+* The parser for x-only public keys:
+  [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
+  `memcpy` and `memset` of the C library.
+* The parser for compact signatures and the normalization to a low second
+  scalar: [ParseCompact](RV64/CoreSecp/ParseCompact.lean) and
+  [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for
+  `memcpy`.
+
+The method runs the code on symbolic words ([Tape](Tape/)) and checks the
+resulting equations and bounds ([Secp](Secp/)).
+[reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of
+the functions with the pinned executable.

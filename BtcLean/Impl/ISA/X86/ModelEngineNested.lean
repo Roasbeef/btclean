@@ -37,7 +37,7 @@ theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
 /-- The example memory with a witness has the deeper stack for a P2SH spend. -/
 theorem stocked_redeem (l : Fits body i input sig pk) (r : Room ledge items) :
     RedeemStack permissions Relied respond (stocked body i input sig pk items given)
-      (asking flags i pk amount cache sc) f old 0 :=
+      (asking flags i pk amount cache sc) f old tls :=
   { redeem_stack (flags := flags) (f := f) l with
     free := fun _ _ alive away => relied_apart alive away (by decide) (by decide) (by decide)
     objects := fun vm pair t via => by
@@ -45,7 +45,7 @@ theorem stocked_redeem (l : Fits body i input sig pk) (r : Room ledge items) :
       exact ⟨object_deep (by decide), object_deep (by decide)⟩
     room := by
       change (readLE (stocked body i input sig pk items given) (thread + 16) 8).toNat < _
-      rw [stocked_guard l r]
+      rw [stocked_guard r]
       decide }
 
 /-- The functions that build and compare a push are in the example memory. -/
@@ -100,8 +100,8 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
   have r := ledge_room many few
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (cache := WitnessFixture.cache ledge) (sc := 0)
-    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + purse) (given := .none) l r rfl
+    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
+    (depth := 2704 + reach) (n := 10000 * levy + purse) (given := .none) l r rfl
     (Spend.parses_of_isPushOnly (Loop.push_only (by omega))) (Spend.parses_of_scriptHash lock)
     (fun _ => both) rfl (by decide) (by decide)
   obtain ⟨g, more⟩ := witness_supplies (given := .none) l r

@@ -119,7 +119,8 @@ theorem Env.opening (env : Env p lib H depth I start e fee v raw i)
   have half {P : Word → Prop} (span : Span P (u.regs 0) 8) : Span P (u.regs 0) 4 :=
     ⟨by have := span.1; omega, fun j hj => span.2 j (by omega)⟩
   refine h2.write (input := Codec.encode (TxRead.body start v.tx).version) (cap := 8) env.sha
-    env.deep env.append at_ sends (by decide) (show 4 ≤ 8 by decide)
+    env.deep env.append at_ sends (by decide)
+    ⟨show 4 ≤ 8 by decide, by decide⟩
     ⟨half own2.1.read, half own2.1.safe, half own2.1.off⟩
     (fun j hj => own2.2.1.flip j (Nat.lt_of_lt_of_le hj (show 4 ≤ 8 by decide))) value
     (show 0 + 4 < 2 ^ 61 by decide) (of_decide_eq_true rfl) fun w back effect h3 => ?_

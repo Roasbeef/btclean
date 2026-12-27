@@ -32,7 +32,8 @@ theorem varBytes_run (enter : GoEnter p H depth 56 here btcdAMD64WriteVarBytes I
     (loans : Loans p lib H d I start) (images : ∀ t ∈ writerTexts, Linked p I start t)
     (serves : a.port.Serves p lib H d I start) (deep : 304 + d ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 56⟩ I a.port msg s.mem)
-    (args : a.Args s) (size : a.n = input.length) (enough : input.length ≤ a.cap.toNat)
+    (args : a.Args s) (size : a.n = input.length)
+    (enough : input.length ≤ a.cap.toNat ∧ a.cap.toNat < 2 ^ 63)
     (read : Span p.readable a.src input.length) (fixed : Span I a.src input.length)
     (bytes : ShaReply.argument start a.src (word input.length) = input)
     (short : a.kind.Fits

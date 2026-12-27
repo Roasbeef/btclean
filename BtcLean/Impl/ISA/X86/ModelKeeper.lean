@@ -1,6 +1,8 @@
+import BtcLean.Impl.ISA.X86.HashJoinedCalls
 import BtcLean.Impl.ISA.X86.LoopCacheTools
 import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopModelPrices
+import BtcLean.Impl.ISA.X86.ModelLibrary
 import BtcLean.Impl.ISA.X86.ModelStocked
 import BtcLean.Impl.ISA.X86.SigCacheMade
 
@@ -64,9 +66,10 @@ theorem hollow_slot : Slot permissions heap Services.slotAt where
   shared := hollow_shared (by decide) (by decide)
 
 /-- The memory above the transaction holds the fields of the cache. -/
-private theorem start_high {x : Word} (high : 0x4000000 ≤ x.toNat) :
+private theorem start_high {x : Word} (high : 0x4000000 ≤ x.toNat)
+    (away : x.toNat < 0x79fffffffff8) :
     start body i input sig pk x = Segment.loadWith (fun _ => 0) keeperParts x :=
-  ite_eq_right (by omega)
+  (start_plain (.inl away)).trans (ite_eq_right (by omega))
 
 /-- The cache object of the example has its map at `entries`. -/
 theorem keeper_object (r : Room ledge items) :
@@ -92,8 +95,9 @@ theorem keeper_object (r : Room ledge items) :
     omega
   map := by
     refine (stocked_read r (by decide) (.inr (by decide))).trans ?_
-    refine (Spans.keep (P := fun x : Word => 0x4000000 ≤ x.toNat) (fun _ h => start_high h)
-      (interval (by decide) fun x lo _ => le_trans (by decide) lo)).trans ?_
+    refine (Spans.keep (P := fun x : Word => 0x4000000 ≤ x.toNat ∧ x.toNat < 0x79fffffffff8)
+      (fun _ h => start_high h.1 h.2) (interval (by decide) fun x lo hi =>
+        ⟨le_trans (by decide) lo, lt_of_lt_of_le hi (by decide)⟩)).trans ?_
     exact Segment.readFieldWith (i := 0) keeper_ordered rfl
   made := by decide
   count := interval (by decide) fun x lo hi =>
@@ -119,9 +123,9 @@ theorem canonical : Canonical permissions := fun x h => by
 of the example, its view of the heap and its inputs. The runtime functions of the cache need no
 stack and nothing from the heap. -/
 theorem keeper_made (l : Fits body i input sig pk) (r : Room ledge items) :
-    Made permissions (Services.loopLibrary arena) heap 0 0 (Lasting Relied old)
+    Made permissions linkedLibrary heap 0 0 (Lasting Relied old)
       (stocked body i input sig pk items given) keeper entries where
-  tools := Services.loop_cache_tools hollow_slot
+  tools := (Services.loop_cache_tools hollow_slot).joined walled user
   object := keeper_object r
   check := keeper_code l r (by simp [code, remembering])
   existsCode t mem := by
@@ -132,7 +136,7 @@ theorem keeper_made (l : Fits body i input sig pk) (r : Room ledge items) :
     simp only [addCodes, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact keeper_code l r (by simp [code, remembering])
-  compares := ((Services.loop_services usable 0).guarded.signing (fun _ => True)
+  compares := ((services (d := reach) (by decide)).signing (fun _ => True)
     fun _ => 0).compares
   user := canonical
   barrier := interval (by decide) fun x lo hi =>

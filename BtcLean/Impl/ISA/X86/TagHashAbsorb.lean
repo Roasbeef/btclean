@@ -18,7 +18,6 @@ namespace BtcLean.Impl.ISA.X86.TagHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.TagHash (Message)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a tag len cap list link : Word}
@@ -47,7 +46,7 @@ theorem absorb (needs : Needs p lib H e fee I start) (deep : 8 + e ≤ depth)
       Kept p H layout sp g depth I start first
         [(272, 8, list), (136, 8, 0), (336, 8, 1), (296, 8, link)] cost t.mem ∧
       ShaStream.At t.mem (sp + word 144) (digest ++ digest ++ input)) s := by
-  obtain ⟨row, size, room, source, bytes⟩ := message
+  obtain ⟨⟨row, size, room, source, bytes⟩, legal⟩ := message
   have user := needs.user
   have code := needs.code (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash) (by simp [codes])
   have feeds := needs.code (btcdAMD64ShaWriteBase, btcdAMD64ShaWrite) (by simp [codes])
@@ -99,7 +98,7 @@ theorem absorb (needs : Needs p lib H e fee I start) (deep : 8 + e ≤ depth)
   have same : ShaReply.argument u.mem (readLE first list 8) (word input.length) = input :=
     (argument_same (k6.entered at_ some') source (by omega)).trans bytes
   refine write (msg := digest ++ digest) (input := input) needs.sha k6 at_ feeds deep (by decide)
-    stream (by simp only [List.length_append, long]; omega) u0 u1 (by rw [u7]; exact room)
+    stream (by simp only [List.length_append, long]; omega) u0 u1 (by rw [u7]; exact ⟨room, legal⟩)
     (by rw [u3]; exact k6.passes at_ deep (by decide) (k6.source source))
     (by rw [u3]; exact h.frame.held.apart source.2.2 (show 144 + 120 ≤ 352 by decide))
     (by rw [u3]; exact same) (of_decide_eq_true rfl) fun t run k7 stream => .done ⟨run, ?_, stream⟩

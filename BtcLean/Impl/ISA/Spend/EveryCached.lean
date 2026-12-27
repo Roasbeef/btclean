@@ -22,8 +22,7 @@ import BtcLean.Impl.ISA.X86.EverySpendLinkedHashed
 
   On both processors the caller of btcd passes a signature cache too.
 
-  Limits: btcd's hash functions are the linked code on RV64 only. Core's are the linked code on
-  both processors. On x86-64 btcd's hash functions are contracts.
+  Limits: the hash functions of btcd and of Core are the linked code on both processors.
 -/
 
 namespace BtcLean.Impl.ISA.Spend

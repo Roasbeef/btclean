@@ -72,7 +72,8 @@ structure Env (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I : 
   /-- The script code. -/
   script : Span p.readable v.script raw.length ∧ Span I v.script raw.length
   /-- The length of the script code. -/
-  size : v.size = word raw.length ∧ raw.length ≤ v.cap.toNat ∧ raw.length < 2 ^ 59
+  size : v.size = word raw.length ∧ raw.length ≤ v.cap.toNat ∧ v.cap.toNat < 2 ^ 63 ∧
+    raw.length < 2 ^ 59
   /-- The bytes of the script code. -/
   bytes : ShaReply.argument start v.script (word raw.length) = raw
 

@@ -49,15 +49,18 @@ theorem frozen_kept (host : HashHost p q H g lib)
   fun x no => kept x (fun write => no ((host.grants x).mpr (.inl write)))
     fun mine => no ((host.grants x).mpr (.inr mine))
 
-/-- The code of the hash functions replaces the library with their contracts. -/
+/-- The code of the hash functions replaces the library with their contracts. At the end the
+thread base and the direction flag are the same as at the start. -/
 theorem implement (run : Leads p (Library.patch HashEntry (hashing p H) lib) s post)
     (host : HashHost p q H g lib) (prog : HashProgram q s.fsBase g s.mem)
-    (df : Forward s.regs) : Leads p (lib.only fun s => ¬HashEntry s) s post := by
+    (df : Forward s.regs) : Leads p (lib.only fun s => ¬HashEntry s) s
+      fun t => post t ∧ t.fsBase = s.fsBase ∧ t.regs 48 = s.regs 48 := by
+  let out (t : State) : Prop := post t ∧ t.fsBase = s.fsBase ∧ t.regs 48 = s.regs 48
   have all : Frozen (user q) s.mem s.mem → s.fsBase = s.fsBase → s.regs 48 = s.regs 48 →
-      Leads p (lib.only fun s => ¬HashEntry s) s post := by
+      Leads p (lib.only fun s => ¬HashEntry s) s out := by
     refine run (fun t => Frozen (user q) s.mem t.mem → t.fsBase = s.fsBase →
-        t.regs 48 = s.regs 48 → Leads p (lib.only fun s => ¬HashEntry s) t post)
-      (fun _ h _ _ _ => .done h)
+        t.regs 48 = s.regs 48 → Leads p (lib.only fun s => ¬HashEntry s) t out)
+      (fun _ h _ base turn => .done ⟨h, base, turn⟩)
       (fun _ _ path next same base turn => Served.code path (next
         (same.trans fun x no => Trace.frozen path x fun write =>
           no (writes_looser host.loose write))

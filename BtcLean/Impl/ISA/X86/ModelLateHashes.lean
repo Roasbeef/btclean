@@ -82,7 +82,7 @@ theorem stocked_record (l : Fits body i input sig pk) (r : Room ledge items)
         rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
         change (0x9000 + _) % _ = _
         omega
-      exact ((stocked_same r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
+      exact ((stocked_same r (by omega) (by omega)).trans (start_low (by omega))).trans
         (Spend.SplitFixture.lockingWith l.front j lt)
     · rw [right, lateLimit]
       omega
@@ -91,9 +91,9 @@ theorem stocked_record (l : Fits body i input sig pk) (r : Room ledge items)
 /-- The code and the services of the functions that hash the parts of a transaction. A message has
 at most `most` bytes. -/
 theorem hash_tools (l : Fits body i input sig pk) (r : Room ledge items) (small : most < 2 ^ 58) :
-    SigHashes.Tools permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    SigHashes.Tools permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items given) costs.stack (fare most) most := by
-  have runtime := (Services.loop_services (p := permissions) usable costs.stack).guarded
+  have runtime := services (d := costs.stack) (by decide)
   have signing := runtime.signing (Lasting Relied old) (stocked body i input sig pk items given)
   have kept (x : Word) (h : Rooted x) := stocked_root (body := body) (i := i) (input := input)
     (sig := sig) (pk := pk) (given := given) r h
@@ -119,7 +119,7 @@ theorem hash_tools (l : Fits body i input sig pk) (r : Room ledge items) (small 
 /-- The code and the services of newTxSigHashes. -/
 theorem stocked_tools (l : Fits body i input sig pk) (r : Room ledge items) (small : most < 2 ^ 58)
     (wide : bulk < 2 ^ 58) :
-    SigHashes.BodyTools permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    SigHashes.BodyTools permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items given) costs.stack (fare most) most (fare bulk) bulk := by
   have kept (x : Word) (h : Rooted x) := stocked_root (body := body) (i := i) (input := input)
     (sig := sig) (pk := pk) (given := given) r h
@@ -132,7 +132,7 @@ theorem stocked_tools (l : Fits body i input sig pk) (r : Room ledge items) (sma
     code := text (by simp [code, caching])
     compares := ⟨text (by simp [code, OpCheckSig.texts]), text (by simp [code, OpCheckSig.texts])⟩
     type := (constant_root l (by simp [data, descriptors, SigHashes.hashesType])).steady kept
-    makes := (Services.makes_hashes usable).guarded }
+    makes := (Services.makes_hashes usable).guarded.joined walled user }
 
 /-- The example has the supplies for a caller without cached hashes. The method of its fetcher finds
 the spent outputs. -/
@@ -141,16 +141,16 @@ theorem hash_supplies (l : Fits body i input sig pk) (r : Room ledge items) (wid
     (slot : Span (Seen permissions (Lasting Relied old)) (itab + 24) 8 ∧
       readLE (stocked body i input sig pk items given) (itab + 24) 8 = method ∧
         method.toNat < 2 ^ 47)
-    (fetches : FetchAll.Fetches permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    (fetches : FetchAll.Fetches permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items given) costs.stack (fare lateLimit) lateLimit method obj
       answer)
     (found : outs.map some = body.inputs.val.map (answer ·.prevout))
     (scripts : (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ bulk) :
-    HashSupplies permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    HashSupplies permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items given) costs.stack (fare lateLimit) lateLimit (fare bulk)
       bulk 0x2000 itab obj method answer outs := by
   obtain ⟨spans, sized, aligned, same, -⟩ := stocked_posted (given := given) l r
-  have signing := (Services.loop_services (p := permissions) usable costs.stack).guarded.signing
+  have signing := (services (d := costs.stack) (by decide)).signing
     (Lasting Relied old) (stocked body i input sig pk items given)
   have quiet := ((loop_image_root l).steady fun _ h =>
     stocked_root (given := given) r h).signing.opcodes
@@ -207,17 +207,17 @@ theorem late_cost_le {fee dear ins outs : Nat} :
 /-- The example meets every premise about a caller without cached hashes, if its fetcher finds the
 spent outputs and the heap covers the cost. -/
 theorem late_given (l : Fits body i input sig pk) (r : Room ledge items)
-    (h : HashSupplies permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    (h : HashSupplies permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items given) costs.stack (fare lateLimit) lateLimit (fare bulk)
       bulk 0x2000 itab obj method answer outs)
     (args : readLE (stocked body i input sig pk items given) (old + 208) 8 = itab ∧
       readLE (stocked body i input sig pk items given) (old + 216) 8 = obj)
     (enough : lateCost heap (fare lateLimit) (fare bulk) outs.length body.outputs.val.length ≤ cost)
-    (deep : 1296 ≤ depth) (small : depth ≤ 2 ^ 40)
+    (deep : costs.stack + 616 ≤ depth) (small : depth ≤ 2 ^ 40)
     (rich : cost + room ≤ 8 * (0xf1fff800000 - 6081)) :
-    HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
+    HashesLate permissions linkedLibrary Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items given)
-      (asking flags i pk amount 0 sc) f old 0 outs costs.stack (fare lateLimit) lateLimit
+      (asking flags i pk amount 0 sc) f old tls outs costs.stack (fare lateLimit) lateLimit
       (fare bulk) bulk method answer where
   nil := rfl
   supplies := by
@@ -232,7 +232,7 @@ theorem late_given (l : Fits body i input sig pk) (r : Room ledge items)
     obtain ⟨range, cached⟩ := rest_place rest count cached
     have held : Span (Lasting Relied old) (thread + 16) 8 :=
       guard_held.mono fun _ => lasting_relied
-    refine ⟨kept_arrival small range.1 ((TxRead.Spans.keep same held).trans (stocked_guard l r))
+    refine ⟨kept_arrival small range.1 ((TxRead.Spans.keep same held).trans (stocked_guard r))
       held fun x mine => ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩, ?_⟩
     have outputs : TxRead.count (stocked body i input sig pk items given)
         (asking flags i pk amount 0 sc 7 + 32) = body.outputs.val.length := by
@@ -249,7 +249,7 @@ theorem late_given (l : Fits body i input sig pk) (r : Room ledge items)
 /-- The example has the supplies for a caller with the fetcher for one output. -/
 theorem stocked_supplies (l : Fits body i input sig pk) (r : Room ledge items)
     (single : body.inputs.val.length = 1) (right : out.scriptPubKey.code.val = pk) :
-    HashSupplies permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    HashSupplies permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items (lateGiven out)) costs.stack (fare lateLimit) lateLimit
       (fare lateLimit) lateLimit 0x2000 (table ledge) (record ledge) Services.fetchAt
       (fun _ => some out) [out] := by
@@ -260,7 +260,8 @@ theorem stocked_supplies (l : Fits body i input sig pk) (r : Room ledge items)
   have short := l.pkSmall
   refine hash_supplies l r (by decide) (by decide) ⟨interval (by decide) fun x lo hi =>
       around x (Nat.le_trans (by decide) lo) (hi.trans_le (by decide)),
-      KeyFixture.method_at there, by decide⟩ (Services.fetches_record (stocked_record l r right))
+      KeyFixture.method_at there, by decide⟩ ((Services.fetches_record
+      (stocked_record l r right)).joined walled user (by decide))
     (by rw [eq]; rfl) ((Spend.scripts_bytes (n := pk.length) ?_).trans ?_)
   · simp [right]
   · rw [lateLimit]
@@ -270,11 +271,11 @@ theorem stocked_supplies (l : Fits body i input sig pk) (r : Room ledge items)
 /-- The example meets every premise about a caller without cached hashes that spends one output. -/
 theorem stocked_late (l : Fits body i input sig pk) (r : Room ledge items)
     (single : body.inputs.val.length = 1) (right : out.scriptPubKey.code.val = pk)
-    (deep : 1296 ≤ depth) (small : depth ≤ 2 ^ 40)
+    (deep : costs.stack + 616 ≤ depth) (small : depth ≤ 2 ^ 40)
     (rich : 9 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - 6081)) :
-    HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
+    HashesLate permissions linkedLibrary Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items (lateGiven out))
-      (asking flags i pk amount 0 sc) f old 0 [out] costs.stack (fare lateLimit) lateLimit
+      (asking flags i pk amount 0 sc) f old tls [out] costs.stack (fare lateLimit) lateLimit
       (fare lateLimit) lateLimit Services.fetchAt fun _ => some out := by
   refine late_given l r (stocked_supplies l r single right) (coined_fetcher r)
     (late_cost_le.trans ?_) deep small rich

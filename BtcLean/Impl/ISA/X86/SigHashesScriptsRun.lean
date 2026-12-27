@@ -95,7 +95,7 @@ theorem scriptTurn (at_ : AtScript p H sp g depth I start n table len o link out
     (by rw [t3]; exact (ht.run.buffer frame deep (by decide) buffer).held)
     (by rw [code]; omega) t1
     (by rw [t6, at16, len]; simp [TxRead.count, word])
-    (by rw [t8, len]; exact (spent.full k lt).1)
+    (by rw [t8, len]; exact spent.full k lt)
     (by rw [t7, len]; exact ht.run.source frame deep (by decide) source)
     (by rw [t3, t7, len]; exact buffer.miss (row.script.mono fun x h => live x h.2)) bytes
     (ht.room (by omega))).bind fun u ⟨ret, _, reply, effect⟩ => ?_
@@ -168,7 +168,8 @@ theorem scriptsRun (tools : Tools p lib H I s.mem e fee most) (call : Calls lock
   have frame' := ht.locals.frame
   refine (tools.sha.single I s.mem (encodeElems (outs.map TxOut.scriptPubKey)) t
     (ht.run.enter frame' (tools.texts (_, btcdAMD64Sha256) (by simp [texts])) reach (by decide))
-    (small.trans_lt tools.short) t3 (by rw [t1]; exact buffer.holds.fits)
+    (small.trans_lt tools.short) t3
+    (by rw [t1]; exact user.legal buffer.data.read buffer.holds.fits)
     (by rw [t0]; exact ht.run.source frame' reach (by decide) (contents buffer))
     (by rw [t0, t3]; exact buffer.holds.bytes)).run fun u ⟨back, hash, effect⟩ => ?_
   rw [ht.run.up] at hash

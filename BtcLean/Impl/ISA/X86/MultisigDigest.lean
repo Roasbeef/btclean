@@ -70,7 +70,11 @@ theorem digestedWitness
       (by decide)) tools le_rfl ⟨u0, u3, u1, u7, u6, u8, u9, u10⟩
     (k.passes enters fits (by decide) h.coded.source)
     (k.bytes enters deep h.coded.source h.coded.bytes)
-    ⟨rfl, by change _ ≤ (word t.cap).toNat; rw [word, BitVec.toNat_ofNat]; omega, by omega⟩
+    (by
+      have capped : (word t.cap).toNat = t.cap := by rw [word, BitVec.toNat_ofNat]; omega
+      change _ = _ ∧ _ ≤ (word t.cap).toNat ∧ (word t.cap).toNat < _ ∧ _
+      rw [capped]
+      exact ⟨rfl, by omega⟩)
     (tx.mono fun _ => lends) sized
     (RV64.Legacy.aligned_after (fun x seen => k0.frame.same x seen.2) env.tx given.lined)
     ⟨rfl, by change _ < Spend.TxRead.count u.mem (c.vm + 8 + 8); rw [count]; exact signs.2.2⟩

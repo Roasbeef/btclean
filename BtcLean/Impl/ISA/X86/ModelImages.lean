@@ -1,4 +1,7 @@
 import BtcLean.Impl.ISA.AmountImages
+import BtcLean.Impl.ISA.BlockImages.GoRipemd160AMD64
+import BtcLean.Impl.ISA.BlockImages.GoSha1AMD64
+import BtcLean.Impl.ISA.BlockImages.GoSha256AMD64
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.GrowImages
@@ -19,6 +22,9 @@ import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.WireImages
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.GoRipemd160.BlockData
+import BtcLean.Impl.ISA.X86.GoSha1.BlockCode
+import BtcLean.Impl.ISA.X86.GoSha256.BlockData
 import BtcLean.Impl.ISA.X86.ModelTags
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -28,8 +34,10 @@ import BtcLean.Impl.ISA.Spend.TxInstalled
 
   The theorems about btcd's opcodes and its engine assume that the linked code
   and constants are loaded. This module puts all of them into one address-ordered list. The
-  write barrier is off, the counter of the allocator is zero, and so is the stack bound of the
-  goroutine. The table of tag hashes has one entry.
+  write barrier is off, and the counter of the allocator is zero. The word below the thread base
+  has the address of the goroutine. The table of tag hashes has one entry. The hash functions use
+  their generic code, so the processor has neither AVX2 nor the SHA instructions, and the FIPS
+  mode is off.
 
   Checked claims:
   * The images do not overlap, and they fit below the example transaction.
@@ -38,7 +46,15 @@ import BtcLean.Impl.ISA.Spend.TxInstalled
 namespace BtcLean.Impl.ISA.X86.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.BlockImages (btcdAMD64Sha256CheckSumBase btcdAMD64Sha256CheckSum
+  btcdAMD64Sha256BlockBase btcdAMD64Sha256Block btcdAMD64FipsRecordBase btcdAMD64FipsRecord
+  btcdAMD64FipsGetBase btcdAMD64FipsGet btcdAMD64FipsSetBase btcdAMD64FipsSet
+  btcdAMD64Sha1WriteBase btcdAMD64Sha1Write btcdAMD64Sha1CheckSumBase btcdAMD64Sha1CheckSum
+  btcdAMD64Sha1BlockBase btcdAMD64Sha1Block btcdAMD64SigStandardBase btcdAMD64SigStandard
+  btcdAMD64Ripemd160WriteBase btcdAMD64Ripemd160Write btcdAMD64Ripemd160SumBase
+  btcdAMD64Ripemd160Sum)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
+open BtcLean.Impl.ISA.RV64.Reflect (CodeNumeral)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 set_option maxRecDepth 65536
@@ -195,6 +211,18 @@ def caching : List (Word × Array (BitVec 8)) :=
     (btcdAMD64HashInputAmountsBase, btcdAMD64HashInputAmounts),
     (btcdAMD64HashInputScriptsBase, btcdAMD64HashInputScripts)]
 
+/-- The code that only the hash functions need. -/
+def digests : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64Sha256CheckSumBase, btcdAMD64Sha256CheckSum),
+    (btcdAMD64Sha256BlockBase, btcdAMD64Sha256Block),
+    (btcdAMD64FipsRecordBase, btcdAMD64FipsRecord), (btcdAMD64FipsGetBase, btcdAMD64FipsGet),
+    (btcdAMD64FipsSetBase, btcdAMD64FipsSet), (btcdAMD64Sha1WriteBase, btcdAMD64Sha1Write),
+    (btcdAMD64Sha1CheckSumBase, btcdAMD64Sha1CheckSum),
+    (btcdAMD64Sha1BlockBase, btcdAMD64Sha1Block),
+    (btcdAMD64SigStandardBase, btcdAMD64SigStandard),
+    (btcdAMD64Ripemd160WriteBase, btcdAMD64Ripemd160Write),
+    (btcdAMD64Ripemd160SumBase, btcdAMD64Ripemd160Sum)]
+
 /-- The methods of btcd's signature cache and the functions of the runtime that they call.
 The comparison of bytes is part of the code of CHECKSIG. -/
 def remembering : List (Word × Array (BitVec 8)) :=
@@ -216,7 +244,7 @@ def remembering : List (Word × Array (BitVec 8)) :=
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
     engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
-    tapscript ++ deferred ++ tagging ++ growing ++ caching ++ remembering
+    tapscript ++ deferred ++ tagging ++ growing ++ caching ++ digests ++ remembering
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -283,17 +311,38 @@ def data : List (Word × Array (BitVec 8)) :=
   OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
     keyConstants ++ pathConstants ++ integers ++ tagData
 
-/-- The address of the goroutine. -/
-def thread : Word := 0xf000
+/-- The address of the goroutine. Its stack bound ends where the stack starts, so the byte that
+the hash functions set lies in the free part of the stack. -/
+def thread : Word := 0x79ffffffffe8
+
+/-- The thread base. -/
+def tls : Word := 0xf008
 
 /-- The address of the allocator's counter. -/
 def counter : Word := 0xfe0000
 
-/-- The words and tables that the linker or the program start fills in. -/
+/-- The linked code of a block function. -/
+def numeral (c : CodeNumeral) : Segment := ⟨BitVec.ofNat 64 c.base, c.size, fun j => c.bytes[j]!⟩
+
+/-- The round constants of SHA-256. -/
+def rounds : Segment :=
+  ⟨GoSha256.constants.1, 256, fun j =>
+    (BtcLean.Sha256.roundConstants[j / 4]!.toBitVec >>> (8 * (j % 4))).truncate 8⟩
+
+/-- The tables of RIPEMD-160. -/
+def orders : Segment :=
+  ⟨GoRipemd160.tables.1, 2560, fun j =>
+    (BitVec.ofNat 64 (Reflect.nth 0 (j / 8) RV64.GoRipemd160.tableEntries) >>>
+      (8 * (j % 8))).truncate 8⟩
+
+/-- The words and tables that the linker or the program start fills in, and the parts of the hash
+functions that have no image. The last two are the bytes on the processor and on the FIPS mode. -/
 def fields : List Segment :=
-  [.field (thread + 16) 0, .table btcdAMD64OpcodesBase btcdAMD64Opcodes,
+  [.field 0xf000 thread, .table btcdAMD64OpcodesBase btcdAMD64Opcodes,
     .field btcdAMD64Slot btcdAMD64OpcodesBase, .field btcdAMD64BinarySerializer 0,
-    .field btcdAMD64Barrier 0, .field counter 0, .field btcdAMD64PrecomputedTags tagTable]
+    .field btcdAMD64Barrier 0, .field counter 0, .field btcdAMD64PrecomputedTags tagTable,
+    numeral GoSha256.blockCode, numeral GoSha1.blockCode, numeral GoRipemd160.blockCode, rounds,
+    orders, .image 0xfd59bf #[0, 0, 0, 0], .image 0xfd59c6 #[0]]
 
 /-- One linked symbol. -/
 def symbol (t : Word × Array (BitVec 8)) : Segment := .image t.1 t.2

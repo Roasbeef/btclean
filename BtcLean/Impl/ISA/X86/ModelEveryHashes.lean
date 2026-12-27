@@ -49,7 +49,7 @@ theorem every_supplies (l : Fits body i input sig pk) (r : Room ledge items)
     (every : outs.length = body.inputs.val.length)
     (long : (locks outs).flatten.length ≤ 5 * 2 ^ 26)
     (short : ∀ out ∈ outs, out.scriptPubKey.code.val.length ≤ 4000000) :
-    HashSupplies permissions (Services.loopLibrary arena) heap (Lasting Relied old)
+    HashSupplies permissions linkedLibrary heap (Lasting Relied old)
       (stocked body i input sig pk items (.every outs)) costs.stack (fare lateLimit) lateLimit
       (fare scriptsLimit) scriptsLimit 0x2000 shelf (finder shelf) Services.searchAt
       (lookup body outs) outs := by
@@ -70,7 +70,8 @@ theorem every_supplies (l : Fits body i input sig pk) (r : Room ledge items)
           have := short _ (List.getElem_mem lt)
           rw [lateLimit]
           omega)
-    rwa [same] at run
+    rw [same] at run
+    exact run.joined walled user (by decide)
   · exact long
   · rw [scriptsLimit]
     omega
@@ -81,11 +82,11 @@ theorem every_late (l : Fits body i input sig pk) (r : Room ledge items)
     (every : outs.length = body.inputs.val.length)
     (long : (locks outs).flatten.length ≤ 5 * 2 ^ 26)
     (short : ∀ out ∈ outs, out.scriptPubKey.code.val.length ≤ 4000000)
-    (deep : 1296 ≤ depth) (small : depth ≤ 2 ^ 40)
+    (deep : costs.stack + 616 ≤ depth) (small : depth ≤ 2 ^ 40)
     (rich : 99 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - 6081)) :
-    HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
+    HashesLate permissions linkedLibrary Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items (.every outs))
-      (asking flags i pk amount 0 sc) f old 0 outs costs.stack (fare lateLimit) lateLimit
+      (asking flags i pk amount 0 sc) f old tls outs costs.stack (fare lateLimit) lateLimit
       (fare scriptsLimit) scriptsLimit Services.searchAt (lookup body outs) := by
   refine late_given l r (every_supplies l r apart every long short)
     (given_finder (shelf_room l every long)) (late_cost_le.trans ?_) deep small rich

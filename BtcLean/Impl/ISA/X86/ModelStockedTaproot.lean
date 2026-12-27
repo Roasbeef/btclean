@@ -46,25 +46,27 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {pk key : List UInt8}
 
 /-- The inputs of the example for Taproot are inputs of the larger example. -/
 theorem stored_relied (h : Stored x) : Lasting Relied old x := by
-  rcases h with low | ⟨high, -⟩
-  · refine ⟨.inl (.inl low), ?_⟩
-    have := low.1
+  rcases h with ⟨low | ⟨low, top⟩, free⟩ | ⟨high, -⟩
+  · refine ⟨.inl (.inl ⟨low, free⟩), ?_⟩
+    rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
+    omega
+  · refine ⟨.inl (.inr (.inl ⟨low, top⟩)), ?_⟩
     rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
     omega
   · exact relied_high high
 
 /-- The supplies for a script path are enough for every Taproot spend with an early verdict. -/
 private theorem taproot_of (l : Fits body i input [] pk) (r : Room ledge items)
-    (tree : TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare most) 166 most) :
-    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-      (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
+    (tree : TreeSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768 (fare most) 166 most) :
+    TaprootSupplies permissions linkedLibrary heap (seat 4272) costs
+      (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768
       (fare most) 166 most := by
   have spend : Linked permissions Stored (stocked body i input [] pk items (.one one))
       (spend, btcdAMD64VerifyTaprootKeySpend) :=
     tap_texts l r (by simp [code, keySpend])
-  have both : TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare most) 166 most :=
+  have both : TaprootSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768 (fare most) 166 most :=
     ⟨{ tree.toTapSupplies with
       spend := spend
       tools := tree.build
@@ -74,14 +76,14 @@ private theorem taproot_of (l : Fits body i input [] pk) (r : Room ledge items)
 /-- The linked program and the library of the example meet the premises about Execute on a Taproot
 output, also for a tapscript. -/
 theorem stocked_leaf (l : Fits body i input [] pk) (r : Room ledge items) :
-    TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
+    TaprootSupplies permissions linkedLibrary heap (seat 4272) costs
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768
         (fare leafLimit) 166 leafLimit ∧
-      LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
+      LeafSupplies permissions linkedLibrary heap (seat 4272) costs
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768
         (fare leafLimit) 166 leafLimit leafRates annex script := by
-  have leaf : LeafSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880 (fare leafLimit) 166
+  have leaf : LeafSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768 (fare leafLimit) 166
       leafLimit leafRates annex script := leaf_supplies l r
   exact ⟨taproot_of l r leaf.toTreeSupplies, leaf.steady fun _ h => ⟨stored_relied h, rfl⟩⟩
 
@@ -127,11 +129,11 @@ theorem stocked_paths (l : Fits body i input [] pk) (r : Room ledge items)
     ∃ call extra most, 434 ≤ most ∧
       (∀ x ∈ items, x.length < 2 ^ 31 ∧
         (Script.Sighash.serializeScriptCode x).length + 1 ≤ most) ∧
-      TaprootSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
+      TaprootSupplies permissions linkedLibrary heap (seat 4272) costs
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768
         call extra most ∧
-      TapscriptSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs
-        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 2880
+      TapscriptSupplies permissions linkedLibrary heap (seat 4272) costs
+        (Lasting Relied old) (stocked body i input [] pk items (.one one)) body (2 ^ 30) levy 3768
         call extra most purse key items ∧
       taprootBudget heap (2 ^ 30) call extra items ≤ purse := by
   refine ⟨fare leafLimit, 166, leafLimit, by decide,
@@ -185,7 +187,7 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
         rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
         change (0x9000 + _) % _ = _
         omega
-      exact ((stocked_same r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
+      exact ((stocked_same r (by omega) (by omega)).trans (start_low (by omega))).trans
         (Spend.SplitFixture.lockingWith l.front j lt)
     · rw [right, Loop.key_length size]
       omega

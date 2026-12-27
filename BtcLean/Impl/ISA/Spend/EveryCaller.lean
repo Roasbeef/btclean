@@ -61,14 +61,14 @@ def ValidatedX86 (some' : Bool) (flags : Script.Flags) (coins : List Coin) (i : 
   let sig := input.scriptSig.code.val
   let pk := coin.output.scriptPubKey.code.val
   let outs := coins.map Coin.output
-  X86.NewEngine.Agrees X86.Model.permissions (X86.Services.loopLibrary X86.Model.arena)
+  X86.NewEngine.Implements X86.Model.permissions X86.Model.runtime
     X86.Model.Relied X86.Model.Fixed (X86.OpCheckSig.Lasting X86.Model.Relied X86.Model.old)
     X86.Model.respond
     (X86.Model.placed tx.body i input sig pk (tx.inputWitness i)
       (bif some' then .one (outs, coin.output.value.toBitVec) else .every outs))
     (X86.Model.asking flags i pk ctx.amount.toBitVec
       (bif some' then WitnessFixture.cache X86.Model.ledge else 0) X86.Model.keeper) f
-    X86.Model.old 0 0x400000 (X86.Model.place sig) (word sig.length) sig ok
+    X86.Model.old X86.Model.tls 0x400000 (X86.Model.place sig) (word sig.length) sig ok
 
 /-- For every spend in range, btcd gives the verdict of the Script rule on both processors, with
 the hashes that its block validation passes. No two inputs spend the same outpoint. -/
@@ -99,8 +99,10 @@ theorem validated (h : SpendInRange coins i tx input coin)
         (methods := [RV64.Runtime.fetchBase]) h.limits h.selected h.locking h.fits even rfl
         h.ordered h.spent rfl (Nat.lt_of_not_le more))
       cases cached flags tx <;> exact refused _ _ _
-  unfold ValidatedX86 X86.Model.placed X86.Model.place
+  unfold ValidatedX86
   dsimp only
+  refine X86.NewEngine.Agrees.placed h.limits h.selected rfl h.locking h.fits ?_
+  unfold X86.Model.placed X86.Model.place
   split
   · rename_i short
     cases nil : cached flags tx with

@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.ModelImplemented
 import BtcLean.Impl.ISA.Spend.SpendInRange
 import BtcLean.Impl.ISA.X86.EverySpendLoaded
 import BtcLean.Impl.ISA.X86.ModelEngineAgrees
-import BtcLean.Impl.ISA.X86.ModelFar
+import BtcLean.Impl.ISA.X86.ModelImplemented
 
 /-!
   # All four binaries give the same verdict on every spend
@@ -25,9 +25,9 @@ import BtcLean.Impl.ISA.X86.ModelFar
     remains.
 
   The Go runtime, the storage functions of Core and secp256k1 are concrete libraries that follow
-  their contracts. Their own machine code is not run. On RV64 the hash functions are the linked
-  ones. On x86-64 they also come from such a library. `SpendInRange` lists the bounds on the
-  spend.
+  their contracts. Their own machine code is not run. The hash functions of btcd on both processors
+  and of Core on RV64 are the linked ones. Core on x86-64 takes them from such a library.
+  `SpendInRange` lists the bounds on the spend.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -53,18 +53,19 @@ def BtcdRV64 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (inp
     [RV64.Runtime.fetchBase] (RV64.Model.fetching scene flags ctx.amount.toBitVec link)
     scene.whole RV64.Model.root ok
 
-/-- btcd on x86-64 runs NewEngine and Execute on the spend and gives the verdict `ok`. -/
+/-- btcd on x86-64 runs NewEngine and Execute on the spend and gives the verdict `ok`. The hash
+functions are the linked code. -/
 def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (f : X86.Flags) (ok : Bool) : Prop :=
   let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
   let sig := input.scriptSig.code.val
   let pk := coin.output.scriptPubKey.code.val
-  X86.NewEngine.Agrees X86.Model.permissions (X86.Services.loopLibrary X86.Model.arena)
+  X86.NewEngine.Implements X86.Model.permissions X86.Model.runtime
     X86.Model.Relied X86.Model.Fixed (X86.OpCheckSig.Lasting X86.Model.Relied X86.Model.old)
     X86.Model.respond
     (X86.Model.placed tx.body i input sig pk (tx.inputWitness i)
       (.one (coins.map Coin.output, coin.output.value.toBitVec)))
-    (X86.Model.asking flags i pk ctx.amount.toBitVec) f X86.Model.old 0 0x400000
+    (X86.Model.asking flags i pk ctx.amount.toBitVec) f X86.Model.old X86.Model.tls 0x400000
     (X86.Model.place sig) (word sig.length) sig ok
 
 /-- Core's VerifyScript on RV64 returns the judgment of the Script rule on the spend, and the
@@ -109,8 +110,10 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
     · rename_i long
       exact RV64.Model.distant_code (c := RV64.Model.spending tx i input coin coins) h.limits
         h.selected h.locking h.fits even rfl h.ordered h.spent rfl (Nat.lt_of_not_le long)
-  · unfold BtcdX86 X86.Model.placed X86.Model.place
+  · unfold BtcdX86
     dsimp only
+    refine X86.NewEngine.Agrees.placed h.limits h.selected rfl h.locking h.fits ?_
+    unfold X86.Model.placed X86.Model.place
     split
     · rename_i short
       exact X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl short

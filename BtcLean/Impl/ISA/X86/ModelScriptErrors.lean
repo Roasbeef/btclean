@@ -28,12 +28,18 @@ variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk bytes : List UInt8}
 
 /-- What the caller relies on never changes in an error call. -/
 theorem relied_fixed (h : Relied x) : Fixed x := by
-  rcases h with (⟨low, free⟩ | ⟨low, -⟩) | high
+  rcases h with (⟨low, free⟩ | ⟨low, -⟩ | ⟨low, -⟩) | ⟨low, top⟩ | high
   · exact ⟨.inl low, free⟩
-  · refine ⟨.inr (by omega), fun mine => ?_⟩
+  · refine ⟨.inr (.inr low), fun mine => ?_⟩
     have := records mine
     omega
-  · refine ⟨.inr (by omega), fun mine => ?_⟩
+  · refine ⟨.inr (.inr (by omega)), fun mine => ?_⟩
+    have := records mine
+    omega
+  · refine ⟨.inr (.inl ⟨low, top⟩), fun mine => ?_⟩
+    have := records mine
+    omega
+  · refine ⟨.inr (.inr (by omega)), fun mine => ?_⟩
     have := records mine
     omega
 
@@ -168,7 +174,7 @@ private theorem accesses (op : UInt8) (at_ : 0x7b0000001000 ≤ sp.toNat)
 /-- A memory that agrees with the first one outside the record of the signed input has everything
 for the errors about the two scripts. -/
 theorem Based.errors (h : Based body i input sig pk m) (l : Fits body i input sig pk) :
-    ScriptErrors permissions Relied Fixed respond m (asking flags i pk amount cache sc) f old 0
+    ScriptErrors permissions Relied Fixed respond m (asking flags i pk amount cache sc) f old tls
       script cap bytes := by
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
       Loaded Relied old m base text
@@ -229,6 +235,6 @@ theorem Based.errors (h : Based body i input sig pk m) (l : Fits body i input si
 /-- The example with a witness has everything for these errors. -/
 theorem script_errors (l : Fits body i input sig pk) (r : Room ledge items) :
     ScriptErrors permissions Relied Fixed respond (stocked body i input sig pk items given)
-      (asking flags i pk amount cache sc) f old 0 script cap bytes := (stocked_based r).errors l
+      (asking flags i pk amount cache sc) f old tls script cap bytes := (stocked_based r).errors l
 
 end BtcLean.Impl.ISA.X86.Model

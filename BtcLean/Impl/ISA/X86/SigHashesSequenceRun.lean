@@ -153,7 +153,7 @@ theorem seqsRun (tools : Tools p lib H I s.mem e fee most) (call : Calls seqs li
   have frame' := ht.locals.frame
   refine (tools.sha.single I s.mem (encodeElems (numbers s.mem tx)) t
     (ht.run.enter frame' (tools.texts (_, btcdAMD64Sha256) (by simp [texts])) reach (by decide))
-    (small.trans_lt tools.short) t3 (by rw [t1]; exact buffer.2.fits)
+    (small.trans_lt tools.short) t3 (by rw [t1]; exact user.legal buffer.data.read buffer.2.fits)
     (by rw [t0]; exact ht.run.source frame' reach (by decide) (message buffer))
     (by rw [t0, t3]; exact buffer.2.bytes)).run fun u ⟨back, hash, effect⟩ => ?_
   rw [ht.run.up] at hash

@@ -32,7 +32,8 @@ structure WireRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
     writerAssert.Table p H s.mem (s.regs 0) →
     GoSink p H ⟨s.regs 4, depth, 56⟩ I (s.regs 3) msg s.mem →
     msg.length + input.length < 2 ^ 60 → s.regs 1 = 0 →
-    s.regs 6 = word input.length → input.length ≤ (s.regs 8).toNat →
+    s.regs 6 = word input.length →
+    input.length ≤ (s.regs 8).toNat ∧ (s.regs 8).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 4, depth, 56⟩ s.mem (s.regs 7) input.length →
     Clear [(s.regs 3, 120)] (s.regs 7) input.length →
     ShaReply.argument s.mem (s.regs 7) (s.regs 6) = input →
@@ -55,7 +56,8 @@ structure WireRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
       (TxRead.count s.mem (s.regs 6 + 8)) →
     Clear [(s.regs 3, 120)] (readLE s.mem (s.regs 6 + 8) 8)
       (TxRead.count s.mem (s.regs 6 + 8)) →
-    TxRead.count s.mem (s.regs 6 + 8) ≤ (readLE s.mem (s.regs 6 + 24) 8).toNat →
+    TxRead.count s.mem (s.regs 6 + 8) ≤ (readLE s.mem (s.regs 6 + 24) 8).toNat ∧
+      (readLE s.mem (s.regs 6 + 24) 8).toNat < 2 ^ 63 →
     fee ≤ H.room s.mem →
     Served p lib (fun t => Back s t ∧ t.regs 0 = 0 ∧
       ShaStream.At t.mem (s.regs 3) (msg ++ Codec.encode (TxRead.output s.mem (s.regs 6))) ∧

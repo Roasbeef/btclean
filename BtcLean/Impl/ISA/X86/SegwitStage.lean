@@ -98,11 +98,12 @@ theorem write (h : Stage p H sp g tab d depth I start first o z a l cost size ms
     (bytes : ShaReply.argument m src (word input.length) = input)
     (small : size + input.length < 2 ^ 61) (avoid : Avoids l [(0, 32)])
     (next : ∀ t, Stage p H sp g tab d depth I start first o z b l cost (size + input.length)
-      (msg ++ input) t → Served p lib post t) : Served p lib post u := by
+      (msg ++ input) t → Served p lib post t) (legal : cap < 2 ^ 63 := by decide) :
+    Served p lib post u := by
   subst same
   have short := h.short
-  refine h.seat.write calls deep code at_ args canonical enough source apart bytes (by omega) avoid
-    fun t back effect seat => next t (h.move effect ?_ seat back ?_)
+  refine h.seat.write calls deep code at_ args canonical ⟨enough, legal⟩ source apart bytes
+    (by omega) avoid fun t back effect seat => next t (h.move effect ?_ seat back ?_)
   · intro r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl

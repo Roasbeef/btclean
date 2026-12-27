@@ -42,28 +42,29 @@ theorem engine_agrees_hashing (bounds : Spend.TxLimits tx.body)
     (fits : WitnessFits (tx.inputWitness i))
     (bare : ∀ key, flags.witness = true ∧ flags.taproot = true → key.length = 32 →
       pk = versionOneScript key → tx.inputWitness i = []) :
-    Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old)
+    Agrees permissions linkedLibrary Relied Fixed (Lasting Relied old)
       respond (stocked tx.body i input sig pk (tx.inputWitness i)
         (.every (coins.map Coin.output)))
-      (asking flags i pk (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec 0) f old 0
-      0x400000 0xc000 (word sig.length) sig (scriptCheck flags coins i tx) := by
+      (asking flags i pk (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec 0) f old
+      tls 0x400000 0xc000 (word sig.length) sig (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left first second
   have small : (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := fits.flatten.trans (by decide)
   have r := ledge_room fits.count small
-  obtain ⟨g, more⟩ := witness_supplies_at (given := .every (coins.map Coin.output)) costs.stack l r
-  have late := every_late (outs := coins.map Coin.output) (depth := 3384)
+  obtain ⟨g, more⟩ := witness_supplies_at (given := .every (coins.map Coin.output)) costs.stack
+    (by decide) l r
+  have late := every_late (outs := coins.map Coin.output) (depth := 4272)
     (room := 10000 * levy + 2 * 10 ^ 13) (flags := flags) (f := f) (sc := 0)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) l r apart
     (by rw [List.length_map]; exact ordered)
     (by rw [LedgerFixture.locks, List.map_map]; exact long)
     (fun out mem => by obtain ⟨one, own, rfl⟩ := List.mem_map.mp mem; exact short one own)
     (by decide) (by decide) (by decide)
-  refine (script_caller l r).agrees (a := seat 3384) (ra := 0x400000) (spare := 2 * 10 ^ 13)
+  refine (script_caller l r).agrees (a := seat 4272) (ra := 0x400000) (spare := 2 * 10 ^ 13)
     (wit := ledge) (room := (tx.inputWitness i).length) (script_errors l r) (fun good1 good2 => ?_)
     g more copy_cheap
     (fun _ => long_witness (stocked_few r)) (nested_reserve (by decide)) ordered selected spent
     left right
-  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 3384)
+  refine ⟨witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (depth := 4272)
       (n := 10000 * levy + 2 * 10 ^ 13) l r rfl good1.2 good2.2 paired rfl (by decide) (by decide),
     spend_services l r,
     fun _ => stocked_arguments (ctx := ⟨coins.map Coin.output, i, tx⟩) l r small rfl rfl

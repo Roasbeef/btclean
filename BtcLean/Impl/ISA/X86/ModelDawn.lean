@@ -182,7 +182,7 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap}
     (d : Dawning E flags n text script.length)
-    (guard : readLE low (thread + 16) 8 = 0)
+    (guard : readLE low (thread + 16) 8 = stackLimit)
     (entry : ScriptAt permissions granted (ground E low) (spot 55) n text script.length script)
     (checker : SignatureChecker) (parses : Spend.Parses script)
     (mode : ∀ t ∈ Token.readAll script,

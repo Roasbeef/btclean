@@ -71,9 +71,10 @@ def nativeBoard (body : TxBody) (i : Nat) (input : TxIn) (pk : List UInt8)
     (laden body i input pk items)
 
 /-- What the program reads and never writes: the memory below the arena without the records of
-the allocator, and the witness. -/
+the allocator, the stack bound of the goroutine, and the witness. -/
 def Stored (x : Word) : Prop :=
-  x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ 0x7e0000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
+  (x.toNat < 0x4000000 ∨ 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∧
+    ¬arena.Record x ∨ 0x7e0000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
 
 variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8} {a x : Word}
   {items : List (List UInt8)} {E : Nat → Word} {low m : Memory}
@@ -82,10 +83,14 @@ variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8} {a x :
 theorem stored_settled (h : Stored x) : settled x :=
   h.elim (fun h => .inl (.inl h)) fun h => .inr (.inl h)
 
+/-- The stack bound of the goroutine is one of them. -/
+theorem guard_stored : Span Stored (thread + 16) 8 :=
+  guard_held.mono fun _ h => .inl (lasting_low h)
+
 /-- The engine and the stack do not change them. -/
 theorem stored_same (h : Stored x) : ground E low x = low x := by
   rcases h with h | h
-  · exact ground_same (lasting h.1 h.2)
+  · exact ground_same (h.1.elim (fun low => lasting low h.2) fun bound => lasting_guard bound)
   exact ground_high h.1
 
 /-- A range outside the records is stored. -/
@@ -101,7 +106,7 @@ theorem laden_same (r : Room ledge items) (few : x.toNat < 0x7e0000000000)
 /-- The linked program is still there. -/
 theorem rooted_native (r : Room ledge items) (h : Rooted x) :
     settled x ∧ ground E (laden body i input pk items sig) x = start body i input sig pk x := by
-  have here : Stored x := .inl ⟨h.2.1.trans (by decide), h.2.2⟩
+  have here : Stored x := .inl ⟨.inl (h.2.1.trans (by decide)), h.2.2⟩
   refine ⟨stored_settled here, (stored_same here).trans (laden_same r ?_ (.inr ?_))⟩
   · have := h.2.1
     omega
@@ -119,7 +124,7 @@ theorem script_native (r : Room ledge items) (base : 0x4058 ≤ a.toNat)
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   exact ((stored_same (here.2 j lt).2).trans (laden_same r (by omega) (.inr (by omega)))).trans
-    (ite_eq_left (by omega))
+    (start_low (by omega))
 
 /-- A memory that differs from the first one only in the slice of the witness, or above the
 transaction, still holds the transaction. -/

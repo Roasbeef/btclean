@@ -1,17 +1,16 @@
 import BtcLean.Impl.ISA.X86.GoBlock.Shape
 import BtcLean.Impl.ISA.X86.Reflect.Command
-import BtcLean.Impl.ISA.X86.Reflect.Return
 
 /-!
-  # Where a pass keeps the old chaining words
+  # The place of an old chaining word
 
-  Checked claims:
-
-  * `OldPlace.has` compares a recorded state with the named word at a place
+  During the rounds of one block an old chaining word stays in the low half of a register or in
+  four bytes of the frame.
 -/
 
 namespace BtcLean.Impl.ISA.X86.GoBlock
 
+open BtcLean.Impl.ISA.RV64.Reflect (CodeNumeral)
 open BtcLean.Impl.ISA.Reflect
 open BtcLean.Impl.ISA.X86.Reflect
 
