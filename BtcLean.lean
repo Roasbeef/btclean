@@ -241,7 +241,11 @@ import BtcLean.Impl.ISA.X86.Chain.BlockSort.Space
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckPow
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
+import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
+import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
+import BtcLean.Impl.ISA.X86.Chain.BtcdTables
+import BtcLean.Impl.ISA.X86.Chain.BtcdTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.X86.Chain.BuildSkip
 import BtcLean.Impl.ISA.X86.Chain.ByteLibrary
@@ -283,8 +287,11 @@ import BtcLean.Impl.ISA.X86.Chain.GetNextWork
 import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Go.BigLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.Call
+import BtcLean.Impl.ISA.X86.Chain.Go.Clock
+import BtcLean.Impl.ISA.X86.Chain.Go.ClockAt
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Leaf
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.NewBig
 import BtcLean.Impl.ISA.X86.Chain.Go.Printable
