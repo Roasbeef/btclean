@@ -211,7 +211,8 @@ theorem witnessTurn (site : TxSite p r l a b size)
     (by simpa using ⟨⟨by region, by region, by region⟩, by region, by region, by region⟩)
     offset counted
   refine leads_branch (fun again => ?_) fun last => ?_
-  · exact .done ⟨by rw [ite_eq_left again]; rfl, s1, rfl, by x_fact, by simpa [Forward, put] using df,
+  · exact .done ⟨by rw [ite_eq_left again]; rfl, s1, rfl, by x_fact, by simpa [Forward, put] using
+    df,
       by x_fact, fun no => absurd again no⟩
   have pos : 0 < ins.length := by omega
   have code' := env.code .readTx
