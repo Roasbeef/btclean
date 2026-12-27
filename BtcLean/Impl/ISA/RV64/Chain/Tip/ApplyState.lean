@@ -28,6 +28,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
   {c k z n j : Nat} {m0 m mid heap : Memory} {r u q : Nat → Word} {i : Stage}
   {V W : ChainView} {R ts us own rest as X S : List (Word × Nat)} {f f' : TipPhase}
   {out : TipPhase → TipClaim} {good : (Nat → Word) → Prop} {post : State → Prop}
+  {found : TipPhase → (Nat → Word) → List (Word × Nat) → Word → Word → Memory → Prop}
 
 /-- The state of the program in the phase `f`. The program has the ranges `own` and those of the
 verdict, and the verdict has the given mode and code. -/
@@ -136,13 +137,14 @@ theorem leads_applyJudge
     (call : ∀ V' R', Calm K W V' → TipReady p H C K m0 c f i V' R' (X ++ verdictParts T.verdict us)
         u mid → VerdictAt p H T.verdict mode code us mid →
       TipTurns p lib H C K c i V' R' (X ++ verdictParts T.verdict us) pc u mid out)
-    (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart ∧ ∃ E' us' mode' code',
-      E = E' ++ verdictParts T.verdict us' ∧ VerdictAt p H T.verdict mode' code' us' heap)
+    (split : ∀ f' q F heap, out f' q F heap → ∃ E us' mode' code',
+      F = E ++ verdictParts T.verdict us' ∧ VerdictAt p H T.verdict mode' code' us' heap ∧
+        F.Pairwise Apart ∧ found f' q E mode' code' heap)
     (next : ∀ f' q E us' mode' code' heap, q 2 = r 2 - 1760#64 → Keeps saved q u →
-      out f' q (E ++ verdictParts T.verdict us') heap →
-      ApplyState p lib H C K T cell r m V R ts i mode' code' us' f' W (E ++ rest) (n + c) heap →
-        Settled H rest mid heap → Host p lib cell heap → Later p m0 heap →
-          Leads p lib ⟨ret, q, heap⟩ post) :
+      found f' q E mode' code' heap →
+        ApplyState p lib H C K T cell r m V R ts i mode' code' us' f' W (E ++ rest) (n + c) heap →
+          Settled H rest mid heap → Host p lib cell heap → Later p m0 heap →
+            Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
   subst u1
   obtain ⟨⟨V', R', calm, run⟩, reason⟩ := state.perm order
@@ -152,9 +154,9 @@ theorem leads_applyJudge
     exact List.perm_append_comm.append_left E
   refine leads_tipCall ⟨V', R', calm, run.perm (form X us)⟩ entry.ready.later (apply_stack u2) link
     entry.ready.room enough (fun V' R' calm ready => call V' R' calm ready reason)
-      (fun f' q E heap result => (off f' q E heap result).1)
-        fun f' q E heap q2 saves state result settled later => ?_
-  obtain ⟨_, E, us', mode', code', rfl, reason'⟩ := off f' q E heap result
+      (fun f' q F heap result => have ⟨_, _, _, _, _, _, apart, _⟩ := split f' q F heap result
+        apart) fun f' q F heap q2 saves state result settled later => ?_
+  obtain ⟨E, us', mode', code', rfl, reason', _, result⟩ := split f' q F heap result
   have ⟨V', R', calm, run⟩ := state
   exact next f' q E us' mode' code' heap (q2.trans u2) saves result
     ⟨⟨V', R', calm, run.perm (form E us').symm⟩, reason'⟩
