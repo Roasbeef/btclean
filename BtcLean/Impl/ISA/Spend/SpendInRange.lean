@@ -60,7 +60,7 @@ theorem SpendInRange.loaded (h : SpendInRange coins i tx input coin) :
   amount := h.amount
   small := h.locking.1
   short := h.unlocking.1
-  witness := ⟨h.few.trans (by decide), h.total, fun x mem => (h.each x mem).trans (by decide)⟩
+  witness := ⟨(Nat.add_le_add h.total h.few).trans (by decide)⟩
 
 /-- A tapscript has at most 10,000 bytes. -/
 theorem SpendInRange.tapscript (h : SpendInRange coins i tx input coin)
