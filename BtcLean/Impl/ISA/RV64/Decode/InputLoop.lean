@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
 import BtcLean.Impl.ISA.RV64.Decode.OwnRecord
+import BtcLean.Impl.ISA.RV64.Decode.RecordLoop
 import BtcLean.Impl.ISA.RV64.Decode.RecordTakes
-import BtcLean.Impl.ISA.RV64.Decode.RowsRead
 
 /-!
   # The loop over the inputs in btcd's transaction reader
@@ -18,18 +18,21 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Serialize
 open Wide Go
 
-variable {G : Program} {S : Given} {r pool : Nat → Word} {start m₀ m : Memory}
-  {ws old W : List (Word × Nat)} {f A P pc : Word} {cost rate spare k : Nat} {s : Arena}
-  {bs : List UInt8} {out : (Nat → Word) → Memory → Prop}
+variable {G : Program} {S : Given} {r pool : Nat → Word} {start m₀ : Memory}
+  {ws old : List (Word × Nat)} {f A P pc : Word} {cost rate spare : Nat}
+  {out : (Nat → Word) → Memory → Prop}
 
 /-- An input that the reader has filled. It has no witness yet. -/
 def InputMade (a : Word) (m : Memory) (p : Word) (x : TxIn) : Prop :=
   InputFields a m p x ∧ Zeros m (a + 64#64) 24
 
+/-- An input that the reader has not filled yet. -/
+def InputBlank (a : Word) (m : Memory) : Prop := Zeros m (a + 64#64) 24
+
 /-- The registers and the variables at the start of a step. X11 has the number of
 staged bytes, X9 the index `i` of `c` and X10 the array `A`. -/
-structure InputRegs (r : Nat → Word) (A P : Word) (c i total : Nat) (u : Nat → Word)
-    (m : Memory) : Prop where
+structure InputRegs (G : Program) (r : Nat → Word) (A P : Word) (c i total : Nat)
+    (u : Nat → Word) (m : Memory) : Prop where
   count : readLE m (r 2 + 18446744073709551368#64) 8 = BitVec.ofNat 64 c
   made : readLE m (r 2 + 18446744073709551440#64) 8 = 1#64
   ins : readLE m (r 10 + 8#64) 8 = P
@@ -42,37 +45,23 @@ structure InputRegs (r : Nat → Word) (A P : Word) (c i total : Nat) (u : Nat �
   u9 : u 9 = BitVec.ofNat 64 i
   u10 : u 10 = A
   u11 : u 11 = BitVec.ofNat 64 total
+  u27 : u 27 = G.thread
 
 set_option maxRecDepth 65536 in
 /-- The loop reads the next input. -/
-theorem leads_inputStep (site : TxSite G S pool r start ws old) {u : Nat → Word}
-    {c i total : Nat}
-    (st : TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate spare k
-      ((A + BitVec.ofNat 64 (96 * i), 96) :: (P + BitVec.ofNat 64 (8 * i), 8) :: W) m s bs)
+theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
     (rows : Owned G.p.readable G.p.writable 8 (A, 96 * c))
-    (cells : Owned G.p.readable G.p.writable 8 (P, 8 * c)) (lt : i < c) (few : c < 2 ^ 32)
-    (zero : Zeros m (A + BitVec.ofNat 64 (96 * i) + 64#64) 24) (two : 2 ≤ rate)
-    (reserve : 8 * G.fee ≤ spare)
-    (regs : InputRegs r A P c i total u m) (thread : u 27 = G.thread)
-    (fail : Codec.decode (α := TxIn) bs = none → ∀ q heap t N, q 10 ≠ 0#64 →
-      ArenaMade G m₀ heap (r 8) old N t → out q heap)
-    (next : ∀ (x : TxIn) rest heap t p k' v, Codec.decode bs = some (x, rest) →
-      TxState G S r ⟨r 2, ws, cost, m₀⟩ f rate spare k'
-        ((A + BitVec.ofNat 64 (96 * i), 96) :: (P + BitVec.ofNat 64 (8 * i), 8) :: W) heap t
-          rest → InputMade (A + BitVec.ofNat 64 (96 * i)) heap p x →
-      readLE heap (P + BitVec.ofNat 64 (8 * i)) 8 = A + BitVec.ofNat 64 (96 * i) →
-      (∀ q ∈ (r 10, 64) :: (s.kept ++ W), Same q m heap) → Inside s.kept t.kept →
-      Inside [(p, x.scriptSig.code.val.length)] t.kept → t.used = s.used + x.scriptSig.code.val.length →
-      InputRegs r A P c (i + 1) (total + x.scriptSig.code.val.length) v heap →
-      v 27 = G.thread → Leads G.p G.lib ⟨btcdRV64TxDecodeBase + 988#64, v, heap⟩
-        (Returned G ⟨pc, r, m₀⟩ ws cost out)) :
-    Leads G.p G.lib ⟨btcdRV64TxDecodeBase + 988#64, u, m⟩ (Returned G ⟨pc, r, m₀⟩ ws cost out) := by
+    (cells : Owned G.p.readable G.p.writable 8 (P, 8 * c)) (few : c < 2 ^ 32) (two : 2 ≤ rate)
+    (reserve : 8 * G.fee ≤ spare) :
+    RecordStep G S r ws old cost rate spare 96 c m₀ f A P (btcdRV64TxDecodeBase + 988#64) pc
+      InputMade InputBlank (fun x => x.scriptSig.code.val) (InputRegs G r A P c) out := by
+  intro i lt k m s bs u W st zero regs fail next
+  unfold InputBlank at zero
   obtain ⟨now, own, frame, buffer, short, budget⟩ := st
   have all := site.lib
   have args := site.args
   have ready := site.ready
-  obtain ⟨count, made, ins, size, u2, u5, u6, u7, u8, u9, u10, u11⟩ := regs
-  have u27 := thread
+  obtain ⟨count, made, ins, size, u2, u5, u6, u7, u8, u9, u10, u11, u27⟩ := regs
   have rt := all.rt
   have barrier := rt.flag
   have whole := frame
@@ -171,7 +160,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {u : Nat → Wor
     go_run 988
     refine next _ _ found ⟨now', own', whole.same code jumps (by region)
       (by region) (by region), buffer', by omega, ?_⟩ ⟨fields, ?_⟩ ?_ ?_ inside bytes' used
-        ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_
+        ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [used]
       exact (budget_step (d := climb G t.size) (n := l) (new := tail.length) (old := bs.length)
         two (by omega) budget).2
@@ -193,7 +182,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {u : Nat → Wor
       rw [BitVec.ofNat_add]
     · rv_fact
     · simp only [readPut]
-      rw [BitVec.add_comm, ← BitVec.ofNat_add]
+      rw [used, BitVec.add_comm, ← BitVec.ofNat_add]
     · rv_fact
 
 end BtcLean.Impl.ISA.RV64.Decode
