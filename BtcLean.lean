@@ -12740,6 +12740,7 @@ import BtcLean.Impl.ISA.X86.CoreSha256.WriteStage
 import BtcLean.Impl.ISA.X86.CoreShaStack
 import BtcLean.Impl.ISA.X86.CoreShortHash.FillCopy
 import BtcLean.Impl.ISA.X86.CoreShortHash.Finalize
+import BtcLean.Impl.ISA.X86.CoreShortHash.Extend
 import BtcLean.Impl.ISA.X86.CoreShortHash.Fresh
 import BtcLean.Impl.ISA.X86.CoreShortHash.Program
 import BtcLean.Impl.ISA.X86.CoreShortHash.Services
@@ -12769,6 +12770,8 @@ import BtcLean.Impl.ISA.X86.GoSha256.BlockStage
 import BtcLean.Impl.ISA.X86.HashParts
 import BtcLean.Impl.ISA.X86.HashedAssumed
 import BtcLean.Impl.ISA.X86.HashedAssumedExample
+import BtcLean.Impl.ISA.X86.CacheHashed
+import BtcLean.Impl.ISA.X86.CacheHashedExample
 import BtcLean.Impl.ISA.X86.HashedContained
 import BtcLean.Impl.ISA.X86.HashedRun
 import BtcLean.Impl.ISA.X86.InlineWords

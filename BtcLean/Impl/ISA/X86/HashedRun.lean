@@ -41,7 +41,7 @@ def withHashes (p : Permissions) (base : Library) : Library :=
     (Library.patch shortening (CoreShortHash.library p) base)
 
 /-- Contracts about other functions stay as they are. -/
-private theorem kept {part : Library} (cover : base.Covers part)
+theorem withHashes_kept {part : Library} (cover : base.Covers part)
     (away : ∀ s, part.ready s → s.pc ∉ CoreSha256.entries ++ CoreShortHash.entries) :
     (withHashes p base).Covers part :=
   Library.patch_base (Library.patch_base cover fun s ready in_ =>
@@ -59,17 +59,25 @@ private theorem short_entry (ready : (CoreShortHash.library p).ready s) :
   rw [shortening, hashing, at_]
   cases k <;> cases h <;> decide
 
+/-- The functions that hash have their contract. -/
+theorem withHashes_sha : (withHashes p base).Covers (CoreSha.library p) :=
+  Library.patch_own (fun _ => CoreSha.library_replies)
+    fun _ both => absurd (sha_entry both.1) both.2
+
+/-- So do SHA-1 and RIPEMD-160. -/
+theorem withHashes_short : (withHashes p base).Covers (CoreShortHash.library p) :=
+  Library.patch_base (Library.patch_own (fun _ => CoreShortHash.library_replies)
+    fun _ both => absurd (short_entry both.1).1 both.2) fun _ ready => (short_entry ready).2
+
 /-- The library with the contracts of the hash functions has all contracts. -/
 theorem Assumed.withHashes (h : Assumed p H F base encode pair seat known) :
     (withHashes p base).Covers (throwLibrary H F) ∧
       Outside p H (ScriptHash.withHashes p base) encode pair ∧
       (ScriptHash.withHashes p base).Covers (XOnly.library p encode) ∧
       (ScriptHash.withHashes p base).Covers (CacheGet.lookups p seat known) := by
-  refine ⟨kept h.raise ?_, ⟨kept h.heap ?_, Library.patch_own (fun _ => CoreSha.library_replies)
-    fun s both => absurd (sha_entry both.1) both.2, kept h.secp ?_,
-    Library.patch_base (Library.patch_own (fun _ => CoreShortHash.library_replies)
-      fun s both => absurd (short_entry both.1).1 both.2) fun s ready => (short_entry ready).2,
-    kept h.compare ?_⟩, kept h.keys ?_, kept h.lookup ?_⟩
+  refine ⟨withHashes_kept h.raise ?_, ⟨withHashes_kept h.heap ?_, withHashes_sha,
+    withHashes_kept h.secp ?_, withHashes_short, withHashes_kept h.compare ?_⟩,
+    withHashes_kept h.keys ?_, withHashes_kept h.lookup ?_⟩
   · rintro s ⟨k, at_, -⟩
     rw [at_]
     cases k <;> decide
@@ -85,6 +93,29 @@ theorem Assumed.withHashes (h : Assumed p H F base encode pair seat known) :
     cases k <;> decide
   · exact fun s ready => CacheGet.lookups_entry ready ▸ by decide
 
+/-- If each reply of the other functions changes only writable bytes, then so does each reply of
+this library. -/
+theorem withHashes_contained (small : Contained p base) : Contained p (withHashes p base) :=
+  sha_contained.patch (short_contained.patch small)
+
+/-- If they keep the thread base, then so does this library. -/
+theorem withHashes_steady (small : Steady base) : Steady (withHashes p base) :=
+  steady_patch sha_steady (steady_patch short_steady small)
+
+/-- The linked code of the hash functions gives the replies of this library. -/
+theorem withHashes_code (long : CoreSha256.Program p s.fsBase s.mem)
+    (short : ∀ g, CoreShortHash.Program g p s.fsBase s.mem)
+    (helpers : base.Covers (CoreSha256.helpers p)) (small : Contained p base)
+    (live : ∀ t, base.ready t → ∃ u, base.reply t u) (ready : (withHashes p base).ready s) :
+    Leads p base s ((withHashes p base).reply s) := by
+  rcases ready with ⟨in_, ready⟩ | ⟨out, ⟨in_, ready⟩ | ⟨out', ready⟩⟩
+  · exact (CoreSha256.leads_service long helpers small ready).mono
+      fun u reply => ⟨fun _ => reply, fun out => absurd in_ out⟩
+  · exact (CoreShortHash.leads_service short small ready).mono
+      fun u reply => ⟨fun one => absurd one out, fun _ => ⟨fun _ => reply, fun no => absurd in_ no⟩⟩
+  · exact .call ready (live _ ready) fun u reply =>
+      .done ⟨fun in_ => absurd in_ out, fun _ => ⟨fun in_ => absurd in_ out', fun _ => reply⟩⟩
+
 /-- Replace the contracts of the hash functions by the linked code. -/
 theorem Assumed.hashed (h : Assumed p H F lib encode pair seat known)
     (long : CoreSha256.Program p s.fsBase s.mem)
@@ -94,20 +125,10 @@ theorem Assumed.hashed (h : Assumed p H F lib encode pair seat known)
       Served p full post s) :
     Leads p lib s post := by
   have small := h.narrow
-  have contained := h.contained
   obtain ⟨raise, functions, keys, lookup⟩ := small.withHashes
-  refine Served.widen (Leads.implement (Leads.of (run _ raise functions keys lookup))
-    (sha_contained.patch (short_contained.patch contained))
-    (steady_patch sha_steady (steady_patch short_steady h.steady)) fun t ready same tls => ?_)
-    h.widen
-  have long : CoreSha256.Program p t.fsBase t.mem := tls ▸ long.frozen same
-  have short (g) : CoreShortHash.Program g p t.fsBase t.mem := tls ▸ (short g).frozen same
-  rcases ready with ⟨in_, ready⟩ | ⟨out, ⟨in_, ready⟩ | ⟨out', ready⟩⟩
-  · exact (CoreSha256.leads_service long small.helpers contained ready).mono
-      fun u reply => ⟨fun _ => reply, fun out => absurd in_ out⟩
-  · exact (CoreShortHash.leads_service short contained ready).mono
-      fun u reply => ⟨fun one => absurd one out, fun _ => ⟨fun _ => reply, fun no => absurd in_ no⟩⟩
-  · exact .call ready (h.live ready) fun u reply =>
-      .done ⟨fun in_ => absurd in_ out, fun _ => ⟨fun in_ => absurd in_ out', fun _ => reply⟩⟩
+  exact Served.widen (Leads.implement (Leads.of (run _ raise functions keys lookup))
+    (withHashes_contained h.contained) (withHashes_steady h.steady) fun t ready same tls =>
+      withHashes_code (tls ▸ long.frozen same) (fun g => tls ▸ (short g).frozen same) small.helpers
+        h.contained (fun _ one => h.live one) ready) h.widen
 
 end BtcLean.Impl.ISA.X86.ScriptHash

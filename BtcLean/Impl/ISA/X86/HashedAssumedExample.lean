@@ -25,7 +25,7 @@ variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library}
   {seat : Core.CacheSeat} {known : Option (List UInt8 → Bool)}
 
 /-- `memcpy` with little stack follows the contract with more stack. -/
-private theorem copied (pc : s.pc = coreAMD64MemcpyPLTBase) (reply : (helpers p).reply s t) :
+theorem small_copied (pc : s.pc = coreAMD64MemcpyPLTBase) (reply : (helpers p).reply s t) :
     (throwLibrary H F).reply s t := by
   intro k at_
   obtain rfl : k = .copy := ThrowService.base_inj (at_.symm.trans pc)
@@ -56,7 +56,7 @@ theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
   refine {
     heap := other functions.heap ?_
     raise := Library.patch_shared raise fun s one _ =>
-      ⟨one, helpers_live p s, fun _ => copied one.1⟩
+      ⟨one, helpers_live p s, fun _ => small_copied one.1⟩
     helpers := Library.patch_own (fun s _ => helpers_live p s) fun s both => absurd both.1 both.2
     secp := other functions.secp ?_
     keys := other keys ?_
