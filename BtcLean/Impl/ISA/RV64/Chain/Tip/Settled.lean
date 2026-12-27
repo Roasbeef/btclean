@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.VerdictAt
   # Ranges that keep their bytes and their blocks
 
   Checked claims:
+  * `copy_part`: a part of a range that keeps its bytes keeps its bytes.
   * `Since.settled`, `Moved.settled`: the ranges outside a step keep their bytes and blocks.
   * `VerdictAt.settled`: a verdict in such ranges survives.
 -/
@@ -27,6 +28,15 @@ section Steps
 
 variable {ok : Word → Prop} {H : Heap ok} {D E gone S rs news : List (Word × Nat)}
   {m mid heap : Memory} {c : Nat}
+
+/-- A part of a range that keeps its bytes keeps its bytes. -/
+theorem copy_part {q b : Word × Nat} (h : Copy m heap b.1 b.1 b.2) (part : Part q b) :
+    Copy m heap q.1 q.1 q.2 := fun j lt => by
+  have hit : Hits b (q.1 + BitVec.ofNat 64 j) := part _ <| by
+    rw [Hits, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
+    exact (Nat.mod_le _ _).trans_lt lt
+  have := h _ hit
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm b.1, BitVec.sub_add_cancel] at this
 
 /-- Nothing has happened. -/
 theorem Settled.refl : Settled H D m m := ⟨fun _ _ _ _ => rfl, fun _ _ _ _ _ live => live⟩
