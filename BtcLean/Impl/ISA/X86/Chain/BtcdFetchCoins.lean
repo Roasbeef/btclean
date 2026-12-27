@@ -12,8 +12,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdMissEach
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins CacheView CoinMapView Fresh Given OutPointsAt
-  Separate)
+open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins CacheView CoinMapView Fresh Given OutPointsAt)
 open BtcLean.Impl.ISA.RV64.Chain (LoadListResult)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
@@ -31,10 +30,10 @@ def fetchCoinsCost (G : Program) (V : CoinMapView) (C : CacheView) (t : CoinTabl
 set_option maxRecDepth 65536 in
 /-- The view is at RAX, the cache is at RBX, and the slice of outpoints is in RCX and RDI. -/
 theorem leads_fetchCoins (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : CoinInputs G S)
-    (code : CoinCode G m) (deep : G.deep ≤ depth) (deep' : C.deep + 80 ≤ depth)
+    (code : CoinCode G m) (deep : G.deep ≤ depth) (deep' : C.deep + 88 ≤ depth)
     (ready : Ready G S r m [(r 4 + 8#64, 40)] ([(r 0, 8)] ++ (hs ++ cs)) (depth + 160)
       (fetchCoinsCost G V C t os n n'))
-    (able : ∀ s ∈ hs ++ cs, Able G.base S s) (apart : ∀ s ∈ hs ++ cs, Away s [(r 0, 8)])
+    (able : ∀ s ∈ hs ++ cs, Able G.base S s) (apart : ∀ s ∈ hs ++ cs, Away s [(r 4, 8), (r 0, 8)])
     (far : ∀ s ∈ hs, Away s cs)
     (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 40))
     (view : Shown (reads G.p) 8 (r 0, 8)) (map : readLE m (r 0) 8 = p)
@@ -68,7 +67,8 @@ theorem leads_fetchCoins (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl 
     fun heap s new => now.away new (fun s mem => ⟨s, mem, .refl⟩) fun _ mem => nomatch mem
   have living := fun mid (stores : Changes (missWrites (r 4)) m mid) => (now.stores stores).live
   xgo_keep pool lib.rt.makeSlice S _ _ _ _ 36 0 os.length 4 with q heap ⟨made, cells, -⟩
-  xgo_run 0x6e
+  replace cells : Owned (reads G.p) (writes G.p) 4 _ := cells
+  xgo_run 129
   have made' : Fresh G.base m heap [] (q 0, 36 * os.length) :=
     made.chain (fun _ mem => nomatch mem) (living _ (by region))
   have spot := beyond _ _ made'
@@ -80,44 +80,37 @@ theorem leads_fetchCoins (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl 
     (by region) (fun _ mem => nomatch mem) le_rfl (by unfold fetchCoinsCost; omega)
   replace pools := pools.less (qs := missHolds (r 4) (r 0)) (by region)
   have kept : MissKept r os.length p heap := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
-  have away : Separate (missWrites (r 4)) [(r 0, 8)] := by
-    refine ⟨?_, ?_, trivial⟩ <;> simp only [List.cons_append, List.nil_append] <;> region
-  refine leads_missEach (u := r) (d := q 0) (m := m) (hs := hs) (cs := cs) lib list (by omega) deep
-    frame args view away coins os.length 0 _ heap (Nat.zero_add _)
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
+  refine leads_missEach (u := r) (d := q 0) (m := m) (hs := hs) (cs := cs) (D := depth + 160) lib
+    list (by omega) deep ready' (by omega) args view coins os.length 0 _ _ heap (Nat.zero_add _)
     ⟨⟨sigs, scripts, merkle, sizes, code⟩, now,
       pools.sub fun s mem => .tail _ mem,
       pools.sub fun s mem => List.mem_singleton.mp mem ▸ .head _,
-      fun s mem t one => List.mem_singleton.mp one ▸ clear s mem, bytes⟩ kept
-    ⟨cells, (fun i lt => nomatch lt), Nat.zero_le _, by omega, made'⟩ ?_ ?_ ?_ ?_ ?_ ?_
-    fun q' heap state kept array top thread' at6 at7 at10 => ?_
-  · simp only [↓readPut]
-  · simp only [↓readPut]
-  · simp only [↓readPut]
-  · simp only [↓readPut]
-  · simp only [↓readPut]
-    rfl
-  · simp only [↓readPut]
-  obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far',
-    same⟩ := state
-  obtain ⟨back, saved, saved', list', count, map⟩ := kept
-  delta missWrites missHolds at *
-  have still := now.world.still
-  have skirts := now.skirts
-  xgo_run
-  have length : (t.missing os).length < 2 ^ 31 :=
-    (List.length_filter_le ..).trans_lt (few.trans (by decide))
-  refine leads_callLoad (d := q 0) (room := os.length) (os := t.missing os) (t := t) (p := p)
-    (bs := bs) (n := n) (n' := n') (U := U) (v := r 0) (c := r 3) lib cache gl now pool.split.1
-    pool.split.2 other far far' ⟨sigs, scripts, merkle, sizes, code⟩
-    (coins.same lib.maps fun s mem => same s (List.mem_append_left _ mem))
-    (cache.same holds fun s mem => same s (List.mem_append_right _ mem)) array length
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ deep' ?_ ?_ ?_ ?_ le_rfl ?_ view ?_ ?_ ?last
-  case last =>
-    xgo_next q' last ⟨zero, zero', result⟩
+      fun s mem t one => List.mem_singleton.mp one ▸ clear s mem, bytes⟩ (by xgo_midway) kept
+    ⟨cells, (fun i lt => nomatch lt), Nat.zero_le _, by omega, made'⟩ ?_ ?_ ?_ ?_
+    fun q' g heap state mid kept array at2 at3 at0 => ?onward
+  case onward =>
+    obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far', same⟩ := state
+    obtain ⟨saved₁, saved₂, saved₃, count, map⟩ := kept
+    clear bytes
+    delta missWrites missHolds at *
+    xgo_resume 152
     xgo_run
-    xgo_return
-    exact ⟨trivial, trivial, result⟩
-  all_goals xgo_side
+    have length : (t.missing os).length < 2 ^ 31 :=
+      (List.length_filter_le ..).trans_lt (few.trans (by decide))
+    refine leads_callLoad (d := q 0) (room := os.length) (os := t.missing os) (t := t) (p := p)
+      (bs := bs) (n := n) (n' := n') (U := U) (v := r 0) (c := r 3) lib cache gl now pool.split.1
+      pool.split.2 other far far' ⟨sigs, scripts, merkle, sizes, code⟩
+      (coins.same lib.maps fun s mem => same s (List.mem_append_left _ mem))
+      (cache.same holds fun s mem => same s (List.mem_append_right _ mem)) array length
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ deep' ?_ ?_ ?_ ?_ ?_ le_rfl ?_ view ?_ ?_ ?last
+    case last =>
+      xgo_next q' last ⟨zero, zero', result⟩
+      xgo_run
+      xgo_return
+      exact ⟨trivial, trivial, result⟩
+    all_goals xgo_side
+  all_goals simp only [↓readPut]
+  rfl
 
 end BtcLean.Impl.ISA.X86.Chain
