@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Moving
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Rehashing
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Remainder
 
 /-!
@@ -18,9 +18,10 @@ variable {p : Permissions} {lib : Library} {h b cell x : Word} {n : Nat} {ks don
   {name : Word → Hash256} {m heap : Memory} {r u v : Nat → Word}
 
 /-- One node has moved. The function wrote the ranges `S`. -/
-private theorem moved {heap' : Memory} {done' : List Word} 
-    {S : List (Word × Nat)} (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) (writes : Changes S heap heap')
+private theorem moved {heap' : Memory} {done' : List Word} {S : List (Word × Nat)}
+    (site : GrowSite p h b n ks name r m)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap)
+    (writes : Changes S heap heap')
     (inside : ∀ s ∈ S, (∃ y ∈ (h + 16#64) :: ks, s = (y, 8) ∧ y ∉ rest) ∨
       ∃ i < n, s = (b + BitVec.ofNat 64 (8 * i), 8))
     (perm : done'.Perm (x :: done))
@@ -28,7 +29,7 @@ private theorem moved {heap' : Memory} {done' : List Word}
     (v13 : v 13 = rest.headD 0#64)
     (first : ∀ y ∈ done'.head?, v 11 = BitVec.ofNat 64 (bucketOf n (name y)))
     (same : Keeps [2, 3, 4, 6, 8, 9, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27] v u) :
-    Moving p h b n ks name r m cell done' rest v heap' := by
+    Rehashing p h b n ks name r m cell done' rest v heap' := by
   obtain ⟨perm0, _, chain, _, u2, u6, u8, u9, u17, u18, u19, kept, frame, changes, later⟩ := now
   have old : Chained heap x rest := by
     rcases chain with ⟨no, _⟩ | ⟨y, ys, eq, _, chain⟩
@@ -48,7 +49,8 @@ private theorem moved {heap' : Memory} {done' : List Word}
     refine read_copied (changes_copy writes fun s inS => ?_)
     rcases inside s inS with ⟨z, one, rfl, out⟩ | ⟨i, lt, rfl⟩
     · exact site.apart_links one (List.mem_cons_of_mem _ (mine y mem)) fun eq => out (eq ▸ mem)
-    · exact ((site.off (List.mem_cons_of_mem _ (mine y mem))).mono_right (part_slice (by omega))).symm
+    · exact ((site.off (List.mem_cons_of_mem _ (mine y mem))).mono_right
+        (part_slice (by omega))).symm
   have same' : Frozen p heap heap' := by
     refine changes_frozen writes fun s mem => ?_
     rcases inside s mem with ⟨z, one, rfl, _⟩ | ⟨i, lt, rfl⟩
@@ -80,7 +82,7 @@ private abbrev Onward (p : Permissions) (h b : Word) (n : Nat) (ks : List Word)
     (t : State) : Prop :=
   t.pc = (if rest = [] then coreRV64HeaderRehashBase + 130#64
     else coreRV64HeaderRehashBase + 94#64) ∧
-  ∃ done, Moving p h b n ks name r m cell done rest t.regs t.mem
+  ∃ done, Rehashing p h b n ks name r m cell done rest t.regs t.mem
 
 private theorem onward (live : ∀ y ∈ rest, y ≠ 0#64) :
     (if rest.headD 0#64 = 0#64 then coreRV64HeaderRehashBase + 130#64
@@ -95,7 +97,7 @@ private theorem onward (live : ∀ y ∈ rest, y ≠ 0#64) :
 set_option maxRecDepth 65536 in
 /-- The bucket of the node is empty. The node becomes the first one of the list. -/
 private theorem step_empty (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap)
     (empty : bucketWord heap b (bucketOf n (name x)) = 0#64)
     (kept : Keeps [2, 3, 4, 6, 8, 9, 11, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27] v u)
     (v12 : v 12 = BitVec.ofNat 64 (bucketOf n (name x))) (v13 : v 13 = rest.headD 0#64)
@@ -219,7 +221,7 @@ private theorem step_empty (site : GrowSite p h b n ks name r m)
 set_option maxRecDepth 65536 in
 /-- The bucket of the node is not empty. The node becomes the first one of the bucket. -/
 private theorem step_used (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap)
     (used : bucketWord heap b (bucketOf n (name x)) ≠ 0#64)
     (kept : Keeps [2, 3, 4, 6, 8, 9, 11, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27] v u)
     (v13 : v 13 = rest.headD 0#64) (v14 : v 14 = x)
@@ -289,7 +291,7 @@ private theorem step_used (site : GrowSite p h b n ks name r m)
 set_option maxRecDepth 65536 in
 /-- One node. -/
 private theorem step (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) :
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) :
     Leads p lib ⟨coreRV64HeaderRehashBase + 94#64, u, heap⟩
       (Onward p h b n ks name r m cell rest) := by
   have code := (site.code.frozen now.later) .headerRehash
@@ -323,11 +325,11 @@ private theorem step (site : GrowSite p h b n ks name r m)
 
 /-- The loop moves all nodes that are left. -/
 theorem leads_headerMove (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done rest u heap) :
+    (now : Rehashing p h b n ks name r m cell done rest u heap) :
     Leads p lib ⟨if rest = [] then coreRV64HeaderRehashBase + 130#64
         else coreRV64HeaderRehashBase + 94#64, u, heap⟩ fun t =>
       t.pc = coreRV64HeaderRehashBase + 130#64 ∧
-      ∃ ks', Moving p h b n ks name r m cell ks' [] t.regs t.mem := by
+      ∃ ks', Rehashing p h b n ks name r m cell ks' [] t.regs t.mem := by
   induction rest generalizing done u heap with
   | nil => exact .done ⟨rfl, done, now⟩
   | cons x rest ih =>

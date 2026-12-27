@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Chained
   address of the word that leads to the first node of the group.
 
   Checked claims:
-  * `Placed.front`: a new group in front of the others.
-  * `Placed.into`: a new node at the start of a group.
+  * `Bucketed.front`: a new group in front of the others.
+  * `Bucketed.into`: a new node at the start of a group.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -29,17 +29,17 @@ def Groups.used (gs : Groups) : List Nat := gs.map Prod.fst
 
 /-- The array `word` leads to the groups `gs`. The word at `l` leads to the first node, and
 `slot` gives the bucket of a node. -/
-def Placed (word : Nat → Word) (slot : Word → Nat) : Word → Groups → Prop
+def Bucketed (word : Nat → Word) (slot : Word → Nat) : Word → Groups → Prop
   | _, [] => True
   | l, (i, g) :: gs => word i = l ∧ g ≠ [] ∧ (∀ x ∈ g, slot x = i) ∧
-      Placed word slot (g.getLastD l) gs
+      Bucketed word slot (g.getLastD l) gs
 
 variable {word word' : Nat → Word} {slot : Word → Nat} {gs hs : Groups} {g : List Word}
   {l x y : Word} {i : Nat}
 
 /-- The groups depend only on the words of their buckets. -/
-theorem Placed.congr (h : Placed word slot l gs) (same : ∀ i ∈ gs.used, word' i = word i) :
-    Placed word' slot l gs := by
+theorem Bucketed.congr (h : Bucketed word slot l gs) (same : ∀ i ∈ gs.used, word' i = word i) :
+    Bucketed word' slot l gs := by
   induction gs generalizing l with
   | nil => trivial
   | cons e gs ih =>
@@ -48,10 +48,11 @@ theorem Placed.congr (h : Placed word slot l gs) (same : ∀ i ∈ gs.used, word
     exact ⟨(same i (.head _)).trans first, some, all, ih rest fun j mem => same j (.tail _ mem)⟩
 
 /-- A new group in front of the others. -/
-theorem Placed.front (h : Placed word slot l gs) (nodup : gs.used.Nodup) (new : slot x ∉ gs.used)
-    (here : word' (slot x) = l) (head : ∀ i ∈ gs.used.head?, word' i = x)
+theorem Bucketed.front (h : Bucketed word slot l gs) (nodup : gs.used.Nodup)
+    (new : slot x ∉ gs.used) (here : word' (slot x) = l)
+    (head : ∀ i ∈ gs.used.head?, word' i = x)
     (same : ∀ i ∈ gs.used.tail, word' i = word i) :
-    Placed word' slot l ((slot x, [x]) :: gs) := by
+    Bucketed word' slot l ((slot x, [x]) :: gs) := by
   refine ⟨here, List.cons_ne_nil _ _, by simp, ?_⟩
   cases gs with
   | nil => trivial
@@ -67,8 +68,8 @@ theorem Placed.front (h : Placed word slot l gs) (nodup : gs.used.Nodup) (new : 
     exact rest.congr same
 
 /-- A new node at the start of a group. -/
-theorem Placed.into (h : Placed word slot l (hs ++ (slot x, g) :: gs)) (some : g ≠ []) :
-    Placed word slot l (hs ++ (slot x, x :: g) :: gs) := by
+theorem Bucketed.into (h : Bucketed word slot l (hs ++ (slot x, g) :: gs)) (some : g ≠ []) :
+    Bucketed word slot l (hs ++ (slot x, x :: g) :: gs) := by
   induction hs generalizing l with
   | nil =>
     obtain ⟨first, _, all, rest⟩ := h
@@ -89,7 +90,7 @@ theorem last_append (xs ys : List Word) (l : Word) :
   | cons x xs ih => rw [List.cons_append, List.getLastD_cons, List.getLastD_cons, ih]
 
 /-- The nodes of the groups in front end with the word of the next group. -/
-theorem Placed.first (h : Placed word slot l (hs ++ (i, g) :: gs)) :
+theorem Bucketed.first (h : Bucketed word slot l (hs ++ (i, g) :: gs)) :
     word i = (Groups.nodes hs).getLastD l ∧ g ≠ [] ∧ ∀ x ∈ g, slot x = i := by
   induction hs generalizing l with
   | nil => exact ⟨h.1, h.2.1, h.2.2.1⟩
@@ -101,7 +102,7 @@ theorem Placed.first (h : Placed word slot l (hs ++ (i, g) :: gs)) :
     rw [Groups.nodes, Groups.nodes, List.flatMap_cons, last_append]
 
 /-- The nodes of a group belong to its bucket. -/
-theorem Placed.all (h : Placed word slot l gs) : ∀ e ∈ gs, ∀ x ∈ e.2, slot x = e.1 := by
+theorem Bucketed.all (h : Bucketed word slot l gs) : ∀ e ∈ gs, ∀ x ∈ e.2, slot x = e.1 := by
   induction gs generalizing l with
   | nil => simp
   | cons e gs ih =>
@@ -111,7 +112,7 @@ theorem Placed.all (h : Placed word slot l gs) : ∀ e ∈ gs, ∀ x ∈ e.2, sl
     · exact ih h.2.2.2 f mem
 
 /-- Each node belongs to a bucket that is in use. -/
-theorem Placed.mem (h : Placed word slot l gs) (mem : x ∈ gs.nodes) : slot x ∈ gs.used := by
+theorem Bucketed.mem (h : Bucketed word slot l gs) (mem : x ∈ gs.nodes) : slot x ∈ gs.used := by
   induction gs generalizing l with
   | nil => simp [Groups.nodes] at mem
   | cons e gs ih =>

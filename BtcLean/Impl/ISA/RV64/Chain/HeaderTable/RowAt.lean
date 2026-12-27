@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucket
-import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Placed
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Bucketed
 import BtcLean.Impl.ISA.RV64.Chain.Since
 
 /-!
@@ -31,12 +31,12 @@ structure RowAt (m : Memory) (b l : Word) (n : Nat) (slot : Word → Nat) (ks : 
   /-- The list. -/
   chain : Chained m l ks
   /-- The groups of the buckets, and the words of the empty buckets. -/
-  groups : ∃ gs : Groups, ks = gs.nodes ∧ gs.used.Nodup ∧ Placed (bucketWord m b) slot l gs ∧
+  groups : ∃ gs : Groups, ks = gs.nodes ∧ gs.used.Nodup ∧ Bucketed (bucketWord m b) slot l gs ∧
     ∀ i < n, i ∉ gs.used → bucketWord m b i = 0#64
 
 variable {m heap : Memory} {b l x a : Word} {n i : Nat} {slot : Word → Nat} {ks : List Word}
 
-private theorem used_lt {gs : Groups} (placed : Placed (bucketWord m b) slot l gs)
+private theorem used_lt {gs : Groups} (placed : Bucketed (bucketWord m b) slot l gs)
     (inside : ∀ y ∈ gs.nodes, slot y < n) (mem : i ∈ gs.used) : i < n := by
   obtain ⟨⟨j, g⟩, within, rfl⟩ := List.mem_map.mp mem
   obtain ⟨hs, fs, rfl⟩ := List.append_of_mem within
@@ -91,7 +91,7 @@ theorem RowAt.nil (first : readLE m l 8 = 0#64) (empty : ∀ i < n, bucketWord m
 theorem RowAt.word (row : RowAt m b l n slot ks) (some : bucketWord m b i ≠ 0#64) (lt : i < n) :
     ∃ (hs fs : Groups) (g : List Word), ks = Groups.nodes (hs ++ (i, g) :: fs) ∧
       (Groups.used (hs ++ (i, g) :: fs)).Nodup ∧
-      Placed (bucketWord m b) slot l (hs ++ (i, g) :: fs) ∧
+      Bucketed (bucketWord m b) slot l (hs ++ (i, g) :: fs) ∧
       ∀ j < n, j ∉ Groups.used (hs ++ (i, g) :: fs) → bucketWord m b j = 0#64 := by
   obtain ⟨gs, rfl, nodup, placed, empty⟩ := row.groups
   have mem : i ∈ gs.used := Classical.byContradiction fun out => some (empty i lt out)
@@ -119,7 +119,7 @@ theorem RowAt.leader (row : RowAt m b l n slot ks) (first : a ∈ ks.head?) :
   | nil => simp [Groups.nodes] at first
   | cons e gs =>
     obtain ⟨i, g⟩ := e
-    obtain ⟨value, some, all⟩ := Placed.first (hs := []) placed
+    obtain ⟨value, some, all⟩ := Bucketed.first (hs := []) placed
     obtain ⟨y, g, rfl⟩ := List.exists_cons_of_ne_nil some
     obtain rfl : y = a := by simpa [Groups.nodes] using first
     rw [all y (.head _)]

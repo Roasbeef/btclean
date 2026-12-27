@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowSite
   # The state while the nodes move to a larger header table on RV64
 
   Checked claims:
-  * `Moving.old`, `Moving.once`, `Moving.new`, `Moving.out`: a node is in one part only.
+  * `Rehashing.old`, `Rehashing.once`, `Rehashing.new`, `Rehashing.out`: a node is in one part only.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -15,7 +15,7 @@ open Wide
 
 /-- The nodes `done` are in the new table. The nodes `todo` still have their old links. The
 loop started in the memory `m`. -/
-structure Moving (p : Permissions) (h b : Word) (n : Nat) (ks : List Word)
+structure Rehashing (p : Permissions) (h b : Word) (n : Nat) (ks : List Word)
     (name : Word → Hash256) (r : Nat → Word) (m : Memory) (cell : Word) (done todo : List Word)
     (u : Nat → Word) (heap : Memory) : Prop where
   /-- Every node is in one of the two parts. -/
@@ -53,7 +53,7 @@ variable {p : Permissions} {h b cell x : Word} {n : Nat} {ks done rest : List Wo
   {name : Word → Hash256} {m heap : Memory} {r u : Nat → Word}
 
 /-- The links in the new table are words of the object and of nodes. -/
-theorem Moving.old (now : Moving p h b n ks name r m cell done (x :: rest) u heap) {y : Word}
+theorem Rehashing.old (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) {y : Word}
     (mem : y ∈ (h + 16#64) :: x :: done) : y ∈ (h + 16#64) :: ks := by
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .head _
@@ -62,25 +62,25 @@ theorem Moving.old (now : Moving p h b n ks name r m cell done (x :: rest) u hea
     · simp
     · simp [mem]
 
-private theorem Moving.all (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) :
+private theorem Rehashing.all (site : GrowSite p h b n ks name r m)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) :
     (((h + 16#64) :: done) ++ x :: rest).Nodup :=
   (now.perm.cons _).nodup_iff.mpr (nodup_parts site.apart)
 
 /-- The words with links in the new table have different addresses. -/
-theorem Moving.once (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) :
+theorem Rehashing.once (site : GrowSite p h b n ks name r m)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) :
     ((h + 16#64) :: done).Nodup := (List.nodup_append.mp (all site now)).1
 
 /-- The next node is not in the new table. -/
-theorem Moving.new (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) :
+theorem Rehashing.new (site : GrowSite p h b n ks name r m)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) :
     x ∉ (h + 16#64) :: done :=
   fun mem => (List.nodup_append.mp (all site now)).2.2 _ mem _ (.head _) rfl
 
 /-- The nodes behind the next one are neither in the new table nor equal to it. -/
-theorem Moving.out (site : GrowSite p h b n ks name r m)
-    (now : Moving p h b n ks name r m cell done (x :: rest) u heap) {y : Word}
+theorem Rehashing.out (site : GrowSite p h b n ks name r m)
+    (now : Rehashing p h b n ks name r m cell done (x :: rest) u heap) {y : Word}
     (mem : y ∈ (h + 16#64) :: x :: done) : y ∉ rest := by
   obtain ⟨_, second, both⟩ := List.nodup_append.mp (all site now)
   intro within

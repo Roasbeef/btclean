@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
 
   Checked claims:
   * `TableAt.since`: the table survives a step that changes other memory in use.
+  * `TableAt.replaced`: the parts of the table stay apart with another array.
   * `TableAt.front`: the pointers of the list belong to the object and the nodes.
 -/
 
@@ -36,8 +37,8 @@ structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Wo
   taken : H.Owned m h 56
   /-- The program may use the array. -/
   array : Owned p.readable p.writable 8 (b, 8 * n)
-  /-- The array is a block or part of the object. -/
-  held : b = h + 48#64 ∧ n = 1 ∨ H.block m b (8 * n)
+  /-- The array is part of the object, or a block apart from it. -/
+  held : b = h + 48#64 ∧ n = 1 ∨ H.block m b (8 * n) ∧ Apart (h, 56) (b, 8 * n)
   /-- The address of the array. -/
   start : readLE m h 8 = b
   /-- The number of buckets. -/
@@ -90,10 +91,23 @@ theorem TableAt.used (table : TableAt p H h b n ks name m) :
   simp only [tableParts, List.mem_cons, List.mem_map] at mem
   rcases mem with rfl | rfl | ⟨x, mem, rfl⟩
   · exact used_part table.taken (by region)
-  · rcases table.held with ⟨rfl, rfl⟩ | live
+  · rcases table.held with ⟨rfl, rfl⟩ | ⟨live, _⟩
     · exact used_part table.taken (show Part (h + 48#64, 8) (h, 56) by region)
     · exact H.inside _ _ _ live
   · exact H.inside _ _ _ (table.live x mem)
+
+/-- The parts of the table stay apart with another array. -/
+theorem TableAt.replaced (table : TableAt p H h b n ks name m) {c : Word} {k : Nat}
+    (gap : ∀ q ∈ tableParts h b n ks, Apart (c, 8 * k) q) :
+    (tableParts h c k ks).Pairwise Apart := by
+  obtain ⟨first, _, rest⟩ := by
+    simpa only [tableParts, List.pairwise_cons] using table.apart
+  simp only [tableParts, List.pairwise_cons]
+  refine ⟨fun q mem => ?_, fun q mem => gap q ?_, rest⟩
+  · rcases List.mem_cons.mp mem with rfl | mem
+    · exact (gap (h, 48) (by simp [tableParts])).symm
+    · exact first q (List.mem_cons_of_mem _ mem)
+  · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)
 
 /-- The table survives a step that changes other memory in use. -/
 theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
@@ -110,9 +124,13 @@ theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
       (pos : 0 < k) : a ≠ 0#64 := by
     rintro rfl
     exact host (own.read.2 0 pos)
+  have pos : 0 < 8 * n := by
+    have := table.some
+    omega
   refine { table with
     taken := step.owned table.taken
-    held := table.held.imp_right fun live => step.blocks _ _ ?_ ?_ live (by simp)
+    held := table.held.imp_right fun ⟨live, gap⟩ =>
+      ⟨step.blocks _ _ pos (nonzero table.array pos) live (by simp), gap⟩
     start := by rw [show readLE heap h 8 = readLE m h 8 by rv_fact]; exact table.start
     count := by
       rw [show readLE heap (h + 8#64) 8 = readLE m (h + 8#64) 8 by rv_fact]; exact table.count
@@ -124,9 +142,6 @@ theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
       fun x _ => Nat.mod_lt _ table.some
     nodes := fun x mem => (table.nodes x mem).frozen same
     live := fun x mem => step.blocks _ _ (by decide) ?_ (table.live x mem) (by simp) }
-  · have := table.some
-    omega
-  · exact nonzero table.array (by have := table.some; omega)
   · exact copy_slice (o := 16) object (by decide)
   · exact nonzero (table.nodes x mem).next (by decide)
 
