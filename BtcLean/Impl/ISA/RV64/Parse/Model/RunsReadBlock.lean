@@ -94,7 +94,7 @@ theorem read_host (small : bs.length ≤ streamLimit) :
       guardFixed := cell.1.fixed
       keep := fun _ _ => parseLibrary_frozen arena_allocator
       bytes := parseLibrary_covers arena_allocator .bytes
-      null := fun some => some rfl }
+      null := fun some => some.2 rfl }
     fail := {
       cover := parseLibrary_fail arena_allocator
       type := type.1.shown
@@ -114,7 +114,7 @@ theorem read_host (small : bs.length ≤ streamLimit) :
       item (t := (coreRV64MostOutputsBase, coreRV64MostOutputs)) 4 rfl,
       item (t := (coreRV64MostItemsBase, coreRV64MostItems)) 5 rfl⟩
     low := fun x own => by
-      have := own.2
+      have := own.1
       omega
     hash := ⟨parseLibrary_covers arena_allocator .sha, parse_hashers_linked fit,
       lengths_linked fit⟩ }

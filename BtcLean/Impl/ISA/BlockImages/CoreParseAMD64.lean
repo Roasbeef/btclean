@@ -1138,10 +1138,10 @@ def coreAMD64OutPointTail : Array (BitVec 8) := #[
     0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff]
 
 /-- Linked address of the constant. -/
-def coreAMD64TxHeadBase : BitVec 64 := 0xbd4ef8
+def coreAMD64OwnerCountsBase : BitVec 64 := 0xbd4ef8
 
 /-- Bytes of the constant in increasing address order. -/
-def coreAMD64TxHead : Array (BitVec 8) := #[
+def coreAMD64OwnerCounts : Array (BitVec 8) := #[
     0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00]
 
 /-- The functions of CoreParseAMD64. -/

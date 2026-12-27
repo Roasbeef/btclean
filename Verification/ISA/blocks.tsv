@@ -763,7 +763,7 @@ CoreParseAMD64	coreAMD64	ComputeWtxid	_ZNK12CTransaction18ComputeWitnessHashEv	-
 CoreParseAMD64	coreAMD64	ComputeWtxidRest	_ZNK12CTransaction18ComputeWitnessHashEv.part.0	-	-
 CoreParseAMD64	coreAMD64	HashTx	_Z20SerializeTransactionI12ParamsStreamIR10HashWriter20TransactionSerParamsE12CTransactionEvRKT0_RT_RKS3_.isra.0	-	-
 CoreParseAMD64	coreAMD64	OutPointTail	-	0xbd9010	8
-CoreParseAMD64	coreAMD64	TxHead	-	0xbd4ef8	8
+CoreParseAMD64	coreAMD64	OwnerCounts	-	0xbd4ef8	8
 CoreTxHashAMD64	coreAMD64	WriteCompact	_Z16WriteCompactSizeI12ParamsStreamIR10HashWriter20TransactionSerParamsEEvRT_m	-	-
 CoreParseTextsAMD64	coreAMD64	EndText	-	0xbd4498	32
 CoreParseTextsAMD64	coreAMD64	CompactTexts	-	0xbd4be0	66
