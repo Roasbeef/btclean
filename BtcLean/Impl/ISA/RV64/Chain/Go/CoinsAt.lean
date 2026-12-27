@@ -96,7 +96,7 @@ theorem Extends.coinEntry (x : Extends S S') (h : CoinEntryAt G S m a e) :
   { h with script := x.text h.script }
 
 /-- The coins stay while their memory does. -/
-theorem CoinsAt.same (lib : CoinMapLibrary G V) (h : CoinsAt G S V m p ms es f t n)
+theorem CoinsAt.same (lib : CoinMapRules V) (h : CoinsAt G S V m p ms es f t n)
     (one : ∀ s ∈ ms, Same s m heap) (two : ∀ s ∈ es, Same s m heap) :
     CoinsAt G S V heap p ms es f t n :=
   { h with
@@ -106,7 +106,7 @@ theorem CoinsAt.same (lib : CoinMapLibrary G V) (h : CoinsAt G S V m p ms es f t
       exact ⟨mem, e, entry, here.same (two _ mem)⟩ }
 
 /-- The number of keys is a bound. -/
-theorem CoinsAt.grow {n' : Nat} (lib : CoinMapLibrary G V) (h : CoinsAt G S V m p ms es f t n)
+theorem CoinsAt.grow {n' : Nat} (lib : CoinMapRules V) (h : CoinsAt G S V m p ms es f t n)
     (le : n ≤ n') : CoinsAt G S V m p ms es f t n' :=
   { h with map := lib.more h.map le }
 
@@ -139,7 +139,7 @@ theorem CoinsAt.look (h : CoinsAt G S V m p ms es f t n) (o : OutPoint) :
       exact ⟨mem, rfl, here⟩
 
 /-- One entry has changed. -/
-theorem CoinsAt.replace (lib : CoinMapLibrary G V) (h : CoinsAt G S V m p ms es f t n)
+theorem CoinsAt.replace (lib : CoinMapRules V) (h : CoinsAt G S V m p ms es f t n)
     (at_ : f (spendKey o) = some a) (new : CoinEntryAt G S heap a e)
     (one : ∀ s ∈ ms, Same s m heap) (two : ∀ s ∈ es.erase (a, 40), Same s m heap) :
     CoinsAt G S V heap p ms es f (Function.update t o (some (some e))) n := by
@@ -221,14 +221,14 @@ def CoinsIn (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : Word)
 variable {cs : List (Word × Nat)}
 
 /-- The coins stay while their memory does. -/
-theorem CoinsIn.same (lib : CoinMapLibrary G V) (h : CoinsIn G S V m p cs t n)
+theorem CoinsIn.same (lib : CoinMapRules V) (h : CoinsIn G S V m p cs t n)
     (same : ∀ s ∈ cs, Same s m heap) : CoinsIn G S V heap p cs t n := by
   obtain ⟨ms, es, f, rfl, h⟩ := h
   exact ⟨ms, es, f, rfl, h.same lib (fun s mem => same s (List.mem_append_left _ mem))
     fun s mem => same s (List.mem_append_right _ mem)⟩
 
 /-- The number of keys is a bound. -/
-theorem CoinsIn.grow {n' : Nat} (lib : CoinMapLibrary G V) (h : CoinsIn G S V m p cs t n)
+theorem CoinsIn.grow {n' : Nat} (lib : CoinMapRules V) (h : CoinsIn G S V m p cs t n)
     (le : n ≤ n') : CoinsIn G S V m p cs t n' := by
   obtain ⟨ms, es, f, eq, h⟩ := h
   exact ⟨ms, es, f, eq, h.grow lib le⟩

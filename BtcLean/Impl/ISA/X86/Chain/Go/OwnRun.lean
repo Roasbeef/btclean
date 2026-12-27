@@ -64,10 +64,10 @@ theorem own_run (now : Now G.base S ⟨r 4, rs, cost, m₀⟩ sp depth w l n k m
     exact both.mine q one x (part x hit) safe off
 
 /-- The function could have started with the memory of now. -/
-theorem Ready.again (h : Ready G S r m₀ rs [] depth cost)
+theorem Ready.again {q : List (Word × Nat)} (h : Ready G S r m₀ rs q depth cost)
     (now : Now G.base S ⟨r 4, ws, c, m₀⟩ sp d w l n k m)
     (link : readLE m (r 4) 8 = readLE m₀ (r 4) 8) (last : ∀ s ∈ N, Lasting G.base m s)
-    (far : ∀ s ∈ rs, Away s N) : Ready G (S.keep m N) r m rs [] depth k where
+    (far : ∀ s ∈ rs, Away s N) : Ready G (S.keep m N) r m rs q depth k where
   link := by rw [link]; exact h.link
   high := h.high
   clear := h.clear
@@ -78,7 +78,7 @@ theorem Ready.again (h : Ready G S r m₀ rs [] depth cost)
   stack := h.stack.keep now.world
   able s mem := (h.able s mem).keep (far s mem)
   held s mem := (h.held s mem).grown now.live
-  shown _ mem := nomatch mem
+  shown s mem := (h.shown s mem).grown now.live
   separate := h.separate
   room := by
     have one : G.heap.room m₀ + k ≤ G.heap.room m + c := now.room
