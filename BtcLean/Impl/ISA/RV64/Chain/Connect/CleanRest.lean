@@ -18,7 +18,7 @@ Checked claims:
   the spent outputs, and the data for the script checks.
 * `cleanReturn`: it destroys the undo data and returns with its value.
 * `endCleanup`: from here the function returns its value, and the view and the objects of the caller
-  stay the same.
+  stay the same. It returns only blocks of its own.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -529,7 +529,9 @@ theorem endCleanup {v : Word} (tools : EarlyTools B lib m) (regs : CleanupRegs r
         HandingOver V (connectStack r :: (K.ranges ++ connectOutside r n)) (r 14) coins F m spent
           F' [] out.mem ∧ Frozen p heap out.mem ∧ Copy heap out.mem (r 12) (r 12) 72 ∧
             Copy heap out.mem (r 13 + 84#64) (r 13 + 84#64) 8 ∧ K.holds out.mem ∧
-              ∀ h ∈ x, B.best (r 14) h F' out.mem := by
+              (∀ h ∈ x, B.best (r 14) h F' out.mem) ∧
+                ∃ gone, (∀ g ∈ gone, g ∈ o.ranges ∧ 0 < g.2) ∧
+                  Since H gone [cleanStack r] 0 heap out.mem := by
   have stack := site.stack
   refine (cleanHeights tools regs now).bind ?_
   rintro ⟨pc, q, mid⟩ ⟨regs1, freed, rfl⟩
@@ -575,6 +577,7 @@ theorem endCleanup {v : Word} (tools : EarlyTools B lib m) (regs : CleanupRegs r
       (apartStack _ (List.mem_append_right _ marked)),
     K.after now.caches same fun z inside => kept' z (.tail _ (List.mem_append_left _ inside))
       (apartStack z (List.mem_append_left _ inside)),
-    fun h mem => B.after (now.best h mem) over.view since same (fun g mem => (sizes g mem).2) clear⟩
+    fun h mem => B.after (now.best h mem) over.view since same (fun g mem => (sizes g mem).2) clear,
+    gone, sizes, since⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -132,7 +132,7 @@ theorem connectWhole {left : Nat} (tools : ConnectTools B K lib cell r (mainCont
     dsimp only at at_ regs value ready raised now
     subst at_
     refine (endCleanup tools.early regs now value.2).mono ?_
-    rintro out ⟨back, top, kept, result, handing, -, verdict, marked, caches, best⟩
+    rintro out ⟨back, top, kept, result, handing, -, verdict, marked, caches, best, -⟩
     refine finish out (.inl ⟨store_, .inl ⟨F7, ⟨back, top, kept, result, caches, used', by omega,
       handing⟩, ready.state.copied verdict (handing.mine _ mark), best _ rfl, ?_⟩⟩)
     have word : Copy m7 out.mem (r 13 + 88#64) (r 13 + 88#64) 4 := by

@@ -55,6 +55,18 @@ def BlockUnwritten (site : ConnectSite B K r pow s b e rest n c t F m) (total : 
   ∃ F', BlockReturned site (s.utxos.applyTxsCore s.height b.txs.val) total 0#64 F' out ∧
     readLE out.mem (r 12) 4 = 2#64
 
+/-- The room that a rejection may need. -/
+def rejectRoom : Nat := 32
+
+/-- The function has rejected the block. It returns false, and the state has the code `code`. The
+strings of the state were not in use in a memory `mid` in which the ranges of the function and the
+objects of the caller were in use. -/
+def BlockRejected (site : ConnectSite B K r pow s b e rest n c t F m) (total : Nat) (code : Word)
+    (out : State) : Prop :=
+  ∃ coins F' mid, BlockReturned site coins total 0#64 F' out ∧
+    RejectedState p H (r 12) code mid out.mem ∧
+      ∀ q ∈ connectStack r :: (K.ranges ++ connectOutside r n), H.Owned mid q.1 q.2
+
 /-- The function is at one of its four places for a rejection, and the rule for this place does not
 hold. -/
 def BlockRejecting (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Library)
@@ -68,6 +80,7 @@ def BlockRejecting (site : ConnectSite B K r pow s b e rest n c t F m) (lib : Li
       blockReward s (blockFees spent b.txs.val) < coinbaseValueOut b ∧
         ∃ used o len, used ≤ total ∧
           EndAt site lib cell none (s.utxos.applyTxsCore s.height b.txs.val) used o len 3844#64
-            (AtReward site (blockFees spent b.txs.val)) out
+            (fun q heap => q 15 = r 2 - 4208#64 ∧
+              AtReward site (blockFees spent b.txs.val) q heap) out
 
 end BtcLean.Impl.ISA.RV64.Chain

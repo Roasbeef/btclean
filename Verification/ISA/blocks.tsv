@@ -662,3 +662,4 @@ BtcdBlockContextAMD64	btcdAMD64	PushData	github.com/btcsuite/btcd/txscript/v2.(*
 BtcdBlockContextAMD64	btcdAMD64	BlockContext	github.com/btcsuite/btcd/blockchain.(*BlockChain).checkBlockContext	-	-
 BtcdBlockContextAMD64	btcdAMD64	BuilderConfigType	-	0xa0b720	48
 BtcdBlockContextAMD64	btcdAMD64	BuilderType	-	0xa31fe0	48
+CoreRejectRV64	coreRV64	RejectTexts	-	0x93aec0	800
