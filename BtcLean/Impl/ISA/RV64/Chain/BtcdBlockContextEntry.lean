@@ -53,13 +53,14 @@ theorem leads_contextEntry {post : Btcd.RiscV.State → Prop} (code : BlockConte
       BlockContextState G S D ds (contextCall r m bs b.txs.val hs ds cost) [] cost q heap →
       readLE heap (r 10 + 240#64) 8 = readLE m (r 10 + 240#64) 8 →
       readLE heap (r 10 + 248#64) 8 = readLE m (r 10 + 248#64) 8 →
-      readLE heap ((contextCall r m bs b.txs.val hs ds cost).sp + 240#64) 4 &&& 1#64 = r 13 &&& 1#64 →
+      readLE heap ((contextCall r m bs b.txs.val hs ds cost).sp + 240#64) 4 &&& 1#64 =
+        r 13 &&& 1#64 →
       HeaderCall S r q →
       Leads G.p G.lib ⟨0x2f5ac6#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩ post := by
   obtain ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩ := code
-  have entered := ready.enter_stock (d := max D.deep (G.deep + 808)) (n := 208) caches holds same able far
-    (by omega) (by decide) rfl
+  have entered := ready.enter_stock (d := max D.deep (G.deep + 808)) (n := 208) caches holds
+    same able far (by omega) (by decide) rfl
   have apart' : Apart (r 2 + 8#64, 32) (r 10 + 240#64, 16) := ready.separate.1 _ (.head _)
   clear same
   go_start 208

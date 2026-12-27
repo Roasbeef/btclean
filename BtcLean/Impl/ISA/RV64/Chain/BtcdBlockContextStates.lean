@@ -24,7 +24,8 @@ open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Word}
-  {hs ds : List (Word × Nat)} {D : DeploymentView} {csv segwit : Nat} {b : BtcLean.Block} {w₁ w₂ t o f : Word}
+  {hs ds : List (Word × Nat)} {D : DeploymentView} {csv segwit : Nat} {b : BtcLean.Block}
+  {w₁ w₂ t o f : Word}
   {P : HeaderChainParams} {fast : Bool} {h' : BlockHeader} {l : List BlockHeader}
   {good : Nat → Hash256 → Bool} {last : Option Nat → Prop}
 
@@ -58,7 +59,8 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
     (fixed : P.pow.noRetargeting = true → ∀ x ∈ h' :: l, x.bits = P.pow.powLimitCompact) :
     Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩
       (Returned G ⟨btcdRV64BlockContextBase, r, m⟩
-        ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs ++ ds) (contextStatesCost G D b.txs.val)
+        ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs ++ ds)
+          (contextStatesCost G D b.txs.val)
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
               (good (l.length + 1) b.header.hash) last) fast
@@ -66,7 +68,8 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G m hs bs b.txs.val new heap) (q 10) ∧ Answers D G m ds heap) := by
-  refine leads_contextEntry code ready args box caches holds state.same able far fun room q heap st same same' slot regs => ?_
+  refine leads_contextEntry code ready args box caches holds state.same able far
+    fun room q heap st same same' slot regs => ?_
   rw [← same] at word
   rw [← same'] at word'
   rw [flags] at slot
@@ -139,8 +142,9 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
       have rules := (ruleCode_eq_none_iff.mp fine).2
       have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
         not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
-      refine (leads_contextTime (old := ds) (e := 0) (p := P.pow) (v := P.version) (more := []) libs state
-        state' room box ctxs (by rwa [ctxs] at at_bs) size txs base null net versions new chain.1
+      refine (leads_contextTime (old := ds) (e := 0) (p := P.pow) (v := P.version) (more := [])
+        libs state state' room box ctxs (by rwa [ctxs] at at_bs) size txs base null net versions new
+        chain.1
         (by context_state)).mono fun s back => back.imp fun q heap ⟨verdict', caches, answers⟩ => ?_
       by_cases ok : BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)

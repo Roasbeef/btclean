@@ -56,7 +56,8 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     (at8 : r 8 = BitVec.ofNat 64 (time + epoch)) :
     Leads G.p G.lib ⟨0x2f5b14#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost
-        (ContextBodyVerdict G D old c (BodyContext b (l.length + 1) time v.bip34Height segwit))) := by
+        (ContextBodyVerdict G D old c
+          (BodyContext b (l.length + 1) time v.bip34Height segwit))) := by
   obtain ⟨now, stock, ⟨jumps, work, header, context, points, time_, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
   have frame := room.frame
@@ -85,9 +86,11 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   have bound := count_le_size b
   have fail (no : ¬BodyContext b (l.length + 1) time v.bip34Height segwit) {q : Nat → Word}
       {heap : Memory} (bad : ContextRefused G D old c q heap) :
-      ContextBodyVerdict G D old c (BodyContext b (l.length + 1) time v.bip34Height segwit) q heap :=
+      ContextBodyVerdict G D old c (BodyContext b (l.length + 1) time v.bip34Height segwit) q
+        heap :=
     ⟨.no no bad.1, fun yes => absurd yes no, bad.2⟩
-  refine leads_contextFinal (D := D) (old := old) (a := S.data (c.r 11 + 72#64)) (e := contextRestCost G D c.txs + e)
+  refine leads_contextFinal (D := D) (old := old) (a := S.data (c.r 11 + 72#64))
+    (e := contextRestCost G D c.txs + e)
     (height := l.length + 1) (time := time) (more := more) (i := 0) libs room (same ▸ box.txs)
     (same ▸ at_bs) (same ▸ few) (fun tx mem => ?_) (fun tx mem => idCost_le mem) low soon
     (Nat.zero_le _) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by simp) (fun no q heap error => ?_)
@@ -109,7 +112,8 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     tx_fact
   · exact error.mono fun s back => back.imp fun q heap table =>
       fail (fun all => no (whole.mp all).1) table
-  refine leads_contextHeight (D := D) (old := old) (e := witnessCost G c.txs + (3 * G.fee + D.cost) + e) (p := p) (more := more)
+  refine leads_contextHeight (D := D) (old := old)
+    (e := witnessCost G c.txs + (3 * G.fee + D.cost) + e) (p := p) (more := more)
     (v := v) libs room box net versions low new txs base
     (st.cheaper (by rw [contextRestCost]; omega)) level at5
     (fun no s back => back.imp fun q heap table => fail (fun all => no (whole.mp all).2.1) table)
@@ -136,7 +140,8 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
     (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
     (list : ChainAt G S (c.r 12) (h' :: l)) {more : List (Word × Nat)} {r : Nat → Word}
     {m : Memory}
-    (st : BlockContextState G S D old c more (3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + e)) r m) :
+    (st : BlockContextState G S D old c more
+      (3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + e)) r m) :
     Leads G.p G.lib ⟨0x2f5ada#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost
         (ContextBodyVerdict G D old c (BodyContext b (l.length + 1)

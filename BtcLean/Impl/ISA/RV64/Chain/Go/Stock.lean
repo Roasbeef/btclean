@@ -97,7 +97,8 @@ theorem StockAt.after (h : StockAt D G S A sp l old bs txs hs more ds m) (inside
       exact h.pool.away s mem u two x hit (part x other))).trans
         (h.pool.same inside stores s mem x hit)
   exact ⟨boxes, pool, fun m' keep => h.holds m' fun s mem x hit =>
-    (keep s mem x hit).trans (same s mem x hit), fun s mem => (h.fresh s mem).last (pool.held s mem)⟩
+    (keep s mem x hit).trans (same s mem x hit), fun s mem =>
+      (h.fresh s mem).last (pool.held s mem)⟩
 
 /-- A range that was not in use before a call does not meet the answers. The caches are gone. -/
 theorem StockAt.unseen (h : StockAt D G S A sp l old bs txs hs more ds m)
