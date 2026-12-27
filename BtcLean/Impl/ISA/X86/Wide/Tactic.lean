@@ -98,7 +98,13 @@ simproc_decl readKnown (_) := fun e => do
   let (w, some proof) ← registerValue e.appFn! k | return .continue
   return .visit { expr := w, proof? := some proof }
 
-/-- Read a number that a hypothesis gives for an older memory. -/
+private theorem number_at {m heap : Memory} {x o a b : Word} {n k v : Nat}
+    (same : Same (a, n) m heap) (first : At x o a) (second : At x o b) (size : k = n)
+    (value : number m b k = v) : number heap a n = v := by
+  rw [same.number, ← value, size, show a = x + o from first, show b = x + o from second]
+
+/-- Read a number that a hypothesis gives for an older memory. The two
+addresses can differ in the form of a literal distance. -/
 simproc_decl readNumber (number _ _ _) := fun e => do
   let_expr number heap a n := e | return .continue
   let facts ← gather
@@ -107,9 +113,15 @@ simproc_decl readNumber (number _ _ _) := fun e => do
     if decl.isImplementationDetail then continue
     let_expr Eq _ x v := (← instantiateMVars decl.type).consumeMData | continue
     let_expr number older b k := x | continue
-    unless ← withReducible <| isDefEq b a <&&> isDefEq k n do continue
+    let there ← splitAddress b
+    let near := r.start.lit.isSome && r.start.lit == there.lit
+    unless ← withReducible <| isDefEq k n <&&>
+        ((pure near <&&> isDefEq r.start.base there.base) <||> isDefEq b a) do continue
     let some same ← proveSame facts r older heap | continue
-    let proof ← mkEqTrans (mkAppN (mkConst ``Same.number) #[older, heap, a, n, same]) decl.toExpr
+    let (first, second) ← if near then pure (r.start.proof, there.proof) else
+      let refl := mkApp (mkConst ``At.base) a
+      pure (refl, refl)
+    let proof ← mkAppM ``number_at #[same, first, second, ← mkEqRefl k, decl.toExpr]
     return .visit { expr := v, proof? := some proof }
   return .continue
 
@@ -174,6 +186,15 @@ simproc_decl subCounter (BitVec.ofNat 64 _ - _) := fun e => do
                   proof? := some (mkAppN (mkConst ``sub_literal)
                     #[x, mkNatLit k, mkNatLit c, truth]) }
 
+/-- Write an address in front of a distance. The address starts with a variable
+or with a register of a variable state. -/
+simproc_decl distanceLast (BitVec.ofNat 64 _ + _) := fun e => do
+  let_expr HAdd.hAdd _ _ _ _ x b := e | return .continue
+  let start := if b.isAppOfArity ``HAdd.hAdd 6 then b.appFn!.appArg! else b
+  unless start.getAppFn.isFVar do return .continue
+  return .visit { expr := ← mkAppM ``HAdd.hAdd #[b, x]
+                  proof? := some (mkApp3 (mkConst ``BitVec.add_comm) (mkNatLit 64) x b) }
+
 /-- Simplify the obligations of a stretch and the state behind it. -/
 macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
   simp (config :=
@@ -187,13 +208,14 @@ macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
     blend_read_8, blend_read_16, blend_twice_8, blend_zero_8, narrow_8, narrow_16, narrow_wide,
     widen_8, widen_16, narrow_8_32, widen_8_32, load_wide,
     load_part, load_part_16, load_part_32, load_first, load_first_16, load_first_32,
-    lanes_clear, wide_toNat, shifted, bit,
+    lanes_clear, lanes_xor, wide_toNat, shifted, bit,
     minus_tests, bits_tests, plus_tests, borrow_tests, tested_tests, carry_tests, bit_tests,
     counted_tests, quotients_32, quotients_64, quotients_unsigned, below_test,
     Bool.toNat_false, Bool.toNat_true,
     Option.map_some, Option.map_none, Option.getD_some, Option.getD_none,
     ↓readPut, readKnown, sortPut, readMemory, ↓reduceIte,
-    BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, subCounter, BitVec.reduceNeg,
+    BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, subCounter, distanceLast,
+    BitVec.reduceNeg,
     BitVec.reduceNot, BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd,
     Nat.reduceDiv, Nat.reduceSub, Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr,
     BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceSignExtend,

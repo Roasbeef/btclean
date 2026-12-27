@@ -20016,6 +20016,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintShr
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintMulWord
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintBits
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintDiv
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact_plain
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkProofOfWork

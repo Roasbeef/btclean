@@ -167,6 +167,10 @@ theorem load_wide {k : Nat} (small : k ≤ 8) (h : 8 * k ≤ n) :
 theorem lanes_clear (a : Word × Word) : Lanes.apply a a Lanes.xor = (0#64, 0#64) :=
   Prod.ext BitVec.xor_self BitVec.xor_self
 
+/-- An exclusive or of two vector registers. -/
+theorem lanes_xor (a b c d : Word) :
+    Lanes.apply (a, b) (c, d) Lanes.xor = (a ^^^ c, b ^^^ d) := rfl
+
 /-- The number in a widened register. -/
 theorem wide_toNat (x : BitVec 32) : (x.setWidth 64).toNat = x.toNat :=
   BitVec.toNat_setWidth_of_le (by decide)
