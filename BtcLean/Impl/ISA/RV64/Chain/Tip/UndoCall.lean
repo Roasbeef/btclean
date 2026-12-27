@@ -20,7 +20,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H} {K : ChainPlace}
   {T : TipPlace} {cell d e s g w pc ret : Word} {c most n : Nat} {m0 m mid : Memory}
-  {r u q : Nat → Word} {i : Stage} {V : ChainView} {R ts us own as X bs : List (Word × Nat)}
+  {r u q : Nat → Word} {i : Stage} {V W : ChainView} {R ts us own as X bs : List (Word × Nat)}
   {xs : List Word} {f f' : TipPhase} {post : State → Prop} {out : TipPhase → TipClaim}
   {good : (Nat → Word) → Prop}
 
@@ -50,14 +50,14 @@ theorem undo_stack (u2 : u 2 = r 2 - 912#64) : callStack 1044480 u = undoDeep r 
 
 /-- The program calls a function and lends it the ranges `X`. -/
 theorem leads_undoCall (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
-    (state : UndoState p lib H C K T cell r m i V R ts us f V (as ++ (X ++ bs)) n mid)
+    (state : UndoState p lib H C K T cell r m i V R ts us f W (as ++ (X ++ bs)) n mid)
     (regs : UndoRegs K w cell r e s g u) (u1 : u 1 = ret) (link : ret.toNat % 2 = 0)
     (enough : n + c ≤ undoRoom c most)
-    (call : ∀ V' R', Calm K V V' → TipReady p H C K m0 c f i V' R' X u mid →
+    (call : ∀ V' R', Calm K W V' → TipReady p H C K m0 c f i V' R' X u mid →
       TipTurns p lib H C K c i V' R' X pc u mid out)
     (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
     (next : ∀ f' q E heap, UndoRegs K w cell r e s g q → UndoMore q u →
-      UndoState p lib H C K T cell r m i V R ts us f' V (as ++ (E ++ bs)) (n + c) heap →
+      UndoState p lib H C K T cell r m i V R ts us f' W (as ++ (E ++ bs)) (n + c) heap →
         out f' q E heap → Settled H (as ++ bs) mid heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
@@ -78,13 +78,13 @@ theorem leads_undoCall (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
 
 /-- The program calls a function that gets no range of the program. -/
 theorem leads_undoBare (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
-    (state : UndoState p lib H C K T cell r m i V R ts us f V own n mid)
+    (state : UndoState p lib H C K T cell r m i V R ts us f W own n mid)
     (regs : UndoRegs K w cell r e s g u) (u1 : u 1 = ret) (link : ret.toNat % 2 = 0)
     (enough : n + c ≤ undoRoom c most)
-    (call : ∀ V' R', Calm K V V' → TipReady p H C K m0 c f i V' R' [] u mid →
+    (call : ∀ V' R', Calm K W V' → TipReady p H C K m0 c f i V' R' [] u mid →
       TipDoes p lib H C K c f' i V' R' [] pc u mid (Again [] good))
     (next : ∀ q heap, UndoRegs K w cell r e s g q → UndoMore q u →
-      UndoState p lib H C K T cell r m i V R ts us f' V own (n + c) heap → good q →
+      UndoState p lib H C K T cell r m i V R ts us f' W own (n + c) heap → good q →
         Settled H own mid heap →
           Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨pc, u, mid⟩ post := by
