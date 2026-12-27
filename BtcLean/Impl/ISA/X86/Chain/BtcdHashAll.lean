@@ -20,7 +20,7 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {r : Nat → Word} {m : Memory}
   {hs : List (Word × Nat)} {n i : Nat} {p : Word} {bs : List Word} {txs : List Tx} {tx : Tx}
   {t : CoinTable}
-  {g : Flags} {fs : Word}
+  {g g₀ : Flags} {fs : Word}
 
 /-- The function takes at most this much from the heap. -/
 def scriptHashCost (G : Program) (tx : Tx) : Nat :=
