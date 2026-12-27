@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Symbolic.Number
 import BtcLean.Impl.ISA.Symbolic.Reads
+import BtcLean.Impl.ISA.Symbolic.Shift
 import BtcLean.Impl.ISA.Symbolic.Words
 
 /-!
@@ -14,6 +15,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
   * `carry_step`: one step of an addition or a multiplication with carry.
   * `or_bit`: setting a bit that is not set adds its weight.
   * `limb_changes`: changes elsewhere keep every word.
+  * `number_bit`: setting a bit that is not set in one word of a number.
   * `number_quads`: a 256-bit number from its four 64-bit words.
   * `number_not`: what flipping all bits does to a 256-bit number.
 -/
@@ -104,6 +106,26 @@ theorem or_bit {x t : Nat} (h : x / 2 ^ t % 2 = 0) : x ||| 2 ^ t = x + 2 ^ t := 
   have small : x % 2 ^ t + 2 ^ t < 2 ^ (t + 1) := by rw [pow_succ]; omega
   rw [e, Nat.two_pow_add_eq_or_of_lt (by omega), Nat.or_assoc, Nat.or_two_pow_eq_add_of_lt low,
     ← Nat.two_pow_add_eq_or_of_lt small, ← Nat.two_pow_add_eq_or_of_lt (by omega), Nat.add_assoc]
+
+/-- Setting the bit `s` of a number that has no bit up to `s`. -/
+theorem number_bit (few : s < 256) (clean : number m a 32 % 2 ^ (s + 1) = 0)
+    (set : v.toNat % 2 ^ 32 = limb m a (s / 32) ||| 2 ^ (s % 32)) :
+    number (storeLE 4 m (a + BitVec.ofNat 64 (4 * (s / 32))) v) a 32 =
+      number m a 32 + 2 ^ s := by
+  have words := number_words m a 8
+  have free : limb m a (s / 32) / 2 ^ (s % 32) % 2 = 0 := by
+    have bit := total_testBit (n := 8) (fun i _ => limb_lt m a i) s
+    have none := congrArg (Nat.testBit · s) clean
+    simp only [Nat.testBit_mod_two_pow, Nat.zero_testBit, Nat.lt_succ_self, decide_true,
+      Bool.true_and] at none
+    rw [← words, none, decide_eq_true (by omega : s < 32 * 8), Bool.true_and,
+      Nat.testBit_eq_decide_div_mod_eq] at bit
+    have := of_decide_eq_false bit.symm
+    omega
+  have update := total_update m a v (by omega : s / 32 < 8) (by decide)
+  rw [set, or_bit free, Nat.add_mul, ← pow_add, Nat.mod_add_div, ← words, ← number_words _ _ 8,
+    show 4 * 8 = 32 from rfl] at update
+  omega
 
 /-- A 256-bit number from its four 64-bit words. -/
 theorem number_quads (m : Memory) (a : Word) :

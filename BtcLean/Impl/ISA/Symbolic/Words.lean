@@ -427,4 +427,11 @@ theorem word_zero (a : Nat) : (BitVec.ofNat 32 a).signExtend 64 = 0#64 ↔ a % 2
     simp
   rw [this]
 
+/-- The number of whole words in a number of bits, shifted with the sign. -/
+theorem whole_words (h : a < 2 ^ 63) :
+    (BitVec.ofNat 64 a).sshiftRight 5 = BitVec.ofNat 64 (a / 32) := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sshiftRight, toInt_small h, toInt_small (by omega), Int.shiftRight_eq_div_pow]
+  rfl
+
 end BtcLean.Impl.ISA.Symbolic

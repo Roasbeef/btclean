@@ -319,6 +319,40 @@ private theorem subtract {s : Word} (regs : Regs cell r s u) (u11 : u 11 = r 2 -
   exact difference le fits
 
 end Subtract
+
+section Mark
+include host num code
+
+set_option maxRecDepth 65536 in
+/-- The function sets the bit `s` of the quotient. -/
+private theorem mark (regs : Regs cell r (BitVec.ofNat 64 s) u) (few : s < 256)
+    (clean : number heap (r 10) 32 % 2 ^ (s + 1) = 0)
+    (more : ∀ u next, Linked p CoreUintRV64.image next → Regs cell r (BitVec.ofNat 64 s) u →
+      Changes [(r 10, 32)] heap next →
+      number next (r 10) 32 = number heap (r 10) 32 + 2 ^ s →
+      Leads p lib ⟨coreRV64UintDivBase + 338#64, u, next⟩ post) :
+    Leads p lib ⟨coreRV64UintDivBase + 320#64, u, heap⟩ post := by
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
+  obtain ⟨u2, u8, u9, u18, u19, u20, u21, u22, u23, u24, u25, u26, kept⟩ := regs
+  have code' := code .uintDiv
+  rv_run code' 328
+  have place : (BitVec.ofNat 64 s).sshiftRight 5 <<< 2 + r 10 =
+      r 10 + BitVec.ofNat 64 (4 * (s / 32)) := by
+    rw [whole_words (by omega), shift_two, BitVec.add_comm]
+  have amount : (BitVec.ofNat 64 s &&& 31#64).toNat = s % 32 := by
+    rw [bit_index, narrow_ofNat, toNat_small32 (by omega), toNat_small (by omega)]
+  have lt : s / 32 < 8 := by omega
+  rw [place]
+  rv_run code' 338
+  rw [readLE_limb, narrow_ofNat, amount, ← BitVec.signExtend_or] at code ⊢
+  refine more _ _ code (by constructor <;> rv_fact) (by region) (number_bit few clean ?_)
+  rw [signed_mod, BitVec.toNat_or, toNat_small32 (limb_lt _ _ _), BitVec.toNat_shiftLeft,
+    Nat.shiftLeft_eq]
+  congr 1
+  rw [show (1#32).toNat = 1 from rfl, Nat.one_mul]
+  exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))
+
+end Mark
 end
 
 end BtcLean.Impl.ISA.RV64.Chain
