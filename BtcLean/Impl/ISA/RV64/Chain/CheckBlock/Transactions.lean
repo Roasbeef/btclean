@@ -112,6 +112,8 @@ structure Failed (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : W
   next : ∃ a, readLE heap (r 2 - 368#64) 8 = a ∧ TxRefAt p a tx heap
   /-- The rejection. -/
   rejected : RejectedState p H (r 2 - 192#64) 1#64 m heap
+  /-- Its strings are short. -/
+  short : ShortState (r 2 - 192#64) heap
 
 set_option maxRecDepth 65536 in
 /-- The call of `CheckTransaction`. -/
@@ -156,7 +158,7 @@ theorem called (site : Site p H params b r m) (cover : SetCover p lib H)
   obtain ⟨d, u10⟩ : ∃ d, u 10 = d := ⟨_, rfl⟩
   rv_run code' 724
   rv_heap (leads_checkTransaction (tx := tx) host code cover (place _ ?_ ?_ ?_ ?_))
-    with q out same keeps judged
+    with q out same keeps ⟨judged, short⟩
   rw [show r 2 - 368#64 - 4816#64 = r 2 - 5184#64 by rw [BitVec.sub_sub]; rfl] at judged
   have still := fixed_copy old guardFixed
   have frame := taken_part stackTaken (show Part (r 2 - 120#64, 120) _ by region)
@@ -191,7 +193,7 @@ theorem called (site : Site p H params b r m) (cover : SetCover p lib H)
     have copy' := step.copy frame (by simpa using ⟨by region, by region⟩)
     rv_run code' 726
     refine failed bad _ out ⟨⟨?_, ?_, later, both.1, both.2⟩, ?_, ⟨a, ?_, ref⟩,
-      rejected.before first⟩
+      rejected.before first, short q10⟩
     · constructor <;> rv_fact
     · constructor
       case kept => rv_keeps

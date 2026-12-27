@@ -156,6 +156,8 @@ structure TxFaultKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (ce
   code : Linked p CoreBlockRV64.image heap
   /-- Read-only bytes are the same. -/
   later : Later p m heap
+  /-- The strings of the state are short. -/
+  short : ShortState (r 11) heap
   /-- The state and the strings. -/
   record : ∃ x y : Text, x.at_ = r 2 - c.slot ∧ y.at_ = r 2 - 120#64 ∧ y.blocks = [] ∧
     Recorded p H (txDesk c r) (r 11) 1#64 3 [y, x] m heap
@@ -235,13 +237,13 @@ macro "tx_fault " c:term:max n:num k:num o:num t:num : tactic => `(tactic|
    rintro fin ⟨⟨⟨x, y, x1, xs, y1, ys, none, texts⟩, fresh⟩, host, code, later⟩
    have code' := code .checkTransaction
    rv_heap (desk.invalid .tx (cell := cell) texts x1 y1 ⟨by omega, by omega⟩ fresh host code
-     heaps (texts.room room 2 (by decide))) with q out same keeps ⟨q10, _, now⟩
+     heaps (texts.room room 2 (by decide))) with q out same keeps ⟨q10, ⟨_, short⟩, now⟩
    first
      | refine .done ⟨rfl, ?_⟩
      | (rv_run code' $t
         refine .done ⟨rfl, ?_⟩)
    refine ⟨⟨by rv_fact, by rv_fact, by rv_fact, by dsimp only; rv_keeps⟩, ?_, ?_, ?_,
-     by assumption, by assumption, by assumption, x, y, x1, y1, none, now⟩
+     by assumption, by assumption, by assumption, short, x, y, x1, y1, none, now⟩
    all_goals
      try dsimp only [TxFault.mark, TxFault.slot]
      rv_fact))

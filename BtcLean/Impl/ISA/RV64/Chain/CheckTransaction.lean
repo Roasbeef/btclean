@@ -71,12 +71,12 @@ theorem set_new {h : Word} (set : SetAt p H h t key m heap) :
   obtain ⟨y, inside, rfl⟩ := List.mem_map.mp mem
   exact ⟨Nat.succ_pos 71, set.new y inside⟩
 
-/-- The result of the function. -/
+/-- The result of the function. The strings of a rejection are short. -/
 abbrev TxChecked (p : Permissions) (H : Heap (Data p)) (tx : Tx) (r : Nat → Word) (m : Memory) :
     State → Prop :=
   Handed H ⟨coreRV64CheckTransactionBase, r, m⟩ (judgedRanges (r 11) [] (r 2 - 4816#64, 4816))
-    (Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
-      (tx.body.inputs.val.length + 3) m)
+    fun q heap => Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
+      (tx.body.inputs.val.length + 3) m q heap ∧ (q 10 = 0#64 → ShortState (r 11) heap)
 
 /-- A rejection before the function makes the set. -/
 theorem txFaultEarly (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx r m)
@@ -97,7 +97,7 @@ theorem txFaultEarly (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx 
   have judged : Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
       (tx.body.inputs.val.length + 3) m q fin :=
     .inr ⟨not, q10, step.less (by omega), over.rejected.before stage.step⟩
-  exact handed_back site.link rfl q2 all judged.keeps judged
+  exact handed_back site.link rfl q2 all judged.keeps ⟨judged, fun _ => over.short⟩
 
 /-- A rejection after the function has made the set. -/
 theorem txFaultLate (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx r m)
@@ -131,19 +131,20 @@ theorem txFaultLate (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx r
   refine txDrop heaps site saved over.regs over.u20 set step (by omega)
     fun q last q10 q2 all drop => ?_
   have own := step.owned site.state.taken
-  have rejected := (over.rejected.after drop own (fun s mem => ?_) fun s mem => ?_).before
-    stage.step
-  · have total := (step.trans drop (set_new set) (by simpa using .inl (.inr (by region)))).less
-      (d := tx.body.inputs.val.length + 3) (by omega)
-    have judged : Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
-        (tx.body.inputs.val.length + 3) m q last := .inr ⟨not, q10, total, rejected⟩
-    exact handed_back site.link rfl q2 all judged.keeps judged
-  · have gap := site.stateGap
+  have gap : ∀ s ∈ nodes t.list ++ [(r 2 - 4816#64, 4544)], Apart s (r 11, 72) := fun s mem => by
+    have gap := site.stateGap
     rcases List.mem_append.mp mem with mem | mem
     · obtain ⟨y, inside, rfl⟩ := List.mem_map.mp mem
       exact (set.gap site.state.taken inside).symm
     · rw [List.mem_singleton.mp mem]
       region
+  have rejected := (over.rejected.after drop own gap fun s mem => ?_).before stage.step
+  · have total := (step.trans drop (set_new set) (by simpa using .inl (.inr (by region)))).less
+      (d := tx.body.inputs.val.length + 3) (by omega)
+    have judged : Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
+        (tx.body.inputs.val.length + 3) m q last := .inr ⟨not, q10, total, rejected⟩
+    exact handed_back site.link rfl q2 all judged.keeps
+      ⟨judged, fun _ => over.short.after drop own gap⟩
   · obtain ⟨y, inside, rfl⟩ := List.mem_map.mp mem
     exact ⟨Nat.succ_pos 71, H.inside heap y 72 (stage.set.live y inside)⟩
 
@@ -163,7 +164,8 @@ theorem txAccept (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx r m)
     (d := tx.body.inputs.val.length + 3) (by omega)
   have judged : Judged p H tx.CheckTransaction (r 11) 1#64 [] (r 2 - 4816#64, 4816)
       (tx.body.inputs.val.length + 3) m q last := .inl ⟨ok, q10, total⟩
-  exact handed_back site.link rfl q2 all judged.keeps judged
+  exact handed_back site.link rfl q2 all judged.keeps
+    ⟨judged, fun q10' => absurd (q10.symm.trans q10') (by decide)⟩
 
 /-- `CheckTransaction` decides `Tx.CheckTransaction`. A failed check records the code
 `TX_CONSENSUS` in the state. -/

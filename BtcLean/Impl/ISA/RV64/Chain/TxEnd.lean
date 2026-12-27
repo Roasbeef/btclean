@@ -54,6 +54,17 @@ theorem RejectedState.after {st code : Word} (h : RejectedState p H st code m0 m
   · exact two.after step (own.field 40 32 (by decide))
       (fun q mem => (gap q mem).mono_right (part_slice (o := 40) (by decide))) newTwo old
 
+/-- The strings of the state are still short afterwards. -/
+theorem ShortState.after {st : Word} (h : ShortState st m) (step : Since H gone S c m heap)
+    (own : H.Owned m st 72) (gap : ∀ q ∈ gone ++ S, Apart q (st, 72)) : ShortState st heap := by
+  obtain ⟨one, two⟩ := h
+  have copy : Copy m heap st st 72 := fun _ lt =>
+    step.keeps.byte own (fun q mem => (gap q mem).reads) lt
+  unfold ShortState
+  rw [show readLE heap (st + 16#64) 8 = readLE m (st + 16#64) 8 by rv_fact,
+    show readLE heap (st + 48#64) 8 = readLE m (st + 48#64) 8 by rv_fact]
+  exact ⟨one, two⟩
+
 set_option maxRecDepth 65536 in
 /-- The deletion of the set and the return. -/
 theorem txDrop (heaps : lib.Covers (heapLibrary H)) (site : TxSite p H tx r m)
