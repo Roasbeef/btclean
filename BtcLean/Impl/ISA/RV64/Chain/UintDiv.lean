@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
 import BtcLean.Impl.ISA.RV64.Chain.UintShr
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Held
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Regs
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Frame
 
 /-!
   # The division of 256-bit numbers in Core on RV64
@@ -19,42 +22,10 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
+open UintDiv
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat → Word}
   {u : Nat → Word} {heap : Memory} {i j s c : Nat} {post : State → Prop}
-
-/-- What the frame of the function holds. -/
-private structure Frame (cell : Word) (r : Nat → Word) (m heap : Memory) : Prop where
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  s19 : readLE heap (r 2 - 40#64) 8 = r 19
-  s20 : readLE heap (r 2 - 48#64) 8 = r 20
-  s21 : readLE heap (r 2 - 56#64) 8 = r 21
-  s22 : readLE heap (r 2 - 64#64) 8 = r 22
-  s23 : readLE heap (r 2 - 72#64) 8 = r 23
-  s24 : readLE heap (r 2 - 80#64) 8 = r 24
-  s25 : readLE heap (r 2 - 88#64) 8 = r 25
-  s26 : readLE heap (r 2 - 96#64) 8 = r 26
-  sg : readLE heap (r 2 - 104#64) 8 = readLE m cell 8
-  changes : Changes [(r 10, 32), (r 2 - 4400#64, 4400)] m heap
-
-/-- The registers of the main loop for the bit `s`. -/
-private structure Regs (cell : Word) (r : Nat → Word) (s : Word) (u : Nat → Word) : Prop where
-  u2 : u 2 = r 2 - 208#64
-  u8 : u 8 = r 10
-  u9 : u 9 = r 2 - 104#64
-  u18 : u 18 = 18446744073709551615#64
-  u19 : u 19 = r 2 - 172#64
-  u20 : u 20 = cell
-  u21 : u 21 = 1#64
-  u22 : u 22 = r 2 - 200#64
-  u23 : u 23 = s
-  u24 : u 24 = r 2 - 168#64
-  u25 : u 25 = r 2 - 136#64
-  u26 : u 26 = r 2 - 136#64
-  kept : Keeps [3, 4, 27] u r
 
 section
 variable (host : Host p lib cell m)
@@ -355,14 +326,6 @@ private theorem mark (regs : Regs cell r (BitVec.ofNat 64 s) u) (few : s < 256)
   exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))
 
 end Mark
-
-/-- What the numbers in memory say about `n / d`. The divisor is shifted by
-`s`, and the bits from `t` on are done. -/
-private structure Held (r : Nat → Word) (heap : Memory) (d n s t : Nat) : Prop where
-  divisor : number heap (r 2 - 200#64) 32 = d * 2 ^ s
-  whole : n = number heap (r 10) 32 * d + number heap (r 2 - 168#64) 32
-  rest : number heap (r 2 - 168#64) 32 < d * 2 ^ t
-  clean : number heap (r 10) 32 % 2 ^ t = 0
 
 /-- The state in front of the epilogue. -/
 private structure Exit (p : Permissions) (cell : Word) (r : Nat → Word) (m : Memory) (n d : Nat)

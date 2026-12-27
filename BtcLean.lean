@@ -189,6 +189,7 @@ import BtcLean.Impl.ISA.RV64.WitnessEntry
 import BtcLean.Impl.ISA.RV64.WitnessReturn
 import BtcLean.Impl.ISA.RV64.WideInstruction
 import BtcLean.Impl.ISA.RV64.WideMachine
+import BtcLean.Impl.ISA.RV64.WideOp
 import BtcLean.Impl.ISA.RV64.WideBlock
 import BtcLean.Impl.ISA.RV64.WideTactic
 import BtcLean.Impl.ISA.RV64.WideLoaded
@@ -217,9 +218,13 @@ import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.BlockSubsidy
 import BtcLean.Impl.ISA.RV64.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
+import BtcLean.Impl.ISA.RV64.Chain.SetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
 import BtcLean.Impl.ISA.RV64.Chain.UintDiv
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Frame
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Held
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv.Regs
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual
 import BtcLean.Impl.ISA.RV64.Chain.UintMulWord
@@ -227,6 +232,7 @@ import BtcLean.Impl.ISA.RV64.Chain.UintShl
 import BtcLean.Impl.ISA.RV64.Chain.UintShr
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.RV64.Chain.GetCompact
+import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.PowParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.CalculateNextWork
 import BtcLean.Impl.ISA.RV64.Chain.GetNextWork
@@ -267,6 +273,7 @@ import BtcLean.Impl.ISA.RV64.Chain.LengthOutputs
 import BtcLean.Impl.ISA.RV64.Chain.LengthWitness
 import BtcLean.Impl.ISA.RV64.Chain.TransactionSize
 import BtcLean.Impl.ISA.RV64.Chain.TransactionLength
+import BtcLean.Impl.ISA.Symbolic.Shown
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs
@@ -275,6 +282,9 @@ import BtcLean.Impl.ISA.Symbolic.Copies
 import BtcLean.Impl.ISA.Symbolic.Shift
 import BtcLean.Impl.ISA.Symbolic.Reversed
 import BtcLean.Impl.ISA.Symbolic.Spares
+import BtcLean.Impl.ISA.Symbolic.Address
+import BtcLean.Impl.ISA.Symbolic.Region
+import BtcLean.Impl.ISA.Symbolic.Facts
 import BtcLean.Impl.ISA.Symbolic.Solve
 import BtcLean.Impl.ISA.Symbolic.Words
 import BtcLean.Impl.ISA.Symbolic.CodeImage
