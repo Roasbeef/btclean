@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.FetchAllBlocks
-import BtcLean.Impl.ISA.RV64.ReadyFollow
+import BtcLean.Impl.ISA.RV64.TreeSteps
 
 /-!
   # The loop of btcd's fetchPrevOuts on RV64
