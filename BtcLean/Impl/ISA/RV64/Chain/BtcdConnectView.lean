@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go
 
 variable {G : Program} {S : Given} {V : IndexView} {C : CoinView} {A : Activation}
-  {old : List (Word × Nat)} {u q r : Nat → Word} {m m' : Memory} {i v t b sp : Word}
+  {old : List (Word × Nat)} {u q r : Nat → Word} {m m' : Memory} {i v t b sp f : Word}
   {s : BestStore} {l : List BlockHeader} {W : Word → Word} {c : CoinState} {y : BlockHeader}
   {H : Hash256} {e depth k : Nat} {w x new ks : List (Word × Nat)} {post : State → Prop}
 
@@ -53,10 +53,11 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
     (deep : G.deep + 512 ≤ depth)
     (previous : Text G S (S.data (u 12) + 4#64) H.bytes)
     (tip : (C.after c.chain).headers.head? = some y) (same : H = y.hash) (settled : c.ahead = none)
-    (run : BestRun G V C S A old u i v s t l W c depth e q m) (cheap : 2 * G.fee ≤ e) :
+    (run : BestRun G V C S A old u i v s t l W c depth e q m) (cheap : 2 * G.fee ≤ e)
+    (known : readLE m (bestFlag u) 8 = f) :
     Leads G.p G.lib ⟨0x2de8ca#64, q, m⟩ fun x => ∃ p hs, x.pc = 0x2f6538#64 ∧
       x.regs 10 = u 10 ∧ x.regs 11 = u 11 ∧ x.regs 12 = u 12 ∧ x.regs 13 = p ∧ x.regs 14 = 0#64 ∧
-      x.regs 1 = 0x2de962#64 ∧
+      x.regs 1 = 0x2de962#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
       BestRun G V C S A old u i v { s with coins := (p, 40) :: (hs ++ s.coins) } t l W
         { c with view := some (p, c.chain), inputs := none } depth (e - 2 * G.fee) x.regs
           x.mem := by
@@ -71,6 +72,7 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
     simpa only [H.2] using previous.shown
   have source' : Within S.I (S.data (u 12) + 4#64, 32) := by simpa only [H.2] using previous.own
   delta bestRanges at now pool away
+  delta bestFlag at known
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -110,9 +112,9 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
         List.forall_mem_singleton.mpr (now.mine _ (.head _)), List.forall_mem_singleton.mpr far⟩
         (pool.less (by region))
     go_run
-    refine .done ⟨q₂ 10, hs, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ⟨now.less ?_ ?_ ?_ le_rfl ?_, ?_, ?_,
+    refine .done ⟨q₂ 10, hs, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨now.less ?_ ?_ ?_ le_rfl ?_, ?_, ?_,
       rest', ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩, ?_⟩
-    case refine_11 =>
+    case refine_12 =>
       refine whole.sub fun r mem => ?_
       rcases BestStore.mem_renew.mp mem with mem | mem
       · rcases List.mem_cons.mp mem with rfl | mem
@@ -120,7 +122,7 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
         · exact .tail _ ((List.mem_append.mp mem).elim (List.mem_append_left _) fun mem =>
             List.mem_append_right _ (BestStore.coins_sub mem))
       · exact .tail _ (List.mem_append_right _ (BestStore.others_sub mem))
-    case refine_12 =>
+    case refine_13 =>
       intro r mem
       rcases BestStore.mem_renew.mp mem with mem | mem
       · rcases List.mem_cons.mp mem with rfl | mem
@@ -132,7 +134,7 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
               (pool.held r (List.mem_append_right _ (BestStore.coins_sub mem)))
       · exact (fresh r (BestStore.others_sub mem)).last
           (pool.held r (List.mem_append_right _ (BestStore.others_sub mem)))
-    case refine_21 =>
+    case refine_22 =>
       refine (index.same lib (index.lock.same (by region)) (by region) (by region) ?_ kept).renew
         (fun r mem r' one => ?_) fun r mem => ?_
       · simp only [readMemory]
@@ -148,7 +150,7 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
         · rcases List.mem_append.mp mem with mem | mem
           · exact (new r mem).off now.first fun _ mem => nomatch mem
           · exact index.off r (BestStore.coins_sub mem)
-    case refine_22 =>
+    case refine_23 =>
       refine coins.view (coins.same held fun r mem => kept r (BestStore.coins_sub mem)) settled
         empty ?_ object₁ (fun z head n lt => ?_) (fun r mem => ?_) (fun r mem => ?_)
         fun r mem r' one => apart r mem r' (BestStore.coins_sub one)
@@ -164,6 +166,9 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
         · simp only [same]
       · exact away_cons (pool.away r (List.mem_append_left _ mem) _ (.head _)) away_nil
       · exact (pool.away r (List.mem_append_right _ (BestStore.coins_sub mem)) _ (.head _)).symm
+    case refine_7 =>
+      delta bestFlag
+      simp only [readMemory]
     all_goals first | with_reducible rfl | region | omega | simp only [↓readPut, readMemory]
   all_goals go_side
 
