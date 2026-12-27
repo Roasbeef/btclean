@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.RepeatParams
+import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
 import BtcLean.Impl.ISA.X86.Chain.BtcdInputMissing
 import BtcLean.Impl.ISA.X86.Chain.BtcdNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdSpendMark

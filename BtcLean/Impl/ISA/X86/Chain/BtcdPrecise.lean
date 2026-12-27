@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdPrecise
-import BtcLean.Impl.ISA.RV64.Chain.ScriptBytes
+import BtcLean.Impl.ISA.RV64.Chain.HashBytes
 import BtcLean.Impl.ISA.X86.Chain.BtcdCountScript
 import BtcLean.Impl.ISA.X86.Chain.BtcdLastPush
 import BtcLean.Impl.ISA.X86.Chain.Go.Commit
