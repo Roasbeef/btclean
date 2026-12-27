@@ -31,14 +31,14 @@ variable {G : Program} {S : Given} {V : CoinMapView} {m heap : Memory} {p b : Wo
   {bs : List Word} {txs : List Tx} {hs : List (Word × Nat)} {t : CoinTable} {n i : Nat} {tx : Tx}
 
 /-- The coins and the ids stay while their memory does. -/
-theorem BlockCoins.same (lib : CoinMapLibrary G V) (h : BlockCoins G S V m p bs txs hs t n)
+theorem BlockCoins.same (lib : CoinMapRules V) (h : BlockCoins G S V m p bs txs hs t n)
     (same : ∀ s ∈ hs, Same s m heap) : BlockCoins G S V heap p bs txs hs t n := by
   obtain ⟨cs, vs, rfl, coins, ids, far⟩ := h
   exact ⟨cs, vs, rfl, coins.same lib fun s mem => same s (List.mem_append_left _ mem),
     ids.same fun s mem => same s (List.mem_append_right _ mem), far⟩
 
 /-- The number of keys is a bound. -/
-theorem BlockCoins.grow {n' : Nat} (lib : CoinMapLibrary G V)
+theorem BlockCoins.grow {n' : Nat} (lib : CoinMapRules V)
     (h : BlockCoins G S V m p bs txs hs t n) (le : n ≤ n') :
     BlockCoins G S V m p bs txs hs t n' := by
   obtain ⟨cs, vs, eq, coins, ids, far⟩ := h
@@ -65,7 +65,7 @@ variable {o : OutPoint}
 
 /-- What the map gives for an outpoint. -/
 theorem CoinsAt.found {ms es : List (Word × Nat)} {vs : List (Word × Nat)}
-    {f : List (BitVec 8) → Option Word} (lib : CoinMapLibrary G V)
+    {f : List (BitVec 8) → Option Word} (lib : CoinMapRules V)
     (table : CoinsAt G S V m p ms es f t n) (ids : IdsAt G S m bs vs txs)
     (far : ∀ s ∈ ms ++ es, Away s (boxCells bs ++ vs)) :
     FoundCoin G S V m p bs txs (ms ++ es ++ (boxCells bs ++ vs)) t n o
