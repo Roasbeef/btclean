@@ -47,13 +47,13 @@ theorem leads_txHash_plain (rt : Runtime G) (msg : MessageLibrary G)
   go_run
   go_call rt.newObject _ _ _ 32 8 with q heap ⟨new, obj, _⟩
   go_run
-  refine leads_have (fun heap => Message G S heap [(r 2 + 18446744073709551376#64, 240)]
+  refine leads_have (fun heap => Message G S heap [(r 2 + 18446744073709551584#64, 16)]
     (r 2 + 18446744073709551584#64) (Serialize.Codec.encode tx.body)) ?_ fun value => ?_
   · refine .stripped tx ?_ (by region) (by region) ?_
     · simp only [readMemory]
     · simp only [readMemory, BitVec.add_assoc, addLiterals]
       exact at_
-  go_call msg.doubleHash _ _ _ [(r 2 + 18446744073709551376#64, 240)]
+  go_call msg.doubleHash _ _ _ [(r 2 + 18446744073709551584#64, 16)]
     (Serialize.Codec.encode tx.body) with u heap hash
   have len : tx.txid.bytes.length = 32 := tx.txid.length_val
   change Symbolic.Bytes _ _ tx.txid.bytes at hash
@@ -74,7 +74,7 @@ theorem leads_txHash_plain (rt : Runtime G) (msg : MessageLibrary G)
   refine ⟨?_, ?_, ?_, ?_⟩
   · simpa only [↓readPut, out] using made _ (by simp)
   · simpa only [↓readPut, out] using obj
-  · simp only [↓readPut, out, readMemory]
+  · simp only [↓readPut, readMemory]
   · simpa only [↓readPut, out] using hash.same len (by region)
 
 /-- The function has stored the hash in the object at `o` and the word at `cell`.
@@ -94,14 +94,16 @@ structure HashRoom (G : Program) (a b o f : Word) : Prop where
   /-- The hash. -/
   obj : Owned G.p.readable G.p.writable 8 (o, 32)
   /-- The frame meets no other range. -/
-  frame_away : Away (a + 18446744073709551376#64, 240) [(a + 8#64, 8), (b + 8#64, 24)]
+  frame_away : Away (a + 18446744073709551376#64, 240)
+    [(a + 8#64, 8), (b + 8#64, 8), (b + 24#64, 8)]
   /-- The argument does not. -/
-  spill_away : Away (a + 8#64, 8) [(b + 8#64, 24)]
+  spill_away : Away (a + 8#64, 8) [(b + 8#64, 8), (b + 24#64, 8)]
   /-- The hash does not. -/
-  obj_away : Away (o, 32) [(a + 18446744073709551376#64, 240), (a + 8#64, 8), (b + 8#64, 24)]
+  obj_away : Away (o, 32)
+    [(a + 18446744073709551376#64, 240), (a + 8#64, 8), (b + 8#64, 8), (b + 24#64, 8)]
   /-- The flag does not. -/
   flag_away : Away (f, 1)
-    [(o, 32), (a + 18446744073709551376#64, 240), (a + 8#64, 8), (b + 8#64, 24)]
+    [(o, 32), (a + 18446744073709551376#64, 240), (a + 8#64, 8), (b + 8#64, 8)]
 
 /-- The ranges that the end of the function writes. -/
 abbrev hashRanges (a b o : Word) : List (Word × Nat) :=
@@ -145,7 +147,7 @@ theorem leads_txHash_whole (rt : Runtime G) (msg : MessageLibrary G)
   go_hold own'
   go_hold ownText
   go_run
-  refine leads_have (fun heap => Message G S heap [(u 2 + 18446744073709551376#64, 240),
+  refine leads_have (fun heap => Message G S heap [(u 2 + 18446744073709551536#64, 16),
     (b + 40#64, 24), (readLE S.start (b + 40#64) 8, (Serialize.Codec.encode tx.body).length)]
     (u 2 + 18446744073709551536#64) (Serialize.Codec.encode tx.body)) ?_ fun value => ?_
   · refine .boxed b (readLE S.start (b + 40#64) 8) _ ?_ ?_ ?_ ?_ (size ▸ small) (by region)
@@ -155,7 +157,7 @@ theorem leads_txHash_whole (rt : Runtime G) (msg : MessageLibrary G)
     · simp only [readMemory]
     · simp only [readMemory]
     · exact text.bytes (now.stores (by region)).world.still
-  go_call msg.doubleHash _ _ _ [(u 2 + 18446744073709551376#64, 240), (b + 40#64, 24),
+  go_call msg.doubleHash _ _ _ [(u 2 + 18446744073709551536#64, 16), (b + 40#64, 24),
     (readLE S.start (b + 40#64) 8, (Serialize.Codec.encode tx.body).length)]
     (Serialize.Codec.encode tx.body) with v heap hash
   have len : tx.txid.bytes.length = 32 := tx.txid.length_val
@@ -167,12 +169,11 @@ theorem leads_txHash_whole (rt : Runtime G) (msg : MessageLibrary G)
   go_meet 0x2b9264 [5 ↦ b, 10 ↦ o] with w heap
   go_run
   go_return
-  have out : w 10 = o := by with_reducible assumption
   refine result _ _ made ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp only [↓readPut, out]
-  · simp only [↓readPut, out, readMemory]
+  · simp only [↓readPut]
+  · simp only [readMemory]
   · exact hash.same len (by region)
   · simp only [readMemory]
-  · simp only [readMemory, bit]
+  · simp only [readMemory]
 
 end BtcLean.Impl.ISA.RV64.Chain

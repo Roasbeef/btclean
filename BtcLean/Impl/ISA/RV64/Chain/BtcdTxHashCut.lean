@@ -96,7 +96,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G)
   have still := now.world.still
   have skirts := now.skirts
   go_run
-  refine leads_have (fun heap => Message G S heap [(u 2 + 18446744073709551376#64, 240),
+  refine leads_have (fun heap => Message G S heap [(u 2 + 18446744073709551552#64, 32),
     (n, size)] (u 2 + 18446744073709551552#64) (Serialize.Codec.encode tx.body)) ?_
     fun value => ?_
   · refine .raw n _ ?_ ?_ ?_ (count ▸ small) (by region) (count ▸ shown) ?_
@@ -106,7 +106,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G)
     · simp only [readMemory, BitVec.add_assoc, addLiterals, count]
     · rw [count]
       region
-  go_call msg.doubleHash _ _ _ [(u 2 + 18446744073709551376#64, 240), (n, size)]
+  go_call msg.doubleHash _ _ _ [(u 2 + 18446744073709551552#64, 32), (n, size)]
     (Serialize.Codec.encode tx.body) with v heap hash
   have len : tx.txid.bytes.length = 32 := tx.txid.length_val
   change Symbolic.Bytes _ _ tx.txid.bytes at hash
@@ -117,13 +117,12 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G)
   go_meet 0x2b9264 [5 ↦ b, 10 ↦ o] with w heap
   go_run
   go_return
-  have out : w 10 = o := by with_reducible assumption
   refine result _ _ made ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp only [↓readPut, out]
-  · simp only [↓readPut, out, readMemory]
+  · simp only [↓readPut]
+  · simp only [readMemory]
   · exact hash.same len (by region)
   · simp only [readMemory]
-  · simp only [readMemory, bit]
+  · simp only [readMemory]
 
 set_option maxRecDepth 65536 in
 /-- The end of Tx.Hash with the stored bytes of a transaction with witnesses. -/

@@ -43,7 +43,8 @@ theorem encode_parts {tx : Tx} (h : carries tx = true) : ∃ a mid wit t : List 
       simp only [List.append_assoc]
 
 /-- Without witnesses there is nothing to cut out. -/
-theorem encode_plain {tx : Tx} (h : carries tx = false) : Codec.encode tx = Codec.encode tx.body := by
+theorem encode_plain {tx : Tx} (h : carries tx = false) :
+    Codec.encode tx = Codec.encode tx.body := by
   rw [carries_iff] at h
   cases tx with
   | legacy => rfl
