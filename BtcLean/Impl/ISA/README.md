@@ -6157,3 +6157,19 @@ the transaction hashes that the caller must have prepared.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
   premises.
+* `agree_every_linked` on [RV64](RV64/CoreEverySpendLinked.lean) and on
+  [x86-64](X86/EverySpendLinked.lean) gives the verdict of the consensus rule
+  for the checker that bitcoind uses to validate blocks. The code of its
+  signature cache runs too: the lookup, the storing of an entry, the moves of
+  old entries and the ageing. Each entry of the table has to come from a valid
+  signature. The theorem returns this condition for the next spend. No input that
+  the run hashes for the cache may have the digest of another one or the digest
+  zero. One thread runs, and the lock functions are contracts.
+* VerifyScript cannot read or write the table. So its proof runs on a view of
+  the memory without the table. [Hiding](Hiding.lean), [Linking](Linking.lean),
+  [RV64.Blind](RV64/Blind.lean) and [X86.Blind](X86/Blind.lean) turn a run on
+  the view into one on the full memory. [CacheLinked](RV64/CacheLinked.lean)
+  puts the runs of the cache code in the place of the calls.
+* `exists_every_linked` on [RV64](RV64/CoreEverySpendLinkedLoaded.lean) and on
+  [x86-64](X86/EverySpendLinkedLoaded.lean) is one concrete state for each spend
+  and each such table with 524,288 entries.

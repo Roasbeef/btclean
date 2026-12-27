@@ -79,7 +79,8 @@ input, and Lean rechecks it on each build.
    [RV64](BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) and
    [x86-64](BtcLean/Impl/ISA/X86/EverySpendVerify.lean). The Core
    theorems cover every witness that fits in a block, also with the
-   signature cache that Core uses to validate blocks. The btcd theorems
+   signature cache that Core uses to validate blocks and with the machine
+   code of that cache. The btcd theorems
    have smaller size limits, and they ask for cached transaction hashes
    in one case where btcd passes none. The [handoff](docs/next.md) lists
    all conditions.

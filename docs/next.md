@@ -44,11 +44,12 @@ Further limits on Core:
   BIP341 hashes for a Taproot output. Both are needed only if the witness of the
   input is not empty. Core prepares them in these cases.
 * The checker is `TransactionSignatureChecker` or its subclass with a signature
-  cache, which bitcoind uses to validate blocks. The proofs run the code of the
-  subclass and of the hash that names an entry. The table lookup
-  `SignatureCache::Get` is a contract: it finds exactly the entries that the
-  cache holds. The checker adds no new entries, as when bitcoind connects a
-  block. The run that also stores entries is not covered.
+  cache, which bitcoind uses to validate blocks. `agree_every` runs the code of
+  the subclass and of the hash that names an entry. `agree_every_linked` also
+  runs the code of the cache: the lookup, the storing of new entries, the moves
+  of old entries and the ageing. One thread runs. The lock functions of the C
+  library are contracts, and so are the two atomic operations of libatomic on
+  RV64. The table has fewer than 2^31 entries.
 * The local static variables of EvalScript and VerifyScript are initialised.
 * The allocator, the C++ exception runtime, the hash functions and secp256k1
   are contracts. The allocator can serve about 403 requests for each byte of
@@ -63,6 +64,17 @@ signatures. A given log lists the hashed inputs of these signatures. The one
 condition is that no signature check of this spend has the digest of another
 input in the log, or the digest zero, which marks an unused place.
 
+`agree_every_linked`
+([RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLinked.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendLinked.lean)) assumes nothing about
+the lookup. The cache is the real object with its table in memory, and the
+checker may store new entries or not. If every entry of the table comes from a
+valid signature in the log, VerifyScript returns the verdict of `scriptCheck`.
+At the end every entry still comes from a valid signature, in the log or in
+this run, so the next spend can start from there. The condition about digests is
+the one above, with the signatures of this run added to the log. A new cache has
+an empty table and meets the condition about the entries.
+
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
@@ -73,7 +85,12 @@ For Core's `agree_every` see `exists_every` on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
 with at most 2,304 witness items of at most 32,736 bytes each.
 `exists_every_cached` in the same files does this for a checker with any
-signature cache.
+signature cache. For `agree_every_linked` see `exists_every_linked` and
+`exists_every_fresh` on
+[RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLinkedLoaded.lean) and on
+[x86-64](../BtcLean/Impl/ISA/X86/EverySpendLinkedLoaded.lean). The table has
+524,288 entries, which take 16 MiB. The condition about digests remains a
+premise there, because it is a property of SHA-256.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.
@@ -81,7 +98,7 @@ merged only because a push to their base branch contained their commits.
 ### Next steps
 
 1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
-2. The nil hashes in btcd, and the code of `SignatureCache::Get` in Core.
+2. The nil hashes in btcd.
 3. One theorem that states the agreement of all four binaries on the same spend.
 
 ## ISA proofs up to December 24, 2026 (UTC)
