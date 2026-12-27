@@ -121,7 +121,6 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
         ?_).mono fun t back => { back with out := ⟨_, .mismatch fine rfl rfl, back.out⟩ }
       · xgo_midway
       · go_state
-      all_goals simp only [↓readPut, readMemory]
     | true =>
       rw [same, ite_eq_left rfl] at ok
       xgo_run
@@ -154,7 +153,7 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
               { back with out := ⟨_, verdict, back.out⟩ }
           · xgo_midway
           · go_state
-          all_goals simp only [↓readPut, readMemory]
+          all_goals simp only [readMemory]
         · rw [ite_eq_right fun ⟨k, mem, less'⟩ => less (Option.some.inj mem ▸ less')] at verdict
           rw [ite_eq_right fun less' => less (Int.ofNat_lt.mp less')]
           xgo_run

@@ -250,6 +250,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdContextErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdContextVersion
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
+import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
