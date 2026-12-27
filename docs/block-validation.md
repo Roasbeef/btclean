@@ -84,6 +84,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core RV64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/TryAddTip.lean) |
 | `Chainstate::ActivateBestChainStep`, given the functions that it calls | Core RV64 | [`leads_activateStep`](../BtcLean/Impl/ISA/RV64/Chain/Step/ActivateStep.lean) |
 | `Chainstate::DisconnectTip`, given the functions that it calls | Core RV64 | [`leads_disconnectTip`](../BtcLean/Impl/ISA/RV64/Chain/Tip/Disconnect.lean) |
+| `Chainstate::ConnectTip`, given the functions that it calls | Core RV64 | [`leads_connectTip`](../BtcLean/Impl/ISA/RV64/Chain/Tip/ConnectTip.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
 | `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |
@@ -220,6 +221,14 @@ to the candidates exactly if it does not come before the tip, and `leads_pruneTi
 the candidates that come before the tip. The lock functions of the thread library are a contract
 for a thread that already holds `cs_main`
 ([`mutexLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Active/MutexLibrary.lean)).
+
+`leads_disconnectTip` and `leads_connectTip` move the tip by one block. Both take the functions
+that they call as contracts, among them the check of the block, the coin view, the log and the
+write of the state to disk. `leads_connectTip` covers both outcomes of the check. A block that
+passes becomes the new tip and the function returns true. For a block that fails, the function
+marks its entry as failed, removes it from the candidates and returns false. The contracts
+assume that the writes to disk succeed. This includes the undo data that `ConnectBlock` writes,
+so the theorem does not cover the third outcome of that function, which is a failed write.
 
 A theorem with contracts says nothing if the contracts, the code and the memory of
 the caller cannot hold together. For Core on RV64,
