@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
   # A function that reads a part of a range
 
   Checked claims:
-  * `Separate.fewer`, `Ready.fewer`: the ranges to read can become smaller.
+  * `Separate.smaller`, `Ready.smaller`: the ranges to read can become smaller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -16,7 +16,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {rs l l' : Li
   {depth cost : Nat}
 
 /-- Parts of the ranges to read meet no range to write. -/
-theorem Separate.fewer (h : Separate rs l) (part : Covered l' l) : Separate rs l' := by
+theorem Separate.smaller (h : Separate rs l) (part : Covered l' l) : Separate rs l' := by
   induction rs with
   | nil => trivial
   | cons s rs ih =>
@@ -27,10 +27,10 @@ theorem Separate.fewer (h : Separate rs l) (part : Covered l' l) : Separate rs l
       exact fun x hit other => h.1 q (List.mem_append_right _ two) x hit (sub x other)
 
 /-- A function that reads less can start too. -/
-theorem Ready.fewer (h : Ready G S r m rs l depth cost) (part : Covered l' l) :
+theorem Ready.smaller (h : Ready G S r m rs l depth cost) (part : Covered l' l) :
     Ready G S r m rs l' depth cost :=
   { h with
     shown := fun s mem => by obtain ⟨q, one, sub⟩ := part s mem; exact (h.shown q one).part sub
-    separate := h.separate.fewer part }
+    separate := h.separate.smaller part }
 
 end BtcLean.Impl.ISA.RV64.Go

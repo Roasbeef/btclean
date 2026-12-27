@@ -45,7 +45,7 @@ variable {G : Program} {S : Given} {u r : Nat → Word} {start m : Memory} {s d 
   {pc : Word} {out : (Nat → Word) → Memory → Prop}
 
 /-- The ranges that the method uses. -/
-abbrev merkleAddRanges (a s d : Word) (cap : Nat) : List (Word × Nat) :=
+abbrev storeRanges (a s d : Word) (cap : Nat) : List (Word × Nat) :=
   [(a + 18446744073709551456#64, 160), (s, 32), (d, 32 * cap), (a + 8#64, 40)]
 
 set_option maxRecDepth 65536 in
@@ -54,7 +54,7 @@ entered with the registers `u` and the memory `start`. -/
 theorem leads_addPush (room : AddRoom G (u 2) s d cap)
     (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (merkleAddRanges (u 2) s d cap) (merkleAddRanges (u 2) s d cap) new k m)
+      (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) new k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (thread' : u 27 = G.thread) (link : (u 1).toNat % 2 = 0)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
@@ -66,7 +66,7 @@ theorem leads_addPush (room : AddRoom G (u 2) s d cap)
     (result : ∀ q heap, (∀ r ∈ new, Fresh G start heap [] r) →
       StoreAt heap s d cap (n + 1) (y :: roots) → out q heap) :
     Leads G.p G.lib ⟨0x2ea99e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
-  unfold merkleAddRanges at now
+  unfold storeRanges at now
   obtain ⟨frame, store, array, args, fa, sa, aa, few⟩ := room
   have still := now.world.still
   have skirts := now.skirts
@@ -121,7 +121,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (room : AddRoom G (u 2) s d cap)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdMerkleRV64.image m)
     (now : Now G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551456#64) (G.deep + 104)
-      (merkleAddRanges (u 2) s d cap) (merkleAddRanges (u 2) s d cap) [] k m)
+      (storeRanges (u 2) s d cap) (storeRanges (u 2) s d cap) [] k m)
     (top : r 2 = u 2 + 18446744073709551456#64) (thread : r 27 = G.thread)
     (thread' : u 27 = G.thread) (link : (u 1).toNat % 2 = 0)
     (back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1)
@@ -155,7 +155,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   obtain rfl : cap = roots.length := by omega
   have type : Within S.I (0x4e33c0#64, 48) := types.hash.own
   have width : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
-  unfold merkleAddRanges at now
+  unfold storeRanges at now
   go_run
   go_call msg.growSlice _ _ _ 32 roots.length 1 roots.length 8 with q heap
     ⟨cap', more', few', len', size', new, mine, copy⟩

@@ -57,7 +57,7 @@ theorem leads_readStatus (now : Now G S A sp depth w l new k m) (pool : Pool G S
   have use := covered_trans sub inner
   have ready := (now.ready_pool (qs := []) pool stores link rfl thread sub use
     (fun _ mem => (nomatch mem)) deep (Nat.zero_le k)
-    ⟨List.forall_mem_singleton.mpr far, fun _ mem => (nomatch mem), trivial⟩).fewer
+    ⟨List.forall_mem_singleton.mpr far, fun _ mem => (nomatch mem), trivial⟩).smaller
     (l' := [(r 11 + 112#64, 1)]) fun s one => ⟨s, List.mem_singleton.mp one ▸ mem, .refl⟩
   refine leads_keep now pool (leads_statusNow code ready lock free obj shown) stores rfl thread
     sub use inner (Nat.zero_le k) fun q heap top thread was after still spares out frozen => ?_

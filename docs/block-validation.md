@@ -121,6 +121,15 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `countSigOpsV0` | btcd RV64 | [`leads_countScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountScript.lean) |
 | `CountSigOps` | btcd RV64 | [`leads_countTx`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountTx.lean) |
 | `checkBlockSanity` with a complete `btcutil.Block` | btcd RV64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockSanity.lean) |
+| `ExtractWitnessCommitment` | btcd RV64 | [`leads_extractWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdExtractWitness.lean) |
+| `ValidateWitnessCommitment` | btcd RV64 | [`leads_validateWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckWitness.lean) |
+| `IsFinalizedTransaction` | btcd RV64 | [`leads_isFinalized`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIsFinalized.lean) |
+| `ScriptBuilder.AddInt64`, `AddData`, `NewScriptBuilder` | btcd RV64 | [`leads_addInt`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAddInt.lean) |
+| `compareScript` | btcd RV64 | [`leads_compareScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompareScript.lean) |
+| `ExtractCoinbaseHeight` | btcd RV64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCoinbaseHeight.lean) |
+| `CheckSerializedHeight` | btcd RV64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSerializedHeight.lean) |
+| `checkBlockContext`, given `deploymentState` | btcd RV64 | [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean) |
+| `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd RV64 | [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) |
 
 Everything else below is open.
 
@@ -343,6 +352,27 @@ at first.
 | `ExtractCoinbaseHeight`, `compareScript` | 460, 509 and 242, 357 | `coinbaseHeightRule` |
 | `checkBlockContext`, `GetBlockWeight` | 620, 951 and 64, 78 | finality, the weight and the order of the checks |
 
+This part is proved on RV64. If `checkBlockSanity` and `checkBlockContext` both
+return nil, then the block meets the fields `header`, `stateless`,
+`coinbaseHeight` and `finality` of `BlockConnects`, or its merkle tree shows a
+collision of SHA-256
+([`BlockPasses`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean)). A block that
+meets these rules and has distinct ids gets nil twice. The theorems have these
+conditions:
+
+* The `btcutil.Block` already has its list of transactions. The first call of
+  `Block.Transactions`, which makes this list, is open.
+* The time of the block is not in the future, and there are no checkpoints. These
+  conditions only matter for the direction from the rules to the code.
+* The header names the last block of the chain as its parent. `maybeAcceptBlock`
+  has to check this, and its proof is open.
+* The state of the deployments CSV and SegWit is a contract
+  ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
+
+[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean) and
+[`runs_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
+show that the conditions of each function can hold at once.
+
 ### Connecting a block (M3)
 
 | Function | Size | Rule |
@@ -399,11 +429,22 @@ of them as a condition or prove that it changes no verdict.
   WITNESS.
 * btcd checks the witness commitment and the weight only once segwit is active.
   The rule rejects an unexpected witness at every height.
+  [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) assumes that
+  a block before this height has no witness.
+* btcd reads the state of the deployments CSV and SegWit from the version bits of
+  the chain. The rule has fixed heights. `deploymentState` is a contract,
+  [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), which says that
+  both agree.
 * btcd skips the scripts of blocks up to the latest checkpoint.
 * btcd checks the sum of the fees for overflow and not for the money range. The
   range follows from the value of all coins of a valid chain.
 * btcd looks for duplicate transaction hashes where Core uses the mutation flag
-  of the merkle tree. The verdicts should agree. That is not proved.
+  of the merkle tree. If no two nodes of the tree collide, then distinct ids do not
+  set the flag
+  ([`BodyChecked.merkleChecked`](../BtcLean/Impl/ISA/BlockRules/BodyCheck.lean)). In
+  the other direction, a block that connects has distinct ids, if it creates no
+  unspent outpoint again and shows no collision
+  ([`connects_nodup`](../BtcLean/Impl/ISA/BlockRules/BlockStructure.lean)).
 
 ## Independent parts
 

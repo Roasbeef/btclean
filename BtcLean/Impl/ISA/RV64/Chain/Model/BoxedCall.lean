@@ -1,6 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
 import BtcLean.Impl.ISA.RV64.Chain.Model.Library
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockBoxAt
+import BtcLean.Impl.ISA.RV64.Chain.BlockContextCode
+import BtcLean.Impl.ISA.RV64.Chain.BlockContextLibs
 import BtcLean.Impl.ISA.RV64.Chain.SanityCode
 import BtcLean.Impl.ISA.RV64.Chain.SanityLibs
 import BtcLean.Impl.ISA.RV64.Chain.WitnessCode
@@ -32,11 +34,26 @@ structure BoxedCall (S : Given) (r : Nat → Word) (bs : List Word) (b : BtcLean
   witnessCode : WitnessCode simple S.start
   /-- The program meets the contracts for the witness commitment. -/
   witnessLibs : WitnessLibs simple S
+  /-- The functions for a block behind other blocks are loaded. -/
+  contextCode : BlockContextCode simple S.start
+  /-- The program meets the contracts for these functions. -/
+  contextLibs : BlockContextLibs simple S
+  /-- The logger. -/
+  logger : Logger simple S 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64
   /-- No input lies at the address zero. -/
   null : ¬S.I 0#64
   /-- The function can start. -/
   ready : Ready simple S r S.start ([(r 2 + 8#64, spill)] ++ boxCells bs) []
     (simple.deep + depth) cost
+  /-- It can also start if it writes up to a page behind its inputs. -/
+  behind : ∀ n ≤ 0x1000, Ready simple S r S.start
+    ([(r 2 + 8#64, spill), (BitVec.ofNat 64 (e + more.length), n)] ++ boxCells bs) []
+    (simple.deep + depth) cost
+  /-- The page behind the inputs is zero. -/
+  zero : ∀ x, Hits (BitVec.ofNat 64 (e + more.length), 0x1000) x → S.start x = 0
+  /-- It has words if the inputs end at a multiple of eight. -/
+  words : (e + more.length) % 8 = 0 → ∀ n ≤ 0x1000,
+    Owned simple.p.readable simple.p.writable 8 (BitVec.ofNat 64 (e + more.length), n)
   /-- The place for its arguments. -/
   args : Owned simple.p.readable simple.p.writable 8 (r 2 + 8#64, spill)
   /-- The block. -/

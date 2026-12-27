@@ -40,7 +40,7 @@ theorem climb_succ (S : Given) (a : Word) (k : Nat) :
 
 /-- The nodes from `a` down to the node behind the fork `f`. There are `n`. Their
 status bytes are in the pool. -/
-def Branch (G : Program) (S : Given) (a f : Word) (n : Nat) (X : List (Word × Nat)) : Prop :=
+def SideNodes (G : Program) (S : Given) (a f : Word) (n : Nat) (X : List (Word × Nat)) : Prop :=
   back S a n = f ∧ f ≠ 0#64 ∧ n < 2 ^ 64 ∧ ∀ j < n, back S a j ≠ 0#64 ∧ back S a j ≠ f ∧
     (back S a j + 112#64, 1) ∈ X ∧ Shown G.p.readable 1 (back S a j + 112#64, 1) ∧
       Within S.I (back S a j, 8) ∧ Shown G.p.readable 8 (back S a j, 8)
@@ -106,7 +106,7 @@ theorem leads_pushFront (rt : Runtime G)
       (i + 24#64, 24), (u 2 + 8#64, 16), (u 2 + 18446744073709551528#64, 88)] := by
     refine away_cons (off _ (by simp)) (away_cons (off _ (by simp)) ?_)
     refine away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ (away_cons ?_ away_nil)))))
-    all_goals exact slot_apart slot (by region) fun s mem =>
+    all_goals exact link_apart slot (by region) fun s mem =>
       pool.away s (List.mem_append_right _ mem) _ (by simp)
   go_run 216
   have still := now.world.still
@@ -242,7 +242,7 @@ theorem leads_attach (rt : Runtime G)
     (elem : Constant S btcdRV64ElementTypeBase btcdRV64ElementType)
     (code : Linked G.p BtcdBestRV64.image m) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (index : Linked G.p BtcdIndexRV64.image m) (fr : ReorgFrame G S u i v D L)
-    (branch : Branch G S a f n X) (d : Nat) (sum : k + d = n)
+    (branch : SideNodes G S a f n X) (d : Nat) (sum : k + d = n)
     (walk : ReorgWalk G S A u i v D L f new (e + d * G.fee) X L xs (climb S a k) r m)
     (at_ : r 5 = back S a k) (fork : r 10 = f) (before : ∀ j < k, Clean m (back S a j)) :
     Leads G.p G.lib ⟨0x2dc776#64, r, m⟩ fun t =>

@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ReorgWalk
   * `ReorgWalk.keep`: the state behind other writes.
   * `ReorgWalk.front`: the state behind `PushFront`.
   * `ReorgWalk.take` and `ReorgWalk.pop`: the state before and behind `Remove`.
-  * `slot_apart`: the link that changes meets no other range.
+  * `link_apart`: the link that changes meets no other range.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -88,7 +88,7 @@ theorem ReorgWalk.cheaper (walk : ReorgWalk G S A u i v D L f new c X l xs vs r 
   { walk with state := { walk.state with now := now } }
 
 /-- A link of the list or of an element avoids what they all avoid. -/
-theorem slot_apart {s t : Word × Nat} (slot : Covered [s] ((l, 48) :: elements xs))
+theorem link_apart {s t : Word × Nat} (slot : Covered [s] ((l, 48) :: elements xs))
     (one : Apart (l, 48) t) (two : ∀ q ∈ elements xs, Apart q t) : Apart s t := by
   obtain ⟨q, mem, part⟩ := slot _ (.head _)
   rcases List.mem_cons.mp mem with rfl | mem
@@ -123,7 +123,7 @@ theorem ReorgWalk.front (walk : ReorgWalk G S A u i v D L f new c X L xs vs r m)
   have old : ∀ s ∈ X, Same s m final := fun s mem x hit => by
     have mem' := List.mem_append_left (elements xs) mem
     refine (same_off writes ?_ x hit).trans (all s mem' x hit)
-    exact away_cons (slot_apart slot (clear s mem').symm fun q one => walk.far q one s mem).symm
+    exact away_cons (link_apart slot (clear s mem').symm fun q one => walk.far q one s mem).symm
       (away_cons (clear s mem') (away_cons (near s mem') away_nil))
   refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_ slots top thread
     (grown final a (fun t mem x hit => ?_) one two count next prev value last)
@@ -193,7 +193,7 @@ theorem ReorgWalk.pop (walk : ReorgWalk G S A u i v D L f new c X L (y :: xs) (a
   have old : ∀ s ∈ X, Same s m final := fun s mem x hit => by
     have mem' := List.mem_append_left (elements xs) mem
     refine (same_off writes ?_ x hit).trans (all s mem' x hit)
-    have link := slot_apart slot (clear s mem').symm fun q one => walk.far q (more q one) s mem
+    have link := link_apart slot (clear s mem').symm fun q one => walk.far q (more q one) s mem
     exact away_cons link.symm (away_cons (clear s mem') (away_cons (near s mem') away_nil))
   refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_ slots top thread
     (grown final (fun t mem x hit => ?_) one two count last)

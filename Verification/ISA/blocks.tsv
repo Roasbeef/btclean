@@ -432,3 +432,4 @@ BtcdBlockContextRV64	btcdRV64	PushData	github.com/btcsuite/btcd/txscript/v2.(*Sc
 BtcdBlockContextRV64	btcdRV64	BlockContext	github.com/btcsuite/btcd/blockchain.(*BlockChain).checkBlockContext	-	-
 BtcdBlockContextRV64	btcdRV64	BuilderConfigType	-	0x4e42c0	48
 BtcdBlockContextRV64	btcdRV64	BuilderType	-	0x50a900	48
+BtcdBlockContextRV64	btcdRV64	WeightLimit	-	0x5d0d18	8

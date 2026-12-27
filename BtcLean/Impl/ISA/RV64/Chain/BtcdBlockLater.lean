@@ -105,26 +105,26 @@ theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
         · rw [ite_eq_left zero] at eq
           go_run 740
           refine bad (fun all => all tx (.head _) ?_) _ _ (by sanity_state)
-          exact (btcdCoinbase_iff tx).mpr ⟨x, single, (btcdNull_iff _).mpr ⟨last, zero⟩⟩
+          exact (coinbase_slots tx).mpr ⟨x, single, (null_parts _).mpr ⟨last, zero⟩⟩
         · rw [ite_eq_right zero] at eq
           go_run 624
           refine step ?_ _ _ (by sanity_state) ⟨by tx_fact, by tx_fact⟩ (by tx_fact) (by tx_fact)
             (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
-          rw [btcdCoinbase_iff]
+          rw [coinbase_slots]
           rintro ⟨y, eq', null⟩
           obtain rfl := List.singleton_injective (single.symm.trans eq')
-          exact zero ((btcdNull_iff _).mp null).2
+          exact zero ((null_parts _).mp null).2
       · go_run 624
         refine step ?_ _ _ (by sanity_state) ⟨by tx_fact, by tx_fact⟩ (by tx_fact) (by tx_fact)
           (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
-        rw [btcdCoinbase_iff]
+        rw [coinbase_slots]
         rintro ⟨y, eq', null⟩
         obtain rfl := List.singleton_injective (single.symm.trans eq')
-        exact other ((btcdNull_iff _).mp null).1
+        exact other ((null_parts _).mp null).1
     · go_run 624
       refine step ?_ _ _ (by sanity_state) ⟨by tx_fact, by tx_fact⟩ (by tx_fact) (by tx_fact)
         (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
-      rw [btcdCoinbase_iff]
+      rw [coinbase_slots]
       rintro ⟨y, eq', -⟩
       exact two ((single_slot lt).mpr ⟨y, eq'⟩)
 
