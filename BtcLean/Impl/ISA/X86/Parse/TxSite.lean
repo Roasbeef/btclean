@@ -23,17 +23,17 @@ structure TxSite (p : Permissions) (r : Nat → Word) (w a b : Word) (size : Nat
   /-- The return address is canonical. -/
   link : Canonical w
   /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned (reads p) (writes p) 16 (r 4 - 4824#64, 4832)
+  stack : Owned (reads p) (writes p) 16 (r 4 - 4920#64, 4928)
   /-- The shared pointer. -/
   result : Owned (reads p) (writes p) 8 (r 6, 16)
   /-- The stream is not on this stack. -/
-  one : Apart (r 4 - 4824#64, 4832) (a, 32)
+  one : Apart (r 4 - 4920#64, 4928) (a, 32)
   /-- Its bytes are not on this stack. -/
-  two : Apart (r 4 - 4824#64, 4832) (b, size)
+  two : Apart (r 4 - 4920#64, 4928) (b, size)
   /-- The shared pointer is not on this stack. -/
-  three : Apart (r 4 - 4824#64, 4832) (r 6, 16)
+  three : Apart (r 4 - 4920#64, 4928) (r 6, 16)
   /-- The argument is not on this stack. -/
-  four : Apart (r 4 - 4824#64, 4832) (r 7, 16)
+  four : Apart (r 4 - 4920#64, 4928) (r 7, 16)
   /-- The shared pointer is not the stream. -/
   five : Apart (r 6, 16) (a, 32)
   /-- It is not among its bytes. -/
@@ -52,7 +52,10 @@ theorem TxSite.reader (s : TxSite p r w a b size)
     (inside : Part (h, 24) (d, n)) (object : Owned (reads p) (writes p) 8 (h, 24)) :
     ReaderSite p r w a b h size 4824 4832 24 := by
   have ⟨link, stack, _, one, two, _, four, _, _, _, eight⟩ := s
-  exact ⟨link, stack, object, one, two, ((block.apart owns.stack).mono inside).symm, four,
+  have part : Part (r 4 - 4824#64, 4832) (r 4 - 4920#64, 4928) := by region
+  have low : Owned (reads p) (writes p) 16 (r 4 - 4824#64, 4832) := by region
+  exact ⟨link, low, object, one.mono part, two.mono part,
+    ((block.apart owns.stack).mono inside).symm, four.mono part,
     (block.apart owns.stream).mono inside, (block.apart owns.bytes).mono inside,
     (block.apart owns.pair).mono inside, eight⟩
 
