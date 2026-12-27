@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.Parse.Literal
   # What every reader of Core needs on x86-64
 
   Checked claims:
+  * `user_low`: a user process writes to the lower half of the addresses.
   * `ParseHost.frozen`: the facts hold after every change of writable bytes.
 -/
 
@@ -42,6 +43,12 @@ structure ParseHost (p : Permissions) (lib : Library) (H : Heap (UserData p)) (f
   counts : Literal p coreAMD64OwnerCountsBase 4294967297#64 m
   /-- The hasher. -/
   hash : HashHost p lib m
+
+/-- A user process writes to the lower half of the addresses only. -/
+theorem user_low {p : Permissions} {x : Word} (own : (user p).writable x) :
+    x.toNat + 1 < 2 ^ 63 := by
+  have low : x.toNat < 2 ^ 47 := own.1
+  omega
 
 /-- The facts survive changes of writable bytes. -/
 theorem ParseHost.frozen {p : Permissions} {lib : Library} {H : Heap (UserData p)}
