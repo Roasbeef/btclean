@@ -34,11 +34,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {r u : Nat → Word} {cell b : Word} {tx : Tx} {utxos : UtxoSet} {coins : List Coin}
   {F F' : List (Word × Nat)} {i n spent cost : Nat} {m heap : Memory}
 
-/-- A number of 32 bits has all bits set when its extension has. -/
-theorem number_mark {v : Word} (clip : (v.setWidth 32).setWidth 64 = v) :
-    BitVec.signExtend 64 (BitVec.setWidth 32 v) = 18446744073709551615#64 ↔ v = 4294967295#64 := by
-  constructor <;> intro eq <;> bv_decide
-
 /-- What the function returns: the count `n` as a 32 bit number. -/
 def HashBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (Word × Nat))
     (cost n : Nat) (m : Memory) : State → Prop :=

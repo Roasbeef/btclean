@@ -476,6 +476,13 @@ import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 import BtcLean.Impl.ISA.RV64.Chain.Coins.FetchCoin
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Watching
 import BtcLean.Impl.ISA.RV64.Chain.Coins.AccessProof
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Scan
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Site
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Saved
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Start
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Regs
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs.Round
+import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveInputs
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame

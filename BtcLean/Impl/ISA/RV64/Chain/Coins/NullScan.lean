@@ -10,6 +10,7 @@ looks at the 32 bytes of the hash of the first input, four bytes in one round.
 
 Checked claims:
 
+* `number_mark`: the test for a number with all bits set.
 * `coinbase_iff`: a transaction is a coinbase when it has one input record and that
   record has the bytes of the null outpoint.
 * `leads_scan`: the loop finds a nonzero byte, or all bytes are zero.
@@ -23,6 +24,11 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {a b next stop : Word} {out : State → Prop} {m : Memory}
   {u : Nat → Word} {cur : Nat} {kept : List Nat}
+
+/-- A number of 32 bits has all bits set when its extension has. -/
+theorem number_mark {v : Word} (clip : (v.setWidth 32).setWidth 64 = v) :
+    BitVec.signExtend 64 (BitVec.setWidth 32 v) = 18446744073709551615#64 ↔ v = 4294967295#64 := by
+  constructor <;> intro eq <;> bv_decide
 
 /-- The coinbase test on the records in memory. -/
 theorem coinbase_iff {tx : Tx} (rows : Rows p (InputAt p) 104 b tx.body.inputs.val m) :
