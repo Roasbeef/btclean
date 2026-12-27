@@ -48806,6 +48806,7 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.fillVersion,
             ``ISA.RV64.EngineWitness.KeyHash.versionBuffer_frame,
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.words,
+            ``ISA.SpendImages.btcdRV64ShaWriteBase,
             ``ISA.RV64.Execute.serializerVersionCall]),
           (``ISA.RV64.EngineWitness.KeyHash.SerializerBody.fillVersion, [
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.saveVersion,
@@ -48829,8 +48830,7 @@ private def forEachRV64Path
             ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.RV64.Execute.versionBytes,
             ``ISA.RV64.checked_arrives_block]),
           (``ISA.RV64.Execute.serializerVersionCall, [
-            ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.SpendImages.btcdRV64ShaWriteBase,
-            ``ISA.RV64.checked_arrives_block])
+            ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.RV64.checked_arrives_block])
         ] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
@@ -99789,7 +99789,7 @@ run_cmd do
       (``ISA.X86.Loop.execute_scriptHash_spend,
         [``BtcLean.Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
           ``ISA.SpendImages.btcdAMD64EngineStep, ``ISA.SpendImages.btcdAMD64OpCheckMultiSig,
-          ``ISA.X86.Loop.obligations]),
+          ``ISA.X86.Loop.obligationsBy]),
       (``ISA.X86.Model.redeem_example,
         [``ISA.X86.Loop.execute_scriptHash_spend, ``ISA.X86.Model.loop_image,
           ``ISA.X86.Model.prices]),
@@ -99852,7 +99852,7 @@ run_cmd do
       (``ISA.X86.NewEngine.ScriptCaller.agrees,
         [``BtcLean.Script.scriptCheck, ``ISA.SpendImages.btcdAMD64NewEngine,
           ``ISA.SpendImages.btcdAMD64Execute, ``ISA.X86.NewEngine.EngineCaller.agrees,
-          ``ISA.X86.NewEngine.EngineBase.taproot_spends,
+          ``ISA.X86.NewEngine.EngineBase.taproot_spendsBy,
           ``ISA.X86.NewEngine.EngineBase.later_runs,
           ``ISA.X86.NewEngine.EngineBase.later_nested_runs]),
       (``ISA.Spend.agree_every_four,
