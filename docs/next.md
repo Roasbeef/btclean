@@ -64,7 +64,9 @@ contradiction between them. For RV64 see
 Taproot with witness items of at most 10,000 bytes, and
 [`late_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller that
 passes nil for the hashes. For x86-64 see
-[`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
+[`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean) and
+[`engine_agrees_late`](../BtcLean/Impl/ISA/X86/ModelEngineLate.lean), the second
+for a transaction with one input and no cached hashes.
 For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend

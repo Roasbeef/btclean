@@ -12545,3 +12545,6 @@ import BtcLean.Impl.ISA.RV64.ModelLate
 import BtcLean.Impl.ISA.RV64.ModelLateVerdict
 import BtcLean.Impl.ISA.RV64.ModelLedger
 import BtcLean.Impl.ISA.Spend.MessageSizes
+import BtcLean.Impl.ISA.X86.ModelEngineLate
+import BtcLean.Impl.ISA.X86.ModelLateHashes
+import BtcLean.Impl.ISA.X86.ModelLateServices
