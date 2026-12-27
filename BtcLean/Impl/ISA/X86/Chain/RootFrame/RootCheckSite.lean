@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
 import BtcLean.Impl.ISA.RV64.Chain.RootFrame
 import BtcLean.Impl.ISA.X86.Chain.Literals
 import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
