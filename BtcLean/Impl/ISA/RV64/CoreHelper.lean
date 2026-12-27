@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.CoreHelperLeave
 import BtcLean.Impl.ISA.RV64.CoreHelperRequest
 import BtcLean.Impl.ISA.RV64.CoreHelperRules
 import BtcLean.Impl.ISA.RV64.CoreHelperStart
+import BtcLean.Impl.ISA.Spend.CheckSigBy
 
 /-!
   # RV64 EvalChecksig for any script code
@@ -22,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readByte readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Script.Interpreter (checkSignatureEncoding)
 open StackBlock (spots)
 
@@ -43,7 +44,7 @@ def Answered (H : Heap (Data p)) (E : HelperCall) (k : Nat) (before : Memory)
 
 /-- EvalChecksig returns the reference answer for every script code. The
 blocks of its callers stay live. -/
-theorem evalChecksig {ctx : SpendContext}
+theorem evalChecksig {ctx : CheckContext}
     (ses : Session p H lib (helperRange E.sp) u.mem E.cell)
     (r : HelperRequest p H u (k + need + 20) E ptrSig ptrKey start table target sig key code)
     (check : CheckerCall p H lib post (helperRange E.sp) u.mem k need E.sp (helperEntry + 530)
@@ -51,7 +52,7 @@ theorem evalChecksig {ctx : SpendContext}
       (Script.ecdsaScriptCode E.version code sig)
       (ctx.checkEcdsa sig key (Script.ecdsaScriptCode E.version code sig) E.version))
     (next : ∀ v, Answered H E k u.mem
-      (Spend.checkSigAnswer E.flags ctx E.version code sig key) v →
+      (Spend.checkSigAnswerBy E.flags ctx E.version code sig key) v →
       (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) →
       (∀ x, H.taken u.mem x → H.taken v.mem x) → Served p lib post v) :
     Served p lib post u := by
@@ -125,7 +126,7 @@ theorem evalChecksig {ctx : SpendContext}
     · have status : readLE v.mem E.err 4 = readLE u.mem E.err 4 :=
         (work.read (fun i lt => (Heap.same_store r.outOwn).1 ▸ r.errOwn i lt) r.errAway.reads).trans
           (storeLE_changes.read (.single r.outErr.reads))
-      rw [status, Spend.checkSigAnswer, good]
+      rw [status, Spend.checkSigAnswerBy, good]
       exact ⟨rfl, fun ok eq => ⟨by simpa [Except.map] using eq, rfl⟩,
         fun _ eq => by simp [Except.map] at eq⟩
   · have ses4 := ses.poke (x := 23) r.errOwn r.errWrite.2 r.errSlot
@@ -141,7 +142,7 @@ theorem evalChecksig {ctx : SpendContext}
         rw [work.read (fun i lt => (Heap.same_store r.errOwn).1 ▸ r.errOwn i lt) r.errAway.reads,
           X86.StackReads.four]
         rfl
-      rw [status, Spend.checkSigAnswer, bad]
+      rw [status, Spend.checkSigAnswerBy, bad]
       exact ⟨rfl, fun ok eq => by simp [Except.map] at eq, fun _ _ => rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

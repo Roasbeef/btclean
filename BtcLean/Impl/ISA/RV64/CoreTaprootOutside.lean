@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CacheGet
 import BtcLean.Impl.ISA.RV64.CompareLibrary
 import BtcLean.Impl.ISA.RV64.CoreThrowSpendLibrary
 import BtcLean.Impl.ISA.RV64.XOnlyLibrary
@@ -12,15 +13,16 @@ import BtcLean.Impl.ISA.RV64.XOnlyLibrary
   Checked claims:
   * There are functions that meet the contracts of every spend before Taproot
     and the contract for x-only keys together.
-  * The exception runtime can join them. So no two assumptions about calls
-    contradict each other.
+  * The exception runtime and the lookup in a signature cache can join them.
+    So no two assumptions about calls contradict each other.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
-open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Core (CacheSeat)
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend (Copied Data heapLibrary heapScratch slotLibrary_replies throwLibrary
@@ -147,25 +149,64 @@ private theorem tapSpend_entry (ready : (tapSpendLibrary p H encode pair).ready 
   · rw [entry.pc]
     cases k <;> decide
 
-/-- The exception runtime can join this library. -/
+/-- None starts at the lookup in a signature cache. -/
+private theorem tapSpend_other (ready : (tapSpendLibrary p H encode pair).ready s) :
+    s.pc ≠ coreRV64SignatureCacheGetBase := by
+  rcases ready with ((((((heap | sha) | secp) | short) | compare) | guard_) | keys)
+  · obtain ⟨j, at_, -⟩ := heap
+    rw [at_]
+    cases j <;> decide
+  · obtain ⟨j, entry, -⟩ := sha
+    rw [entry.pc]
+    cases j <;> decide
+  · obtain ⟨j, at_, -⟩ := secp
+    rw [at_]
+    cases j <;> decide
+  · obtain ⟨j, h, at_, -⟩ := short
+    rw [at_]
+    cases j <;> cases h <;> decide
+  · rw [compare.1]
+    decide
+  · rw [guard_.1]
+    decide
+  · obtain ⟨k, entry, -⟩ := keys
+    rw [entry.pc]
+    cases k <;> decide
+
+/-- Neither does a call of the exception runtime. -/
+private theorem throw_other {F : Flight H} (ready : (throwLibrary H F).ready s) :
+    s.pc ≠ coreRV64SignatureCacheGetBase := fun same =>
+  absurd (same ▸ throw_entry ready) (by decide)
+
+/-- The exception runtime and the lookup in a signature cache can join this
+library. -/
 theorem outside_taproot_every {p : Permissions} (blank : Memory) {arena : Word} {w : Nat}
     (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
     (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
-    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
+    (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) (seat : CacheSeat)
+    (known : List UInt8 → Bool) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧
       Outside p (slotHeap (Data p) blank arena own) lib encode pair ∧
-      lib.Covers (XOnly.library p encode) := by
+      lib.Covers (XOnly.library p encode) ∧ lib.Covers (CacheGet.library p seat known) := by
   obtain ⟨⟨heap, sha, secp, short, compare, guards⟩, keys⟩ :=
     tapSpendLibrary_covers (p := p) blank own even low fit encode pair
+  have other : ∀ s, ((tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
+      (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _))).ready s →
+      ¬(CacheGet.library p seat known).ready s := fun s ready get =>
+    ready.elim tapSpend_other throw_other get.pc
   have old {part : Library} (cover : (tapSpendLibrary p (slotHeap (Data p) blank arena own) encode
       pair).Covers part) :
-      ((tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
-        (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _))).Covers part :=
-    Library.join_left cover fun s one two => tapSpend_entry (cover s one).1 (throw_entry two)
-  exact ⟨Flight.free _, _, Library.join_right
+      (((tapSpendLibrary p (slotHeap (Data p) blank arena own) encode pair).join
+        (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _))).join
+          (CacheGet.library p seat known)).Covers part :=
+    Library.join_left (Library.join_left cover fun s one two =>
+      tapSpend_entry (cover s one).1 (throw_entry two)) fun s one =>
+        other s (.inl (cover s one).1)
+  exact ⟨Flight.free _, _, Library.join_left (Library.join_right
     (.refl fun _ => throwLibrary_replies own even low fit)
-    fun _ one two => tapSpend_entry two (throw_entry one),
-    ⟨old heap, old sha, old secp, old short, old compare, old guards⟩, old keys⟩
+    fun _ one two => tapSpend_entry two (throw_entry one)) fun s one => other s (.inr one),
+    ⟨old heap, old sha, old secp, old short, old compare, old guards⟩, old keys,
+    Library.join_right (.refl fun _ => CacheGet.library_replies) fun s one two => other s two one⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

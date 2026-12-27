@@ -19,14 +19,14 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context SpendContext ScriptNum.read)
+open BtcLean.Script (Context CheckContext ScriptNum.read)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend
 
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {base start : Memory} {cell table tx cache : Word} {E : EvalCall} {ctx : CheckContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)}
 

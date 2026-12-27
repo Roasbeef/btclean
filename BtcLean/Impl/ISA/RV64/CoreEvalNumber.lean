@@ -24,14 +24,14 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Script (Context SigVersion SpendContext)
+open BtcLean.Script (Context SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend hiding Linked
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell exec out table tx cache checker : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap cost : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {weight : Int} {code : List UInt8} {items : List (List UInt8)}
 
@@ -40,12 +40,13 @@ before tapscript. -/
 theorem evalEvery (throwing : Throwing p H F lib S base)
     (services : Services p H lib S base encode pair)
     (caller : EvalCaller p H lib S base u.mem cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine
       (k + (403 * E.code.length + wide rows.length)) u)
     (few : rows.length ≤ 4000000)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
-      (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight E.code
+        (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   evalEcdsa (long := True) (P := fun _ => True) (cost := fun _ => 402)
     (fun _ op _ old around => everyNumber throwing around old op) services caller spend entry
@@ -81,11 +82,12 @@ reference interpreter. -/
 theorem evalRuns_every (throwing : Throwing p H F lib S base)
     (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
-      E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
+      E.version = versionWord version → EvalSpend p H lib S base E table tx cache ctx flags version)
     (few : items.length ≤ 4000000) (weight : Int) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
       code items (403 * code.length + wide items.length)
-      (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
+      (Script.eval flags version (ctx.spendChecker.signatureChecker none none) weight code items) :=
+        by
   intro E exec out cap rows mine k u post caller same flags' checker' version' items' entry next
   subst same items'
   exact evalEvery throwing services caller (spend E checker' flags' version')

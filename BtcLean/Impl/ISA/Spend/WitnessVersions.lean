@@ -24,7 +24,7 @@ namespace BtcLean.Impl.ISA.Spend
 open BtcLean.Script
 open BtcLean.Script.Interpreter
 
-variable {flags : Script.Flags} {ctx : SpendContext} {program code : List UInt8}
+variable {flags : Script.Flags} {sc : SpendChecker} {program code : List UInt8}
   {witness : List (List UInt8)} {version : Nat} {wrapped : Bool}
 
 /-- The shape of a witness program. -/
@@ -110,8 +110,8 @@ def Free (flags : Script.Flags) (version : Nat) (program : List UInt8) (wrapped 
 
 /-- The rule accepts every witness for it. -/
 theorem Free.accepted (free : Free flags version program wrapped) :
-    verifyWitnessProgram flags ctx witness version program wrapped = .ok () := by
-  rw [verifyWitnessProgram, ite_eq_right free.1]
+    verifyWitnessProgramBy flags sc witness version program wrapped = .ok () := by
+  rw [verifyWitnessProgramBy, ite_eq_right free.1]
   by_cases on : flags.taproot = true
   · rw [ite_eq_right (free.2 on)]
   · simp only [on]

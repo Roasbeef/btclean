@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (separatorByte Special)
-open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
+open BtcLean.Script (Context ExecState Opcode ScriptError CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 /-- The state in which the loop jumps to the handler of the opcode `op`, as
@@ -74,7 +74,7 @@ reference and makes at most `cost` requests for storage. As in `OpcodeRuns`,
 a number operand that is too long is excluded. -/
 def StackRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
     {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
@@ -90,7 +90,7 @@ the stack is full, then the new block uses up room by its size. Every other
 opcode that pushes has popped an element before. -/
 def StackGrows (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
     {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
@@ -106,7 +106,7 @@ def StackGrows (cost : Nat) (op : UInt8) : Prop :=
 call has a signature version before tapscript. -/
 def EcdsaStackRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
+    {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : CheckContext}
     {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
     {mine : List (Word × Nat)} {k : Nat} {old : Word} {room : Nat} {data : List UInt8}
     {out : Word} {cap : Nat} {rows : List StackRow} {next : Nat} {s : ExecState} {u : State}
@@ -120,7 +120,7 @@ def EcdsaStackRuns (cost : Nat) (op : UInt8) : Prop :=
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall} {table tx cache : Word}
-  {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+  {ctx : CheckContext} {c : Context} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {mine : List (Word × Nat)} {k j n room cap cost : Nat}
   {last : List UInt8} {rows : List StackRow} {s : ExecState} {L : Layout} {op : UInt8}
   {stack : List (List UInt8)} {post : State → Prop} {data : List UInt8} {next : Nat} {u : State}

@@ -22,13 +22,13 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open CoreSpend hiding Linked
-open BtcLean.Script (Context SpendContext)
+open BtcLean.Script (Context CheckContext)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell exec out table tx cache : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k cap : Nat} {rows : List StackRow} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {c : Context} {encode : Point → Vector UInt8 64}
+  {post : State → Prop} {ctx : CheckContext} {c : Context} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {weight : Int} {P : SchnorrPlaces} {input : TxIn}
   {output : TxOut} {annex : Option (List UInt8)} {leaf : Hash256}
 

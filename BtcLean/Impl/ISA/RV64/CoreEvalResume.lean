@@ -23,11 +23,11 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend
-open BtcLean.Script (ExecState SpendContext SigVersion)
+open BtcLean.Script (ExecState CheckContext SigVersion)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell old out z : Word} {E : EvalCall} {table tx cache : Word}
-  {ctx : SpendContext} {mine blocks : List (Word × Nat)} {weight : Int}
+  {ctx : CheckContext} {mine blocks : List (Word × Nat)} {weight : Int}
   {k j n room cap : Nat} {last : List UInt8} {rows : List StackRow} {s : ExecState} {L : Layout}
   {stack : List (List UInt8)}
 
@@ -40,15 +40,15 @@ theorem EvalFixed.during (h : EvalFixed p H lib S base start cell E) :
 
 /-- The facts about the checker do not depend on them either. -/
 theorem EvalSpend.owning {flags : Script.Flags} {version : SigVersion}
-    (h : EvalSpend p H S base E table tx cache ctx flags version) :
-    EvalSpend p H S base ((E.during s L).owning blocks) table tx cache ctx flags version :=
+    (h : EvalSpend p H lib S base E table tx cache ctx flags version) :
+    EvalSpend p H lib S base ((E.during s L).owning blocks) table tx cache ctx flags version :=
   ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.timelocks, h.flagsArg, h.ecdsa,
     h.versionArg⟩
 
 /-- Nor on the position of the reader. -/
 theorem EvalSpend.at_ {flags : Script.Flags} {version : SigVersion}
-    (h : EvalSpend p H S base E table tx cache ctx flags version) (z : Word) :
-    EvalSpend p H S base (E.at_ z) table tx cache ctx flags version :=
+    (h : EvalSpend p H lib S base E table tx cache ctx flags version) (z : Word) :
+    EvalSpend p H lib S base (E.at_ z) table tx cache ctx flags version :=
   ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.timelocks, h.flagsArg, h.ecdsa,
     h.versionArg⟩
 

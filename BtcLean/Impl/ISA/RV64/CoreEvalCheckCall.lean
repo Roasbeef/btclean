@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open BtcLean.Secp256k1 (Point)
 open Core.SecpParse (Faithful)
 open StackBlock (spots)
@@ -37,7 +37,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell old out table tx cache : Word} {E : EvalCall}
   {mine temp : List (Word × Nat)} {k j n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {u : State} {g : Nat → Word}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The stack pointer in the body of EvalChecksig. -/
@@ -109,7 +109,7 @@ def helperCall (E : EvalCall) (cell sig : Word) (flags : Script.Flags) (version 
 
 /-- The arguments meet the conditions of EvalChecksig. -/
 private theorem checkRequest (fixed : EvalFixed p H lib S base start cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (rows ++ [second] ++ [row]) []) (args : CheckArgs E (nextPlace out rows) u) :
@@ -259,16 +259,18 @@ private theorem wide_status (x : Word)
 theorem Stage.check (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (fixed : EvalFixed p H lib S base start cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 21) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) []) (args : CheckArgs E (nextPlace out rows) u)
     (next : ∀ v returned, CallSite E.sp u.regs (evalEntry + 7352) v →
       v.regs 10 = (if returned then 1 else 0) →
       readLE v.mem (E.sp + 204#64) 4 = readLE u.mem (E.sp + 204#64) 4 →
-      (∀ e, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .error e →
+      (∀ e, Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes = .error e
+        →
         returned = false ∧ readLE v.mem E.err 4 = word 23) →
-      (∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .ok bit →
+      (∀ bit, Spend.checkSigAnswerBy flags ctx version E.scriptCode second.bytes row.bytes = .ok bit
+        →
         returned = true ∧ readLE v.mem (E.sp + 202#64) 1 = if bit then 1#64 else 0#64) →
       Stage H S base start E mine k v.mem n old room last out cap (rows ++ [second] ++ [row]) [] →
       Served p lib post v) : Served p lib post u := by
