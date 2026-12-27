@@ -40,7 +40,7 @@ theorem BlockPasses.grown (passes : BlockPasses C.pow C.params st B)
   have grown := tree.grown pass limit fun _ => rfl
   rwa [treeWith, ite_eq_left new] at grown
 
-variable (tree : BlockTree G C S ks stored f T W)
+variable (tree : NodeTree G C S ks stored f T W)
 include tree
 
 /-- The block joins the index with a new node. -/

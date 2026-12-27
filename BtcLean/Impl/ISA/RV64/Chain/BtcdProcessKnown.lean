@@ -70,7 +70,7 @@ theorem leads_processLook
     exact text
   · simp only [↓readPut]
     rfl
-  intro cs j' q₂ heap₂ few answer nil h frozen
+  intro cs j' q₂ heap₂ few answer nil h _ frozen
   simp only [↓readPut]
   rv_transport frozen
   replace run := h.run

@@ -35,7 +35,7 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
       (C.after c'.chain).headers W' c' depth e q m)
     (joins : BlockJoins G S S' s.status s'.status (headerParams C.pow C.params) f f' T T' W W'
       B.header a)
-    (tree : BlockTree G C S s.status c.stored f T W)
+    (tree : NodeTree G C S s.status c.stored f T W)
     (choice : ChainChoice G C S s.status c.stored (f (hashKey (firstHash C))) W 0#64 t c.chain)
     (parent : KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
       (f (hashKey B.header.prevBlockHash)) bs)

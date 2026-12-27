@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ProcessRun
   # ProcessBlock asks whether btcd has a block
 
   Checked claims:
-  * `BlockTree.word`: the status of a node says whether the database has its block.
+  * `NodeTree.word`: the status of a node says whether the database has its block.
   * `ProcessRun.exists`: the function calls blockExists and goes on.
 -/
 
@@ -27,7 +27,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Give
   {post : State → Prop} {ks : List (Word × Nat)} {stored : Hash256 → Option BtcLean.Block}
 
 /-- The status of a node says whether the database has its block. -/
-theorem BlockTree.word (tree : BlockTree G C S ks stored f T W) (K : Hash256) :
+theorem NodeTree.word (tree : NodeTree G C S ks stored f T W) (K : Hash256) :
     haveWord W (f (hashKey K)) = flagWord (stored K).isSome := by
   by_cases some : T K = []
   · have nil : f (hashKey K) = 0#64 := (tree.chain K).nil_iff.mpr some
@@ -62,7 +62,8 @@ theorem ProcessRun.exists
     (next : ∀ cs j' q' heap, j' ≤ c.count → q' 10 = flagWord (c₀.stored K).isSome →
       q' 11 = 0#64 →
       ProcessRun G V C S H n { s with coins := cs } t l W { c with count := j' } depth
-        (e - (2 * G.fee + C.cost N)) back x fl p B j q' heap → Frozen G.p m heap →
+        (e - (2 * G.fee + C.cost N)) back x fl p B j q' heap →
+      Spares ((x + 8#64, 64) :: processFrame H) [(H.sp + 8#64, 16)] m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64BlockExistsBase, q, m⟩ post := by
   have run := h.run
@@ -96,6 +97,6 @@ theorem ProcessRun.exists
     exact state.tree.word K
   · intro cs j' q' heap ⟨few, answer, nil⟩ run spares frozen
     exact next cs j' q' heap few (by rw [answer, same]) nil
-      (h.next run (rs := [(H.sp + 8#64, 16)]) (by region) spares) frozen
+      (h.next run (rs := [(H.sp + 8#64, 16)]) (by region) spares) spares frozen
 
 end BtcLean.Impl.ISA.RV64.Chain

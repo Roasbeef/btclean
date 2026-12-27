@@ -1,11 +1,11 @@
-import BtcLean.Impl.ISA.RV64.Chain.BlockTree
+import BtcLean.Impl.ISA.RV64.Chain.NodeTree
 import BtcLean.Impl.ISA.RV64.Chain.Marked
 
 /-!
   # The block index behind btcd's connectBestChain
 
   Checked claims:
-  * `BlockTree.marked`: new bits for blocks in the database keep the rules of the index.
+  * `NodeTree.marked`: new bits for blocks in the database keep the rules of the index.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -19,9 +19,9 @@ variable {G : Program} {C : CoinView} {S : Given} {ks : List (Word × Nat)}
   {T : Hash256 → List BlockHeader} {W W' : Word → Word} {y : Word} {bs : List BtcLean.Block}
 
 /-- New bits for the nodes of a chain keep the rules of the index. -/
-theorem BlockTree.marked (tree : BlockTree G C S ks stored f T W)
+theorem NodeTree.marked (tree : NodeTree G C S ks stored f T W)
     (known : KnownAt G C S ks stored (f (hashKey (firstHash C))) y bs)
-    (marks : Marked S y bs.length W W') : BlockTree G C S ks stored f T W' :=
+    (marks : Marked S y bs.length W W') : NodeTree G C S ks stored f T W' :=
   { tree with
     data := fun K some => by
       rw [← tree.data K some]

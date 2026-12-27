@@ -105,6 +105,12 @@ theorem ProcessStop.scratch
     (Changes.parts stores sub) top thread) (fun r mem => ⟨r, mem, .refl⟩)
       (fun _ _ y _ off => stores y off) (h.code.frozen (h.run.frozen stores sub))
 
+/-- The rest of the run may use the state. -/
+theorem ProcessStop.go {pc : Word} {post : State → Prop}
+    (h : ProcessStop G V C O S H s t W c depth e back x fl ms os f T k P q m)
+    (rest : ProcessStop G V C O S H s t W c depth e back x fl ms os f T k P q m →
+      Leads G.p G.lib ⟨pc, q, m⟩ post) : Leads G.p G.lib ⟨pc, q, m⟩ post := rest h
+
 /-- The function has refused the block and is about to return in the state `o`. The storage of the
 coins can be different, and the coin cache can have fewer coins. -/
 def ProcessFails (G : Program) (V : IndexView) (C : CoinView) (O : OrphanView) (S : Given)
