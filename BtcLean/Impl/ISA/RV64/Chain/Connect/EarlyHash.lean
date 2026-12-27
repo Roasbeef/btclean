@@ -43,8 +43,8 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
     (links : Linked p CoreLinksRV64.image m) (grows : Linked p CoreHeightsRV64.image m)
     (tools : EarlyTools B lib m) (site : ConnectSite B K r pow s b e rest n c t F m) :
     Leads p lib ⟨coreRV64ConnectBlockBase, r, m⟩
-      (EarlyAt site lib cell (s.headers.head?.map BlockHeader.hash) 164#64 0 [] fun _ heap =>
-        HashShown r b heap) := by
+      (EarlyAt site lib cell (s.headers.head?.map BlockHeader.hash) 164#64 0 [] fun u heap =>
+        HashShown r b heap ∧ u 8 = r 2 - 4208#64) := by
   have stack := site.stack
   have live : r 13 ≠ 0#64 := by
     rw [site.tip]
@@ -77,6 +77,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   have now := EarlyOpen.start site stores saved
   refine name_regs fun w regs' => ?_
   have w1 : w 1 = coreRV64ConnectBlockBase + 140#64 := by subst regs'; rfl
+  have w8 : w 8 = r 2 - 4208#64 := by subst regs'; rv_fact
   have w10 : w 10 = r 2 - 2104#64 := by subst regs'; rv_fact
   have w11 : w 11 = r 11 := by subst regs'; rv_fact
   have w18 : w 18 = r 2 - 2104#64 := by subst regs'; rv_fact
@@ -95,6 +96,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   rw [w1, w10, below]
   intro q out top kept stores ⟨q10, hash⟩ still
   have q18 : q 18 = r 2 - 2104#64 := (kept 18 (by decide)).trans w18
+  have q8 : q 8 = r 2 - 4208#64 := (kept 8 (by decide)).trans w8
   replace regs := regs.after (w := q) (by rv_keeps)
   replace place : readLE out (r 2 - 3008#64) 8 = r 2 - 2104#64 := by rv_fact
   replace now := now.stores stores still (by
@@ -108,6 +110,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   rv_run code'
   refine name_regs fun w regs' => ?_
   have w1 : w 1 = coreRV64ConnectBlockBase + 158#64 := by subst regs'; rfl
+  have w8' : w 8 = r 2 - 4208#64 := by subst regs'; rv_fact
   have w10 : w 10 = h := by subst regs'; rv_fact
   have w11 : w 11 = r 2 - 2104#64 := by subst regs'; rv_fact
   have w12 : w 12 = BitVec.ofNat 64 32 := by subst regs'; rv_fact
@@ -130,6 +133,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   rw [w1, w10, w11, below]
   intro q fin top kept stores order still
   have q10 : q 10 = 0#64 := (order_zero order text.same hash size size).2 rfl
+  have q8' : q 8 = r 2 - 4208#64 := (kept 8 (by decide)).trans w8'
   replace regs := regs.after (w := q) (by rv_keeps)
   replace hash : Spells (r 2 - 2104#64) b.header.hash.bytes fin := hash.copied (by
     rw [size]
@@ -140,6 +144,6 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   clear call w1 w10 w11 w12 below kept top stores still order text away same shown fixed pointer
   have code' := connectOpens_loaded (now.state.saved.code .connectBlock)
   rv_run code'
-  exact .done ⟨rfl, regs, ⟨hash, place⟩, F, now⟩
+  exact .done ⟨rfl, regs, ⟨⟨hash, place⟩, by rv_fact⟩, F, now⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

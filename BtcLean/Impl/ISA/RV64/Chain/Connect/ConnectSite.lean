@@ -51,6 +51,8 @@ structure ConnectSite {V : CoinView p H} (B : BestView V) (K : ScriptCaches p H)
   node : ManagerAt p n c m
   /-- The counters of the manager. -/
   counters : Owned p.readable p.writable 8 (n + 1696#64, 64)
+  /-- The pointer to the object for notifications. A fatal error asks for it. -/
+  notifications : Shown p.readable 8 (n + 2000#64, 8)
   /-- The parameters of the network. -/
   rules : RulesAt p c t m
   /-- The block, the state, and what `CheckBlock` reads. -/

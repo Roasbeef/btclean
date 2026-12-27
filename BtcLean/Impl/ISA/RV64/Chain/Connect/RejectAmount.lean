@@ -141,7 +141,8 @@ theorem rejectAmount (tools : EarlyTools B lib m) (extra : RejectTools p lib H m
   have u2 := regs.u2
   have code' := connectAmount_loaded (now.saved.code .connectBlock)
   rv_run code'
-  have desk := connectDesk (a := r 2 - 1528#64) (b := r 2 - 1496#64) now (by region) (by region)
+  have desk := connectDesk (a := r 2 - 1528#64) (b := r 2 - 1496#64) site now.memory.over
+    (by region) (by region)
     (by region) (by region) (by region) fresh.object
   have base : ∃ k, H.room out2 (k + 24) :=
     (now.memory.over.room all (k := 24) (by omega)).imp fun _ h => V.room_heap h

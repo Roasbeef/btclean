@@ -8,13 +8,14 @@ import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 The functions of the log use locks, files and the streams of the C++ library, so they stay outside
 the proof. The contract promises that they come back and change only their stack and memory that the
-caller does not use. `_` builds two strings, and the contract says nothing about their texts.
+caller does not use. `ToString` builds one string and `_` two, and the contract says nothing about
+their texts.
 `FatalError` puts the state of the block into the mode for errors and returns false.
 
 Checked claims:
 
 * `rejectLibrary_live`: the contract has a reply for every admitted call.
-* `leads_write`, `leads_translate`, `leads_fatal`: the calls.
+* `leads_write`, `leads_stateString`, `leads_translate`, `leads_fatal`: the calls.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -30,6 +31,9 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m : Memory} {r :
 /-- What the function `f` may do. -/
 def RejectCall.Effect (H : Heap (Data p)) (s t : State) (f : RejectCall) : Prop :=
   match f with
+  | .state =>
+    Since H [] [(s.regs 10, 32), (s.regs 2 - 16384#64, 16384)] 4 s.mem t.mem ∧
+      ∃ n bs, StringAt p H (s.regs 10) n bs t.mem ∧ ∀ q ∈ bs, Unused H s.mem q
   | .translate =>
     Since H [] [(s.regs 10, 64), (s.regs 2 - 16384#64, 16384)] 8 s.mem t.mem ∧
       ∃ n bs k cs, n + 1 ≤ 57344 ∧ k + 1 ≤ 57344 ∧ StringAt p H (s.regs 10) n bs t.mem ∧
@@ -67,6 +71,12 @@ theorem rejectLibrary_live (H : Heap (Data p)) (s : State) (h : (rejectLibrary H
     ⟨rfl, rfl, fun j mem => ite_eq_right (by rintro rfl; revert mem; decide)⟩
   have same (heap : Memory) : Back s ⟨s.regs 1, s.regs, heap⟩ := ⟨rfl, rfl, fun _ _ => rfl⟩
   cases f
+  case state =>
+    obtain ⟨object, taken, gap, -⟩ := arguments
+    obtain ⟨one, step, string⟩ := empty_string taken
+    dsimp only [RejectCall.Effect]
+    refine ⟨_, same one, (step.parts (by simpa using .inl .refl)).less (by decide), 0, [], string,
+      by simp⟩
   case translate =>
     obtain ⟨object, taken, gap⟩ := arguments
     have low : H.Owned s.mem (s.regs 10) 32 := by
@@ -135,6 +145,19 @@ theorem leads_write (f : RejectCall) (quiet : f.writes = true)
   have step : Since H [] [(r 2 - 16384#64, 16384)] 4 m t.mem := by
     cases f <;> first | exact effect | exact absurd quiet (by decide)
   exact ⟨back, step.keeps, step⟩
+
+/-- A call of `ToString` for the state. -/
+theorem leads_stateString (cover : lib.Covers (rejectLibrary H)) (link : (r 1).toNat % 2 = 0)
+    (stack : Owned p.readable p.writable 16 (r 2 - 16384#64, 16384))
+    (stackTaken : H.Owned m (r 2 - 16384#64) 16384) (room : ∃ k, H.room m (k + 8))
+    (arguments : RejectCall.state.Arguments p H r m) :
+    Leads p lib ⟨RejectCall.state.base, r, m⟩
+      (Handed H ⟨RejectCall.state.base, r, m⟩ [(r 10, 32), (r 2 - 16384#64, 16384)]
+        fun _ heap => Since H [] [(r 10, 32), (r 2 - 16384#64, 16384)] 4 m heap ∧
+          ∃ n bs, StringAt p H (r 10) n bs heap ∧ ∀ q ∈ bs, Unused H m q) := by
+  refine (call .state cover link stack stackTaken room arguments).mono ?_
+  rintro t ⟨back, effect⟩
+  exact ⟨back, effect.1.keeps, effect⟩
 
 /-- A call of `_`. -/
 theorem leads_translate (cover : lib.Covers (rejectLibrary H)) (link : (r 1).toNat % 2 = 0)

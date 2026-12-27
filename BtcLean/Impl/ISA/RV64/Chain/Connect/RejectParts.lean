@@ -35,4 +35,13 @@ theorem connectOverwrite_loaded (h : Loaded p (CoreConnectRV64.image .connectBlo
     Loaded p connectOverwrite m :=
   h.part 1032 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a block that does not pass `CheckBlock`. -/
+def connectBlocked : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 224#64, code_bytes% coreRV64ConnectBlock 224 358⟩
+
+/-- It is loaded. -/
+theorem connectBlocked_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectBlocked m :=
+  h.part 224 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain

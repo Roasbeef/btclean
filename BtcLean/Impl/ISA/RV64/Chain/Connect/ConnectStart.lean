@@ -33,10 +33,12 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
 def BadBlock (_ : ConnectSite B K r pow s b e rest n c t F m) (lib : Library) (cell : Word)
     (out : State) : Prop :=
   ∃ code mid, CheckBlock.Blamed pow b (checkAsk r) code ∧
+    (∀ q ∈ connectStack r :: (K.ranges ++ connectOutside r n), H.Owned mid q.1 q.2) ∧
     Reached (coreRV64ConnectBlockBase + 224#64) (fun u heap => EarlyRegs r u ∧
-      (u 18 = r 10 ∧ u 19 = r 12) ∧ RejectedState p H (r 12) code mid heap ∧
-        ∃ F', EarlyState V lib cell r K (connectOutside r n) F m s.utxos
-          (CheckBlock.checkCost b) F' [] heap) out
+      (u 18 = r 10 ∧ u 19 = r 12 ∧ u 8 = r 2 - 4208#64) ∧ RejectedState p H (r 12) code mid heap ∧
+        readLE heap (r 2 - 3080#64) 8 = 0#64 ∧
+          ∃ F', EarlyState V lib cell r K (connectOutside r n) F m s.utxos
+            (CheckBlock.checkCost b) F' [] heap) out
 
 /-- The function passes `CheckBlock` and three comparisons, or it rejects the block. -/
 theorem startOpen (host : Host p lib cell m) (code : Linked p CoreConnectRV64.image m)
@@ -49,10 +51,10 @@ theorem startOpen (host : Host p lib cell m) (code : Linked p CoreConnectRV64.im
           (EarlyHeld r c b.header.hash) out ∧ CheckBlock.Wanted pow b (checkAsk r) ∨
         BadBlock site lib cell out := by
   refine (connectHash host code coins headerCode links grows tools site).bind ?_
-  rintro ⟨_, u, heap⟩ ⟨rfl, regs, hash, F', now⟩
-  refine (connectClock tools site regs hash now).bind ?_
-  rintro ⟨_, u, heap⟩ ⟨rfl, regs, ⟨⟨u18, idle⟩, hash⟩, F', now⟩
-  refine (connectCheck tools site regs u18 idle hash now all (by omega)).bind ?_
+  rintro ⟨_, u, heap⟩ ⟨rfl, regs, ⟨hash, u8⟩, F', now⟩
+  refine (connectClock tools site regs hash u8 now).bind ?_
+  rintro ⟨_, u, heap⟩ ⟨rfl, regs, ⟨⟨u18, idle, u8⟩, hash⟩, F', now⟩
+  refine (connectCheck tools site regs u18 idle u8 hash now all (by omega)).bind ?_
   rintro ⟨_, u, heap⟩ (⟨⟨rfl, regs, ⟨idle, frame⟩, F', now⟩, wanted⟩ | bad)
   · refine (connectPrevious regs idle frame now).bind ?_
     rintro ⟨_, u, heap⟩ ⟨rfl, regs, ⟨⟨idle, u8⟩, frame, previous⟩, F', now⟩

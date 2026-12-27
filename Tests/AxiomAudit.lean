@@ -20571,5 +20571,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectWhole
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectAmount
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectOverwrite
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectBad
 
 end Tests.AxiomAudit

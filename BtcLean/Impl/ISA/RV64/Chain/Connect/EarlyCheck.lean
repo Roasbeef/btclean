@@ -30,10 +30,11 @@ set_option maxRecDepth 65536 in
 /-- There are no worker threads. The function reads the clock. -/
 theorem connectClock {F' : List (Word × Nat)} (tools : EarlyTools B lib m)
     (site : ConnectSite B K r pow s b e rest n c t F m) (regs : EarlyRegs r u)
-    (hash : HashShown r b heap) (now : EarlyOpen site lib cell x 0 F' [] heap) :
+    (hash : HashShown r b heap) (u8 : u 8 = r 2 - 4208#64)
+    (now : EarlyOpen site lib cell x 0 F' [] heap) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 164#64, u, heap⟩
       (EarlyAt site lib cell x 186#64 0 [] fun u heap =>
-        (u 18 = r 10 ∧ u 21 = u 22) ∧ HashShown r b heap) := by
+        (u 18 = r 10 ∧ u 21 = u 22 ∧ u 8 = r 2 - 4208#64) ∧ HashShown r b heap) := by
   have stack := site.stack
   have object := now.state.saved.object
   obtain ⟨manager, managerFixed⟩ := site.manager
@@ -51,15 +52,17 @@ theorem connectClock {F' : List (Word × Nat)} (tools : EarlyTools B lib m)
   have w1 : w 1 = coreRV64ConnectBlockBase + 186#64 := by subst regs'; rfl
   have w18 : w 18 = r 10 := by subst regs'; rv_fact
   have idle : w 21 = w 22 := by subst regs'; rv_fact
+  have w8 : w 8 = r 2 - 4208#64 := by subst regs'; rv_fact
   replace regs : EarlyRegs r w := regs.after (by
     subst regs'
-    clear u2
+    clear u2 u8
     rv_keeps)
   clear regs'
   refine leads_earlyBench .now tools regs now (by rw [w1]; decide) trivial ?_
   rintro q out regs kept - stores still now
   rw [w1]
-  refine .done ⟨rfl, regs, ⟨⟨(kept 18 (by decide)).trans w18, ?_⟩, ⟨?_, ?_⟩⟩, F', now⟩
+  refine .done ⟨rfl, regs, ⟨⟨(kept 18 (by decide)).trans w18, ?_,
+    (kept 8 (by decide)).trans w8⟩, ⟨?_, ?_⟩⟩, F', now⟩
   · exact (kept 21 (by decide)).trans (idle.trans (kept 22 (by decide)).symm)
   · refine hash.1.copied ?_
     rw [Hash256.bytes, Hash256.length_val]
@@ -75,7 +78,7 @@ set_option maxRecDepth 65536 in
 /-- The function calls `CheckBlock`. -/
 theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools B lib m)
     (site : ConnectSite B K r pow s b e rest n c t F m) (regs : EarlyRegs r u)
-    (u18 : u 18 = r 10) (idle : u 21 = u 22)
+    (u18 : u 18 = r 10) (idle : u 21 = u 22) (u8 : u 8 = r 2 - 4208#64)
     (hash : HashShown r b heap) (now : EarlyOpen site lib cell x 0 F' [] heap)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : CheckBlock.checkCost b ≤ total) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 186#64, u, heap⟩ fun t =>
@@ -83,10 +86,12 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
           (fun u heap => u 21 = u 22 ∧ EarlyFrame r c b.header.hash heap) t ∧
           CheckBlock.Wanted pow b (checkAsk r) ∨
         ∃ code mid, CheckBlock.Blamed pow b (checkAsk r) code ∧
+          (∀ q ∈ connectStack r :: (K.ranges ++ connectOutside r n), H.Owned mid q.1 q.2) ∧
           Reached (coreRV64ConnectBlockBase + 224#64) (fun u heap => EarlyRegs r u ∧
-            (u 18 = r 10 ∧ u 19 = r 12) ∧ RejectedState p H (r 12) code mid heap ∧
-              ∃ F', EarlyState V lib cell r K (connectOutside r n) F m s.utxos
-                (CheckBlock.checkCost b) F' [] heap) t := by
+            (u 18 = r 10 ∧ u 19 = r 12 ∧ u 8 = r 2 - 4208#64) ∧
+              RejectedState p H (r 12) code mid heap ∧ readLE heap (r 2 - 3080#64) 8 = 0#64 ∧
+                ∃ F', EarlyState V lib cell r K (connectOutside r n) F m s.utxos
+                  (CheckBlock.checkCost b) F' [] heap) t := by
   have stack := site.stack
   have object := now.state.saved.object
   have just := now.state.saved.just
@@ -114,10 +119,11 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
   have w14 : w 14 = r 15 ^^^ 1#64 := by subst regs'; rv_fact
   have w18 : w 18 = r 10 := by subst regs'; rv_fact
   have w19 : w 19 = r 12 := by subst regs'; rv_fact
+  have w8 : w 8 = r 2 - 4208#64 := by subst regs'; rv_fact
   replace idle : w 21 = w 22 := by subst regs'; rv_fact
   replace regs : EarlyRegs r w := regs.after (by
     subst regs'
-    clear u2 u18 u24
+    clear u2 u18 u24 u8
     rv_keeps)
   clear regs'
   have still := changes_frozen (p := p) stores (by simpa using by region)
@@ -125,7 +131,7 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
     rw [Hash256.bytes, Hash256.length_val]
     exact changes_copy stores (by simpa using by region)), by have := hash.2; rv_fact⟩
   replace now := now.stores stores still (by simpa using early_locals (by region))
-  clear object just state manager managerFixed pointer node chain params u2 u24 u18 stores still
+  clear object just state manager managerFixed pointer node chain params u2 u24 u18 u8 stores still
   have flags := flags_outside (r := r) (n := n)
   have verdict := verdict_outside (r := r) (n := n)
   have below : w 2 - 16752#64 = r 2 - 19872#64 := by rw [regs.u2, BitVec.sub_sub]; rfl
@@ -162,6 +168,7 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
     · rw [read_copied (copy (z := (r 2 - 3008#64, 8)) (by region) (by region)), hash.2]
   have q18 : q 18 = r 10 := (kept 18 (by decide)).trans w18
   have q19 : q 19 = r 12 := (kept 19 (by decide)).trans w19
+  have q8 : q 8 = r 2 - 4208#64 := (kept 8 (by decide)).trans w8
   replace idle : q 21 = q 22 :=
     (kept 21 (by decide)).trans (idle.trans (kept 22 (by decide)).symm)
   replace regs := regs.after (w := q) (by rv_keeps)
@@ -170,7 +177,7 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
       ∃ code, CheckBlock.Blamed pow b (checkAsk r) code ∧ q 10 = 0#64 ∧
         RejectedState p H (r 12) code mid out := by
     simpa only [CheckBlock.Wanted, CheckBlock.Blamed, w11, w13, w14] using answer
-  clear call w1 w10 w11 w12 w13 w14 w18 w19 below kept top part copy
+  clear call w1 w10 w11 w12 w13 w14 w18 w19 w8 below kept top part copy
   obtain ⟨u2, -, -, -, -⟩ := id regs
   rcases answer with ⟨wanted, q10, fresh⟩ | ⟨code, blamed, q10, rejected⟩
   · replace now := now.renew step still parts (now.ready.renew still passed rooted fresh)
@@ -189,19 +196,21 @@ theorem connectCheck {F' : List (Word × Nat)} {total : Nat} (tools : EarlyTools
       exact changes_copy stores (by simpa using by region)
     · have := hash.2
       rv_fact
-  · obtain ⟨-, now⟩ := now.state.beside step still parts
+  · have caller := now.state.over.mine
+    obtain ⟨-, now⟩ := now.state.beside step still parts
     rw [Nat.zero_add] at now
     clear step still parts
     have code' := connectOpens_loaded (now.saved.code .connectBlock)
     rv_run code'
-    refine leads_pause (known := fun fin => Changes [(r 2 - 3080#64, 8)] out fin) (by region) ?_
-    intro fin stores
+    refine leads_pause (known := fun fin => Changes [(r 2 - 3080#64, 8)] out fin ∧
+      readLE fin (r 2 - 3080#64) 8 = 0#64) ⟨by region, by rv_fact⟩ ?_
+    rintro fin ⟨stores, result⟩
     have own := now.over.mine (r 12, 72) (.tail _ (List.mem_append_right _ verdict))
     have away := (site.gaps _ verdict).1
     have still := changes_frozen (p := p) stores (by simpa using by region)
     have frame := taken_part (now.over.mine _ (.head _))
       (show Part (r 2 - 3080#64, 8) (connectStack r) by region)
-    refine .done (.inr ⟨code, mid, blamed, rfl, regs, ⟨q18, q19⟩, ?_, F',
+    refine .done (.inr ⟨code, mid, blamed, caller, rfl, regs, ⟨q18, q19, q8⟩, ?_, result, F',
       (now.stores stores still (by simpa using early_slots (by region))).2⟩)
     refine rejected.since (Since.changes stores (by simpa using frame)) own ?_
     simpa using away.symm.mono (show Part (r 2 - 3080#64, 8) (connectStack r) by region)
