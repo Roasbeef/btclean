@@ -391,6 +391,11 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTxSanity
 import BtcLean.Impl.ISA.RV64.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sets
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsTx
+import BtcLean.Impl.ISA.RV64.Chain.Model.TxUnique
+import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.Extend
+import BtcLean.Impl.ISA.RV64.Chain.Model.Boxed
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsMerkle
 import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectAMD64

@@ -348,3 +348,7 @@ if a premise of the theorem cannot hold. `exists_call` in
 [`ExistsCall`](../BtcLean/Impl/ISA/RV64/Chain/Model/ExistsCall.lean) is the short
 way to it. [`RunsDifficulty`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsDifficulty.lean)
 is an example with a chain of up to 4000 blocks and the parameters of a network.
+For a function that writes the caches of the transactions of a block, use
+`boxed_ready` and `boxes_rows` in
+[`Boxed`](../BtcLean/Impl/ISA/RV64/Chain/Model/Boxed.lean), as
+[`RunsMerkle`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsMerkle.lean) does.

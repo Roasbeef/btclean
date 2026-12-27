@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
-import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Logging
 import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sets
@@ -30,10 +30,11 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x7e078#64, makeSlice), (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4),
     (0x7a0a0#64, boxWord 8), (0x81cd8#64, move), (0xcc9c8#64, print), (0x11bf30#64, setBytes),
     (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x116f30#64, bytes), (0x118240#64, rsh),
-    (0x1164c0#64, add), (0x1169e0#64, div), (0x1167e0#64, mul), (0x299510#64, headerHash),
+    (0x1164c0#64, add), (0x1169e0#64, div), (0x1167e0#64, mul), (0x299510#64, doubleHash),
     (0x2e8a80#64, adjustedTime), (0x12570#64, equal), (0x7c9d8#64, random),
     (0x1d390#64, findKey), (0x1d610#64, addKey), (0x7a180#64, boxSlice),
-    (0x1754d8#64, sortWords), (0x2bb4a0#64, silent)]
+    (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
+    (0x2993a8#64, sliceHash), (0x7e128#64, grow)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -51,6 +52,9 @@ theorem simple_bigArithmetic : BigArithmetic simple := bigArithmetic rfl rfl rfl
 /-- It meets the contracts of the hash functions. -/
 theorem simple_hashLibrary : HashLibrary simple := hashLibrary rfl
 
+/-- It meets the contracts that the merkle root needs. -/
+theorem simple_messageLibrary : MessageLibrary simple := messageLibrary rfl rfl rfl
+
 /-- It has a clock for each time. -/
 theorem simple_clock (p : Word) : Clock simple p (· = p.toNat % 2 ^ 40) := clock rfl p
 
@@ -66,8 +70,8 @@ theorem simple_sortLibrary : SortLibrary simple := sortLibrary rfl rfl
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ (G : Program) (V : SetView),
     Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧
-      SetLibrary G V ∧ SortLibrary G :=
+      SetLibrary G V ∧ SortLibrary G ∧ MessageLibrary G :=
   ⟨simple, sets, simple_runtime, simple_bigLibrary, simple_bigArithmetic, simple_hashLibrary,
-    simple_blockLibrary, simple_setLibrary, simple_sortLibrary⟩
+    simple_blockLibrary, simple_setLibrary, simple_sortLibrary, simple_messageLibrary⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

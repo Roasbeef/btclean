@@ -20059,5 +20059,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_txWitnessHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_storeRoot
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_calcMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.tx_unique
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.messageLibrary
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.boxed_ready
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_calcMerkleRoot
 
 end Tests.AxiomAudit
