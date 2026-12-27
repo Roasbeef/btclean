@@ -75,7 +75,7 @@ structure TipRun (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W : 
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W W' : NodeRest H}
   {K : ChainPlace} {fs a : Word} {r u q : Nat → Word} {m mid heap : Memory} {Q b : Word × Nat}
-  {rs R R' own as bs S X X' E' : List (Word × Nat)} {i i' : Stage} {V V' : ChainView}
+  {rs R R' own as bs S X X' E' Z : List (Word × Nat)} {i i' : Stage} {V V' : ChainView}
   {n c s k : Nat} {out : NodeClaim}
 
 /-- The start of the function. The program has saved its registers. The parts `S` of the stack and
@@ -83,8 +83,10 @@ the ranges `X` of the caller belong to the program. -/
 theorem TipRun.start (ready : CallReady p H W K m0 c s i V R X r m)
     (parts : ∀ q ∈ Q :: topPart r :: S, Part q (callStack s r))
     (off : (Q :: topPart r :: S).Pairwise Apart) (lent : X.Pairwise Apart)
-    (stack : Owned (reads p) (writes p) 16 Q) (write : RV64.Span (writes p) (r 4 - 64#64) 72)
-    (step : Changes [topPart r] m heap) (saved : TipSaved p lib fs r m heap) :
+    (stack : Owned (reads p) (writes p) 16 Q) (write : RV64.Span (writes p) (r 4 - 64#64) 64)
+    (step : Changes ((r 4 - 64#64, 64) :: Z) m heap)
+    (inner : ∀ q ∈ Z, RV64.Span (writes p) q.1 q.2 ∧ (Part q Q ∨ ∃ s ∈ S, Part q s))
+    (saved : TipSaved p lib fs r m heap) :
     TipRun p lib H W K fs r m Q (callStack s r :: (X ++ nodeParts K V R)) i V R (S ++ X) 0
       heap := by
   have whole := ready.node.owned _ (.head _)
@@ -113,10 +115,18 @@ theorem TipRun.start (ready : CallReady p H W K m0 c s i V R X r m)
   have run := NodeRun.start (rs := callStack s r :: (X ++ nodeParts K V R)) node (by simp) own
     fun q mem => ⟨q, .tail _ (List.mem_append_right _ mem), .refl⟩
   have top := parts (topPart r) (.tail _ (.head _))
+  have used (q : Word × Nat) (mem : q ∈ Z) : H.Owned m q.1 q.2 := by
+    rcases (inner q mem).2 with part | ⟨s, own, part⟩
+    · exact used_part (away Q (.head _)).1 part
+    · exact used_part (away s (.tail _ (.tail _ own))).1 part
+  have low : Part (r 4 - 64#64, 64) (topPart r) := by region
   have next := run.aside (X := topPart r :: (S ++ X)) (Y := []) (bs := [])
-    (.changes step (List.forall_mem_singleton.mpr (own _ (.head _)).1))
-    (changes_frozen step (List.forall_mem_singleton.mpr write)) deep (by simp)
-      (List.forall_mem_singleton.mpr (.inr ⟨_, .head _, .refl, .inl ⟨_, .head _, top⟩⟩)) (by simp)
+    (.changes step (List.forall_mem_cons.mpr ⟨used_part (own _ (.head _)).1 low, used⟩))
+    (changes_frozen (p := user p) step (List.forall_mem_cons.mpr ⟨write, fun q mem =>
+      (inner q mem).1⟩)) deep (by simp)
+      (List.forall_mem_cons.mpr ⟨.inr ⟨_, .head _, low, .inl ⟨_, .head _, top⟩⟩, fun q mem =>
+        (inner q mem).2.imp_right fun ⟨s, mine, part⟩ => ⟨s, .tail _ (List.mem_append_left _ mine),
+          part, .inl ⟨_, .head _, parts s (.tail _ (.tail _ mine))⟩⟩⟩) (by simp)
         (fun q mem => ⟨mem, by simp⟩) (by simp)
   refine ⟨saved, next.trade (by simp) (fun q mem => ⟨.part mem .refl, by simp⟩) fun q mem => ?_,
     ?_, deep, stack⟩
