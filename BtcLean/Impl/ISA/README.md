@@ -6161,3 +6161,26 @@ the transaction hashes that the caller must have prepared.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
   premises.
+
+## Block validation: headers of Bitcoin Core on RV64
+
+The proofs about the functions that validate blocks are in
+[RV64/Chain](RV64/Chain) and [X86/Chain](X86/Chain). The
+[map](../../../docs/block-validation.md) lists every function with its theorem.
+The largest result about headers is about AcceptBlockHeader on RV64.
+
+* [HeaderIndexAt](RV64/Chain/HeaderIndexAt.lean) describes the tree of all
+  headers in memory: the hash table, one entry for each header with its total
+  work, the best entry, and two sets of entries.
+* [leads_addToBlockIndex](RV64/Chain/AddToBlockIndex.lean) adds one header. The
+  new tree has one entry more, and all others are as before.
+* [leads_acceptBlockHeader](RV64/Chain/AcceptBlockHeader.lean) covers every path
+  of AcceptBlockHeader, given the log functions and the allocator.
+  [HeaderOutcome.rule](RV64/Chain/AcceptBlockHeader.lean) says that a new header
+  that Core accepts satisfies `headerRule` on top of the branch of its previous
+  header.
+* [Refusal](RV64/Chain/AcceptHeader/Refusal.lean) has the code and the reason of
+  each rejection.
+
+Core skips the search for a failed ancestor when the previous entry is fully
+valid. The theorem says nothing about failed ancestors in that case.
