@@ -35,6 +35,14 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
+| `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
+| `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
+| `CTransaction::IsCoinBase` | Core RV64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/RV64/Chain/IsCoinBase.lean) |
+| `ComputeMerkleRoot` | Core RV64 | [`leads_merkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/MerkleStore.lean) |
+| `BlockMerkleRoot` | Core RV64 | [`leads_blockMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/BlockLeaves.lean) |
+| `BlockWitnessMerkleRoot` | Core RV64 | [`leads_witnessMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/WitnessLeaves.lean) |
+| `ValidationState::Invalid` | Core RV64 | [`leads_invalid`](../BtcLean/Impl/ISA/RV64/Chain/StateInvalid.lean) |
+| `CheckMerkleRoot` | Core RV64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/RV64/Chain/CheckMerkleRoot.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 
 Everything else below is open.

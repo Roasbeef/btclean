@@ -254,7 +254,7 @@ private theorem search {post : State → Prop} {best : Option FlagRow} {w : Flag
     obtain ⟨-, -, -, guard, guardFixed, keep, -, -⟩ := id host
     have code' := code .getBlockScriptFlags
     rv_run code' 58
-    rv_call leads_compare (al := 8) with q heap' changes' order
+    rv_call leads_order (al := 8) with q heap' changes' order
     have less := less _ order
     have code' := code .getBlockScriptFlags
     rv_run code' 58 86 210
@@ -355,7 +355,7 @@ private theorem choose {best : Option FlagRow} (moves : lib.Covers (moveLibrary 
     rv_run code' 116 200
     refine leads_branch (fun same => absurd same.symm off) fun _ => ?_
     rv_run code' 116 200
-    rv_call leads_compare (al := 1) (be := 8) with q heap' changes' order
+    rv_call leads_order (al := 1) (be := 8) with q heap' changes' order
     rw [Option.bind_some]
     refine decided (cell := cell) (e := e) (rest := rest) (a := a) (c := c) (t := t) ?_ ?_ row
       (less _ order)
