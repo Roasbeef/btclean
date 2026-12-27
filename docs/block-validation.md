@@ -341,6 +341,7 @@ state the same as on RV64.
 | `_M_allocate_node` of the coin cache | Core x86-64 | [`leads_allocateNode`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/AllocateNode.lean) |
 | `_M_allocate_buckets` of the coin cache | Core x86-64 | [`leads_allocateBuckets`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/AllocateBuckets.lean) |
 | `_M_rehash` of the coin cache | Core x86-64 | [`leads_rehashNodes`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/RehashNodes.lean) |
+| `_M_insert_unique_node` of the coin cache | Core x86-64 | [`leads_insertNode`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/InsertNode.lean) |
 | the destructor of `CBlockUndo::vtxundo` | Core RV64 | [`leads_undoDispose`](../BtcLean/Impl/ISA/RV64/Chain/Connect/UndoDispose.lean) |
 | the coinbase amount in `ConnectBlock` | Core RV64 | [`endReward`](../BtcLean/Impl/ISA/RV64/Chain/Connect/EndReward.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |

@@ -523,6 +523,14 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindFrame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindNode
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindSite
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindWalk
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Frame
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Front
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Grow
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Link
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Open
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.InsertNode.Tied
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.ListHook
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.RehashNodes
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.RehashNodes.Frame
