@@ -6356,6 +6356,10 @@ statement about the linked code, and no contract has been removed.
 * The parser for x-only public keys:
   [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
   `memcpy` and `memset` of the C library.
+* The parser for compressed, uncompressed and hybrid public keys:
+  [PubkeyParse](RV64/CoreSecp/PubkeyParse.lean). On the 32 or 64 bytes after
+  the tag byte, its result is the SEC1 parser of `BtcLean/Crypto`. It also
+  assumes a contract for `memset`.
 * The parser for compact signatures and the normalization to a low second
   scalar: [ParseCompact](RV64/CoreSecp/ParseCompact.lean) and
   [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for

@@ -32,6 +32,7 @@ import BtcLean.Crypto.Secp256k1.PubKeyRoundTrip
 import BtcLean.Crypto.Secp256k1.DerEncode
 import BtcLean.Impl.ISA.RV64.CoreSecp.Normalize
 import BtcLean.Impl.ISA.RV64.CoreSecp.ParseCompact
+import BtcLean.Impl.ISA.RV64.CoreSecp.PubkeyParse
 import BtcLean.Impl.ISA.RV64.Tape.Registers
 import BtcLean.Impl.ISA.Tape.Knowledge
 import BtcLean.Impl.ISA.Tape.World
