@@ -15,9 +15,10 @@ namespace BtcLean.Impl.ISA.RV64.CheckSchnorr
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 
-/-- The stack block of the function and of all calls. The method of the
-key needs 144 bytes for its frame and 48 KiB below it. -/
-abbrev block : Word × Nat := (18446744073709502320#64, 49504)
+/-- The stack block of the function and of all calls. The caching verifier has a
+frame of 112 bytes. The method of the key needs 144 bytes for its frame and
+48 KiB below it. -/
+abbrev block : Word × Nat := (18446744073709502208#64, 49616)
 
 /-- The stack that the function needs. -/
 structure Stack (p : Permissions) (sp : Word) : Prop where

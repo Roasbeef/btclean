@@ -22,8 +22,8 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
     returns the verdict. In both cases btcd accepts the spend if and only if the full Script
     check does.
   * The two scripts can be any scripts, and a witness program can have any version. The witness can
-    have any number of items, and a spend can run a tapscript. The theorem has one condition on
-    the spend: a P2WSH script starts with at most 1,000 items on its stack.
+    have any number of items, and a spend can run a tapscript. The theorem has no condition on the
+    spend besides what the runtime must provide for it.
   * The caller can pass the hashes of the transaction, or it can pass nil. btcd's block validation
     passes nil for a transaction without witness data. If an input of such a transaction spends a
     witness program, then NewEngine computes the hashes. This includes Taproot spends. They have
@@ -111,8 +111,7 @@ theorem EngineCaller.agrees
         TaprootGiven p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
           at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -196,8 +195,8 @@ theorem EngineCaller.agrees
         ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
       swap
       · exact .inr (.inr (.inr (.inr (.inr (h.native_late late (fun rule key size is =>
-          (tap key ⟨on, rule⟩ rfl size is).2 late.nil) g more args copy long short.1 rich ordered
-          selected spent left right found on present)))))
+          (tap key ⟨on, rule⟩ rfl size is).2 late.nil) g more args copy long rich ordered selected
+          spent left right found on present)))))
       by_cases taproot : flags.taproot = true ∧ ver = 1 ∧ program.length = 32
       · obtain ⟨rule, rfl, size⟩ := taproot
         obtain rfl := versionOne_shape found size
@@ -212,9 +211,8 @@ theorem EngineCaller.agrees
       have rested := h.rested built
       by_cases zero : ver = 0
       · subst zero
-        exact h.native_runs g more args (cached.after rested.same wide) copy long
-          (short.1 _ found) enough.2.2 ordered selected spent left right found on rested arrival
-          wide left'
+        exact h.native_runs g more args (cached.after rested.same wide) copy long enough.2.2
+          ordered selected spent left right found on rested arrival wide left'
       exact h.later_runs g more args (by omega) ordered selected spent left right found on zero
         taproot rested arrival wide left'
     next none' =>
@@ -233,7 +231,7 @@ theorem EngineCaller.agrees
         ⟨cached, fetch⟩ | ⟨e, cost, most, method, answer, late⟩
       swap
       · exact .inr (.inr (.inr (.inr (.inr (h.wrapped_late late g more services args copy long
-          short.2 rich ordered selected spent left right only lock found on)))))
+          rich ordered selected spent left right only lock found on)))))
       rw [both, lock] at fetch
       obtain ⟨vm, pair, main, alt, s, J, o, c', ret, built, arrival, wide, left'⟩ :=
         h.opens_nested only lock found (.inr services.blocks) on services.deep services.code
@@ -242,9 +240,8 @@ theorem EngineCaller.agrees
       have rested := h.rested built
       by_cases zero : ver = 0
       · subst zero
-        exact h.nested_runs g more args (cached.after rested.same wide) copy long
-          (short.2 _ found) rich ordered selected spent left right only lock found on rested arrival
-          wide left'
+        exact h.nested_runs g more args (cached.after rested.same wide) copy long rich
+          ordered selected spent left right only lock found on rested arrival wide left'
       exact h.later_nested_runs g more args copy rich ordered selected spent left right only lock
         found on zero rested arrival wide left'
     next other =>
@@ -276,8 +273,7 @@ theorem ScriptCaller.agrees
             at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
-    (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
-    (short : ShortStack pk items ∧ ShortStack (FinalData.last sig).data items)
+    (long : 1000 < items.length → LongWitness p lib H fee.stack items.length c)
     (rich : Loop.nestedBudget H F c ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -286,7 +282,7 @@ theorem ScriptCaller.agrees
       (scriptCheck flags coins i tx) := by
   by_cases good : Good sig ∧ Good pk
   · obtain ⟨caller, services, w, hashes, tap⟩ := h good.1 good.2
-    exact caller.agrees g more errors services w hashes tap copy long short rich ordered selected
+    exact caller.agrees g more errors services w hashes tap copy long rich ordered selected
       spent left right
   subst left right
   rcases e.refuses errors ordered selected spent good with refused | refused

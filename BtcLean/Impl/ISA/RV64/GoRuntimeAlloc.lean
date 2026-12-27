@@ -130,17 +130,24 @@ theorem plan_box (pc : s.pc = btcdRV64ConvTBase) (high : A.floor ≤ (s.regs 2).
   rw [plan_boxed pc, near]
   simp only [word, Nat.zero_add, Nat.sub_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
 
-/-- The plan of growslice. -/
+/-- The plan of growslice for a full table of slices. It doubles the table. -/
 theorem plan_grow (pc : s.pc = btcdRV64GrowSliceBase)
     (type : s.regs 14 = btcdRV64ByteSliceTypeBase) :
-    plan A s = (96, ret s (A.top s.mem) 3 4
-      (A.take s.mem 96 fun i => s.mem (s.regs 10 + word i))) := by
+    plan A s = (48 * (s.regs 12).toNat, ret s (A.top s.mem) (s.regs 11) (2 * s.regs 12)
+      (A.take s.mem (48 * (s.regs 12).toNat) fun i => s.mem (s.regs 10 + word i))) := by
   unfold plan
   dsimp only
   rw [pc]
   iterate 4 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl, type]
   iterate 2 rw [ite_eq_right (by decide)]
+
+/-- The plan of growslice for the list of scripts. -/
+theorem plan_list {H : GoHeap} (call : GrowListCall p H s) :
+    plan A s = (96, ret s (A.top s.mem) 3 4
+      (A.take s.mem 96 fun i => s.mem (s.regs 10 + word i))) := by
+  rw [plan_grow call.pc call.type.1, call.size.1, call.size.2.1]
+  rfl
 
 /-- The bytes of two joined strings. -/
 def joined (s : State) (i : Nat) : BitVec 8 :=
@@ -214,10 +221,10 @@ theorem boxes (u : Usable p A) : Boxes p (library A) A.strict := by
 
 /-- It extends the list of scripts. -/
 theorem grows (u : Usable p A) : GrowsList p (library A) A.strict := by
-  refine ⟨fun s call room => readyTake (plan_grow call.pc call.type.1) room,
-    fun s call room => ⟨_, rfl, readyTake (plan_grow call.pc call.type.1) room⟩,
+  refine ⟨fun s call room => readyTake (plan_list call) room,
+    fun s call room => ⟨_, rfl, readyTake (plan_list call) room⟩,
     fun s t call reply => ?_⟩
-  obtain ⟨rfl, room⟩ := replied (plan_grow call.pc call.type.1) reply
+  obtain ⟨rfl, room⟩ := replied (plan_list call) reply
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := []) u room fun i => s.mem (s.regs 10 + word i)
   exact ⟨rfl, rfl, rfl, ⟨rfl, rfl⟩, lined, read, write, fresh, live,

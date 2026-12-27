@@ -56,7 +56,7 @@ theorem step_large (ok : fetchRule j.ctx (w.fetched j k t) = .ok new)
 
 /-- After the store of the opcode index the memory is ready for the next
 opcode. -/
-theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.length)
+theorem Landed.ready (h : Primed (j.under k) w m) (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) (ok : fetchRule j.ctx (w.fetched j k t) = .ok new)
     (land : Landed j w (w.pos + t.byteSize) new J conds room m out)

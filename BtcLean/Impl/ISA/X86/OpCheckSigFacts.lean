@@ -126,7 +126,7 @@ theorem Facts.verify (h : Facts p H a m q cur flags script sig key index)
     (holds : Holds m ptr
       ((SigParse.Verifier.made q cur).fields (script.drop cur.sep) sig key method)) :
     BaseVerify.Given p H a m ptr (SigParse.Verifier.made q cur) (script.drop cur.sep) sig key
-      method index where
+      method index (· = 0) where
   source := source
   holds := holds
   script := h.scriptAt.code h.fits
@@ -146,6 +146,7 @@ theorem Facts.verify (h : Facts p H a m q cur flags script sig key index)
   indexAt := h.indexAt
   valid := h.valid
   cache := h.cache
+  parsed := fun nonzero => absurd h.cache.2 nonzero
   cached := h.cached
 
 end BtcLean.Impl.ISA.X86.OpCheckSig

@@ -76,7 +76,7 @@ theorem Passing.untouched {total : Nat} {program : List UInt8} {rs : List (Word 
   have clear := h.ready.holds.clear
   have small := E.read.1
   have last : (j.pl.vm + 384, 32) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
-  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+  have main_ : (j.pl.main, 24 * j.pl.rows) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   refine ⟨?_, fun r mem => ?_⟩
   · change GoOwned _ _ ⟨w.a.sp - word 640 + word 384, 384 + (w.a.depth - 640), 48⟩ _ _ _ _
@@ -87,7 +87,7 @@ theorem Passing.untouched {total : Nat} {program : List UInt8} {rs : List (Word 
     · exact (S.extra r mem).2 _ (.inl last)
     · obtain rfl := List.mem_singleton.mp mem
       exact field_apart small 128 24 384 32 (by decide) (by decide)
-  · have : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * 1003) := by
+  · have : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * j.pl.rows) := by
       simpa [home, ground, verifyAsk] using mem
     rcases this with rfl | rfl
     · exact field_apart small 296 8 384 32 (by decide) (by decide)
@@ -97,8 +97,8 @@ theorem Passing.untouched {total : Nat} {program : List UInt8} {rs : List (Word 
 theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
     (S : Spare j w cap m) (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
     (N : VerifyNeeds j lib small depth fee' turn copy)
-    (V : WitnessInput j.p j.pl.vm i prog key wit items room w.I heap)
-    (same : (items.map Item.bytes).reverse = witness)
+    (V : WitnessHeld j.p j.pl.vm i prog key wit items room w.I heap)
+    (same : (items.map Item.bytes).reverse = witness) (slim : inputs.length ≤ 1000)
     (P : readLE m (j.pl.vm + 392) 8 = prog ∧ readLE m (j.pl.vm + 384) 8 = 1)
     (old : j.ctx.sigVersion ≠ .tapscript) (done : w.pos = j.ctx.script.length)
     (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
@@ -177,8 +177,8 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
   have words := A.words
   rw [length_] at words
   let B : Ask := { verifyAsk (j.tapped o) w v.mem prog key wit items room cap with total := total }
-  have H' : WitnessStart.Seated B lib small depth fee' := ⟨H.code, H.stage, H.deep, H.engine,
-    H.witness, H.few, H.before, H.list, H.records, H.space, H.mine, H.apart⟩
+  have H' : WitnessStart.Seated B lib small depth fee' := ⟨⟨H.code, H.deep, H.witness⟩, H.stage,
+    H.engine, H.few, H.before, H.list, H.records, H.space, H.mine, H.apart⟩
   have C := H'.chosen (t := v) rfl A.pc A.stack A.thread words
     ⟨bytes.1.mono fun x s => ⟨s.1, (sub x s.2).1⟩, fun i lt =>
       (inputs_ _ (sub _ (bytes.1.2 i lt).2).1).trans (bytes.2 i lt)⟩ ⟨fits, limit⟩ T.small
@@ -213,7 +213,7 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
       · exact old_ (S.extra q mem).1
       · obtain rfl := List.mem_singleton.mp mem
         exact old_ (R.late_own _ (.head _))
-    · have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * 1003) := by
+    · have : q = (j.pl.vm + 296, 8) ∨ q = (j.pl.main, 24 * j.pl.rows) := by
         simpa [home, ground, verifyAsk, B, Job.tapped] using mem
       rcases this with rfl | rfl
       · exact old_ (R.late_own _ (.tail _ (.head _)))
@@ -231,16 +231,17 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
     have := kept (28 + i) (by omega)
     rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
     exact this.trans (A.leaf i lt)
-  refine C.taps H' parts known (P2.untouched S2 (by omega) top)
+  have slim_ : rest.length ≤ 1000 := by rwa [← bytes_, List.length_map] at slim
+  refine C.taps H' parts slim_ known (P2.untouched S2 (by omega) top)
     (show btcdRV64EngineStepBase + word 768 &&& ~~~1 = btcdRV64EngineStepBase + word 768 by decide)
     (copy := copy)
-    (N.copies _ (by have := V.few; rw [parts, List.length_append] at this; omega)) ?_
+    (N.copies _ slim_) ?_
     (fun t K arr capacity short St => ?_) fun t bad L some_ => ?_
   · change _ ≤ j.H.room v.mem
     unfold Ask.tapPrice
     change j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24 ≤ _
     omega
-  · obtain ⟨pc, sp, g, nil, J, new, D⟩ := P2.started S2 (by omega) St
+  · obtain ⟨pc, sp, g, nil, J, new, D⟩ := P2.started S2 (by omega) slim_ St
     refine .done ⟨pc, sp, g, o, finish St.leaves.2.2.2, .inr ⟨nil, ?_, J,
       arr, text, size, rest, bytes_, fun x mem hit => ?_, D⟩⟩
     swap

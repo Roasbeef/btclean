@@ -37,7 +37,8 @@ variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
 
 /-- The memory after the opcode has answered `bit`. -/
 theorem answered (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx annex leaf)
-    (loaded : Handler.Items (Handler.ground j v m) (front ++ rest) m) (few : rest.length < 1000)
+    (loaded : Handler.Items (Handler.ground j v m) (front ++ rest) m) (few : rest.length <
+      j.pl.rows)
     {bit : Bool} (answer : tapAnswer ctx annex leaf v.st sig.bytes key.bytes = some bit)
     (nil : t.regs 0 = 0) (depth : readLE t.mem (j.pl.vm + 296) 8 = word (rest.length + 1))
     (placed : Placed j.p j.H bit (j.pl.main + word (24 * rest.length)) m t.mem)
@@ -99,7 +100,7 @@ theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
   | [], o => exact refuse (by decide) (checkSig_short o.bytes (by decide))
   | [_], o => exact refuse (by simp) (checkSig_short o.bytes (by simp))
   | key :: sig :: rest, o =>
-  have few : rest.length + 2 ≤ 1000 := o.few
+  have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
   have rule := checkSig_tapscript needs.tap needs.checker (s := v.st) o.bytes
   refine (visit_run given needs stack entered.run.thread self o).mono
     fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
@@ -108,7 +109,8 @@ theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
   | none =>
     obtain ⟨err, eq⟩ := failed_of rule
     rw [eq]
-    exact ⟨charged_spent needs.tap (tapChanged_spent (by omega) eff) (needs.price _).1, done⟩
+    exact ⟨charged_spent needs.tap (tapChanged_spent (by omega)
+      given.holds.engine.short eff) (needs.price _).1, done⟩
   | some bit =>
     rw [passed_of rule]
     obtain ⟨nil, count, placed, left⟩ := done

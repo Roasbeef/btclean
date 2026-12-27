@@ -30,7 +30,8 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib base : Library}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {post : State → Prop} {s : State} {cell : BitVec 64}
+  {post : State → Prop} {s : State} {cell : BitVec 64} {seat : Core.CacheSeat}
+  {known : Option (List UInt8 → Bool)}
 
 /-- A call of a SHA-256 function. -/
 def hashing (s : State) : Prop := s.pc ∈ CoreSha256.entries
@@ -87,14 +88,15 @@ private theorem plain (bytes : base.Covers (Chain.byteLibrary p)) :
   | _ => exact absurd (show s.pc ∈ CoreSha256.entries from entry.pc ▸ by decide) out
 
 /-- The library with the contracts of the hash functions has all contracts. -/
-theorem Assumed.withHashes (h : Assumed p H F base encode pair) :
+theorem Assumed.withHashes (h : Assumed p H F base encode pair seat known) :
     (withHashes p base).Covers (throwLibrary H F) ∧
       Outside p H (CoreScriptHash.withHashes p base) encode pair ∧
-      (CoreScriptHash.withHashes p base).Covers (XOnly.library p encode) := by
+      (CoreScriptHash.withHashes p base).Covers (XOnly.library p encode) ∧
+      (CoreScriptHash.withHashes p base).Covers (CacheGet.lookups p seat known) := by
   refine ⟨kept h.raise ?_, ⟨kept h.heap ?_, Library.patch_own (fun _ => CoreSha.library_replies)
     (Library.patch_base (plain h.bytes) ?_), kept h.secp ?_,
     Library.patch_base (Library.patch_own (fun _ => CoreShortHash.library_replies) ?_) ?_,
-    kept h.compare ?_, kept h.guards ?_⟩, kept h.keys ?_⟩
+    kept h.compare ?_, kept h.guards ?_⟩, kept h.keys ?_, kept h.lookup ?_⟩
   · rintro s ⟨k, at_, -⟩
     rw [at_]
     cases k <;> decide
@@ -121,16 +123,19 @@ theorem Assumed.withHashes (h : Assumed p H F base encode pair) :
   · rintro s ⟨k, entry, -⟩
     rw [entry.pc]
     cases k <;> decide
+  · exact fun s ready => CacheGet.lookups_entry ready ▸ by decide
 
 /-- Replace the contracts of the hash functions by the linked code. -/
-theorem Assumed.hashed (h : Assumed p H F lib encode pair) (prog : ∀ g, Program g p cell s.mem)
+theorem Assumed.hashed (h : Assumed p H F lib encode pair seat known)
+    (prog : ∀ g, Program g p cell s.mem)
     (run : ∀ full : Library, full.Covers (throwLibrary H F) → Outside p H full encode pair →
-      full.Covers (XOnly.library p encode) → RV64.Served p full post s) :
+      full.Covers (XOnly.library p encode) → full.Covers (CacheGet.lookups p seat known) →
+      RV64.Served p full post s) :
     Leads p lib s post := by
   have small := h.narrow
   have contained := h.contained
-  obtain ⟨raise, functions, keys⟩ := small.withHashes
-  refine Served.widen (Leads.implement (Leads.of (run _ raise functions keys))
+  obtain ⟨raise, functions, keys, lookup⟩ := small.withHashes
+  refine Served.widen (Leads.implement (Leads.of (run _ raise functions keys lookup))
     (sha_contained.patch (short_contained.patch contained)) fun t ready same => ?_) h.widen
   have now (g) := (prog g).frozen same
   rcases ready with ⟨in_, ready⟩ | ⟨out, ⟨in_, ready⟩ | ⟨out', ready⟩⟩

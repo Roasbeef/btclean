@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.SigHashesImages
 import BtcLean.Impl.ISA.X86.SigHashesTurn
 
 /-!
@@ -31,8 +32,7 @@ variable {p : Permissions} {H : GoHeap} {S sp g link tx ptr len cap o v0 v1 tabl
 
 /-- The type descriptor of txscript.TxSigHashes. -/
 def hashesType : Word × Array (BitVec 8) :=
-  (0xa31d60, #[0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0xf0, 0xd5, 0xe7, 0xce, 0x0f, 0x01, 0x01, 0x19])
+  (btcdAMD64SigHashesTypeBase, btcdAMD64SigHashesType)
 
 set_option maxHeartbeats 1000000 in
 -- The proof runs a long block of machine code.

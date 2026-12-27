@@ -39,11 +39,11 @@ theorem add_visit (given : Given j v s.mem)
     (thread : s.regs 14 = v.g) (self : s.regs 6 = j.pl.vm)
     (o : Opened j v 40 btcdAMD64OpcodeCheckSigAddBase btcdAMD64OpcodeCheckSigAdd s items) :
     Served j.p lib (fun t => Back s t ∧
-      AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap 1003
+      AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap j.pl.rows
         (addRule (BitVec.ofInt 32 v.st.validationWeight) false (fun key sig =>
           accepts ctx annex key sig (some ⟨leaf, 0, codeSeparatorPosition v.st⟩)) items) s t ∧
       GoEffect j.p writerAssert j.H v.a.sp
-        (addWritten j.pl.vm j.pl.main j.pl.tap 1003 ++ [(v.a.sp + 8, 40)])
+        (addWritten j.pl.vm j.pl.main j.pl.tap j.pl.rows ++ [(v.a.sp + 8, 40)])
         (addCost j.H fee ⟨leaf, 0, codeSeparatorPosition v.st⟩ annex) s.mem t.mem) s := by
   have extra := given.extra
   have known := needs.signs _ _ extra
@@ -104,7 +104,7 @@ theorem checkSigAdd_short {c : Script.Context} {st : Script.ExecState}
 
 /-- The changes of the opcode in terms of the loop. -/
 theorem add_spent (eff : GoEffect j.p writerAssert j.H v.a.sp
-      (addWritten j.pl.vm j.pl.main j.pl.tap 1003 ++ [(v.a.sp + 8, 40)]) cost m t.mem) :
+      (addWritten j.pl.vm j.pl.main j.pl.tap j.pl.rows ++ [(v.a.sp + 8, 40)]) cost m t.mem) :
     GoSpent j.H v.a.sp (slots v.a.sp :: tapPlaces j.pl) cost m t.mem :=
   eff.spent.wider (fun r mem => by
     rw [addWritten, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _] at mem
@@ -117,10 +117,10 @@ theorem added (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx ann
     {sig key : Item} {left : BitVec 32} (old : ∀ x ∈ rest, x.At j.p v.I m) {bit : Bool}
     (answer : tapAnswer ctx annex leaf v.st sig.bytes key.bytes = some bit)
     (same : left = BitVec.ofInt 32 (tapWeight v.st sig.bytes))
-    (h : AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap 1003 (some (bytes, left, rest)) s t)
+    (h : AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap j.pl.rows (some (bytes, left, rest)) s t)
     (at_ : s.mem = m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp
-      (addWritten j.pl.vm j.pl.main j.pl.tap 1003 ++ [(v.a.sp + 8, 40)]) cost m t.mem)
+      (addWritten j.pl.vm j.pl.main j.pl.tap j.pl.rows ++ [(v.a.sp + 8, 40)]) cost m t.mem)
     (le : cost ≤ j.fee) :
     After j v m (.ok { v.st with stack := bytes :: rest.map Item.bytes
                                  validationWeight := tapWeight v.st sig.bytes })
@@ -148,7 +148,7 @@ theorem tapAdd_follows {op : UInt8} (needs : TapNeeds j lib d e fee most ctx ann
   refine (add_visit given needs entered.run.stack entered.run.thread entered.args.2.2.2.2 o).mono
     fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
   have le := (needs.price (codeSeparatorPosition v.st)).2
-  have refuse (none : AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap 1003 none s t)
+  have refuse (none : AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap j.pl.rows none s t)
       (fails : ∃ err, checkSigAdd j.ctx v.st = .error err) :
       After j v s.mem (checkSigAdd j.ctx v.st) (t.regs 0) t.mem := by
     obtain ⟨err, eq⟩ := fails
@@ -163,7 +163,7 @@ theorem tapAdd_follows {op : UInt8} (needs : TapNeeds j lib d e fee most ctx ann
   obtain ⟨_, _, _, range, _⟩ : TapHolds j.p v.I j.pl.tap v.st s.mem .tapscript :=
     needs.tap ▸ given.holds.tap
   simp only [addRule, weight_int range] at done
-  change AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap 1003 (Option.bind _ fun n =>
+  change AddReturned j.p j.H j.pl.vm j.pl.main j.pl.tap j.pl.rows (Option.bind _ fun n =>
     (tapAnswer ctx annex leaf v.st sig.bytes key.bytes).map _) s t at done
   unfold Script.Interpreter.readNumber at rule
   rcases read : Script.ScriptNum.read false 4 num.bytes with _ | n <;> rw [read] at rule done

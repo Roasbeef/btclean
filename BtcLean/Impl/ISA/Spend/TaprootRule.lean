@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Core.StackRow
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.X86.EvalConsensusMask
-import BtcLean.Script.Spend.VerifyScript
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The Taproot rule in the form that both machines use
@@ -20,16 +20,16 @@ namespace BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Core (StackRow)
 open BtcLean.Impl.ISA.X86 (Eval.Consensus.argument)
-open BtcLean.Script (SpendContext SpendError verifyTaproot verifyWitnessProgram)
+open BtcLean.Script (SpendChecker SpendError verifyTaprootBy verifyWitnessProgramBy)
 open BtcLean.Script.Taproot (annex? annexTag stripAnnex)
 
-variable {ctx : SpendContext} {flags : Script.Flags} {program : List UInt8}
+variable {sc : SpendChecker} {flags : Script.Flags} {program : List UInt8}
 
 /-- Version 1 follows the Taproot rules when the flag is on. -/
 theorem taproot_eq {witness : List (List UInt8)} (size : program.length = 32) :
-    verifyWitnessProgram flags ctx witness 1 program false =
-      if flags.taproot then verifyTaproot flags ctx witness program else .ok () := by
-  rw [verifyWitnessProgram, ite_eq_right (by decide), ite_eq_left ⟨rfl, size, rfl⟩]
+    verifyWitnessProgramBy flags sc witness 1 program false =
+      if flags.taproot then verifyTaprootBy flags sc witness program else .ok () := by
+  rw [verifyWitnessProgramBy, ite_eq_right (by decide), ite_eq_left ⟨rfl, size, rfl⟩]
 
 /-- The flag word has the TAPROOT bit exactly when the flag is on. -/
 theorem taprootBit : Eval.Consensus.argument flags &&& 131072#64 =
@@ -60,11 +60,11 @@ theorem oneBesides {row last : StackRow} {rest : List StackRow}
 
 /-- The rule for one item and an annex. -/
 theorem annexed_eq {row last : StackRow} (is : last.bytes.head? = some 0x50) :
-    verifyTaproot flags ctx ([row, last].map StackRow.bytes) program =
-      ctx.checkSchnorrSignature (some last.bytes) none row.bytes program := by
+    verifyTaprootBy flags sc ([row, last].map StackRow.bytes) program =
+      sc.checkSchnorr (some last.bytes) none row.bytes program := by
   have has : annex? ([row, last].map StackRow.bytes) = some last.bytes :=
     (Script.Taproot.annex?_eq_some_iff _ _).mpr ⟨by simp, by simp, is⟩
-  simp only [verifyTaproot, stripAnnex, has, Option.isSome_some, ↓reduceIte]
+  simp only [verifyTaprootBy, stripAnnex, has, Option.isSome_some, ↓reduceIte]
   rfl
 
 end BtcLean.Impl.ISA.Spend

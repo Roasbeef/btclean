@@ -60,7 +60,7 @@ def Ask.tapPrice (A : Ask) (copy : Nat) : Nat :=
 
 /-- The function goes on with a tapscript. -/
 theorem Chosen.taps (C : Chosen A (tapSite rest.length) J 0 script text size t)
-    (H : Seated A lib e depth fee) (items : A.items = front ++ rest)
+    (H : Seated A lib e depth fee) (items : A.items = front ++ rest) (few : rest.length ≤ 1000)
     (known : Tapped A prog A.G.start) (fields : Untouched A)
     (even : A.link &&& ~~~1 = A.link) (pay : A.G.H.charge (24 * rest.length) ≤ copy)
     (rich : A.tapPrice copy ≤ A.G.H.room A.G.start)
@@ -70,25 +70,25 @@ theorem Chosen.taps (C : Chosen A (tapSite rest.length) J 0 script text size t)
     (bad : ∀ u, (∃ x ∈ rest, 520 < x.bytes.length) →
       Leaving A.G A.f A.rs (A.tapPrice copy) A.link u → u.regs 10 ≠ 0 → Served A.G.p lib post u) :
     Served A.G.p lib post t := by
-  have few := H.few
-  rw [items, List.length_append] at few
   unfold Ask.tapPrice at rich good bad
   refine C.lists (n := rest.length) H (.inr (.inr ⟨_, rfl⟩))
     (by simp [Ask.chosen, tapSite]) (C.site.phase.room (by omega)) fun u arr capacity K _ R => ?_
-  refine (R.stacks H (by simp only [tapSite]; decide) items (R.phase.room (by omega))).bind
+  refine (R.stacks H (by simp only [tapSite]; decide) items few (R.phase.room (by omega))).bind
     fun v S => ?_
   have call : CheckedArrives A.G.p v (Asks A v) := by
     have code := S.site.code H.code
     have T := known.now fields S.site.phase (fun _ h => h) H.stage.frame.held
     obtain ⟨_, r, m⟩ := v
-    obtain ⟨⟨pc, stack, thread, P⟩, -, -, count, -⟩ := S
+    obtain ⟨⟨⟨pc, stack, thread, P⟩, count, -⟩, -, -⟩ := S
     dsimp only at pc stack thread P count code T
     subst pc
     have b := P.body (qs := []) nofun
     exact tapCall code.self.2.2 code.self.1 b.low.1 b.low.2.2 H.stage.read H.stage.lined.1 stack
       (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) T.1 T.2.1 T.2.2 count
       (by omega)
-  exact S.ends H call even pay items (by omega) (fun w short W => good w K arr capacity short
+  exact S.ends H.toSettled call even pay items
+    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega)
+    (fun w short W => good w K arr capacity short
     { W with leaves := W.leaves.raise (fun _ h => h) (by omega) })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) (by omega)) some_
 

@@ -52,7 +52,7 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have top := h.area.2
   have f := h.frame
   obtain ⟨spent, result⟩ := done
-  refine ⟨spent_raise (j := j) h size writes spent, ?_⟩
+  refine ⟨spent_raise (j := j) h.toPoised size writes spent, ?_⟩
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
   cases res with
@@ -63,7 +63,7 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
 the results of a second function are results for both. -/
 theorem StackAfter.chain (g : Given j v m)
     (done : StackAfter (j.pay one) v m (.ok stack) err mid)
-    (split : one + two ≤ j.fee) (few : stack.length + v.st.altStack.length ≤ 1000) :
+    (split : one + two ≤ j.fee) (few : Roomy j.pl { v.st with stack := stack } v.op) :
     err = 0 ∧ ∃ J, Given (j.pay two) (v.renew stack J) mid ∧
       ∀ {res e heap}, StackAfter (j.pay two) (v.renew stack J) mid res e heap →
         StackAfter j v m res e heap := by

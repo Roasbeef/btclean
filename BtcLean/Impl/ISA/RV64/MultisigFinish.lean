@@ -56,7 +56,7 @@ theorem Paused.push
   have lined := env.slot_even c.below
   have seen {b : Word} {n : Nat} (own : Span I b n) : readLE m b n = readLE start b n := f.read own
   obtain ⟨t, path, pc1, sp1, g1, mem1⟩ := pushItem (r := r) (main := c.main) (d := c.below)
-    (slots := 1003) seat stack self wide
+    (slots := c.rows) seat stack self wide
     ⟨by
       rw [show c.vm + 288 + 0 = c.vm + 288 from BitVec.add_zero _]
       exact (seen (env.fixed.1.field 288 8 (by decide))).trans env.header.1, by
@@ -66,7 +66,7 @@ theorem Paused.push
       have own := env.fixed.2.1.field 0 8 (by decide)
       rw [show c.vm + 304 + BitVec.ofNat 64 0 = c.vm + 304 from BitVec.add_zero _] at own
       exact (seen own).trans env.header.2⟩
-    (by omega) (by decide) env.engine.2.1 env.target lined
+    (by omega) (by omega) env.engine.2.1 env.target lined
     ⟨by decide, env.barrier.1.mono fun _ h => h.1⟩
     ((seen (env.barrier.1.mono fun _ h => h.2)).trans env.barrier.2) env.clear.1 env.clear.2
   obtain ⟨_, r1, m1⟩ := t

@@ -55,7 +55,7 @@ private theorem later (busy : ∀ x, protect x → Busy k x) (more : k ≤ n) :
   exact ⟨by omega, free⟩
 
 /-- A new array of the arena. -/
-private theorem room_at (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+private theorem room_at (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 40 - 2 ^ 23)
     (busy : ∀ x, protect x → Busy k x) (low : 0x500000000000 ≤ b.toNat) :
     Room permissions protect b (arena.top m) n := by
   obtain ⟨top, -, -, storage, write, -⟩ := fresh used few busy fun _ => 0

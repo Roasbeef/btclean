@@ -95,7 +95,7 @@ theorem Base.nip (env : Base p I c start)
   have pops : c.vm + 288 + 8 = c.vm + 296 := by rw [BitVec.add_assoc]; rfl
   have room := guard_low f (k := 136) deep
   have done := OpCheckSig.returns_arrive (Execute.nipTop (r := r) (sp := a.sp - word 136)
-    (vm := c.vm + 288) (main := c.main) (d := d) (row.few) (code.now f) code.1
+    (vm := c.vm + 288) (main := c.main) (d := d) row.few.le (code.now f) code.1
     (Deletion.codeApart write code.1.2) write (by omega)
     ⟨by omega, by simpa using read.field 0 8 (by decide)⟩ (stack.trans top.symm)
     (by rw [thread]; exact ⟨f.guard.1, f.guard.2.1⟩)
@@ -186,7 +186,7 @@ theorem Base.popInt (env : Base p I c start)
         rwa [BitVec.add_assoc] at this
       rw [at_]
       exact (f.read own).trans env.lax)
-    (row.few) ((f.read (env.fixed.1.field 288 8 (by decide))).trans env.header.1)
+    row.few.le ((f.read (env.fixed.1.field 288 8 (by decide))).trans env.header.1)
     (by rw [pops]; exact depth) (row.now f) (span.mono fun _ h => h.1) lined
     (clear (span.mono fun _ h => h.2)) few
     (by

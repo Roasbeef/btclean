@@ -61,9 +61,9 @@ theorem LeafSpend.went
   exact { T with
     tree := T.tree.kept (fun x mem =>
         ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩)
-      fun off one => went.rest_read h (o := 384) (k := 48) off 8 (by simp [restWords, word])
-        (by omega)
-    space := (at_.went h went).free
+      fun off one => went.rest_read h.toPrimed (o := 384) (k := 48) off 8
+        (by simp [restWords, word]) (by omega)
+    space := (at_.went h.toPrimed went).free
     rich := by rw [went.same.2.2]; exact T.rich
     crowd := fun many => (T.crowd many).went h went }
 
@@ -78,7 +78,7 @@ theorem LeafSpend.off
     ⟨T.tree.input, ⟨T.tree.names.1, T.tree.names.2.2⟩, T.space⟩
   refine { T with
     tree := T.tree.kept (fun x mem => ⟨mem, away x (h.frame.off x mem)⟩) fun off one => ?_
-    space := (at_.off two h away).free
+    space := (at_.off two h.toPrimed away).free
     crowd := fun many => (T.crowd many).off h away }
   have span : Span w.a.Off (j.pl.vm + word off) 8 :=
     (h.holds.engine_off h.frame).field off 8 (by omega)

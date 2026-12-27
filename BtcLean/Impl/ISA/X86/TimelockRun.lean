@@ -65,8 +65,8 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
   -- The function returned nil, and the stack is as before.
   have good {t : State} {l : Fields} {cost : Nat}
       (run : Runs (readLE s.mem (s.regs 4) 8) (sp + word 80) (s.regs 14) t)
-      (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main 1003) sp (s.regs 14)
-        (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main 1003 l cost items t.mem)
+      (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main j.pl.rows) sp (s.regs 14)
+        (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main j.pl.rows l cost items t.mem)
       (le : cost ≤ 2 * j.H.charge 24) (err : t.regs 0 = 0)
       (rule : timeStack on check v.st.stack = .ok v.st.stack) : Back s t ∧
         StackAfter j v s.mem (timeStack on check v.st.stack) (t.regs 0) t.mem := by
@@ -79,8 +79,8 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
   -- The function returned an error.
   have wrong {t : State} {l : Fields} {cost : Nat} {ys : List Item}
       (run : Runs (readLE s.mem (s.regs 4) 8) (sp + word 80) (s.regs 14) t)
-      (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main 1003) sp (s.regs 14)
-        (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main 1003 l cost ys t.mem)
+      (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main j.pl.rows) sp (s.regs 14)
+        (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main j.pl.rows l cost ys t.mem)
       (le : cost ≤ 2 * j.H.charge 24) (err : t.regs 0 ≠ 0)
       (rule : (timeStack on check v.st.stack).toOption = none) : Back s t ∧
         StackAfter j v s.mem (timeStack on check v.st.stack) (t.regs 0) t.mem := by
@@ -91,8 +91,9 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
     exact ⟨effect.grown, effect.kept⟩
   -- The function makes an error of its own.
   have refuses {exits' : List Nat} (sub : ∀ x ∈ exits', x ∈ 138 :: exits) {t : State} {l : Fields}
-      {cost : Nat} (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main 1003) sp
-        (s.regs 14) (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main 1003 l cost items t.mem)
+      {cost : Nat} (last : StackStage j.p j.H layout (ranges (j.pl.vm + 288) j.pl.main j.pl.rows) sp
+        (s.regs 14) (j.need - 72) v.I s.mem s.mem (j.pl.vm + 288) j.pl.main j.pl.rows l cost items
+          t.mem)
       (le : cost ≤ j.H.charge 24) (rule : (timeStack on check v.st.stack).toOption = none)
       (run : Refuses j.p j.H v.I s.mem base exits' sp (s.regs 14) (readLE s.mem (s.regs 4) 8)
         (j.need - 72) 0 t.mem t) :
@@ -144,6 +145,7 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
     rwa [BitVec.add_assoc] at this
   | cons x rest =>
   have few := o.few
+  have wide : j.pl.rows < 2 ^ 31 := e.given.holds.engine.short
   rw [List.length_cons] at few
   refine .block (ready.peek (n := rest.length) (main := j.pl.main) (ptr := x.ptr)
     (cap := word x.cap) (len := word x.bytes.length) b2.stage.kept.rebase some8 run2 engine2

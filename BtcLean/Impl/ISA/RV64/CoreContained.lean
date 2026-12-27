@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CacheLookups
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
 import BtcLean.Impl.ISA.RV64.CoreGuardLibrary
@@ -143,6 +144,16 @@ theorem compare_contained : Contained p (compareLibrary p) :=
 /-- The guard of a static variable. -/
 theorem guard_contained : Contained p (guardLibrary p) :=
   fun _ _ _ reply x _ => congrFun reply.2.1 x
+
+/-- The lookups in the signature cache. -/
+theorem lookups_contained {seat : Core.CacheSeat} {known : Option (List UInt8 → Bool)}
+    (idle : ∀ r ∈ seat.idle, Span p.writable r.1 r.2) :
+    Contained p (CacheGet.lookups p seat known) := by
+  cases known with
+  | none => exact fun _ _ ready => ready.elim
+  | some known =>
+    exact fun _ _ ready reply => .changes reply.2.2 (List.forall_mem_cons.mpr
+      ⟨ready.scratch.2, idle⟩)
 
 /-- The exception runtime. -/
 theorem throw_contained : Contained p (throwLibrary H F) := by

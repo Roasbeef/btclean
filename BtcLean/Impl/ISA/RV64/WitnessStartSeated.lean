@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.LoopWitnessItems
-import BtcLean.Impl.ISA.RV64.WitnessStartAsk
+import BtcLean.Impl.ISA.RV64.WitnessStartSettled
 
 /-!
   # What a call of verifyWitnessProgram finds in the engine on RV64
@@ -13,26 +12,20 @@ namespace BtcLean.Impl.ISA.RV64.WitnessStart
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Handler (Stage home)
-open BtcLean.Impl.ISA.Loop (Witnessed)
 open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- What the call finds in the engine for every kind of program. The builder of the key
 hash script may use `e` bytes of stack for its calls, and the hash function `depth`
 bytes. -/
-structure Seated (A : Ask) (lib : Library) (e depth fee : Nat) : Prop where
-  /-- The code and the library, for more inputs and in a later memory. -/
-  code : ∀ J m, (∀ x, A.G.I x → m x = A.G.start x) → StartCode (A.G.later J m) lib e depth fee
+structure Seated (A : Ask) (lib : Library) (e depth fee : Nat) : Prop extends
+    Settled A lib e depth fee where
   /-- The stack, the goroutine and the main stack. -/
   stage : Stage A.G ⟨A.f + word 384, 384 + A.d, 48⟩ A.G.start
-  /-- The stack covers all callees. -/
-  deep : 328 ≤ A.d ∧ e + 144 ≤ A.d ∧ depth ≤ A.d
   /-- The engine can be written. -/
   engine : Span A.G.p.writable A.G.vm 440
-  /-- The witness. -/
-  witness : Witnessed A.G.p A.G.I A.G.start A.wit A.items
-  /-- The main stack has room for its items. -/
-  few : A.items.length ≤ 1000
+  /-- btcd reads at most 4,000,000 items from the network. -/
+  few : A.items.length < 2 ^ 29
   /-- The number of items that are on it now. -/
   before : ∃ k ≤ 1000, readLE A.G.start (A.G.vm + 296) 8 = word k
   /-- The list of scripts. -/

@@ -42,7 +42,9 @@ theorem Calls.witness (calls : Calls p lib H d fee shaFee checkFee askFee I star
   verify := ⟨608 + d, by omega, {
     code := code _ (.tail _ (.head _))
     digest := ⟨d, by omega, tools⟩
-    check := ⟨d, by omega, {
+    user := image.user
+    dispatch := image.code _ (by simp [texts])
+    check := ⟨120 + d, by omega, SigCache.checks_nil {
       user := image.user
       dispatch := image.code _ (by simp [texts])
       check := image.code _ (by simp [texts])

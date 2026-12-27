@@ -19,8 +19,8 @@ open BtcLean.Script (SpendContext)
 
 set_option maxRecDepth 65536
 
-variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext} {amount link purse object a : Word}
-  {n depth : Nat}
+variable {c : Scene} {flags : Script.Flags} {ctx : SpendContext}
+  {amount link purse object cache a : Word} {n depth : Nat}
 
 /-- Find an entry of the list of symbols. -/
 local macro "find_symbol" l:ident : tactic => `(tactic| (
@@ -179,8 +179,8 @@ theorem object_clear (high : 0x4000000 ≤ a.toNat) (low : a.toNat + n ≤ 0x500
 
 /-- The stack below NewEngine is deep enough for the search in a redeem script. -/
 theorem redeem_stack (l : c.Fits) :
-    RedeemStack permissions live respond c.start (passing c flags amount link purse object) root
-      where
+    RedeemStack permissions live respond c.start (handing cache c flags amount link purse object)
+      root where
   read := stacked (fun _ => readable_high) (by decide) (by decide)
   write := stacked (fun _ h => h) (by decide) (by decide)
   free _ _ alive away := live_apart alive away (by decide) (by decide)

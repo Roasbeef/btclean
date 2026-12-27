@@ -1,6 +1,5 @@
+import BtcLean.Impl.ISA.RV64.CoreCacheLoaded
 import BtcLean.Impl.ISA.RV64.CoreShortHash.Program
-import BtcLean.Impl.ISA.RV64.CoreTaprootLoadedMemory
-import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 
 /-!
   # The block functions of the hashes in the concrete memory on RV64
@@ -57,8 +56,10 @@ private def hashRanges : List (Nat × Nat) :=
 
 private theorem hashFree : Free hashRanges := by decide +kernel
 
-/-- The parts of an exception are elsewhere. -/
-private theorem hashUnthrown : throwParts.all (misses hashRanges) = true := by decide +kernel
+/-- The parts of an exception and of the checker with a cache are elsewhere. -/
+private theorem hashAlone :
+    throwParts.all (misses hashRanges) = true ∧ cachingParts.all (misses hashRanges) = true := by
+  decide +kernel
 
 /-- All parts lie in the low part of the memory. -/
 private theorem hashPlace : ∀ s ∈ hashParts,
@@ -73,25 +74,28 @@ theorem hashed_kept (away : x.toNat < 0x60000 ∨ 0x1000000 ≤ x.toNat) : hashe
 
 /-- Each part is in memory after the loader has run. -/
 private theorem part (small : pk.length ≤ 10000) {s : Segment} (listed : s ∈ hashParts) {j : Nat}
-    (lt : j < s.size) : memory (thrown (hashed m)) empty sig pk (s.start + word j) = s.byte j := by
+    (lt : j < s.size) :
+    memory (thrown (cached (hashed m))) empty sig pk (s.start + word j) = s.byte j := by
   have place := hashPlace _ listed
   have at_ : (s.start + word j).toNat = s.start.toNat + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have range := List.mem_map_of_mem (f := fun s : Segment =>
     (s.start.toNat, s.start.toNat + s.size)) listed
-  refine (free_of hashFree small range (at_ ▸ Nat.le_add_right _ _)
-    (at_ ▸ Nat.add_lt_add_left lt _)).trans ((Segment.outsideWith fun t other => ?_).trans
-      (Segment.installedWith hashOrdered listed j lt))
-  have away := of_decide_eq_true
-    (List.all_eq_true.mp (List.all_eq_true.mp hashUnthrown t other) _ range)
-  dsimp only at away
-  rw [BitVec.toNat_sub, at_]
-  omega
+  have away {ls : List Segment} (all : ls.all (misses hashRanges) = true) {t : Segment}
+      (other : t ∈ ls) : t.size ≤ (s.start + word j - t.start).toNat := by
+    have := of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp all t other) _ range)
+    dsimp only at this
+    rw [BitVec.toNat_sub, at_]
+    omega
+  exact (free_of hashFree small range (at_ ▸ Nat.le_add_right _ _)
+    (at_ ▸ Nat.add_lt_add_left lt _)).trans ((Segment.outsideWith fun t => away hashAlone.1).trans
+      ((Segment.outsideWith fun t => away hashAlone.2).trans
+        (Segment.installedWith hashOrdered listed j lt)))
 
 /-- A listed word has its value. -/
 private theorem word_part (small : pk.length ≤ 10000) (listed : Segment.field a v ∈ hashParts) :
-    readLE (memory (thrown (hashed m)) empty sig pk) a 8 = v := by
+    readLE (memory (thrown (cached (hashed m))) empty sig pk) a 8 = v := by
   have byte (j : Nat) (lt : j < 8) := part (m := m) (empty := empty) (sig := sig) small listed lt
   simp only [Segment.field, word] at byte
   simp only [readLE, byte 0 (by decide), byte 1 (by decide), byte 2 (by decide),
@@ -102,7 +106,7 @@ private theorem word_part (small : pk.length ≤ 10000) (listed : Segment.field 
 /-- A linked block function is in executable memory. -/
 theorem block_loaded (small : pk.length ≤ 10000) {c : Reflect.CodeNumeral} (listed : c ∈ blockCodes)
     (place : 0x60000 ≤ c.base ∧ c.base + c.size ≤ 0x1000000) :
-    c.Loaded permissions (memory (thrown (hashed m)) empty sig pk) := by
+    c.Loaded permissions (memory (thrown (cached (hashed m))) empty sig pk) := by
   have size : c.bytes.size = c.size := Array.size_ofFn
   have base : (BitVec.ofNat 64 c.base).toNat = c.base := by
     rw [BitVec.toNat_ofNat]
@@ -120,7 +124,8 @@ theorem block_loaded (small : pk.length ≤ 10000) {c : Reflect.CodeNumeral} (li
 
 /-- A table of the padding has its bytes. -/
 private theorem table_bytes (small : pk.length ≤ 10000) (listed : a ∈ padTables) :
-    slice (memory (thrown (hashed m)) empty sig pk) a 64 = 0x80 :: List.replicate 63 0 := by
+    slice (memory (thrown (cached (hashed m))) empty sig pk) a 64 =
+      0x80 :: List.replicate 63 0 := by
   have byte (j : Nat) (lt : j < 64) := part (m := m) (empty := empty) (sig := sig) small
     (s := .image a padBytes) (List.mem_append_left _
       (List.mem_append_right _ (List.mem_map_of_mem (f := (Segment.image · padBytes)) listed))) lt
@@ -137,7 +142,7 @@ private theorem lowFixed {n : Nat} (place : 0x282d4 ≤ a.toNat ∧ a.toNat + n 
 
 /-- The memory has the code and the constants of the SHA-256 proofs. -/
 private theorem sha_program (small : pk.length ≤ 10000) :
-    CoreSha256.Program permissions 0x6028 (memory (thrown (hashed m)) empty sig pk) where
+    CoreSha256.Program permissions 0x6028 (memory (thrown (cached (hashed m))) empty sig pk) where
   methods k := by
     cases k with
     | construct => exact hashServices small .construct
@@ -178,7 +183,8 @@ private theorem shortServices (small : pk.length ≤ 10000) (k : CoreShortHash.S
 /-- The memory has the code and the constants of the proofs about the hash
 functions. -/
 theorem hash_program (small : pk.length ≤ 10000) (h : ShortHash) :
-    CoreShortHash.Program h permissions 0x6028 (memory (thrown (hashed m)) empty sig pk) where
+    CoreShortHash.Program h permissions 0x6028
+      (memory (thrown (cached (hashed m))) empty sig pk) where
   common := sha_program small
   methods k := by
     cases h <;> exact shortServices small k _

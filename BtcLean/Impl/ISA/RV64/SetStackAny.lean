@@ -35,6 +35,7 @@ theorem setStack_empty (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.
     (room : G.H.charge 24 ≤ G.H.room G.start) :
     Served G.p lib (Restocked G a q link n) ⟨btcdRV64SetStackBase, r, G.start⟩ := by
   have f := h.frame
+  have wide := h.wide
   have down : a.sp - word 304 + 304 = a.sp := BitVec.sub_add_cancel _ _
   have low := f.held.deep
   have base (k : Nat) (le : k ≤ a.depth) : (a.sp - word k).toNat = a.sp.toNat - k :=
@@ -54,7 +55,7 @@ theorem setStack_empty (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.
     rw [at_]
     exact fun i lt => h.depth.apart _ (span.2 i lt)
   have rows {b : Word} {k : Nat} (span : Span G.I b k) : DisjointRead G.main (24 * n) b k := by
-    have h : DisjointRead G.main (24 * 1003) b k := fun i lt => h.rows.apart _ (span.2 i lt)
+    have h : DisjointRead G.main (24 * G.rows) b k := fun i lt => h.rows.apart _ (span.2 i lt)
     simpa using h.storeField 0 (24 * n) (by omega)
   have record := h.read.field 288 24 (by decide)
   have recordEven : (G.vm + 288).toNat % 8 = 0 := by
@@ -131,7 +132,7 @@ theorem setStack_empty (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.
       still2 136 (by decide) (by decide), ← moved 120, ← moved 128, ← moved 136]
     exact ⟨slot1, slot2, slot3⟩
   have fields2 : readLE m2 (G.vm + 288) 8 = G.main ∧ readLE m2 (G.vm + 288 + 8) 8 = word 0 ∧
-      readLE m2 (G.vm + 288 + 16) 8 = word 1003 := by
+      readLE m2 (G.vm + 288 + 16) 8 = word G.rows := by
     refine ⟨(fixed2 h.fixed.1).trans h.header.1, ?_, ?_⟩
     · rw [at_, up2.read h1.depth.safe nofun, ← at_, frame1 _ _ (below lengthOff), at_]
       exact count
@@ -140,11 +141,11 @@ theorem setStack_empty (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.
   have flag2 := (fixed2 code.barrier.2.1).trans code.barrier.2.2
   have set2 := code.set.now h2.frame
   obtain ⟨⟨pc3, r3, m3⟩, path3, at3, sp3, g3, count3, fills3, placed3⟩ :=
-    setFill (w := a.sp - word 304) (st := G.vm + 288) (data := q) (q := G.main) (cap := word 1003)
+    setFill (w := a.sp - word 304) (st := G.vm + 288) (data := q) (q := G.main) (cap := word G.rows)
       (n := n) (ra := link) (by exact set2) code.set.1 (sp2.trans (by
         rw [low1]
         exact (BitVec.add_zero _).symm)) read lined back2 even words2 (by omega)
-      (few.trans (by decide))
+      (by rw [word, BitVec.toNat_ofNat]; omega)
       ⟨record, recordEven, by rw [at_]; exact ⟨lengthEven, h.depth.write⟩⟩ fields2 code.barrier.1
       flag2 source.2.1 source.2.2 (front h.rows.write (by omega)) h.lined.2
       ⟨rows code.set.2.1, length code.set.2.1⟩ ⟨rows code.barrier.2.1, length code.barrier.2.1⟩
@@ -157,7 +158,7 @@ theorem setStack_empty (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.
   rw [at_] at count3
   have outer3 : readLE m3 a.sp 8 = readLE m2 a.sp 8 := by
     refine fills3 _ _ ?_ ?_
-    · have := (below (front h.rows.off (show 24 * n ≤ 24 * 1003 by omega))).flip.field 304 8
+    · have := (below (front h.rows.off (show 24 * n ≤ 24 * G.rows by omega))).flip.field 304 8
         (by decide)
       rwa [show a.sp - word 304 + BitVec.ofNat 64 304 = a.sp from down] at this
     · have := (below lengthOff).flip.field 304 8 (by decide)

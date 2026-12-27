@@ -65,14 +65,28 @@ theorem Line.opens (line : Line p H S top msg s.mem) (stack : s.regs 2 = S.sp)
     room := by rw [thread, stack]; exact line.guard (by omega) }
 
 /-- The table of the writer can be read and names the Write method. -/
-theorem Line.method {m : Memory} (line : Line p H S top msg m) :
-    DataAccess p.readable (S.tab + 24) 8 ∧
-      readLE m (S.tab + 24) 8 = SpendImages.btcdRV64ShaWriteBase := by
-  obtain ⟨⟨aligned, read, _⟩, method⟩ := line.table
-  refine ⟨⟨?_, read.field 24 8 (by decide)⟩, method⟩
-  rw [BitVec.toNat_add]
-  change (_ + 24) % 2 ^ 64 % 8 = 0
-  omega
+theorem Line.method {lib : Library} {d : Nat} {m : Memory} (line : Line p H S top msg m)
+    (serves : S.Serves p lib H d) :
+    DataAccess p.readable (S.tab + 24) 8 ∧ readLE m (S.tab + 24) 8 = S.entry := by
+  obtain ⟨sp, depth, g, tab, o, b, _ | ⟨fee, most⟩, I, start⟩ := S
+  · obtain ⟨⟨aligned, read, _⟩, method⟩ := line.table
+    change tab.toNat % 8 = 0 at aligned
+    refine ⟨⟨?_, read.field 24 8 (by decide)⟩, method⟩
+    dsimp only
+    rw [BitVec.toNat_add]
+    change (_ + 24) % 2 ^ 64 % 8 = 0
+    omega
+  obtain ⟨-, table, -⟩ := serves
+  obtain rfl : tab = SpendImages.btcdRV64WriterITabBase := line.table
+  exact ⟨⟨by change (SpendImages.btcdRV64WriterITabBase + 24).toNat % 8 = 0; decide,
+    table.1.field 24 8 (by decide +kernel)⟩,
+    (Text.readText (by decide +kernel) (table.now line.frame) 24 8 (by decide +kernel)).trans
+      (show _ = SpendImages.btcdRV64BufferWriteBase by decide +kernel)⟩
+
+/-- The Write method starts at an even address. -/
+theorem Spot.site (S : Spot) : S.entry &&& ~~~1 = S.entry := by
+  unfold Spot.entry
+  split <;> decide
 
 /-- A larger frame leaves room below the stack pointer. The Go compiler checks
 such a frame with an offset. -/

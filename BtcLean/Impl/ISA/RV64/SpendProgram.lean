@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.GoRuntimeWitness
 import BtcLean.Impl.ISA.RV64.ProgramEntry
-import BtcLean.Impl.ISA.RV64.SpendAgree
+import BtcLean.Impl.ISA.RV64.SpendLinked
 
 /-!
   # The code of a P2WPKH spend in the concrete state on RV64
@@ -105,7 +105,8 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
     ⟨h.1, h.2.1.mono fun _ input => ⟨trivial, input⟩, h.2.2⟩
   makes := responds ▸ Runtime.makes usable
   sha := responds ▸ (Runtime.sha usable le_rfl).toShaCalls
-  wire := WireCalls.runs (responds ▸ Runtime.wire)
+  wire := responds ▸ ((linkage one two).wires usable (by decide) le_rfl).widen
+    (fun _ input => ⟨trivial, input⟩) fun _ _ => rfl
   given := {
     verifies := responds ▸ Runtime.verifies
     code := wide one two (by pick_image)

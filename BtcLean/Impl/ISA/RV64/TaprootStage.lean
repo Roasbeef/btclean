@@ -164,10 +164,10 @@ theorem byte (h : On btcdRV64BufferWriteByteTrampolineBase l cost size
   obtain ⟨ptr, cap, buffer⟩ := hu.seat.buffer
   have enter := hu.enter (high := 24) (code := btcdRV64BufferWriteByte)
     (env.texts _ (by simp [texts])) env.deep high link even
-  refine (env.buffer.byte I start start ptr cap msg u enter ?_ ?_ (hu.room left)).run
-    fun t ⟨ret, err, reply, effect⟩ => next t err ?_
+  refine (env.buffer.byte I start ptr cap msg u (fun _ => id) (fun _ _ => rfl) enter ?_ ?_
+    (hu.room left)).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [u10, hu.stack]
-    exact buffer.enter hu.seat.locals.frame env.deep high
+    exact (buffer.enter hu.seat.locals.frame env.deep high).held
   · have := hu.short
     omega
   rw [u10, u11] at reply
@@ -193,11 +193,11 @@ theorem append (h : On btcdRV64BufferWriteBase l cost size
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   have enter := h.enter (high := 40) (code := btcdRV64BufferWrite) (env.texts _ (by simp [texts]))
     env.deep high link even
-  refine (env.buffer.write I start start ptr cap msg input s enter ?_ ?_ (h.room left) len enough
-    ?_ ?_ (by rw [at_, len]; exact bytes)).run
+  refine (env.buffer.write I start ptr cap msg input s (fun _ => id) (fun _ _ => rfl) enter ?_ ?_
+    (h.room left) len enough ?_ ?_ (by rw [at_, len]; exact bytes)).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [arg, h.stack]
-    exact buffer.enter h.seat.locals.frame env.deep high
+    exact (buffer.enter h.seat.locals.frame env.deep high).held
   · have := h.short
     omega
   · rw [h.stack, at_]
@@ -295,12 +295,12 @@ theorem number (h : On btcdRV64BinaryWriteTrampolineBase
     (env.constants t one).now frame
   have enter := hu.enter (high := 56) (code := btcdRV64BinaryWrite) (env.texts _ (by simp [texts]))
     env.deep high link even
-  refine (env.buffer.number I start start ptr cap msg u enter u10
+  refine (env.writers.number I start ptr cap msg u (fun _ => id) (fun _ _ => rfl) enter u10
     (const (btcdRV64WriterITabBase, btcdRV64WriterITab) (by simp [constants])) ?_ u12
     (const (btcdRV64LittleEndianITabBase, btcdRV64LittleEndianITab) (by simp [constants])) u13
-    ?_ ?_ (hu.room left) ?_ ?_ ?_).run fun t ⟨ret, err, reply, effect⟩ => next t err ?_
+    ?_ ?_ (hu.room left) ?_ ?_ ?_).bind fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [u11, hu.stack]
-    exact buffer.enter frame env.deep high
+    exact (buffer.enter frame env.deep high).held
   · rw [u14]
     exact type.imp
       (⟨·, const (btcdRV64Uint32TypeBase, btcdRV64Uint32Type) (by simp [constants])⟩)

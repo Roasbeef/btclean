@@ -106,7 +106,7 @@ theorem enters (S : Stage G ⟨f + word 384, D, 48⟩ G.start) (deep : 384 + d �
 
 /-- An error block makes an error, and the function returns it. -/
 theorem Site.fails (h : Site G J f d rs own cost l off t)
-    (at_ : off ∈ [310, 620, 862, 914, 968, 1622])
+    (at_ : off ∈ [310, 620, 862, 914, 968, 1622, 1508])
     (code : StartCode (G.later J t.mem) lib e depth fee)
     (known : (0, link) ∈ l) (even : link &&& ~~~1 = link)
     (avoid : Avoids l 8 16 432 = true) (clear : ∀ r ∈ l, r.1 + 8 ≤ 360 ∨ 384 ≤ r.1)

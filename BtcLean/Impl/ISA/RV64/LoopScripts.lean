@@ -98,8 +98,8 @@ theorem scripts_run {left : Nat}
   | _ d ih =>
   subst left'
   have ready : Ready ((Job.at_ j S i).under 256) w s.mem := h.ready
-  refine (rounds (N i lt from_) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h).bind
-    fun t out => ?_
+  refine (rounds (N i lt from_) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h.call
+    fun t _ _ => .of_small t.opcode h.ready.holds.engine.wide.1 h.ready.small).bind fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, steps, there⟩
   · exact .done (.inl ⟨e, by rw [restResult]; exact bad ▸ rfl, broke⟩)
   obtain ⟨pc, r, m⟩ := t
@@ -111,7 +111,8 @@ theorem scripts_run {left : Nat}
   dsimp only at result
   rw [run_nil] at result
   have plain1 : readLE m (j.pl.vm + 392) 8 = 0 :=
-    (went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)).trans
+    (went.rest_read ready.toPrimed (o := 384) (k := 48) 392 8 (by simp [restWords, word])
+      (by decide)).trans
       plain
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1

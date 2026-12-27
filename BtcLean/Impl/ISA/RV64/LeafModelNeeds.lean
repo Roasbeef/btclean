@@ -31,7 +31,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 variable {P : Path} {spend : SpendContext} {I : Word → Prop} {m : Memory}
 
 /-- What one service of the signature check takes from the heap at most. -/
-def service : Nat := 0x10000
+def service : Nat := Runtime.fare 20000
 
 /-- The premises of the opcodes for the leaf script. -/
 noncomputable abbrev Path.core (P : Path) (spend : SpendContext) : Job :=
@@ -56,7 +56,8 @@ private theorem leaf_price (ext : ScriptPathExtension) (annex : Option (List UIn
     cases annex <;> simp [Taproot.leafChoices, Taproot.annexChoice]
   have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict service) few
   simp only [checkCost, Taproot.buildCost, Taproot.parseCost, Taproot.scriptCost,
-    Taproot.totalCost, Taproot.annexCost, Taproot.bodyCost, charge_eq, service, inner] at cost ⊢
+    Taproot.totalCost, Taproot.annexCost, Taproot.bodyCost, charge_eq, service, Runtime.fare,
+    inner] at cost ⊢
   omega
 
 /-- The premises that all scripts share. -/
@@ -94,7 +95,7 @@ theorem leaf_signatures (l : P.Fits) (s : P.Spends spend) :
     have sub := fun x h => (scene_now (I := I) (m := m) l extra x h).1
     have same := fun x h => (scene_now (I := I) (m := m) l extra x h).2
     have tools := leaf_tools l.scene (depth := 0x1000) (fee := service) (most := 20000) le_rfl
-      (by decide) (by decide) (by decide)
+      le_rfl (by decide)
     exact ⟨tools.build.carry sub same (by decide), fun t mem =>
       WitnessVerify.linkedMore (tools.texts t mem) sub same⟩
   null := fun h => h rfl

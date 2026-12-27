@@ -143,7 +143,7 @@ theorem Paused.short_sigs (eq : items = total :: (ks ++ need :: tail))
     failed.asks (by dsimp only; rw [size, more]; omega)
 
 /-- The opcode refuses a stack without an allowed number of signatures. -/
-theorem Paused.short_need (clear : DisjointRead c.main (24 * 1003) (c.vm + 376) 8)
+theorem Paused.short_need (clear : DisjointRead c.main (24 * c.rows) (c.vm + 376) 8)
     (eq : items = total :: (ks ++ tail)) (one : ISA.Multisig.Reads total ks.length)
     (few : ks.length ≤ 20) (count : c.ops + ks.length ≤ 201)
     (bad : Bad (fun n => 0 ≤ n ∧ n ≤ ks.length) tail) :

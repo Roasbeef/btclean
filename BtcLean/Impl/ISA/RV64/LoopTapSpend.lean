@@ -34,8 +34,6 @@ structure TapSpend (j : Job) (lib : Library) (w : Turn) (spend : SpendContext) (
     (room cap below e fee most more copy : Nat) (m : Memory) : Prop where
   /-- The output key, the witness and the space for one more script. -/
   at_ : TapAt j w i prog key wit items room cap m
-  /-- The items fit the main stack. -/
-  few : items.length ≤ 1000
   /-- What verifyWitnessProgram needs. -/
   asked : ∀ heap, (∀ x, w.I x → heap x = m x) →
     (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) →
@@ -74,11 +72,11 @@ theorem TapSpend.went
     TapSpend j lib w' spend I i prog key wit items inputs control script room cap below e fee
       most more copy heap := by
   have kept := (h.stretch (loop_stretch went.spent)).1
-  have fields := went.rest h (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+  have fields := went.rest h.toPrimed (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
   have more_ : ∀ x, w.I x → w'.I x := fun x mem => (went.inputs x).mpr (.inl mem)
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   exact { T with
-    at_ := T.at_.went h went
+    at_ := T.at_.went h.toPrimed went
     asked := fun out one two => by
       rw [sameA, sameG]
       exact T.asked out (fun x mem => (one x (more_ x mem)).trans (kept x mem))

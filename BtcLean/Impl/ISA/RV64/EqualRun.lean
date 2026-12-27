@@ -36,8 +36,8 @@ variable {G : Ground} {lib : Library} {sp main link ptr y : Word}
 /-- Changes of the frame and of the stack spare the bytes that were free at the
 entry. -/
 theorem StackStage.spares
-    (b : OnMain G L (ranges (G.vm + 288) G.main 1003) sp depth first l cost xs first)
-    (e : GoSpent G.H sp (ranges (G.vm + 288) G.main 1003 ++ L.area sp) more m heap)
+    (b : OnMain G L (ranges (G.vm + 288) G.main G.rows) sp depth first l cost xs first)
+    (e : GoSpent G.H sp (ranges (G.vm + 288) G.main G.rows ++ L.area sp) more m heap)
     (live : G.H.live m y) (free : ¬G.H.live first y) : heap y = m y := by
   have f := b.stage.kept.frame
   have off := f.used.free_off f.held free
@@ -54,15 +54,15 @@ namespace EqualOp
 
 /-- The function knows the answer and pushes it. -/
 theorem answers {bit : Bool}
-    (b : OnMain G layout (ranges (G.vm + 288) G.main 1003) sp depth first
+    (b : OnMain G layout (ranges (G.vm + 288) G.main G.rows) sp depth first
       (saved ptr G.vm link len) 0 xs s.mem)
     (needs : EqualNeeds G.p lib G.H d G.I G.start) (deep : d ≤ depth)
     (even : link &&& ~~~1 = link) (seen : ∀ x ∈ xs, x.At G.p G.I G.start)
     (run : Runs (here + 108) sp G.g s) (answer : s.regs 10 = if bit then 1 else 0)
-    (free : xs.length < 1003) (room : G.H.charge 1 ≤ G.H.room first) :
+    (free : xs.length < G.rows) (room : G.H.charge 1 ≤ G.H.room first) :
     Served G.p lib (fun t => Runs link (sp + word 120) G.g t ∧
       Answer G first (.ok (encodeBool bit :: xs.map Item.bytes)) (t.regs 10) t.mem ∧
-      Stage G.p G.H layout (ranges (G.vm + 288) G.main 1003) sp G.g depth G.I G.start first
+      Stage G.p G.H layout (ranges (G.vm + 288) G.main G.rows) sp G.g depth G.I G.start first
         (saved ptr G.vm link len) (G.H.charge 1) t.mem) s := by
   have code := needs.code
   have quiet := needs.stack.slices.quiet
@@ -97,7 +97,7 @@ theorem answers {bit : Bool}
       · rintro _ rfl
         exact ⟨last.stage.effect.grown.live _ alive, fun old => new (grown.live _ old)⟩
       rcases List.mem_cons.mp mem with rfl | mem
-      · have b0 : OnMain G layout (ranges (G.vm + 288) G.main 1003) sp depth s.mem
+      · have b0 : OnMain G layout (ranges (G.vm + 288) G.main G.rows) sp depth s.mem
           (saved ptr G.vm link len) 0 xs s.mem := { b with stage := ⟨b.stage.kept, .refl⟩ }
         have same := b0.spares last.stage.effect alive new
         refine ⟨⟨own.read.1, fun i lt => ?_⟩, fun i lt => ?_, by simp, le_rfl, by simp⟩
@@ -119,13 +119,13 @@ theorem equal_run
     (enter : GoEnter G.p G.H depth 48 here btcdRV64OpcodeEqual G.I G.start s)
     (needs : EqualNeeds G.p lib G.H d G.I G.start) (deep : 312 ≤ depth ∧ 120 + d ≤ depth)
     (thread : s.regs 27 = G.g) (at_ : s.regs 14 = G.vm) (read : Span G.p.readable G.vm 1)
-    (owned : Owned G.p G.H ⟨s.regs 2, depth, 48⟩ G.I (G.vm + 288) G.main 1003 s.mem)
-    (holds : Holds s.mem (G.vm + 288) G.main 1003 xs) (seen : ∀ x ∈ xs, x.At G.p G.I G.start)
+    (owned : Owned G.p G.H ⟨s.regs 2, depth, 48⟩ G.I (G.vm + 288) G.main G.rows s.mem)
+    (holds : Holds s.mem (G.vm + 288) G.main G.rows xs) (seen : ∀ x ∈ xs, x.At G.p G.I G.start)
     (enough : G.H.charge 24 ≤ fee ∧ G.H.charge 1 ≤ fee) (room : fee ≤ G.H.room s.mem)
     (data : List UInt8) :
     Served G.p lib (fun t => Back s t ∧
       Answer G s.mem (equalRule data (xs.map Item.bytes)) (t.regs 10) t.mem ∧
-      GoSpent G.H (s.regs 2) (ranges (G.vm + 288) G.main 1003 ++ [(s.regs 2 + 8, 40)]) fee s.mem
+      GoSpent G.H (s.regs 2) (ranges (G.vm + 288) G.main G.rows ++ [(s.regs 2 + 8, 40)]) fee s.mem
         t.mem) s := by
   have code := needs.code
   have few := holds.room
@@ -145,11 +145,11 @@ theorem equal_run
     · obtain rfl := StackMoves.nip_top eq
       have finish {v : State} (run : Runs (here + 108) (s.regs 2 - word layout.frame) G.g v)
           (answer : v.regs 10 = if y.bytes = x.bytes then 1 else 0)
-          (b : OnMain G layout (ranges (G.vm + 288) G.main 1003) (s.regs 2 - word layout.frame)
+          (b : OnMain G layout (ranges (G.vm + 288) G.main G.rows) (s.regs 2 - word layout.frame)
             (depth - 120) s.mem (saved x.ptr G.vm (s.regs 1) x.bytes.length) 0 rest v.mem) :
           Served G.p lib (fun t => Back s t ∧
             Answer G s.mem (equalRule data ((x :: y :: rest).map Item.bytes)) (t.regs 10) t.mem ∧
-            GoSpent G.H (s.regs 2) (ranges (G.vm + 288) G.main 1003 ++ [(s.regs 2 + 8, 40)]) fee
+            GoSpent G.H (s.regs 2) (ranges (G.vm + 288) G.main G.rows ++ [(s.regs 2 + 8, 40)]) fee
               s.mem t.mem) v :=
         (answers (bit := decide (y.bytes = x.bytes)) b needs (by omega) enter.even
           (fun z mem => seen z (.tail _ (.tail _ mem))) run (by simpa using answer)

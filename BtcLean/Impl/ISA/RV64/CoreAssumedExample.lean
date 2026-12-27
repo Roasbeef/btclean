@@ -24,6 +24,7 @@ open CoreSha256 (Helper helpers helpers_live)
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib part : Library}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {s t : State}
+  {seat : Core.CacheSeat} {known : Option (List UInt8 → Bool)}
 
 /-- The entries of `memcpy`, `memset` and the byte swaps. -/
 private def smallEntries : List (BitVec 64) := [0x60d60, 0x60ea0, 0x60220, 0x60c40]
@@ -69,8 +70,10 @@ def extended (p : Permissions) (lib : Library) : Library :=
 
 /-- It has all contracts of `Assumed`. -/
 theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
-    (functions : Outside p H lib encode pair) (keys : lib.Covers (XOnly.library p encode)) :
-    Assumed p H F (extended p lib) encode pair := by
+    (functions : Outside p H lib encode pair) (keys : lib.Covers (XOnly.library p encode))
+    (lookup : lib.Covers (CacheGet.lookups p seat known))
+    (idle : ∀ r ∈ seat.idle, Span p.writable r.1 r.2) :
+    Assumed p H F (extended p lib) encode pair seat known := by
   have other {part : Library} (cover : lib.Covers part)
       (out : ∀ s, part.ready s → s.pc ∉ smallEntries) : (extended p lib).Covers part :=
     Library.patch_base (Library.patch_base cover fun s ready one => out s ready (byte_entry one))
@@ -83,7 +86,9 @@ theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
     secp := other functions.secp ?_
     keys := other keys ?_
     compare := other functions.compare ?_
-    guards := other functions.guards ?_ }
+    guards := other functions.guards ?_
+    lookup := other lookup ?_
+    idle := idle }
   · intro s one two
     obtain ⟨at_, only⟩ := heap_copy two (byte_entry one)
     refine ⟨one, Chain.byteLibrary_live p s one, fun t reply => ⟨reply.1, fun k pc => ?_⟩⟩
@@ -114,5 +119,6 @@ theorem Assumed.extend (raise : lib.Covers (throwLibrary H F))
     cases k <;> decide
   · exact fun s ready => ready.1 ▸ by decide
   · exact fun s ready => ready.1 ▸ by decide
+  · exact fun s ready => CacheGet.lookups_entry ready ▸ by decide
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

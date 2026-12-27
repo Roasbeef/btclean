@@ -33,7 +33,7 @@ variable {buf value size : Word}
 
 /-- At positive depth the checked calls retrieve the top slice,
 scan its bytes and return its Script Boolean with a nil error. -/
-theorem popFromStack (bound : d + 1 ≤ 1000)
+theorem popFromStack (bound : d + 1 ≤ 2 ^ 31)
     (mapped : Mapped btcdRV64PopBoolBase btcdRV64PopBool m)
     (ex : TextAccess p btcdRV64PopBoolBase btcdRV64PopBool.size)
     (safe : DisjointRead sp 160 btcdRV64PopBoolBase btcdRV64PopBool.size)
@@ -98,7 +98,7 @@ def PoppedStack (m : Memory) (sp vm g : Word) (d : Nat) (result : Bool) (t : Sta
 
 /-- The condition check receives the independent Boolean of
 the item that occupied slot d at incoming depth d plus one. -/
-theorem AtPop.stackTop (bound : d + 1 ≤ 1000) (req : AtPop m sp vm g t)
+theorem AtPop.stackTop (bound : d + 1 ≤ 2 ^ 31) (req : AtPop m sp vm g t)
     (pop : Mapped btcdRV64PopBoolBase btcdRV64PopBool m)
     (ex : TextAccess p btcdRV64PopBoolBase btcdRV64PopBool.size)
     (safe : DisjointRead sp 296 btcdRV64PopBoolBase btcdRV64PopBool.size)

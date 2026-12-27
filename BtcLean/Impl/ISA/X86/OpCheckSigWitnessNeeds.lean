@@ -22,6 +22,7 @@ structure WitnessNeeds (p : Permissions) (lib : Library) (H : GoHeap)
   /-- The constructor. -/
   constructor : Linked p I start (SigParse.Construct.here true, SigParse.Construct.text true)
   /-- The verify method has enough stack. -/
-  verify : ∃ d, 8 + (208 + d) ≤ depth ∧ SegwitVerify.Needs p lib H d wireFee checkFee I start
+  verify : ∃ d, 8 + (208 + d) ≤ depth ∧ SegwitVerify.Needs p lib H d wireFee checkFee I
+    start (· = 0)
 
 end BtcLean.Impl.ISA.X86.OpCheckSig

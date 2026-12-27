@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.RV64.MethodAppend
+import BtcLean.Impl.ISA.StackOpcodeImages
 
 /-!
   # The blocks of OP_IFDUP on RV64
@@ -51,7 +51,7 @@ theorem reads
     (code : Linked p I start (here, btcdRV64OpIfDup)) (run : Runs here (sp + word 128) g s)
     (back : s.regs 1 = link) (at_ : s.regs 14 = vm) :
     CheckedArrives p s fun u =>
-      Kept p H layout sp g depth I start s.mem [(0, 8, link)] 0 u.mem ∧
+      Kept p H layout sp g depth I start s.mem [(168, 8, vm), (0, 8, link)] 0 u.mem ∧
       Runs (here + 176) sp g u ∧ Loaded vm x u.regs ∧ u.regs 9 = word 0 := by
   subst at_
   have ex := code.1
@@ -62,7 +62,6 @@ theorem reads
   rv_open code h text run 128 128 back
   rv_step text run []
   rv_put code h text 168 (s.regs 14) rfl
-  replace h := h.forget (l' := [(0, 8, link)]) (by simp)
   have b := b.turn h
   have fit := b.owned.small
   have few := b.holds.room

@@ -103,9 +103,12 @@ theorem rules_tap (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → hea
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
     rw [← BitVec.add_assoc]
     exact read_part fields (e.read.field 384 48 (by decide)).1 fits
+  have first (x : Word) (hit : Hits (j.pl.vm, 128) x) : heap x = m x := by
+    obtain ⟨i, lt, rfl⟩ := Hits.offset hit
+    exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 i lt)
   have tap : readLE heap (j.pl.vm + 424) 8 = j.pl.tap := (part 40 (by decide)).trans e.tap
   have version : readLE heap (j.pl.vm + 384) 8 = 1 := (part 0 (by decide)).trans mode.2.2
-  refine ⟨rfl, flags_clean e same, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
+  refine ⟨rfl, flags_clean e first, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
     .inr ⟨tap.trans_ne mode.1, version.trans_ne (by decide), ?_, by rw [tap]; exact flag⟩⟩
   rw [tap]
   have := object.field 64 1 (by decide)
@@ -117,8 +120,8 @@ theorem tap_exits (N : EndNeeds j lib S)
     (Q : VerifyNeeds j lib small depth fee' turn copy)
     (steps : ∀ o arr text size, arr.toNat % 8 = 0 →
       StepNeeds (j.leaf o spend witness most arr text size script) lib)
-    (V : WitnessInput j.p j.pl.vm i prog key wit items room w.I m)
-    (same : (items.map Item.bytes).reverse = witness)
+    (V : WitnessHeld j.p j.pl.vm i prog key wit items room w.I m)
+    (same : (items.map Item.bytes).reverse = witness) (slim : inputs.length ≤ 1000)
     (P : readLE m (j.pl.vm + 392) 8 = prog ∧ readLE m (j.pl.vm + 384) 8 = 1)
     (free : Spare j w cap m) (h : Ready (j.under 256) w m) (old : j.ctx.sigVersion ≠ .tapscript)
     (done : w.pos = j.ctx.script.length) (top : 48 ≤ w.a.top) (closed : w.st.conditions = [])
@@ -163,7 +166,7 @@ theorem tap_exits (N : EndNeeds j lib S)
     fun ⟨_, r2, m2⟩ ⟨pc2, ret, sp2, g2, a0, a1, a2, a3, mem2⟩ => ?_
   dsimp only at pc2 ret sp2 g2 a0 a1 a2 a3 mem2
   subst pc2 mem2
-  refine (M.taps free listed Q V1 same P old done held.1 few top T sub guard early (by
+  refine (M.taps free listed Q V1 same slim P old done held.1 few top T sub guard early (by
       have := M.spent.grown.room
       omega) ret sp2 g2 ⟨a0, a1, by rw [a2, long], a3⟩).bind
     fun ⟨pc3, r3, m3⟩ ⟨pc3, sp3, g3, o, R, out⟩ => ?_
@@ -238,12 +241,7 @@ theorem tap_exits (N : EndNeeds j lib S)
     have mem : w.I x ∨ J x ∨ tapInputs o x := .inr (.inr (.inr (.inr hit)))
     exact (one_ x mem).trans (fresh x mem)
   · rw [bytes]
-    have most_ : inputs.length ≤ 1000 := by
-      obtain ⟨front, tail, eq, bytes⟩ := tap_rest T.split same
-      have := V.few
-      rw [← bytes, List.length_map]
-      rw [eq, List.length_append] at this
-      omega
-    exact ⟨fun clean => ⟨yes, most_, fits, clean⟩, fun rule => rule.2.2.2⟩
+    exact ⟨fun clean => ⟨yes, by rw [← bytes, List.length_map]; exact D.few, fits, clean⟩,
+      fun rule => rule.2.2.2⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

@@ -66,7 +66,7 @@ theorem leaf_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     (nip : Linked j.p v.I m (btcdRV64NipNBase, btcdRV64NipN)) (given : Given j v m)
     {key sig : Item} {rest : List Item} {r : Nat → Word}
     (even : r 1 &&& ~~~1 = r 1) (stack : r 2 = v.a.sp) (thread : r 27 = v.g) (self : r 14 = j.pl.vm)
-    (loaded : Items (ground j v m) (key :: sig :: rest) m) (few : rest.length + 2 ≤ 1000)
+    (loaded : Items (ground j v m) (key :: sig :: rest) m) (few : rest.length + 2 ≤ j.pl.rows)
     (eq : v.st.stack = key.bytes :: sig.bytes :: rest.map Item.bytes) :
     Served j.p lib (fun t => Back ⟨btcdRV64OpcodeCheckSigBase, r, m⟩ t ∧
       After j v m (checkSig j.ctx false v.st) (t.regs 10) t.mem)
@@ -142,14 +142,15 @@ theorem leaf_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
       obtain ⟨pc, sp, g, nil, b, push⟩ := push
       exact ⟨⟨pc, sp.trans top, g.trans thread.symm⟩,
         h.pushed given version b push (by omega) nil⟩
+    have space : rest.length < (ground j v m).rows := by change _ < j.pl.rows; omega
     cases bit with
     | false =>
       obtain ⟨engine, run⟩ := done
-      exact (pushFalse code h.body h.items (by omega) rfl rfl even run.pc run.stack run.thread
+      exact (pushFalse code h.body h.items space rfl rfl even run.pc run.stack run.thread
         engine).mono fun _ => finish (Nat.zero_le _)
     | true =>
       obtain ⟨tested, run⟩ := done
-      refine (pushTrue code h.body h.items (by omega) rfl rfl rfl even run.pc run.stack run.thread
+      refine (pushTrue code h.body h.items space rfl rfl rfl even run.pc run.stack run.thread
         tested.1 (by omega) ?_).mono fun _ => finish le_rfl
       have := h.spent.grown.room
       change j.H.charge 1 ≤ j.H.room t.mem
@@ -165,6 +166,7 @@ theorem checkSig_leaf (M : TapscriptNeeds j lib spend annex leaf depth e fee mos
   rintro v ⟨_, r, m⟩ - ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
+  replace few := Nat.le_of_add_right_le few
   have deep := M.deep
   have area := given.area.1
   have enough := given.enough

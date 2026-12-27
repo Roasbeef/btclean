@@ -38,28 +38,30 @@ structure Stage (G : Ground) (a : StackArea) (m : Memory) : Prop where
   /-- The words around the depth are inputs. -/
   fixed : Span G.I (G.vm + 288) 8 ∧ Span G.I (G.vm + 304) 24
   /-- The array, its capacity and the mode of the numbers. -/
-  header : readLE G.start (G.vm + 288) 8 = G.main ∧ readLE G.start (G.vm + 304) 8 = word 1003 ∧
+  header : readLE G.start (G.vm + 288) 8 = G.main ∧ readLE G.start (G.vm + 304) 8 = word G.rows ∧
     readLE G.start (G.vm + 312) 1 = 0
+  /-- The array has at least the rows that btcd gives it at first. -/
+  wide : 1003 ≤ G.rows ∧ G.rows < 2 ^ 31
   /-- The routine may write the depth. -/
   depth : GoOwned G.p G.H a G.I (G.vm + 296) 8 m
   /-- It may write the rows. -/
-  rows : GoOwned G.p G.H a G.I G.main (24 * 1003) m
+  rows : GoOwned G.p G.H a G.I G.main (24 * G.rows) m
   /-- The depth is not one of the rows. -/
-  apart : DisjointRead (G.vm + 296) 8 G.main (24 * 1003)
+  apart : DisjointRead (G.vm + 296) 8 G.main (24 * G.rows)
 
 /-- The parts of the main stack that a routine may change. -/
-def home (G : Ground) : List (Word × Nat) := [(G.vm + 296, 8), (G.main, 24 * 1003)]
+def home (G : Ground) : List (Word × Nat) := [(G.vm + 296, 8), (G.main, 24 * G.rows)]
 
 /-- The main stack holds these items, and their bytes are inputs. -/
 def Items (G : Ground) (items : List Item) (m : Memory) : Prop :=
-  Stacked G.p G.I m (G.vm + 296) G.main 1003 items
+  Stacked G.p G.I m (G.vm + 296) G.main G.rows items
 
 /-- One new item on the main stack. Its bytes are new, or they belong to the
 inputs. -/
 def Pushed (G : Ground) (items : List Item) (bytes : List UInt8) (m heap : Memory) : Prop :=
   ∃ (J : Word → Prop) (x : Item), (∀ y, J y → G.H.live heap y ∧ ¬G.H.live m y) ∧
     x.bytes = bytes ∧
-    Stacked G.p (fun y => G.I y ∨ J y) heap (G.vm + 296) G.main 1003 (x :: items)
+    Stacked G.p (fun y => G.I y ∨ J y) heap (G.vm + 296) G.main G.rows (x :: items)
 
 variable {G : Ground} {a : StackArea} {m heap out : Memory} {front rest items : List Item}
   {bytes : List UInt8}
@@ -139,7 +141,7 @@ theorem guard (h : Stage G a m) (some : 0 < a.depth) :
 
 /-- No input lies in the changed ranges. -/
 theorem spare (h : Stage G a m) (fits : o + n ≤ a.top) :
-    ∀ x, G.I x → Outside (spots G.vm G.main (a.sp + word o) n) x := by
+    ∀ x, G.I x → Outside (spots G.vm G.main G.rows (a.sp + word o) n) x := by
   intro x mem r one
   simp only [spots, List.mem_cons, List.not_mem_nil, or_false] at one
   rcases one with rfl | rfl | rfl
@@ -149,7 +151,7 @@ theorem spare (h : Stage G a m) (fits : o + n ≤ a.top) :
 
 /-- The facts after a step. -/
 theorem next (h : Stage G a m)
-    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap)
+    (s : GoSpent G.H a.sp (spots G.vm G.main G.rows (a.sp + word o) n) cost m heap)
     (fits : o + n ≤ a.top) :
     Stage G a heap :=
   { h with
@@ -159,7 +161,7 @@ theorem next (h : Stage G a m)
 
 /-- The inputs keep their values. -/
 theorem still (h : Stage G a m)
-    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap)
+    (s : GoSpent G.H a.sp (spots G.vm G.main G.rows (a.sp + word o) n) cost m heap)
     (fits : o + n ≤ a.top) :
     ∀ x, G.I x → heap x = m x := fun x mem =>
   s.kept x (h.frame.safe x mem) (h.spare fits x mem)
@@ -182,7 +184,7 @@ theorem popped (h : Stage G a m)
   have few := st.2.1
   rw [List.length_append] at few
   refine ⟨count, by omega, st.2.2.1.below.kept fun off k inner =>
-    read_part (b := G.main) (n := 24 * 1003) (fun x hit => ?_) h.rows.read.1 (by omega),
+    read_part (b := G.main) (n := 24 * G.rows) (fun x hit => ?_) h.rows.read.1 (by omega),
     fun x mem => item_kept (st.2.2.2 x (List.mem_append_right _ mem)) fun y inp => ⟨inp, ?_⟩⟩
   · obtain ⟨i, lt, rfl⟩ := hit.offset
     refine s.kept _ (h.rows.safe.2 i lt) fun r one => ?_
@@ -203,7 +205,7 @@ theorem same (h : Stage G a m)
   exact (s.read h.depth.safe (.single (h.depth.frame h.frame fits))).trans st.1
 
 /-- The number of the items is the word in the engine. -/
-theorem slot_in (d : Nat) (few : d < 1003) (h : Stage G a m) :
+theorem slot_in (d : Nat) (few : d < G.rows) (h : Stage G a m) :
     (StackPush.slot G.main d).toNat = G.main.toNat + 24 * d := by
   have := h.rows.read.1
   rw [StackPush.slot, BitVec.toNat_add, word, BitVec.toNat_ofNat]

@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.WireLine
   # The state behind btcd's wire writers on RV64
 
   A wire writer also has a buffer of eight bytes. It copies integers there
-  before it passes them to the digest.
+  before it passes them to the Write method.
 
   Checked claims:
   * A nested call gets the same facts for its own frame.
@@ -23,8 +23,8 @@ structure Pen (p : Permissions) (H : GoHeap) (S : Spot) (top : Nat) (msg : List 
   buf : GoOwned p H (S.area top) S.I S.b 8 m
   /-- The buffer is aligned. -/
   lined : S.b.toNat % 8 = 0
-  /-- The buffer does not meet the digest. -/
-  gap : DisjointRead S.b 8 S.d 120
+  /-- The buffer does not meet the ranges behind the writer. -/
+  gap : ∀ r ∈ S.port.parts m, DisjointRead S.b 8 r.1 r.2
 
 variable {p : Permissions} {H : GoHeap} {S : Spot} {top k n : Nat} {msg : List UInt8} {m : Memory}
 

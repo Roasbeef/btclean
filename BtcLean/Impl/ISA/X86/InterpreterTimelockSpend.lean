@@ -22,12 +22,12 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs sp table tx num a obj rows back guard : Word} {E : EvalCall}
-  {mine : List (Word × Nat)} {k n i : Nat} {ctx : SpendContext} {input : TxIn} {v : Int}
+  {mine : List (Word × Nat)} {k n i : Nat} {ctx : CheckContext} {input : TxIn} {v : Int}
   {r : Nat → Word} {f : Flags}
   {vers lock sequence : BitVec 32}
 

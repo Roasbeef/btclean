@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Scri
 memory. -/
 theorem redeem_needs (sub : ∀ I m, extra I m → RedeemInputs p ctx pl S I m) (r : Runtime p lib H f)
     (grows : PayToHash.Grows p lib H f.stack) (user : Canonical p) (two : pl.count = 2)
-    (tap : pl.tap = 0) (lined : pl.table.toNat % 8 = 0)
+    (tap : pl.tap = 0) (rows : pl.rows = 1003) (lined : pl.table.toNat % 8 = 0)
     (P : ∀ (pl' : Place) script, pl'.vm = pl.vm → script.length ≤ 10000 →
       Prices (Job.next { redeemJob p H flags ctx pl S base need with
           extra := extra, steady := steady }
@@ -68,7 +68,8 @@ theorem redeem_needs (sub : ∀ I m, extra I m → RedeemInputs p ctx pl S I m) 
       version := fun _ _ h => (sub _ _ h).inputs.spend.version
       entry := fun _ _ h => (sub _ _ h).inputs.entry
       parsed := by change ∀ i < pl.count, _; rw [two]; exact parsed
-      base := ⟨rfl, tap⟩ }
+      base := ⟨rfl, tap⟩
+      rows := rows }
     hash := {
       image := fun _ _ h => (sub _ _ h).image
       calls := {
