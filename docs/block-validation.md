@@ -199,7 +199,15 @@ binary, as [`BlockMemory.lean`](../BtcLean/Impl/ISA/RV64/Chain/CoreModel/BlockMe
 does.
 
 The contracts for x86-64 have the same names and are in
-[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean).
+[`X86/Chain`](../BtcLean/Impl/ISA/X86/Chain/ClockLibrary.lean). Their model is
+[`X86/Chain/CoreModel`](../BtcLean/Impl/ISA/X86/Chain/CoreModel). It has its own
+[library](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Library.lean) and its own
+[memory](../BtcLean/Impl/ISA/X86/Chain/CoreModel/Images.lean) with the pinned functions and
+constants of this binary, and it takes the allocator, the blocks and the chains from the model
+for RV64. [`runs_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckBlock.lean),
+[`runs_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckWitness.lean) and
+[`runs_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsContextualCheckBlock.lean)
+state the same as on RV64.
 
 ### Proved on x86-64
 

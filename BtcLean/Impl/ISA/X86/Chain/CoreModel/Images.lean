@@ -22,11 +22,12 @@ import BtcLean.Impl.ISA.X86.Chain.Literals
   * `literals`, `duplicate_literals`, `constant`: so are the constants.
   * `host`: and the guard of the stack can be read.
   * `first_placed`: the further ranges have their bytes.
+  * `first_blank`: a word behind all ranges is zero.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.CoreModel
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory Text.Mapped)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE Text.Mapped)
 open BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Chain.CoreModel (Fits Placed access given_low high)
@@ -219,5 +220,25 @@ theorem host {lib : Library}
 theorem first_placed (fit : Fits extra) : Placed extra (first extra) := fun t mem => by
   have := (fit.behind t mem).2
   exact Pinned.mapped (separate fit) (List.mem_append_right _ mem) (by omega)
+
+/-- A word behind all ranges is zero. -/
+theorem first_blank {a : Word} (far : 2 ^ 24 ≤ a.toNat) (low : a.toNat + 8 ≤ 2 ^ 64)
+    (below : ∀ t ∈ extra, t.1.toNat + t.2.size ≤ a.toNat) : readLE (first extra) a 8 = 0#64 := by
+  have none (i : Nat) (lt : i < 8) : first extra (a + BitVec.ofNat 64 i) = 0 := by
+    have at_ : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega
+    refine Pinned.lookup_other (List.any_eq_false.mpr fun t mem hit => ?_)
+    have hit := of_decide_eq_true hit
+    rcases List.mem_append.mp mem with mem | mem
+    · have := (binary_fits.2 _ (List.mem_map_of_mem mem)).2
+      dsimp only at this
+      omega
+    · have := below t mem
+      omega
+  simp only [readLE, none 0 (by decide), none 1 (by decide), none 2 (by decide),
+    none 3 (by decide), none 4 (by decide), none 5 (by decide), none 6 (by decide),
+    none 7 (by decide)]
+  decide
 
 end BtcLean.Impl.ISA.X86.Chain.CoreModel
