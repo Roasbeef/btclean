@@ -128,7 +128,8 @@ theorem leads_listLoop (rt : Runtime G) (types : MerkleTypes S₀)
         (rest.length * G.fee) m)
       (_ : Owned G.p.readable G.p.writable 8 (e, 8 * rest.length))
       (_ : Away (e, 8 * rest.length) [(sp, 88), (sp + 96#64, 8), (a + 72#64, 32)])
-      (_ : Off G (e, 8 * rest.length)) (_ : r 2 = sp) (_ : r 27 = G.thread) (_ : r 10 = a) (_ : r 6 = e)
+      (_ : Off G (e, 8 * rest.length)) (_ : r 2 = sp) (_ : r 27 = G.thread)
+      (_ : r 10 = a) (_ : r 6 = e)
       (_ : r 7 = BitVec.ofNat 64 b.txs.val.length) (_ : r 8 = BitVec.ofNat 64 front.length)
       (_ : readLE S₀.start (a + 16#64) 8 ≠ 0#64 →
         r 5 = BitVec.ofNat 64 (txPlace b.txs.val.length front))
@@ -140,7 +141,8 @@ theorem leads_listLoop (rt : Runtime G) (types : MerkleTypes S₀)
       (_ : d + BitVec.ofNat 64 front.length <<< 3 = e)
       (_ : ∀ j < rest.length, readLE m (e + BitVec.ofNat 64 (8 * j)) 8 = 0#64),
       Leads G.p G.lib ⟨0x2b7738#64, r, m⟩
-        (Returned G ⟨entry, u, m⟩ [(sp, 88), (sp + 96#64, 8), (a + 72#64, 32), (e, 8 * rest.length)]
+        (Returned G ⟨entry, u, m⟩
+          [(sp, 88), (sp + 96#64, 8), (a + 72#64, 32), (e, 8 * rest.length)]
           (rest.length * G.fee) (ListResult G S₀ m a d e b.txs.val.length rest)) := by
   have flag := rt.flag
   have frame := room.frame
@@ -170,9 +172,9 @@ theorem leads_listLoop (rt : Runtime G) (types : MerkleTypes S₀)
       at7 at8 place back self num ptr len cap slot zeros
     rw [List.length_cons] at now array far off zeros ⊢
     rw [Nat.add_mul, Nat.one_mul] at now ⊢
-    refine leads_listStep (j := rest.length) rt types more jumps code sizes few shown own₀ msg raw shape rfl now frame spill
-      cells array apart apart' far top thread at10 at6 at7 at8 place back self num ptr len cap zeros
-      slot ?_
+    refine leads_listStep (j := rest.length) rt types more jumps code sizes few shown own₀ msg raw
+      shape rfl now frame spill cells array apart apart' far top thread at10 at6 at7 at8 place back
+      self num ptr len cap zeros slot ?_
     intro q heap c box clear one here top thread at10 at6 at7 at8 at5 now back self num ptr len cap
       zeros jumps code sizes
     have still := now.world.still
@@ -209,7 +211,8 @@ theorem leads_listLoop (rt : Runtime G) (types : MerkleTypes S₀)
     have same := back.still onward.world room.high onward.able
     refine ⟨ptr, len, cap, ptr', len', cap', flag, c :: bs, ?_⟩
     exact boxes.cons one (now.made _ List.mem_cons_self) box now.live back.live 
-      ((read_still same (keep_within (List.mem_cons_of_mem _ List.mem_cons_self)) .refl).trans here)
+      ((read_still same (keep_within (List.mem_cons_of_mem _ List.mem_cons_self)) .refl).trans
+        here)
       fun x hit => same x (keep_within List.mem_cons_self x hit)
 
 end BtcLean.Impl.ISA.RV64.Chain
