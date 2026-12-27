@@ -42,10 +42,11 @@ Further limits on btcd:
   source is allowed for every other output.
 * On RV64 the engine may hold a signature cache from `NewSigCache`. The code of
   its two methods runs, and the lock, the Go map and the atomic addition are
-  contracts. No concrete state has a cache yet. On x86-64 the general theorem has
-  no cache. Bare spends and P2SH spends without a witness may have
-  [one](../BtcLean/Impl/ISA/X86/SigCacheBare.lean), with contracts for both
-  methods.
+  contracts. The [concrete memory](../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) may
+  hold such a cache. On x86-64 the general theorem has no cache.
+  [Bare and P2SH spends](../BtcLean/Impl/ISA/X86/SigCacheBare.lean) and
+  [version 0 witness spends](../BtcLean/Impl/ISA/X86/SigCacheWitness.lean) may
+  have one, with contracts for both methods.
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
   The proofs do not run their code. On both machines the proofs do run
   the functions that btcd uses to build its messages: `newTxSigHashes`, the
@@ -129,7 +130,7 @@ merged only because a push to their base branch contained their commits.
 ### Next steps
 
 1. A general theorem for btcd x86-64 with a signature cache, as on RV64. So far
-   it covers bare spends and P2SH.
+   it covers bare spends, P2SH and version 0 witness programs, but not Taproot.
 2. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
 
