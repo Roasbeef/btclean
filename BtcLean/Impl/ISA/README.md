@@ -6120,3 +6120,30 @@ interpreter for every script.
   [RV64](RV64/CoreThrowLoaded.lean) shows that the assumption can hold together
   with all others: the program image has the tables, and there is a library
   with an allocator that meets every contract.
+
+## Every spend, Taproot included
+
+These theorems have no condition on the kind of spend. Both scripts may use
+every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
+the transaction hashes that the caller must have prepared.
+
+* [RV64.NewEngine.EngineCaller.agrees](RV64/EngineSpendAgrees.lean) follows a
+  caller of btcd through NewEngine and Execute on RV64. It ends with two nil
+  errors exactly if `scriptCheck` accepts. The scripts parse, have at most
+  10,000 bytes and are not both empty.
+  [EngineRefusesLong](RV64/EngineRefusesLong.lean) and
+  [EngineRefusesParse](RV64/EngineRefusesParse.lean) reject the longer scripts
+  and the ones that do not parse. A Taproot spend needs a source of the spent
+  outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
+  meets all premises.
+* [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
+  statement on x86-64 for every pair of scripts. A P2WSH script starts with at
+  most 1,000 items on its stack.
+* [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
+  return value and the status word of Core's VerifyScript on RV64. The witness
+  has at most 2304 items of at most 32,768 bytes each, and at most 1101 items
+  if the spend is not a Taproot spend. The WITNESS flag comes with the P2SH flag.
+  [exists_every](RV64/CoreEverySpendLoaded.lean) is one concrete state that
+  meets all premises.
+* [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) is the same statement
+  on x86-64.

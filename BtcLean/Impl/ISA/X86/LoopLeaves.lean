@@ -119,11 +119,12 @@ theorem Halted.stage {heap : Memory} (h : Halted j w link ex items m t) (top : 6
       (read_first (off_ depth) (e.read.field 296 8 (by decide)).1 le_rfl) (off_ rows)
       (show j.pl.main.toNat + 24 * 1003 ≤ 2 ^ 64 by have := rows.read.1; omega)⟩
 
-/-- The check of the final stack, seen from the loop. -/
+/-- The check of the final stack, seen from the loop. It changes nothing but the words of the
+loop, so the premises on the engine may use every other byte in use. -/
 theorem Halted.judges {u : State} (h : Halted j w link ex items m t)
     (code : FinalCheck.CheckCode j.p lib j.H d w.I u.mem) (top : 64 ≤ w.a.top)
     (deep : 232 + d ≤ w.a.depth ∧ 296 ≤ w.a.depth) (room : j.H.charge 24 ≤ j.H.room t.mem)
-    (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
+    (rules : ∀ heap, (∀ x, j.H.Safe w.a.sp t.mem x → w.a.Off x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean)
     (run : Runs btcdAMD64CheckErrorConditionBase w.a.sp w.g u) (self : u.regs 0 = j.pl.vm)
@@ -164,12 +165,14 @@ theorem Halted.judges {u : State} (h : Halted j w link ex items m t)
         (away _ (own.off.2 i lt))
       obtain rfl := List.mem_singleton.mp mem
       exact frame.held.off_high (own.off.2 i lt) (by omega)
-    have inputs : ∀ x, w.I x → heap x = t.mem x := fun x mem =>
-      (one.kept x (frame1.safe x mem) fun r one => by
+    have others (x : Word) (safe : j.H.Safe w.a.sp t.mem x) (off : w.a.Off x) :
+        heap x = t.mem x :=
+      (one.kept x (safe.grown grown1) fun r one => by
         obtain rfl := List.mem_singleton.mp one
-        exact frame.held.off_high (frame.off x mem) (by omega)).trans (away x (frame.off x mem))
-    refine ⟨?_, rules heap inputs (fields_same e.read.1 amount inputs fun r mem =>
-      kept (o := r.1) (n := r.2) (still mem))⟩
+        exact frame.held.off_high off (by omega)).trans (away x off)
+    refine ⟨?_, rules heap others (fields_same e.read.1 amount
+      (fun x mem => others x (frame.safe x mem) (frame.off x mem)) fun r mem =>
+        kept (o := r.1) (n := r.2) (still mem))⟩
     obtain ⟨i, k, at_, count, le, lim⟩ := h.index
     have list := still (o := j.pl.vm + 128) (n := 40) (.head _)
     have two : readLE heap (j.pl.vm + 152) 8 = word i := by
@@ -202,7 +205,7 @@ theorem Halted.leaves (h : Halted j w link ex items m t) (N : TurnCode j lib d)
     (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H d I m)
     (top : 64 ≤ w.a.top) (deep : 232 + d ≤ w.a.depth ∧ 296 ≤ w.a.depth)
     (canonical : link.toNat < 2 ^ 47) (room : j.H.charge 24 ≤ j.H.room t.mem)
-    (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
+    (rules : ∀ heap, (∀ x, j.H.Safe w.a.sp t.mem x → w.a.Off x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean) :
     Served j.p lib (Left j w link ex clean (items.map Item.bytes) m) t := by
@@ -291,6 +294,7 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib d S)
     Served j.p lib (Left j w link [] clean w.st.stack m) t := by
   obtain ⟨items, eq, halted⟩ := h.halted
   rw [eq]
-  exact halted.leaves N.toTurnCode C top deep canonical room rules
+  exact halted.leaves N.toTurnCode C top deep canonical room fun heap one => rules heap
+    fun x mem => one x (halted.kept.2.safe x mem) (halted.kept.2.off x mem)
 
 end BtcLean.Impl.ISA.X86.Loop

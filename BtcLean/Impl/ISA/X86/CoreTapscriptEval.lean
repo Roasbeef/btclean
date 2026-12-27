@@ -214,7 +214,7 @@ theorem runTap (world : ExecuteSetting p H lib S base start fs C)
       bytes := scriptIn.script.bytes
       sized := (Nat.add_le_add_right scriptIn.script.small 29).trans_lt (by decide)
       small := by
-        show C.code.length ≤ (if C.version = 3#64 then 32768 else 10000)
+        change C.code.length ≤ (if C.version = 3#64 then 32768 else 10000)
         simp only [version, ↓reduceIte]
         exact scriptIn.script.small }
   have entry : EvalEntry p H S base fsV (C.tapEval t.regs (stackBlocks out cap rows) E₀.single)

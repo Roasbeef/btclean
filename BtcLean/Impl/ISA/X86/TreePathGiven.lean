@@ -22,7 +22,7 @@ import BtcLean.Impl.ISA.X86.TreePathEarly
 namespace BtcLean.Impl.ISA.X86.WitnessTree
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Loop (WitnessInput)
+open BtcLean.Impl.ISA.Loop (WitnessHeld)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (Wide keptOf lastRow)
@@ -43,7 +43,7 @@ structure TreeGiven (p : Permissions) (vm : Word) (i : Nat) (prog wit : Word)
     (key control script : List UInt8) (inputs : List (List UInt8)) (items : List Item)
     (room most : Nat) (I : Word → Prop) (m : Memory) : Prop where
   /-- The witness and the bytes of the program. -/
-  input : WitnessInput p vm i prog key wit items room I m
+  input : WitnessHeld p vm i prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/
   names : readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word key.length ∧
     readLE m (vm + 384) 8 = 1
@@ -121,28 +121,28 @@ theorem TreeGiven.reaches {J : Word → Prop} {d : Nat} {first : Memory} {s : St
   have long : (items.map Item.bytes).reverse.length = items.length := by simp
   obtain ⟨two, le, at1, at2⟩ := split_items h.split
   rw [long] at le
-  have few := input.few
+  have few := input.small
   have rows := input.witness.table
   -- The last item of the witness, and the items that the rule reads.
   have item1 := input.witness.item at1
   have item2 := input.witness.item at2
   obtain ⟨final, lastSome⟩ : ∃ final, (items.map Item.bytes).reverse[items.length - 1]? =
       some final := ⟨_, List.getElem?_eq_getElem (by omega)⟩
+  have wide {a : Word} {bytes : List UInt8}
+      (s' : SliceAt (fun x => p.readable x ∧ J x) s.mem a bytes) :
+      SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem a bytes :=
+    ⟨s'.size, s'.room, s'.span.mono fun x h => ⟨h.1, .inl h.2⟩, s'.bytes⟩
   obtain ⟨annex, len, cap, kept⟩ := keptOf (p := p) (I := J) (m := s.mem) (vm := vm) (wit := wit)
     (witness := (items.map Item.bytes).reverse) (by omega)
     (by rw [List.getLast?_eq_getElem?, long, lastSome]) (by
       rw [long]
-      exact (input.witness.item lastSome).1)
+      exact wide (input.witness.item lastSome).1)
   rw [long] at kept
   have row2 : lastRow wit ((stripAnnex (items.map Item.bytes).reverse).length - 1) =
       wit + word (24 * ((stripAnnex (items.map Item.bytes).reverse).length - 2)) := by
     rw [lastRow, Nat.sub_sub]
   generalize (stripAnnex (items.map Item.bytes).reverse).length = k
     at two le item1 item2 kept row2 runs
-  have wide {a : Word} {bytes : List UInt8}
-      (s' : SliceAt (fun x => p.readable x ∧ J x) s.mem a bytes) :
-      SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem a bytes :=
-    ⟨s'.size, s'.room, s'.span.mono fun x h => ⟨h.1, .inl h.2⟩, s'.bytes⟩
   have held : SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem (vm + 392) key := by
     have cap : readLE s.mem (vm + 408) 8 = readLE m (vm + 408) 8 := words 408 (by decide)
     have held := Loop.slice_held (cap := readLE s.mem (vm + 408) 8) input.bytes.1 input.bytes.2

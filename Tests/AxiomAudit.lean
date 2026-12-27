@@ -19951,6 +19951,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_active
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyTaproot
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.leaf_exits
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_leaf
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.execute_leaf_spend
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.LeafSupplies.spends
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_leaf_example
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.verifyTaproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_tapscript
@@ -19961,9 +19966,24 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.outside_taproot_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_taproot_every
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.every_example
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.every_spend
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.leaf_base
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.lookup_input
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.tables_given
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.outputs_given
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.looked_arrival
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.looked_base
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.tree_tools
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.leaf_code
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.tap_price
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.taproot_caller
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.outside_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_taproot
 #assert_axioms BtcLean.Impl.ISA.Core.WitnessLoader.exists_taprootInput
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.accept_every
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_every
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_every
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.accept_every
 
 end Tests.AxiomAudit

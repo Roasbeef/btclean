@@ -194,7 +194,8 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
     rw [c608, sum, List.drop_zero, ← witnessSize few short]
   have status := (reg 13 (by decide)).trans (k13.trans r13)
   refine runTapscript (back := programEntry + 2718) world tap policy
-    (runs x (movedData (C.sp + 112#64) q cap) ready) (input.take n) rfl (short _ (List.getElem_mem lt)) (by decide) script2
+    (runs x (movedData (C.sp + 112#64) q cap) ready) (input.take n) rfl
+    (short _ (List.getElem_mem lt)) (by decide) script2
     frame2 pcX tlsX (path''.direction.trans (path'.direction.trans (path.direction.trans df)))
     topX (r7X.trans ((reg 14 (by decide)).trans (k14.trans r14)))
     (by rw [r6X, len, ← Counts.add n 2]; exact BitVec.add_sub_cancel ..) r2X r1X r8X r9X

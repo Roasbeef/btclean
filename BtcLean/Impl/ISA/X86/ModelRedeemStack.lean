@@ -29,7 +29,7 @@ theorem redeem_stack (l : Fits body i input sig pk) :
       0 where
   read := interval (by decide) fun x lo hi => by
     have : (lowest old).toNat = 0x5ffffffffe78 := by decide
-    change _ ∧ x.toNat < 2 ^ 47
+    change _ ∧ 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   write := interval (by decide) fun x lo hi => by
     have : (lowest old).toNat = 0x5ffffffffe78 := by decide

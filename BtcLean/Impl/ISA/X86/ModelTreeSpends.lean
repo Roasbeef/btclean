@@ -33,7 +33,7 @@ open BtcLean.Serialize
 
 set_option maxRecDepth 65536
 
-variable {body : TxBody} {i : Nat} {input : TxIn} {pk key control script : List UInt8}
+variable {body : TxBody} {i most : Nat} {input : TxIn} {pk key control script : List UInt8}
   {items inputs : List (List UInt8)} {outs : List TxOut} {amount : Word} {flags : Script.Flags}
   {f : Flags} {coins : List Coin} {tx : Tx} {coin : Coin}
 
@@ -52,25 +52,23 @@ private theorem constant_sub : ∀ t ∈ treeConstants, t ∈ data := by
   simp [data, OpCheckSig.tables, pathConstants, GoElement.base, GoElement.image]
 
 /-- The code and the library calls for the commitment. -/
-private theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) :
+theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 62)
+    (large : 64 ≤ most) (price : arena.heap.charge most ≤ most) :
     TreeTools permissions (Services.loopLibrary arena) heap Stored
-      (minted body i input pk items outs amount) costs.stack limit limit := by
+      (minted body i input pk items outs amount) costs.stack most most := by
   have runtime := (Services.loop_services (p := permissions) usable 16).guarded
   have signing := runtime.signing Stored (minted body i input pk items outs amount)
-  have price : arena.heap.charge limit ≤ limit := by
-    change 8 * ((limit + 7) / 8) ≤ limit
-    decide
   have bytes := tap_constants (outs := outs) (amount := amount) l r
     (t := (btcdAMD64ByteTypeBase, btcdAMD64ByteType)) (constant_sub _ (.head _))
   exact {
-    base := (tap_tools l r (by decide) (by decide) price).verify.hash
+    base := (tap_tools l r small (by omega) price).verify.hash
     texts := fun t mem => tap_texts l r (tree_sub t mem)
     constants := fun t mem => tap_constants l r (constant_sub t mem)
     tags := fun k => by
       cases k <;> exact ⟨tap_constants l r (by simp [data, pathConstants, TapTag.x86]),
         tap_constants l r (by simp [data, pathConstants, TapTag.x86])⟩
-    calls := (Services.tree_services usable (by decide) (by decide) bytes.1).guarded
-    bytes := (Services.annex_services usable (by decide) price (by decide)).guarded
+    calls := (Services.tree_services usable small (by omega) bytes.1).guarded
+    bytes := (Services.annex_services usable small price (by omega)).guarded
     copies := signing.copies
     compares := signing.compares
     keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded
@@ -84,7 +82,9 @@ theorem tree_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
   build := tap_tools l r (by decide) (by decide) (by
     change 8 * ((limit + 7) / 8) ≤ limit
     decide)
-  tree := tree_tools l r
+  tree := tree_tools l r (by decide) (by decide) (by
+    change 8 * ((limit + 7) / 8) ≤ limit
+    decide)
   scan := tap_texts l r (by simp [code, scriptPath])
   pay n few := by
     have := charge_le n

@@ -1407,6 +1407,9 @@ func pltEntry(machine elf.Machine, name string, relocs []elf.Rela64,
 		version, kind = "GLIBC_2.27", uint32(elf.R_RISCV_JUMP_SLOT)
 	case elf.EM_X86_64:
 		version, kind = "GLIBC_2.2.5", uint32(elf.R_X86_64_JMP_SLOT)
+		if name == "memcpy" {
+			version = "GLIBC_2.14"
+		}
 	default:
 		return 0, fmt.Errorf("unsupported PLT for %v", machine)
 	}
@@ -2097,6 +2100,9 @@ set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
 		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &program, &sigAdd, &coreTaproot, &coreScript, &coreOpcode, &opcodes, &handler, &coreWitness, &coreSha1, &coreTimelock, &coreTapscript, &conditional, &writers, &finals)
+	}
+	if err := checkWrittenImages(flag.Arg(0)); err != nil {
+		log.Fatal(err)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")

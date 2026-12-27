@@ -151,10 +151,18 @@ def scriptPath : List (Word × Array (BitVec 8)) :=
     (btcdAMD64BytesCompareBase, btcdAMD64BytesCompare),
     (btcdAMD64InterfaceEqualBase, btcdAMD64InterfaceEqual), (btcdAMD64ScanBase, btcdAMD64Scan)]
 
+/-- The code that only the signature opcodes of a tapscript need. -/
+def tapscript : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64NewBaseTapscriptSigVerifierBase, btcdAMD64NewBaseTapscriptSigVerifier),
+    (btcdAMD64VerifyTapscriptBase, btcdAMD64VerifyTapscript),
+    (btcdAMD64ScriptPathWithAnnexBase, btcdAMD64ScriptPathWithAnnex),
+    (btcdAMD64ScriptPathWithVersionBase, btcdAMD64ScriptPathWithVersion)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath
+    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath ++
+    tapscript
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
