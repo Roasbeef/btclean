@@ -82,7 +82,7 @@ theorem haveRound (fetch : FetchesCoins V lib m) (site : HaveSite V r tx utxos F
     most) keep ?_
   intro q out F'' q2 kept' still step grown view shown
   rw [w1]
-  rw [below] at step
+  rw [below, w10] at step
   have copy : Copy heap out (r 2 - 96#64) (r 2 - 96#64) 96 :=
     now.copy step part (by simpa using by region)
   replace saved := saved.copied still copy

@@ -11,9 +11,9 @@ looks at the 32 bytes of the hash of the first input, four bytes in one round.
 Checked claims:
 
 * `number_mark`: the test for a number with all bits set.
-* `coinbase_iff`: a transaction is a coinbase when it has one input record and that
+* `coinbase_point_iff`: a transaction is a coinbase when it has one input record and that
   record has the bytes of the null outpoint.
-* `leads_scan`: the loop finds a nonzero byte, or all bytes are zero.
+* `leads_nullScan`: the loop finds a nonzero byte, or all bytes are zero.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -31,7 +31,7 @@ theorem number_mark {v : Word} (clip : (v.setWidth 32).setWidth 64 = v) :
   constructor <;> intro eq <;> bv_decide
 
 /-- The coinbase test on the records in memory. -/
-theorem coinbase_iff {tx : Tx} (rows : Rows p (InputAt p) 104 b tx.body.inputs.val m) :
+theorem coinbase_point_iff {tx : Tx} (rows : Rows p (InputAt p) 104 b tx.body.inputs.val m) :
     tx.Coinbase ↔ tx.body.inputs.val.length = 1 ∧ NullPoint m b := by
   unfold Tx.Coinbase
   split
@@ -56,7 +56,7 @@ def ScanRound (next : Word) (out : State → Prop) (stop b : Word) (cur : Nat) (
         t.regs cur = b + BitVec.ofNat 64 (4 * (i + 1)) ∧ t.pc = if i = 7 then stop else next)
 
 /-- The search of the first nonzero byte. -/
-theorem leads_scan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
+theorem leads_nullScan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       Leads p lib ⟨next, w, m⟩ (ScanRound next out stop b cur kept i w m))
     (start : u cur = b) : Leads p lib ⟨next, u, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
       ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨

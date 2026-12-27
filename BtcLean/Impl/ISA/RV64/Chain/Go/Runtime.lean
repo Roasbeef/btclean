@@ -72,8 +72,12 @@ structure Runtime (G : Program) : Prop where
   barrier1 : Barrier G 0x81b30#64 8
   /-- `gcWriteBarrier2` returns room for two pointers. -/
   barrier2 : Barrier G 0x81b40#64 16
+  /-- `gcWriteBarrier3` returns room for three pointers. -/
+  barrier3 : Barrier G 0x81b50#64 24
   /-- `gcWriteBarrier4` returns room for four pointers. -/
   barrier4 : Barrier G 0x81b60#64 32
+  /-- `gcWriteBarrier5` returns room for five pointers. -/
+  barrier5 : Barrier G 0x81b70#64 40
   /-- `wbMove` notes the pointers of the object at X11 and of the value at X12,
   which will replace it. X10 has their type. -/
   barrierMove : ∀ (S : Given) (r : Nat → Word) (m : Memory) (n : Nat),

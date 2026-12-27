@@ -124,7 +124,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
       Away s [(r 2 + 18446744073709551040#64, 576),
         (r 2 + 18446744073709551040#64 + 584#64, 40)] := fun t one =>
     far (list.boxes.fresh s mem) t (List.mem_append_left [_] one)
-  replace list : NewList G S m later (r 10) e bs b.txs.val := { list with
+  replace list : NewTxList G S m later (r 10) e bs b.txs.val := { list with
     fresh := newer list.fresh
     boxes := { list.boxes with fresh := fun s mem => newer (list.boxes.fresh s mem) } }
   have grown := now.grows list.boxes.fresh

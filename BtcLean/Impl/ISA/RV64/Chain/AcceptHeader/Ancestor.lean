@@ -37,7 +37,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 set_option maxRecDepth 65536 in
 /-- The function rejects the header after the loop. -/
 theorem refuse_marks (marked : Marked p lib H cell c I x (R ++ markParts I c) d r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (few : d + 20 ≤ cost)
     (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64) (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1146#64, u, heap⟩
@@ -62,7 +62,7 @@ set_option maxRecDepth 65536 in
 /-- The function has found a failed entry on the branch. It marks the entries above it and
 rejects the header. -/
 theorem refuse_ancestor (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + I.nodes.length + 20 ≤ cost)
     (mem : y ∈ I.nodes) (on : w ∈ (I.branch y).map Prod.fst) (regs : Regs cell c r u)
@@ -103,7 +103,7 @@ set_option maxRecDepth 65536 in
 /-- The function looks for a failed ancestor. If there is one, it marks the entries above it and
 rejects the header. -/
 theorem accept_ancestor (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + I.nodes.length + 20 ≤ cost)
     (mem : y ∈ I.nodes) (regs : Regs cell c r u) (u19 : u 19 = y) (u20 : u 20 = y + 40#64)

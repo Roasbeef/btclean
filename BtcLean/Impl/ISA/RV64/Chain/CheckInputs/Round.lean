@@ -76,7 +76,7 @@ theorem feeRound (access : AccessesCoins V lib m) (site : FeeSite V r tx utxos h
     (by omega)) keep ?_
   intro q out F'' q2 kept' still step grown view shown
   rw [w1]
-  rw [below] at step
+  rw [below, w10] at step
   have copy : Copy heap out (r 2 - 784#64) (r 2 - 784#64) 784 :=
     now.copy step part (by simpa using by region)
   replace saved := saved.copied still copy

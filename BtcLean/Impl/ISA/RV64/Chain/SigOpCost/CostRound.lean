@@ -78,7 +78,7 @@ theorem costRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
       omega)) keep ?_
   intro q out F'' q2 kept' still step grown view shown'
   rw [w1]
-  rw [below] at step
+  rw [below, w10] at step
   rw [lookup] at shown'
   replace now := now.access step still grown (w10 ▸ view) (by simpa using ⟨low, by region⟩)
   obtain ⟨⟨g, inside, part'⟩, s, held, f, mem, part⟩ := id shown'
@@ -154,7 +154,8 @@ theorem costRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
       by rw [w11]; exact held.script, by rw [below, w11]; exact (away low).1,
       by rw [below]; exact (away low).2, by rw [w12]; exact stackAt, itemSmall,
       w13.trans total.mask, total.both, total.built.frozen now.same,
-      now.room total.room (by unfold roomSoFar totalRoom; omega)⟩) keep ?_
+      (now.room total.room (by unfold roomSoFar totalRoom; omega)).imp fun _ => V.room_heap⟩) keep
+      ?_
   rintro x fin x2 kept' - ⟨step, x10⟩ still
   rw [below] at step
   rw [w1]

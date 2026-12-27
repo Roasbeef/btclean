@@ -66,7 +66,7 @@ local macro "print_state " h:ident site:ident cover:ident all:ident linked:ident
 set_option maxRecDepth 65536 in
 /-- The message after `CheckBlockHeader`. -/
 theorem print_first (h : Judged p lib H cell x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (few : d + 12 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 714#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
@@ -81,7 +81,7 @@ theorem print_first (h : Judged p lib H cell x R d [] r code s v m heap)
 set_option maxRecDepth 65536 in
 /-- The message after `ContextualCheckBlockHeader`. -/
 theorem print_second (h : Judged p lib H cell x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (few : d + 12 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1584#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)

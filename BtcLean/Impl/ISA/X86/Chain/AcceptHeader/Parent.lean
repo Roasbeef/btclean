@@ -18,13 +18,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- The function has found the previous header in the node `y`, which RAX has. -/
@@ -36,7 +35,7 @@ def Linking (p : Permissions) (H : Heap (UserData p)) (fs : Word) (x : BlockHead
 
 /-- The call of the search. -/
 private theorem search (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (all : stackOf r ∈ R)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
     (fresh : FreshState (user p) H (r 2) heap) (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q)
     (regs : Regs c r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1104#64, u, g, heap, fs⟩
@@ -109,9 +108,9 @@ def ParentOutcome (p : Permissions) (H : Heap (UserData p)) (fs : Word) (I : Hea
 set_option maxRecDepth 65536 in
 /-- The function looks for the entry of the previous header. -/
 theorem accept_parent (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 20 ≤ acceptCost I)
+    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 20 ≤ cost)
     (regs : Regs c r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1104#64, u, g, heap, fs⟩
       (ParentOutcome p H fs I x c R d r m) := by

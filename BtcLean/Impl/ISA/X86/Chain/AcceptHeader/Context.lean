@@ -18,13 +18,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log y : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- The header passed the checks on top of the node `y`. The function has the entry of the node
@@ -49,10 +48,11 @@ def ContextResult (p : Permissions) (H : Heap (UserData p)) (P : HeaderChainPara
 
 set_option maxRecDepth 65536 in
 /-- The function checks the header in the context of the previous block. -/
-theorem accept_context (site : Site p lib H P genesis I x fs a c r m)
+theorem accept_context (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R)
-    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 30 ≤ acceptCost I)
-    (mem : y ∈ I.nodes) (found : Linking p H fs x c y R d r m u heap) :
+    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 30 ≤ cost)
+    (mem : y ∈ I.nodes) (small : I.nodes.length < 2 ^ 31)
+    (found : Linking p H fs x c y R d r m u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1376#64, u, g, heap, fs⟩
       (ContextResult p H P fs I shows x c y R d r m) := by
   obtain ⟨⟨u4, u5, u3, u12, u13, u14, u15, df, s2, s8⟩, u0, s1, now, fresh⟩ := found
@@ -79,7 +79,8 @@ theorem accept_context (site : Site p lib H P genesis I x fs a c r m)
     simpa using by region))).1.frame.code.index .acceptBlockHeader
   x_heap (now.context (y := y) site cover all verdict fresh (push := changes_parts push (by
     simpa using by region)) (w4 := by x_fact) (w7 := by x_fact) (w6 := by x_fact)
-    (few := by omega) (mem := mem) (apart := gap) (w1 := by x_fact) (w8 := by x_fact))
+    (few := by omega) (mem := mem) (small := small) (apart := gap) (w1 := by x_fact)
+    (w8 := by x_fact))
     with q out same keeps answer
   obtain ⟨locals, answer⟩ := answer same
   have s1 := parent_kept locals s1

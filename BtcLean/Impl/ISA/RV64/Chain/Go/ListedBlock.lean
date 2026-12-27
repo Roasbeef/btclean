@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockBoxAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.Boxes
-import BtcLean.Impl.ISA.RV64.Chain.Go.NewList
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewTxList
 import BtcLean.Impl.ISA.RV64.Chain.Go.Slots
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 
@@ -12,10 +12,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
   for the caches in the structures.
 
   Checked claims:
-  * `NewList.lasting`: a caller can use all of this as inputs.
-  * `NewList.block`: then the block has a complete list of transactions.
+  * `NewTxList.lasting`: a caller can use all of this as inputs.
+  * `NewTxList.block`: then the block has a complete list of transactions.
   * `listRanges_away`: a range that meets no new object meets none of these inputs.
-  * `NewList.cells`: the caches do not meet these inputs.
+  * `NewTxList.cells`: the caches do not meet these inputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -46,7 +46,7 @@ theorem Rows.of_at {xs : List α} (h : ∀ i (lt : i < xs.length),
     rwa [Nat.mul_succ, Nat.add_comm, BitVec.ofNat_add, ← BitVec.add_assoc] at this
 
 /-- All of these ranges are in use, and they are not on the stack. -/
-theorem NewList.lasting (list : NewList G S m heap a d bs txs) (world : World G S m)
+theorem NewTxList.lasting (list : NewTxList G S m heap a d bs txs) (world : World G S m)
     (own : Lasting G heap (a + 72#64, 25)) :
     ∀ s ∈ listRanges a d txs.length bs, Lasting G heap s := by
   refine List.forall_mem_cons.mpr ⟨own, List.forall_mem_cons.mpr
@@ -74,7 +74,7 @@ theorem NewBox.at_ {K : List (Word × Nat)} {c : Word} {tx : Tx} (box : NewBox G
     exact space
 
 /-- The block has a complete list. -/
-theorem NewList.block (list : NewList G S m heap a d bs b.txs.val)
+theorem NewTxList.block (list : NewTxList G S m heap a d bs b.txs.val)
     (still : Still S.I S.start heap) (shown : Shown G.p.readable 8 (a, 104))
     (own : Within S.I (a, 32)) (msg : BlockAt G S (S.data a) b) :
     BlockBoxAt G (S.keep heap (listRanges a d b.txs.val.length bs)) a b := by
@@ -125,7 +125,7 @@ theorem listRanges_away {n : Nat} {l : List (Word × Nat)} (slice : Away (a + 72
   · exact fun t at_ x hit => box t at_ x ((show Part (b + 32#64, 32) (b, 64) by region) x hit)
 
 /-- The caches are away from the inputs. -/
-theorem NewList.cells (list : NewList G S m heap a d bs txs)
+theorem NewTxList.cells (list : NewTxList G S m heap a d bs txs)
     (slice : ∀ s ∈ boxRanges bs, Apart s (a + 72#64, 25)) :
     ∀ s ∈ boxCells bs, Away s (listRanges a d txs.length bs) := by
   intro s mem

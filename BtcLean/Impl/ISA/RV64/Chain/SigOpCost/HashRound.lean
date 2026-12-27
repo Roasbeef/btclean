@@ -31,7 +31,7 @@ set_option maxRecDepth 65536 in
 theorem hashRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (site : CostSite V r (r 2 - 65648#64, 65648) tx utxos coins F m) (plain : ¬tx.Coinbase)
     (lt : i < tx.body.inputs.val.length) (start : readLE m (r 10) 8 = b)
-    (room : ∃ k, H.room m (k + tx.sumOverInputs (hashRoom V) coins)) {t : State}
+    (room : ∃ k, V.room (r 11) m (k + tx.sumOverInputs (hashRoom V) coins)) {t : State}
     (now : HashLoop V lib cell r b tx utxos coins F m i t) :
     Leads p lib t fun t =>
       HashBack V r utxos F (tx.sumOverInputs (hashRoom V) coins)
@@ -77,7 +77,7 @@ theorem hashRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
       omega)) keep ?_
   intro q out F'' q2 kept' still step grown view shown'
   rw [w1]
-  rw [below] at step
+  rw [below, w10] at step
   rw [lookup] at shown'
   replace now := now.access step still grown (w10 ▸ view) (by simpa using ⟨low, by region⟩)
   obtain ⟨⟨g, inside, part'⟩, s, held, f, mem, part⟩ := id shown'
@@ -135,7 +135,8 @@ theorem hashRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
   have cost := sumFirst_next (f := hashRoom V) lt coinAt
   have unit : hashRoom V tx.body.inputs.val[i].scriptSig.code.val coin (tx.inputWitness i) =
     V.cost + 2 * tx.body.inputs.val[i].scriptSig.code.val.length := rfl
-  have roomAt := now.room (k := 2 * tx.body.inputs.val[i].scriptSig.code.val.length) room (by omega)
+  have roomAt := (now.room (k := 2 * tx.body.inputs.val[i].scriptSig.code.val.length) room
+    (by omega)).imp fun _ => V.room_heap
   by_cases hash : isPayToScriptHash coin.output.scriptPubKey.code.val = true
   · rw [ite_eq_left hash]
     refine leads_branch (fun yes => absurd yes (by decide)) fun _ => ?_

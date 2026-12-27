@@ -54,13 +54,13 @@ structure Inside (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : W
   /-- The places of the strings. -/
   slots : ∀ t ∈ ts, Slot r t.at_
 
-variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
+variable {p q : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c b : Word}
   {R gone S : List (Word × Nat)} {d e d' cost : Nat} {ts ts' us vs : List Text} {t : Text}
   {r : Nat → Word} {m heap out : Memory}
 
 /-- The places are on the stack or in the state. -/
-theorem Site.slot (site : Site p lib H P genesis I x cell a c cost r m) (h : Slot r b) :
+theorem Site.slot (site : Site p q lib H P genesis I x cell a c cost r m) (h : Slot r b) :
     Owned p.readable p.writable 8 (b, 32) ∧ H.Owned m b 32 ∧ Apart (deep r) (b, 32) := by
   have stack := site.stack
   have state := site.state.object
@@ -74,7 +74,7 @@ theorem Site.slot (site : Site p lib H P genesis I x cell a c cost r m) (h : Slo
       gap.mono (by region) |>.mono_right (by region)⟩
 
 /-- Different places are apart. -/
-theorem Site.slots (site : Site p lib H P genesis I x cell a c cost r m) {b b' : Word}
+theorem Site.slots (site : Site p q lib H P genesis I x cell a c cost r m) {b b' : Word}
     (h : Slot r b) (h' : Slot r b') (ne : b ≠ b') : Apart (b, 32) (b', 32) := by
   have gap := site.stateGap
   rcases h with rfl | rfl | rfl | rfl <;> rcases h' with rfl | rfl | rfl | rfl <;>
@@ -89,7 +89,7 @@ theorem Inside.start (frame : Frame p lib cell r heap) (same : Frozen p m heap)
 /-- The facts survive a step that keeps the frame and the block hash. The returned blocks are
 new. -/
 theorem Inside.step (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
     (same : Frozen p heap out) (new : ∀ q ∈ gone, Unused H m q)
     (gap : ∀ q ∈ S, Apart q (r 2 - 120#64, 120) ∧ Apart q (r 2 - 216#64, 32))
     (texts : Texts p H R d' ts' m out) (slots : ∀ t ∈ ts', Slot r t.at_) :
@@ -119,7 +119,7 @@ private theorem deep_in (all : stackOf r ∈ R) : ∀ q ∈ [deep r], ∃ s ∈ 
 
 /-- A step that leaves the strings alone. -/
 theorem Inside.quiet (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (step : Since H [] [deep r] e heap out) (same : Frozen p heap out) :
     Inside p lib H cell x R (d + e) ts r m out :=
   h.step site step same (by simp) (by simpa using ⟨by region, by region⟩)
@@ -128,7 +128,7 @@ theorem Inside.quiet (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A step that builds a string on the stack. -/
 theorem Inside.push (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) (free : ∀ t ∈ ts, b ≠ t.at_)
     (step : Since H [] [(b, 32), deep r] e heap out) (same : Frozen p heap out) {n : Nat}
     {bs : List (Word × Nat)} (string : StringAt p H b n bs out)
@@ -151,7 +151,7 @@ theorem Inside.push (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A step that returns the block of a string. -/
 theorem Inside.pop (h : Inside p lib H cell x R d (us ++ t :: vs) r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (step : Since H t.blocks [deep r] e heap out) (same : Frozen p heap out) :
     Inside p lib H cell x R (d + e) (us ++ vs) r m out := by
   have sub (u : Text) (mem : u ∈ us ++ vs) : Slot r u.at_ := h.slots u (by
@@ -163,7 +163,7 @@ theorem Inside.pop (h : Inside p lib H cell x R d (us ++ t :: vs) r m heap)
 
 /-- A step below the frame keeps the state. -/
 theorem Inside.state (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
     (new : ∀ q ∈ gone, Unused H m q) (gap : ∀ q ∈ S, Part q (stackOf r)) :
     Copy heap out (r 12) (r 12) 72 := fun _ lt =>
   step.keeps.byte (h.texts.step.owned site.state.taken) (fun q mem => by
@@ -173,7 +173,7 @@ theorem Inside.state (h : Inside p lib H cell x R d ts r m heap)
 
 /-- The state is still fresh if its bytes are the same. -/
 theorem Inside.fresh (h : Inside p lib H cell x R d ts r m out)
-    (site : Site p lib H P genesis I x cell a c cost r m) (fresh : FreshState p H (r 12) heap)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (fresh : FreshState p H (r 12) heap)
     (copy : Copy heap out (r 12) (r 12) 72) : FreshState p H (r 12) out := by
   obtain ⟨object, _, mode, reason, message⟩ := fresh
   exact ⟨object, h.texts.step.owned site.state.taken, by rv_fact, by rv_fact, by rv_fact⟩
@@ -193,7 +193,7 @@ abbrev spare (r : Nat → Word) : Word × Nat := (r 2 - 544#64, 328)
 
 /-- A step below the frame keeps the small objects. -/
 theorem Inside.spareCopy (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (step : Since H gone S e heap out)
     (new : ∀ q ∈ gone, Unused H m q) (gap : ∀ q ∈ S, Apart q (spare r)) :
     Copy heap out (spare r).1 (spare r).1 328 := fun _ lt =>
   step.keeps.byte (taken_part (h.texts.step.owned site.stackTaken) (by
@@ -209,7 +209,7 @@ theorem Inside.spareCopy (h : Inside p lib H cell x R d ts r m heap)
 
 /-- Stores of arguments and small objects. -/
 theorem Inside.args (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
+    (site : Site p q lib H P genesis I x cell a c cost r m) (all : stackOf r ∈ R)
     (stores : Changes [spare r] heap out) :
     Frozen p heap out ∧ Inside p lib H cell x R d ts r m out ∧
       Copy heap out (r 12) (r 12) 72 := by
@@ -229,8 +229,8 @@ theorem Inside.args (h : Inside p lib H cell x R d ts r m heap)
 
 /-- The store of the result for the caller. -/
 theorem Inside.placed (h : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) (some : r 13 ≠ 0#64) (mem : (r 13, 8) ∈ R)
-    (stores : Changes [(r 13, 8)] heap out) :
+    (site : Site p q lib H P genesis I x cell a c cost r m) (some : r 13 ≠ 0#64)
+    (mem : (r 13, 8) ∈ R) (stores : Changes [(r 13, 8)] heap out) :
     Frozen p heap out ∧ Inside p lib H cell x R d [] r m out ∧ Copy heap out (r 12) (r 12) 72 := by
   obtain ⟨own, taken, stackGap, stateGap⟩ := site.place some
   have stack := site.stack
@@ -245,13 +245,13 @@ theorem Inside.placed (h : Inside p lib H cell x R d [] r m heap)
 
 /-- The index is the same as long as the changes do not touch it. -/
 theorem Inside.index (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m)
+    (site : Site p p lib H P genesis I x cell a c cost r m)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) : HeaderIndexAt p H c I heap :=
   site.index.since h.texts.step h.same site.host.null gap
 
 /-- The stack below the frame is in use. -/
 theorem Inside.under (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m) :
+    (site : Site p q lib H P genesis I x cell a c cost r m) :
     H.Owned heap (r 2 - 17792#64) 17248 := by
   have stack := site.stack
   exact taken_part (h.texts.step.owned site.stackTaken)

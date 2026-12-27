@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Images
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Library
+import BtcLean.Impl.ISA.RV64.Chain.Sealed
 import BtcLean.Impl.ISA.RV64.CoreSlotLibrary
 
 /-!
@@ -9,9 +10,10 @@ import BtcLean.Impl.ISA.RV64.CoreSlotLibrary
   block. It serves 2^29 requests of up to 56 KiB.
 
   Checked claims:
-  * `arena_allocator`: the allocator meets its contract, and its blocks are writable.
-  * `arena_room`: the number of requests.
-  * `arena_owned`: the bytes below the arena are in use.
+  * `arenaHeap_allocator`: the allocator meets its contract, and its blocks are writable.
+  * `arenaHeap_room`: the number of requests.
+  * `arenaHeap_owned`: the bytes below the arena are in use.
+  * `arena_sealed`: the arena stays writable if the program may not write other bytes any more.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.CoreModel
@@ -38,15 +40,29 @@ private theorem arena_data : ∀ i < 2 ^ 46, Data access (arena + word i) := fun
   · change 2 ^ 31 ≤ (arena + word i).toNat ∧ (arena + word i).toNat < 2 ^ 47
     omega
 
-/-- The allocator. The memory `blank` has no block. -/
-def coreHeap (blank : Memory) : Heap (Data access) :=
-  SlotHeap.slotHeap (Data access) blank arena arena_data
+/-- The allocator of a program that may use the arena. The memory `blank` has no block. -/
+def arenaHeap {p : Permissions} (own : ∀ i < 2 ^ 46, Data p (arena + word i)) (blank : Memory) :
+    Heap (Data p) := SlotHeap.slotHeap (Data p) blank arena own
 
-variable {blank m : Memory} {a : Word} {n k : Nat}
+/-- The allocator. The memory `blank` has no block. -/
+def coreHeap (blank : Memory) : Heap (Data access) := arenaHeap arena_data blank
+
+variable {p : Permissions} {own : ∀ i < 2 ^ 46, Data p (arena + word i)} {blank m : Memory}
+  {S : List (Word × Nat)} {a : Word} {n k : Nat}
+
+/-- The arena has no sealed byte if the sealed ranges lie below it. -/
+theorem arena_sealed (low : ∀ s ∈ S, s.1.toNat + s.2 ≤ 2 ^ 46) (i : Nat) (lt : i < 2 ^ 46) :
+    Data (access.sealed S) (arena + word i) := by
+  have at_ := arena_address lt
+  refine ⟨(arena_data i lt).1, (arena_data i lt).2, outside_iff.mpr fun s mem hit => ?_⟩
+  have hit : (arena + word i - s.1).toNat < s.2 := hit
+  have := low s mem
+  rw [BitVec.toNat_sub, at_] at hit
+  omega
 
 /-- It meets the contract. -/
-theorem arena_allocator : Allocator access (coreHeap blank) where
-  live s ready := CoreSpend.slotLibrary_replies arena_data (by decide) (by decide) (by decide) ready
+theorem arenaHeap_allocator : Allocator p (arenaHeap own blank) where
+  live s ready := CoreSpend.slotLibrary_replies own (by decide) (by decide) (by decide) ready
   blocks m a n := by
     rintro ⟨i, lt, rfl, pos, rfl⟩
     have most := SlotHeap.size_le (w := 46) (blank := blank) (arena := arena) (m := m) (i := i)
@@ -61,15 +77,21 @@ theorem arena_allocator : Allocator access (coreHeap blank) where
     · rw [at_, start]
       have := place _ le_rfl
       omega
-    · have own := (arena_data _ (place j less.le)).2
+    · have own := (own _ (place j less.le)).2
       rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at own
 
+/-- It meets the contract. -/
+theorem arena_allocator : Allocator access (coreHeap blank) := arenaHeap_allocator
+
 /-- The number of requests. -/
-theorem arena_room (few : k ≤ 2 ^ 29) : (coreHeap m).room m k :=
+theorem arenaHeap_room (few : k ≤ 2 ^ 29) : (arenaHeap own m).room m k :=
   SlotHeap.room_blank (le_trans few (by decide))
 
+/-- The number of requests. -/
+theorem arena_room (few : k ≤ 2 ^ 29) : (coreHeap m).room m k := arenaHeap_room few
+
 /-- Lower memory is in use. -/
-theorem arena_owned (low : a.toNat + n ≤ 2 ^ 46) : (coreHeap blank).Owned m a n := by
+theorem arenaHeap_owned (low : a.toNat + n ≤ 2 ^ 46) : (arenaHeap own blank).Owned m a n := by
   intro i lt near
   have near : (a + word i - arena).toNat < 2 ^ 46 := near
   have at_ : (a + word i).toNat = a.toNat + i := by
@@ -78,5 +100,9 @@ theorem arena_owned (low : a.toNat + n ≤ 2 ^ 46) : (coreHeap blank).Owned m a 
   rw [BitVec.toNat_sub, at_] at near
   change (2 ^ 64 - 2 ^ 46 + (a.toNat + i)) % 2 ^ 64 < 2 ^ 46 at near
   omega
+
+/-- Lower memory is in use. -/
+theorem arena_owned (low : a.toNat + n ≤ 2 ^ 46) : (coreHeap blank).Owned m a n :=
+  arenaHeap_owned low
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel

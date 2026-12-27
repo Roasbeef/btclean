@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListLoop
-import BtcLean.Impl.ISA.RV64.Chain.Go.NewList
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewTxList
 
 /-!
   # The first call of btcd's Block.Transactions on RV64
@@ -65,7 +65,7 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S)
         (G.fee + 16 * b.txs.val.length + b.txs.val.length * G.fee) fun q heap =>
           ∃ d bs, q 10 = d ∧ q 11 = BitVec.ofNat 64 b.txs.val.length ∧
             q 12 = BitVec.ofNat 64 b.txs.val.length ∧
-            NewList G S m heap (r 10) d bs b.txs.val) := by
+            NewTxList G S m heap (r 10) d bs b.txs.val) := by
   have flag := rt.flag
   obtain ⟨shown, cells, -, own, msg, raw, empty, unset⟩ := at_
   have shown' := msg.shown

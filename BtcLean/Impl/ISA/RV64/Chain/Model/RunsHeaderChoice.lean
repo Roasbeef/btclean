@@ -173,7 +173,7 @@ theorem runs_headerChoice (P : HeaderChainParams) (usable : Usable P.pow)
           (acceptRanges u i v s.array s.room ++ (s.map ++ s.marks)) (85 * G.fee) fun q heap =>
             ∃ N s' T' H', HeadersAt G V P (S.keep heap N) heap i v s' T' H' ∧
               HeaderChoice P T' (statusOf (S.keep heap N) s'.node) s'.waits H' ∧
-              ∃ status' pending', HeaderOutcome G P m false true skip (· = now) (fun _ _ => true)
+              ∃ status' pending', NodeOutcome G P m false true skip (· = now) (fun _ _ => true)
                 (· = .none) (genesisTree P) (statusOf S s.node) s.waits P.genesis.hash h q heap T'
                 status' pending' H') := by
   have low := chainOffset_le usable.limit

@@ -1,36 +1,32 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.NewBoxes
+import BtcLean.Impl.ISA.RV64.Chain.Go.Given
+import BtcLean.Impl.ISA.RV64.Chain.Go.ListAt
 
 /-!
-  # The new list of a block
+  # Two new lists of block nodes
 
-  The first call of btcd's Block.Transactions allocates an array of pointers and the
-  btcutil.Tx structures. It stores the slice in the structure btcutil.Block.
+  btcd's getReorganizeNodes returns two lists that it has created. No other
+  object overlaps them.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Symbolic
 
-/-- The slice and the structures that the method makes. The array is at `d` and the
-structures are at `bs`. All of them are new since the memory `m`. -/
-structure NewList (G : Program) (S : Given) (m heap : Memory) (a d : Word) (bs : List Word)
-    (txs : List Tx) : Prop where
-  /-- The block has the slice. -/
-  ptr : readLE heap (a + 72#64) 8 = d
-  /-- It has the length. -/
-  len : readLE heap (a + 80#64) 8 = BitVec.ofNat 64 txs.length
-  /-- It has the capacity. -/
-  cap : readLE heap (a + 88#64) 8 = BitVec.ofNat 64 txs.length
-  /-- The flag is set. -/
-  flag : readLE heap (a + 96#64) 1 = 1#64
-  /-- The array is new. -/
-  fresh : Fresh G m heap [] (d, 8 * txs.length)
-  /-- It can be written. -/
-  array : Owned G.p.readable G.p.writable 8 (d, 8 * txs.length)
-  /-- The structures. -/
-  boxes : NewBoxes G S m heap d bs txs
-  /-- They do not meet the array. -/
-  away : ∀ s ∈ boxRanges bs, Away s [(d, 8 * txs.length)]
+/-- The lists at `D` and `L` did not exist in the memory `m`. In `heap` they have
+the elements `ds` and `ls` with the nodes `vs` and `ws`. -/
+structure NewLists (G : Program) (m heap : Memory) (D L : Word) (ds ls vs ws : List Word) :
+    Prop where
+  /-- The first list. -/
+  one : ListAt heap D ds vs
+  /-- The second list. -/
+  two : ListAt heap L ls ws
+  /-- Their storage is new. -/
+  fresh : ∀ s ∈ (D, 48) :: elements ds ++ (L, 48) :: elements ls, Fresh G m heap [] s
+  /-- The program may write it. -/
+  owned : ∀ s ∈ (D, 48) :: elements ds ++ (L, 48) :: elements ls,
+    Owned G.p.readable G.p.writable 8 s
+  /-- The lists do not overlap. -/
+  away : ∀ s ∈ (D, 48) :: elements ds, Away s ((L, 48) :: elements ls)
 
 end BtcLean.Impl.ISA.RV64.Go

@@ -23,7 +23,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainP
 
 /-- A step that changes the stack below the frame or places outside the frame. -/
 theorem Inside.other (h : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c cost r m)
+    (site : Site p p lib H P genesis I x cell a c cost r m)
     (step : Since H [] S e heap out) (same : Frozen p heap out)
     (inside : ∀ q ∈ S, (∃ s ∈ R, Part q s) ∨ Unused H m q)
     (gap : ∀ q ∈ S, Part q (deep r) ∨ Apart (stackOf r) q) :

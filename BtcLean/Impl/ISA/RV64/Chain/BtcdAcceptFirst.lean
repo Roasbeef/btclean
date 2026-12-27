@@ -36,7 +36,7 @@ def FirstResult (G : Program) (m : Memory) (refusal : Nat → Prop) (T : Hash256
     (status : Hash256 → Word) (H : Hash256) (h : BlockHeader) (q : Nat → Word) (heap : Memory) :
     Prop :=
   (∃ c, refusal c ∧ Refused G m (some c) q heap) ∨
-    T h.hash ≠ [] ∧ status h.hash &&& 12#64 = 0#64 ∧ T h.hash <:+ T H ∧ Passed q
+    T h.hash ≠ [] ∧ status h.hash &&& 12#64 = 0#64 ∧ T h.hash <:+ T H ∧ NodePassed q
 
 /-- The next stretch of the first part. -/
 private theorem next_phase

@@ -15,13 +15,12 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 /-- What the function keeps for these rejections: the block hash in R14, and in the frame the
@@ -68,9 +67,9 @@ local macro "refuse_parent " now:ident site:ident cover:ident all:ident verdict:
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem refuse_missing (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Asking r u heap) :
+    (few : d + 20 ≤ cost) (regs : Asking r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1840#64, u, g, heap, fs⟩
       (Reached (coreAMD64AcceptBlockHeaderBase + 198#64) fs
         (Refused p H fs R (d + 20) r 6#64 m)) := by
@@ -79,9 +78,9 @@ theorem refuse_missing (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem refuse_failed (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Asking r u heap) :
+    (few : d + 20 ≤ cost) (regs : Asking r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1149#64, u, g, heap, fs⟩
       (Reached (coreAMD64AcceptBlockHeaderBase + 198#64) fs
         (Refused p H fs R (d + 20) r 7#64 m)) := by
@@ -90,9 +89,9 @@ theorem refuse_failed (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem refuse_branch (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Asking r u heap) :
+    (few : d + 20 ≤ cost) (regs : Asking r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1646#64, u, g, heap, fs⟩
       (Reached (coreAMD64AcceptBlockHeaderBase + 198#64) fs
         (Refused p H fs R (d + 20) r 7#64 m)) := by

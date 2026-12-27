@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Ready
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.RefuseParent
 
 /-!
@@ -15,30 +16,29 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.RV64.Chain hiding Source Handed Host
-open BtcLean.Impl.ISA.RV64.Chain.AcceptHeader (acceptCost)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {fs a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop} {g : Flags}
 
 set_option maxRecDepth 65536 in
 /-- Nobody checked the work of the chain of the header. -/
 theorem refuse_work (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Asking r u heap) :
+    (few : d + 20 ≤ cost) (regs : Ready c r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 253#64, u, g, heap, fs⟩
       (Reached (coreAMD64AcceptBlockHeaderBase + 198#64) fs
         (Refused p H fs R (d + 20) r 10#64 m)) := by
-  obtain ⟨⟨u4, u5, df⟩, u14, s2, _⟩ := regs
+  obtain ⟨u4, u5, _, _, _, u14, df, s2, _⟩ := regs
   have stack := site.stack
   have ⟨guard, guardFixed, keep, bytes, null⟩ := site.host
   simp only [subLiteral] at s2
   have code' := now.frame.code.index .acceptBlockHeader
-  ask_log now site cover all s2 code' out1 stay
+  x_ask_log now site cover all s2 code' out1 stay
   have fresh := now.fresh site fresh stay
   x_run code'
   refine leads_branch (fun _ => ?_) fun _ => ?_

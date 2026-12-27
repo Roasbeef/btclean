@@ -61,7 +61,7 @@ theorem leads_headerChoice (rt : Runtime G) (big : BigLibrary G) (math : BigArit
         (acceptRanges u i v s.array s.room ++ (s.map ++ s.marks)) cost fun q heap =>
           ∃ N s' T' H', HeadersAt G V P (S.keep heap N) heap i v s' T' H' ∧
             HeaderChoice P T' (statusOf (S.keep heap N) s'.node) s'.waits H' ∧
-            (∃ status' pending', HeaderOutcome G P m false true skip times good last T
+            (∃ status' pending', NodeOutcome G P m false true skip times good last T
               (statusOf S s.node) s.waits H h q heap T' status' pending' H') ∧
             (∀ K, (T' K).length ≤ n + 1) ∧ s'.count ≤ s.count + 1 ∧
             (∀ r ∈ N, Fresh G m heap [] r) ∧
