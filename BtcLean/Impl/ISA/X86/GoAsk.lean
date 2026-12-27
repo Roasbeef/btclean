@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.GoKept
   * An atomic addition to a shared counter keeps the frame and all registers
     apart from EDX.
   * A part of linked code is linked code.
+  * A write to memory that no routine relies on keeps the known words.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -58,6 +59,13 @@ theorem Kept.left (h : Kept p H L sp g depth I start first l cost m)
     (e : Spares p H fee (fun sp => [(sp + 8, n)]) u v) (avoid : Avoid l [(0, n)] L.top)
     (fits : n ≤ L.frame) : Kept p H L sp g depth I start first l (cost + fee) v.mem :=
   h.called at_ deep e avoid fits
+
+/-- A write to memory that no routine relies on keeps the known words of the
+routine. -/
+theorem Kept.share {heap : Memory} (h : Kept p H L sp g depth I start first l cost m)
+    (shared : Shared p writerAssert H c n) (writes : Changes [(c, n)] m heap) :
+    Kept p H L sp g depth I start first l cost heap := by
+  simpa using h.step (rs := []) (shared sp _ _ writes) (fun q mem => ⟨h.inside q mem, nofun⟩) nofun
 
 /-- The routine adds to the shared counter at the offset 16 of the object in
 RAX. -/
