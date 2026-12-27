@@ -55,12 +55,12 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     (known : ¬tx.Coinbase → ∀ o ∈ tx.body.spends, (t.entry o).isSome ∧ t.heightAt o ≤ l.length)
     (low : l.length + 65536 ≤ 2 ^ 31) {on : Prop} [Decidable on] {q : Nat → Word} {heap : Memory}
     (state : LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n heap)
-    (saved : LockSaved u a p heap) (lock : LockAt heap a (-1, -1))
+    (saved : LockSaved u a p heap) (lock : SequenceLockAt heap a (-1, -1))
     (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread)
     (at5 : q 5 = if on then 1#64 else 0#64) (at10 : q 10 = a)
     (finish : ∀ q last,
       LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth 0 p bs txs hs ks t n last →
-      LockAt last a (t.lockOf on l tx) → (∀ s ∈ hs ++ ks, Same s heap last) → q 10 = a →
+      SequenceLockAt last a (t.lockOf on l tx) → (∀ s ∈ hs ++ ks, Same s heap last) → q 10 = a →
       q 11 = 0#64 → claim q last) :
     Leads G.p G.lib ⟨0x2dc3a6#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectSequenceBase, u, start⟩ ws cost claim) := by
@@ -71,7 +71,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     exact List.mem_map_of_mem (f := (·.prevout) ∘ (·.input)) mem)
   have none (off : tx.Coinbase ∨ ¬on ∨ tx.body.version.toNat < 2) (q : Nat → Word) (heap' : Memory)
       (state : LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n
-        heap') (saved : LockSaved u a p heap') (lock : LockAt heap' a (-1, -1))
+        heap') (saved : LockSaved u a p heap') (lock : SequenceLockAt heap' a (-1, -1))
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a) :
       Leads G.p G.lib ⟨0x2dc438#64, q, heap'⟩
@@ -122,7 +122,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   rw [ite_eq_left yes] at at5
   have first (coinbase : tx.Coinbase) (q : Nat → Word) (heap' : Memory)
       (state : LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n
-        heap') (saved : LockSaved u a p heap') (lock : LockAt heap' a (-1, -1))
+        heap') (saved : LockSaved u a p heap') (lock : SequenceLockAt heap' a (-1, -1))
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a)
       (at5 : q 5 = 1#64) :
@@ -134,7 +134,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     all_goals simp only [↓readPut]
   have other (no : ¬tx.Coinbase) (q : Nat → Word) (heap' : Memory)
       (state : LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n
-        heap') (saved : LockSaved u a p heap') (lock : LockAt heap' a (-1, -1))
+        heap') (saved : LockSaved u a p heap') (lock : SequenceLockAt heap' a (-1, -1))
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a)
       (at5 : q 5 = 0#64) (at7 : q 7 = S.data (u 12)) :
@@ -153,7 +153,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     go_run 0x142
     refine leads_name (fun mid => SequenceCode G.p mid ∧
       Changes [(u 2 + 18446744073709551392#64, 224)] heap' mid ∧
-      LockKept u a p (slots tx).length mid ∧ LockAt mid a (-1, -1))
+      LockKept u a p (slots tx).length mid ∧ SequenceLockAt mid a (-1, -1))
       ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, by region,
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩ ?_
     case refine_10 =>
@@ -220,7 +220,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
           coins.same lib.maps fun s mem => bytes s (List.mem_append_left _ mem)⟩
       have saved : LockSaved u a p heap' := by
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
-      have lock : LockAt heap' a (-1, -1) := by
+      have lock : SequenceLockAt heap' a (-1, -1) := by
         refine ⟨?_, ?_⟩ <;> simp only [readMemory]
         exact height_
       by_cases zero : x.input.prevout.txid.bytes = List.replicate 32 0

@@ -49,7 +49,7 @@ theorem leads_witnessCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opco
   go_start 56
   have skirts := now.skirts
   go_run 72
-  refine leads_name (WitnessState G S r m) ⟨jumps, tokens, code, now.stores (by region), frame,
+  refine leads_name (WitnessCountState G S r m) ⟨jumps, tokens, code, now.stores (by region), frame,
     args, by simp only [readMemory], link, thread⟩ fun mid state => ?_
   clear jumps tokens code now
   have kept := state

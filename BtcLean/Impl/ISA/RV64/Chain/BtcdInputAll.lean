@@ -25,7 +25,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r : Nat → Word} {m start
   {tx : Tx} {t : CoinTable}
 
 /-- The check takes at most this much from the heap. -/
-def inputCost (G : Program) (tx : Tx) : Nat := idCost G tx + 6 * G.fee
+def inputsCost (G : Program) (tx : Tx) : Nat := idCost G tx + 6 * G.fee
 
 /-- The result of `CheckTransactionInputs`. -/
 def InputResult (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : Word)
@@ -41,7 +41,7 @@ set_option maxRecDepth 65536 in
 /-- The btcutil.Tx is at X10, X11 has the height, the view is at X12, and the parameters of the
 chain are at X13. -/
 theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : ConnectCode G.p m)
-    (ready : Ready G S r m [(r 2 + 8#64, 32)] ([(r 12, 8)] ++ hs) (G.deep + 576) (inputCost G tx))
+    (ready : Ready G S r m [(r 2 + 8#64, 32)] ([(r 12, 8)] ++ hs) (G.deep + 576) (inputsCost G tx))
     (able : ∀ s ∈ hs, Able G S s) (apart : ∀ s ∈ hs, Away s [(r 12, 8)])
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32))
     (view : Shown G.p.readable 8 (r 12, 8)) (map : readLE m (r 12) 8 = p)
@@ -51,7 +51,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
     (sums : tx.valueOut ≤ maxMoney) (at11 : r 11 = BitVec.ofNat 64 height) (low : height < 2 ^ 31)
     (old : MaturityAt G S (r 13)) :
     Leads G.p G.lib ⟨btcdRV64ConnectInputsBase, r, m⟩
-      (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs) (inputCost G tx)
+      (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs) (inputsCost G tx)
         (InputResult G S V m p bs txs hs t n height tx)) := by
   have pool := ready.pool able apart (n := 336) (by omega) rfl
   have ready' := ready.known
@@ -75,7 +75,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
   have away' : Separate (inputWrites (r 2)) [(r 12, 8)] := by
     refine ⟨?_, ?_, trivial⟩ <;> simp only [List.cons_append, List.nil_append] <;> region
   go_run 0x3e
-  refine leads_name (fun mid => InputState G S V _ (r 2) (r 12) (G.deep + 240) [] (inputCost G tx)
+  refine leads_name (fun mid => InputState G S V _ (r 2) (r 12) (G.deep + 240) [] (inputsCost G tx)
       p bs txs hs t n mid ∧ InputKept r height p mid ∧ ∀ s ∈ hs, Same s m mid)
     ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now.stores ?_,
       pool.stores now.able ?_, coins.same lib.maps ?same⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?same⟩ ?rest
@@ -84,14 +84,14 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
     clear now pool coins jumps reads sigs scripts merkle sizes sanity code connect map
     intro mid ⟨state, kept, same⟩
     have first (yes : tx.Coinbase) (q : Nat → Word) (heap : Memory)
-        (state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputCost G tx, m⟩ (r 2) (r 12)
-          (G.deep + 240) [] (inputCost G tx) p bs txs hs t n heap)
+        (state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputsCost G tx, m⟩ (r 2) (r 12)
+          (G.deep + 240) [] (inputsCost G tx) p bs txs hs t n heap)
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (top : q 2 = r 2 + 18446744073709551280#64) (thread : q 27 = G.thread)
         (at5 : q 5 = 1#64) :
         Leads G.p G.lib ⟨0x2f60ae#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs)
-            (inputCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
+            (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
         coins⟩ := state
       obtain ⟨back, tx_, number, saved, params, map⟩ := kept
@@ -100,14 +100,14 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
       exact ⟨.yes (.inl yes) rfl, fun _ => ⟨by rw [ite_eq_left yes]; simp only [↓readPut], same⟩,
         hs, coins, pool.fresh m⟩
     have other (no : ¬tx.Coinbase) (q : Nat → Word) (heap : Memory)
-        (state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputCost G tx, m⟩ (r 2) (r 12)
-          (G.deep + 240) [] (inputCost G tx) p bs txs hs t n heap)
+        (state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputsCost G tx, m⟩ (r 2) (r 12)
+          (G.deep + 240) [] (inputsCost G tx) p bs txs hs t n heap)
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (top : q 2 = r 2 + 18446744073709551280#64) (thread : q 27 = G.thread)
         (at5 : q 5 = 0#64) (at10 : q 10 = r 10) (at12 : q 12 = r 12) :
         Leads G.p G.lib ⟨0x2f60ae#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs)
-            (inputCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
+            (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       have kept' := kept
       have state' := state
       obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
@@ -116,7 +116,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
       have still := now.world.still
       go_run 0xda
       refine leads_name (fun mid => InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs,
-          inputCost G tx, m⟩ (r 2) (r 12) (G.deep + 240) [] (inputCost G tx) p bs txs hs t n mid ∧
+          inputsCost G tx, m⟩ (r 2) (r 12) (G.deep + 240) [] (inputsCost G tx) p bs txs hs t n mid ∧
         InputKept r height p mid ∧ (∀ s ∈ hs, Same s heap mid) ∧
         readLE mid (r 2 + 18446744073709551400#64) 8 = BitVec.ofNat 64 (slots tx).length)
         ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now.stores ?_,
@@ -198,11 +198,11 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
                 rintro (yes | le)
                 · exact no yes
                 · omega
-              refine inputError_high (k := inputCost G tx) lib gl one two small (by omega) ?_ frame
+              refine inputError_high (k := inputsCost G tx) lib gl one two small (by omega) ?_ frame
                 away' link thread_ _ _ _ state' kept' ?_ ?_ ?_
                 fun q last hs' table coins fresh => ⟨.no reject table, fun yes => absurd yes reject,
                   hs', coins, fresh⟩
-              · unfold inputCost
+              · unfold inputsCost
                 omega
               all_goals assumption
           all_goals simp only [↓readPut]
@@ -242,8 +242,8 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
         · exact input.hash
         · exact gl.gl.zeroHash
         · rw [len_, List.length_replicate]
-        have state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputCost G tx, m⟩ (r 2)
-            (r 12) (G.deep + 240) [] (inputCost G tx) p bs txs hs t n heap :=
+        have state : InputState G S V ⟨r 2, [(r 2 + 8#64, 32)] ++ hs, inputsCost G tx, m⟩ (r 2)
+            (r 12) (G.deep + 240) [] (inputsCost G tx) p bs txs hs t n heap :=
           ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
             coins.same lib.maps bytes⟩
         have kept : InputKept r height p heap := by

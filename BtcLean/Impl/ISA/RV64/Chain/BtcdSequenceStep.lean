@@ -61,7 +61,7 @@ structure LockKept (u : Nat → Word) (a : Word) (p : Word) (len : Nat) (m : Mem
   map : readLE m (u 13) 8 = p
 
 /-- The structure at `a` has the pair of a height and a time. -/
-structure LockAt (m : Memory) (a : Word) (pair : Int × Int) : Prop where
+structure SequenceLockAt (m : Memory) (a : Word) (pair : Int × Int) : Prop where
   /-- The time. -/
   time : readLE m a 8 = BitVec.ofInt 64 pair.2
   /-- The height. -/
@@ -86,14 +86,15 @@ theorem leads_lockStep (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
     {x : SegwitInput} {y : Word} (input : InputAt G S y x)
     {q : Nat → Word} {heap : Memory}
     (state : LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth k p bs txs hs ks t n heap)
-    (kept : LockKept u a p len heap) (lock : LockAt heap a pair)
+    (kept : LockKept u a p len heap) (lock : SequenceLockAt heap a pair)
     (one : -1 ≤ pair.1 ∧ pair.1 < 2 ^ 31) (two : -1 ≤ pair.2 ∧ pair.2 < 2 ^ 33)
     (point : readLE heap (u 2 + 18446744073709551512#64) 8 = y)
     (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread)
     (at5 : q 5 = BitVec.ofNat 64 height) (low : height + 65536 ≤ 2 ^ 31) (old : height ≤ l.length)
     (next : ∀ q last, LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth
         (k - (3 * G.fee + 176)) p bs txs hs ks t n last → LockKept u a p len last →
-      LockAt last a (sequenceLockStep (ancestorMedianTimePast l.length l) pair (x.input, height)) →
+      SequenceLockAt last a
+        (sequenceLockStep (ancestorMedianTimePast l.length l) pair (x.input, height)) →
       (∀ s ∈ hs ++ ks, Same s heap last) → q 2 = u 2 + 18446744073709551392#64 →
       q 27 = G.thread → q 10 = a →
       readLE last (u 2 + 18446744073709551488#64) 8 =
