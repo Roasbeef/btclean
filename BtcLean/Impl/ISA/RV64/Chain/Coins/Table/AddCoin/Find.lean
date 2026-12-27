@@ -43,9 +43,8 @@ theorem StoreNode.quiet (site : StoreSite p lib H B v coins s w under G o c d ce
   have lone : (Entry.blank x o).range ∈ (s.allocated x free rest links chunks).cells :=
     CacheShape.lone_cell (List.mem_append_right _ (.head _))
   have entry' := entry.lone rfl (F := []) since.plain (by simp) (by
-    simpa using ((cache.pooled.off (CacheShape.cell_mem lone) fun f mem =>
-      slotOff f (.tail _ (List.mem_append_left _ mem))).mono_right (part_slice (o := 8) (k := 112)
-        (by omega))))
+    simpa using ((cache.pooled.off (CacheShape.cell_mem lone) (cache.off_pool slotOff)).mono_right
+      (part_slice (o := 8) (k := 112) (by omega))))
   refine ⟨⟨held.upper (n := 104) still (changes_copy changes (List.forall_mem_singleton.mpr
     (by region))) top fun i mem => kept i (by revert i; decide),
     (kept 9 (by decide)).trans u9, (kept 18 (by decide)).trans u18,
@@ -65,8 +64,8 @@ theorem StoreNode.cellOff (site : StoreSite p lib H B v coins s w under G o c d 
     (site.off f (List.mem_append_left _ mem)).symm
   have lone : (x, 120) ∈ (s.allocated x free rest links chunks).cells :=
     CacheShape.lone_cell (List.mem_append_right _ (.head _))
-  exact cache.pooled.off (CacheShape.cell_mem lone) fun f mem =>
-    (offH f (.tail _ (List.mem_append_left _ mem))).symm
+  exact cache.pooled.off (CacheShape.cell_mem lone)
+    (cache.off_pool fun f mem => (offH f mem).symm)
 
 /-- The registers and the memory before the lookup. -/
 structure StoreLook (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Word)

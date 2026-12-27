@@ -58,7 +58,7 @@ theorem CacheHolds.returned {free links chunks : List (Word × Nat)} {rest : Wor
     (cache : CacheAt p H v (s.allocated x free rest links chunks) mid)
     (step : ViewStep p H H.room (s.ranges v) [S] 6 m
       ((s.allocated x free rest links chunks).ranges v) mid)
-    (low : Copy m mid v v 392) (off : ∀ g ∈ G, Apart S g)
+    (low : Copy m mid v v 56) (off : ∀ g ∈ G, Apart S g)
     (order : s.entries = xs ++ e :: ys) (key : e.key = o)
     (changes : Changes [(x, 8), headOf s.pool 15] mid heap)
     (link : readLE heap x 8 = readLE mid (headOf s.pool 15).1 8)
@@ -98,13 +98,13 @@ theorem CacheHolds.returned {free links chunks : List (Word × Nat)} {rest : Wor
   have after : ViewStep p H H.room (t.ranges v) [] 0 mid (t.ranges v) out := by
     refine ⟨since.plain.view (F := []) (by simp) (three ?_ ?_ ?_), .refl, still⟩
     · exact ⟨f, List.mem_append_left _ cellIn, .trans (.head (by omega)) cellPart⟩
-    · exact ⟨_, List.mem_append_left _ (.tail _ (.head _)), headPart⟩
+    · exact ⟨_, List.mem_append_left _ (.head _), headPart.trans cache.pool_part⟩
     · exact ⟨_, List.mem_append_left _ (.head _), countPart⟩
   have words : Copy mid out v v 16 := by
     refine since.copy (taken_part cache.taken (.head (by omega))) (three ?_ ?_ (by region))
-    · exact ((cache.pooled.off inside cache.pool_off).symm.mono (.head (by omega))).mono_right
+    · exact ((cache.cell_off inside).symm.mono (.head (by omega))).mono_right
         (.head (by omega))
-    · exact ((cache.pool_off _ (.head _)).symm.mono headPart).mono_right (.head (by omega))
+    · exact ((cache.front_off _ (.head _)).symm.mono headPart).mono_right (.head (by omega))
   obtain ⟨below, whole⟩ := h.toCacheBelow.table (c := 6) (d := 7) h.cache cache''
     (step.trans after (by simp)) (copy_trans words fun i lt => low i (by omega))
     (List.forall_mem_singleton.mpr off) (by

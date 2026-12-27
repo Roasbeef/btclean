@@ -395,8 +395,12 @@ conditions of their own:
 | `UpdateCoins`, `CCoinsViewCache::AddCoin`, `SpendCoin`, `FetchCoin`, `AccessCoin`, `HaveInputs` | 1100 down to 68 | the coins after a block |
 
 The cache of coins is a hash table on top of a database. The proof treats the
-view as an abstract map from outpoints to coins. The table code and the database
-are a contract at first.
+view as an abstract map from outpoints to coins. The database is a contract.
+
+`CacheAt` is the model of the concrete cache in memory. The memory pool lies inside the
+cache object, at offset 56, as in the binary. `CacheAt.start` shows that the words the
+constructor of `CCoinsViewCache` stores form such a cache without entries. The proof that
+the machine code of the constructor stores them is still open.
 
 ### Chain selection (M4)
 

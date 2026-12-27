@@ -40,9 +40,8 @@ theorem CacheAt.counted (h : CacheAt p H v s m) (order : s.entries = xs ++ e :: 
   have step := Since.changes (H := H) changes (List.forall_mem_cons.mpr ⟨own,
     List.forall_mem_singleton.mpr (taken_part h.taken (part_slice (o := 448) (by omega)))⟩)
   have entry := h.kept_entry (F := []) step.plain (e := e) (List.forall_mem_cons.mpr
-    ⟨.inr (.inr (.inr (.inr fun f mem => off f (by
-      simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-      tauto)))), List.forall_mem_singleton.mpr (.inl (by region))⟩) (by simp) (order ▸ by simp)
+    ⟨h.table_outside off, List.forall_mem_singleton.mpr (.inl (by region))⟩) (by simp)
+      (order ▸ by simp)
   have := h.swapped (F := []) (y := e) order step.plain (by simp) (List.forall_mem_cons.mpr
     ⟨.inl off, List.forall_mem_singleton.mpr (.inr (.inr (.inl .refl)))⟩) rfl rfl rfl rfl
     entry.coin (h.blocks_off order)

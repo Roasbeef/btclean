@@ -62,7 +62,7 @@ theorem CacheAt.member_off (h : CacheAt p H v s m) (mem : z ∈ (v + 256#64) :: 
 
 /-- The nodes are apart from the object. -/
 theorem CacheAt.node_object (h : CacheAt p H v s m) (mem : e ∈ s.entries) :
-    Apart (v, 456) e.range := h.pooled.off (CacheShape.range_mem mem) h.pool_off
+    Apart (v, 456) e.range := h.cell_off (CacheShape.range_mem mem)
 
 /-- The pointers of two members do not overlap. -/
 theorem CacheAt.member_apart (h : CacheAt p H v s m) (one : z ∈ (v + 256#64) :: s.ring)

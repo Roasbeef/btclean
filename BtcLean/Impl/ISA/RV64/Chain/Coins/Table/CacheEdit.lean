@@ -31,10 +31,8 @@ def EditRange (v : Word) (s : CacheShape) (x : Entry) (q : Word × Nat) : Prop :
     Part q (x.node + 64#64, 56)
 
 /-- A range outside the cache is such a range. -/
-theorem EditRange.outside (off : ∀ f ∈ s.ranges v, Apart q f) : EditRange v s x q :=
-  .inl (.inr (.inr (.inr (.inr fun f mem => off f (by
-    simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-    tauto)))))
+theorem EditRange.outside (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f) :
+    EditRange v s x q := .inl (h.table_outside off)
 
 /-- The contents of another entry. -/
 theorem CacheAt.edit_node (h : CacheAt p H v s m) (range : EditRange v s x q)
@@ -45,7 +43,7 @@ theorem CacheAt.edit_node (h : CacheAt p H v s m) (range : EditRange v s x q)
   have whole : Part c e.range := body.trans (part_slice (o := 8) (by omega))
   rcases range with range | here | ⟨d, inside, here⟩ | here
   · exact h.kept_node range mem body
-  · exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).mono
+  · exact ((h.cell_off (CacheShape.range_mem mem)).mono
       (here.trans (part_slice (o := 296) (by omega)))).mono_right whole
   · by_cases eq : d.node = e.node
     · rw [eq] at here
@@ -78,7 +76,7 @@ theorem CacheAt.edit_entry (h : CacheAt p H v s m) (step : Through H R F T k m h
     CacheEntryAt p H e heap := by
   have entry := h.entries e mem
   have range : ∀ q ∈ F ++ T, EditRange v s x q :=
-    List.forall_mem_append.mpr ⟨fun q mem => .outside (left q mem), range⟩
+    List.forall_mem_append.mpr ⟨fun q mem => .outside h (left q mem), range⟩
   refine entry.through step (step.owned entry.taken fun f at_ => h.node_off mem (left f at_))
     fun b part q inside => ?_
   simp only [Entry.body, List.mem_cons] at part
@@ -90,18 +88,23 @@ theorem CacheAt.edit_entry (h : CacheAt p H v s m) (step : Through H R F T k m h
 /-- The other words of the object. -/
 theorem CacheAt.edit_word (h : CacheAt p H v s m) (step : Through H R F T k m heap)
     (left : ∀ q ∈ F, ∀ f ∈ s.ranges v, Apart q f) (range : ∀ q ∈ T, EditRange v s x q)
-    (at_ : x ∈ s.entries) (fit : o + n ≤ 296 ∨ 312 ≤ o ∧ o + n ≤ 392) :
+    (at_ : x ∈ s.entries) (fit : o + n ≤ 56 ∨ 256 ≤ o ∧ o + n ≤ 296 ∨ 312 ≤ o ∧ o + n ≤ 392) :
     Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) n := by
   have whole : Part (v + BitVec.ofNat 64 o, n) (v, 456) := part_slice (by omega)
   have node (d : Entry) (mem : d ∈ s.entries) : Apart d.range (v, 456) :=
-    (h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm
+    (h.cell_off (CacheShape.range_mem mem)).symm
   have range : ∀ q ∈ F ++ T, EditRange v s x q :=
-    List.forall_mem_append.mpr ⟨fun q mem => .outside (left q mem), range⟩
+    List.forall_mem_append.mpr ⟨fun q mem => .outside h (left q mem), range⟩
   refine step.copy (taken_part h.taken whole) fun q mem => ?_
   rcases range q mem with range | here | ⟨d, inside, here⟩ | here
-  · exact h.kept_object range (part_slice (by omega))
+  · refine h.kept_object range ?_
+    rcases fit with fit | fit | fit
+    · exact .inl (part_slice fit)
+    · exact .inr (table_slice (by omega))
+    · exact .inr (table_slice (by omega))
   · refine Apart.mono ?_ here
-    rcases fit with fit | fit
+    rcases fit with fit | fit | fit
+    · exact slice_apart (a := v) (o := o) (k := n) (q := 296) (j := 16) (by omega) (by omega)
     · exact slice_apart (a := v) (o := o) (k := n) (q := 296) (j := 16) (by omega) (by omega)
     · exact (slice_apart (a := v) (o := 296) (k := 16) (q := o) (j := n) (by omega)
         (by omega)).symm

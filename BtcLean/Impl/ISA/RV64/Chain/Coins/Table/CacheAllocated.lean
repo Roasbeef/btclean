@@ -29,24 +29,22 @@ def CacheShape.allocated (s : CacheShape) (x : Word) (free : List (Word × Nat))
   { s with extra := [(x, 120)], free := free, rest := rest, links := links, chunks := chunks }
 
 /-- The request changes only ranges of the table. -/
-theorem idle_range (off : ∀ f ∈ s.ranges v, Apart q f) :
-    ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links, TableRange v s w := by
-  refine List.forall_mem_cons.mpr ⟨.inr (.inr (.inr (.inr fun f mem => off f ?_))),
-    fun w mem => .inr (.inl ⟨w, mem, .refl⟩)⟩
-  simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-  tauto
+theorem CacheAt.idle_range (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f) :
+    ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links, TableRange v s w :=
+  List.forall_mem_cons.mpr ⟨h.table_outside off, fun w mem => .inr (.inl ⟨w, mem, .refl⟩)⟩
 
-/-- The request leaves the words of the object alone. -/
+/-- The request leaves the words of the object alone, apart from the pool. -/
 theorem CacheAt.idle_object (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f) :
-    ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links, Apart w (v, 456) :=
-  List.forall_mem_cons.mpr ⟨off _ (.head _),
-    fun _ mem => ((h.pooled.idle mem).2.2 _ h.pool_off).symm⟩
+    ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links,
+      Apart w (v, 56) ∧ Apart w (v + 256#64, 200) :=
+  List.forall_mem_cons.mpr ⟨⟨(off _ (.head _)).mono_right (.head (by omega)),
+    (off _ (.head _)).mono_right (part_slice (o := 256) (by omega))⟩,
+    fun _ mem => (h.idle_off mem).imp Apart.symm Apart.symm⟩
 
 /-- It leaves the cells of the entries alone. -/
 theorem CacheAt.idle_cell (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, Apart q f)
     (mem : c ∈ s.cells) : ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links, Apart w c :=
-  List.forall_mem_cons.mpr ⟨h.pooled.off (CacheShape.cell_mem mem) fun f inside =>
-      off f (.tail _ (List.mem_append_left _ inside)),
+  List.forall_mem_cons.mpr ⟨h.pooled.off (CacheShape.cell_mem mem) (h.off_pool off),
     fun _ inside => ((h.pooled.idle inside).2.1 _ mem).symm⟩
 
 /-- It leaves the array alone. -/
@@ -54,14 +52,15 @@ theorem CacheAt.idle_array (h : CacheAt p H v s m) (off : ∀ f ∈ s.ranges v, 
     ∀ w ∈ q :: poolIdle s.pool s.free s.rest s.links, Apart w (s.array, 8 * s.count) := by
   rcases h.array_case with eq | mem | mem
   · rw [eq]
-    exact fun w at_ => (h.idle_object off w at_).mono_right (part_slice (o := 440) (by omega))
+    exact fun w at_ => (h.idle_object off w at_).2.mono_right
+      (table_slice (o := 440) (by omega))
   · exact h.idle_cell off (CacheShape.lone_cell (List.mem_append_left _ mem))
   · refine List.forall_mem_cons.mpr ⟨h.array_off off, fun w at_ => ?_⟩
     exact ((h.pooled.idle at_).2.2 _ fun f inside =>
       h.large_off mem f (.tail _ (List.mem_append_left _ inside))).symm
 
 /-- The new ranges of the cache were not in use. -/
-theorem CacheShape.allocated_spread
+theorem CacheAt.allocated_spread (h : CacheAt p H v s m)
     (spread : Spread H m (poolParts s.pool s.links s.chunks) (poolParts s.pool links chunks)) :
     Spread H m (s.ranges v) ((s.allocated x free rest links chunks).ranges v) := by
   intro x taken out
@@ -70,8 +69,7 @@ theorem CacheShape.allocated_spread
   simp only [CacheShape.ranges, CacheShape.allocated, List.mem_cons, List.mem_append] at mem
   rcases mem with rfl | mem | mem
   · exact old _ (.head _) hit
-  · exact outside_iff.mp (spread x taken (outside_iff.mpr fun g inside => old g (.tail _
-      (List.mem_append_left _ inside)))) f mem hit
+  · exact outside_iff.mp (h.outside_new spread taken out) f (List.mem_append.mpr mem) hit
   · exact old f (.tail _ (List.mem_append_right _ (List.mem_append.mpr mem))) hit
 
 /-- The cache with the new cell. The range `q` is the stack. -/
@@ -84,11 +82,11 @@ theorem CacheAt.allocated (h : CacheAt p H v s m) (none : s.extra = [])
   have object := h.idle_object off
   have plain : Through H H.room [] (q :: poolIdle s.pool s.free s.rest s.links) k m heap :=
     step.plain
-  have range := idle_range off
-  have word (o k : Nat) (fit : o + k ≤ 456) :
+  have range := h.idle_range off
+  have word (o k : Nat) (fit : 256 ≤ o ∧ o + k ≤ 456) :
       Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) k :=
-    step.copy (taken_part h.taken (part_slice fit)) fun w mem =>
-      (object w mem).mono_right (part_slice fit)
+    step.copy (taken_part h.taken (part_slice fit.2)) fun w mem =>
+      (object w mem).2.mono_right (table_slice fit)
   have cells : ((x, 120) :: s.cells).Perm (s.allocated x free rest links chunks).cells := by
     simp only [CacheShape.cells, CacheShape.allocated, none, List.append_nil]
     rw [← List.append_assoc]
@@ -104,6 +102,7 @@ theorem CacheAt.allocated (h : CacheAt p H v s m) (none : s.extra = [])
       k0 := (read_copied (word 368 8 (by omega))).trans h.k0
       k1 := (read_copied (word 376 8 (by omega))).trans h.k1
       pool := (read_copied (word 384 8 (by omega))).trans h.pool
+      place := h.place
       array := (read_copied (word 392 8 (by omega))).trans h.array
       count := (read_copied (word 400 8 (by omega))).trans h.count
       size := (read_copied (word 416 8 (by omega))).trans h.size
@@ -130,7 +129,7 @@ theorem CacheAt.allocated (h : CacheAt p H v s m) (none : s.extra = [])
       once := h.once
       ringed := h.ringed
       pooled := pooled.perm cells.symm
-      apart := h.ranges_new (.refl _) pooled.parts spread fun c mem f inside => by
+      apart := h.ranges_new rfl (.refl _) pooled.parts spread fun c mem f inside => by
         obtain ⟨rfl, more⟩ := large c mem
         simp only [CacheShape.allocated, List.mem_cons, List.mem_append] at inside
         rcases inside with rfl | inside | inside

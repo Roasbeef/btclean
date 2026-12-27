@@ -64,9 +64,10 @@ def CacheShape.large : List (Word × Nat) :=
 /-- The cells of the pool in use. -/
 abbrev CacheShape.cells : List (Word × Nat) := s.small ++ (s.entries.map Entry.range ++ s.extra)
 
-/-- The ranges of the cache with the object at `v`. -/
+/-- The ranges of the cache with the object at `v`. The object of the pool is a part of the object
+of the cache. -/
 def CacheShape.ranges (v : Word) : List (Word × Nat) :=
-  (v, 456) :: (poolParts s.pool s.links s.chunks ++ (s.large ++ s.entries.flatMap Entry.blocks))
+  (v, 456) :: ((s.links ++ s.chunks) ++ (s.large ++ s.entries.flatMap Entry.blocks))
 
 variable {s}
 

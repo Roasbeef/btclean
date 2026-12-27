@@ -33,9 +33,8 @@ theorem CacheBelow.erased (h : CacheBelow p H B v w under (s.ranges v) G m)
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [q] 0 m
         ((s.erased x (xs ++ ys)).ranges v ++ G) heap := by
   have ranges := CacheShape.erased_ranges (v := v) order blank
-  have away : TableRange v s q := .inr (.inr (.inr (.inr fun f mem => off f (by
-    simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
-    tauto))))
+  have away : TableRange v s q := 
+    old.table_outside fun f mem => off f (List.mem_append_left _ mem)
   have low : Copy m heap (v + BitVec.ofNat 64 0) (v + BitVec.ofNat 64 0) 16 :=
     old.edit_word (F := []) (x := x) since.plain (by simp)
       (List.forall_mem_cons.mpr ⟨.inl away, old.cut_range⟩) (order ▸ by simp) (.inl (by omega))

@@ -51,9 +51,9 @@ theorem CacheAt.released (h : CacheAt p H v s m) (lone : s.extra = [(x, 120)])
       (.inr (.inl ⟨_, by simp [poolIdle], headPart⟩))
   have poolIn : (s.pool, 200) ∈ (0#64, 0) :: poolIdle s.pool s.free s.rest s.links := by
     simp [poolIdle]
-  have object : ∀ w ∈ [(x, 8), headOf s.pool 15], Apart w (v, 456) :=
-    two ((h.pooled.off inside h.pool_off).symm.mono cellPart)
-      ((h.idle_object off _ poolIn).mono headPart)
+  have object : ∀ w ∈ [(x, 8), headOf s.pool 15], Apart w (v + 256#64, 200) :=
+    two (((h.cell_off inside).symm.mono cellPart).mono_right (part_slice (o := 256) (by omega)))
+      ((h.idle_object off _ poolIn).2.mono headPart)
   have array : ∀ w ∈ [(x, 8), headOf s.pool 15], Apart w (s.array, 8 * s.count) :=
     two ((h.array_cell (List.mem_append_right _ (lone ▸ .head _))).symm.mono cellPart)
       ((h.idle_array off _ poolIn).mono headPart)
@@ -61,10 +61,10 @@ theorem CacheAt.released (h : CacheAt p H v s m) (lone : s.extra = [(x, 120)])
       ∀ w ∈ [(x, 8), headOf s.pool 15], Apart w d.range :=
     two ((h.lone_apart mine at_).mono cellPart)
       ((h.idle_cell off (CacheShape.entry_cell at_) _ poolIn).mono headPart)
-  have word (o k : Nat) (fit : o + k ≤ 456) :
+  have word (o k : Nat) (fit : 256 ≤ o ∧ o + k ≤ 456) :
       Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) k :=
-    plain.copy (taken_part h.taken (part_slice fit)) fun w mem =>
-      (object w mem).mono_right (part_slice fit)
+    plain.copy (taken_part h.taken (part_slice fit.2)) fun w mem =>
+      (object w mem).mono_right (table_slice fit)
   have cells : s.cells.Perm ((x, 120) :: (s.released x).cells) := by
     simp only [CacheShape.cells, CacheShape.released, lone, List.append_nil]
     rw [← List.append_assoc]
@@ -76,6 +76,7 @@ theorem CacheAt.released (h : CacheAt p H v s m) (lone : s.extra = [(x, 120)])
       k0 := (read_copied (word 368 8 (by omega))).trans h.k0
       k1 := (read_copied (word 376 8 (by omega))).trans h.k1
       pool := (read_copied (word 384 8 (by omega))).trans h.pool
+      place := h.place
       array := (read_copied (word 392 8 (by omega))).trans h.array
       count := (read_copied (word 400 8 (by omega))).trans h.count
       size := (read_copied (word 416 8 (by omega))).trans h.size
