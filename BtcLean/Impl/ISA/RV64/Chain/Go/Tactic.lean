@@ -128,11 +128,17 @@ def lastFact (head : Name) : TacticM (Option LocalDecl) := withMainContext do
     if (← instantiateMVars decl.type).consumeMData.isAppOf head then return some decl
   return none
 
+/-- The ranges that a callee writes meet no other range of the call. -/
+macro "go_separate" : tactic => `(tactic|
+  ((simp only [Separate, List.cons_append, List.nil_append, List.append_nil, and_true]
+    repeat' apply And.intro) <;> region))
+
 /-- Settle a condition of a function theorem at a call. -/
 macro "go_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero]) <;> first
     | with_reducible assumption
+    | go_separate
     | region
     | omega
     | decide
@@ -157,6 +163,22 @@ private def skirtsName : Name := `skirts
 private def awayName : Name := `away
 private def readyName : Name := `ready
 private def madeName : Name := `made
+
+/-- List the ranges that do not meet for a function that can start. -/
+def splitReady (ready : Ident) (type : Expr) : TacticM Unit := do
+  let args := type.getAppArgs
+  let some rs ← withMainContext (listItems args[4]!) | return
+  let some l ← withMainContext (listItems args[5]!) | return
+  if rs.isEmpty || rs.length + l.length < 2 then return
+  let separate := mkIdent `separate
+  let names ← (List.range rs.length).toArray.mapM fun i =>
+    `(rcasesPat| $(mkIdent (.mkSimple s!"separate{i}")):ident)
+  evalTactic (← `(tactic|
+    (have $separate := ($ready).separate
+     simp only [Separate, List.cons_append, List.nil_append, List.append_nil, and_true]
+       at $separate:ident)))
+  if names.size = 1 then return
+  evalTactic (← `(tactic| obtain ⟨$[$names],*⟩ := $separate))
 
 /-- Open the frame of a function and pass the check of the stack bound. -/
 elab "go_start " n:num : tactic => do
@@ -192,6 +214,7 @@ elab "go_start " n:num : tactic => do
      first
        | rw [ite_eq_left (Stack.bound_lt ($ready).stack (by omega))]
        | rw [ite_eq_left (Stack.bound_below ($ready).stack (n := $n - 128) rfl (by omega))])))
+  splitReady ready type
 
 /-- Move a new range into the lists of `now`. -/
 def growNow (fresh : LocalDecl) : TacticM Unit := withMainContext do
@@ -222,6 +245,26 @@ def growNow (fresh : LocalDecl) : TacticM Unit := withMainContext do
        | replace $(id nowName) :=
            Now.join $(id wasName) $(id nowName) $new (by region) (by region))))
 
+/-- A range of a call may come with a fact `Unseen`. Then it meets no range that
+the function writes and relies on. -/
+def avoidUnseen (held : LocalDecl) : TacticM Unit := withMainContext do
+  let range := (← instantiateMVars held.type).consumeMData.appArg!
+  let some was := (← getLCtx).findFromUserName? wasName | return
+  let args := (← instantiateMVars was.type).consumeMData.getAppArgs
+  let some writes ← listItems args[5]! | return
+  let some reads ← listItems args[6]! | return
+  let keep := writes.filter reads.contains
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let type := (← instantiateMVars decl.type).consumeMData
+    unless type.isAppOfArity ``Unseen 3 && type.appArg! == range do continue
+    let pair := mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Word) (mkConst ``Nat)
+    let list ← Term.exprToSyntax (← mkListLit pair keep)
+    let fact ← Term.exprToSyntax decl.toExpr
+    evalTactic (← `(tactic|
+      have clear := Now.unseen (l' := $list) $(mkIdent wasName) $fact (by region) (by region)))
+    return
+
 /-- Move all new ranges into the lists of `now`. A range that is only known to
 be `Held` joins the list of ranges that calls leave alone. -/
 elab "go_new" : tactic => do
@@ -243,6 +286,7 @@ elab "go_new" : tactic => do
       return type.isAppOfArity ``Held 4 && type.getAppArgs[2]! == heap
   for decl in helds do
     let some decl := (← withMainContext getLCtx).find? decl.fvarId | continue
+    withMainContext do avoidUnseen decl
     let held ← withMainContext do Term.exprToSyntax decl.toExpr
     evalTactic (← `(tactic| replace $(id nowName) := Now.hold $(id nowName) $held))
   clearNamed [skirtsName, wasName]
@@ -279,7 +323,7 @@ def settleCall (now : Ident) (goals : List MVarId) : TacticM (List MVarId) := do
     let type := (← goal.withContext <| instantiateMVars (← goal.getType)).consumeMData
     if type.isAppOf ``Ready then
       evalTactic (← `(tactic|
-        (refine Now.ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> go_side)))
+        (refine Now.ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> go_side)))
     else
       evalTactic (← `(tactic| go_side))
     open_ := open_ ++ (← getGoals)

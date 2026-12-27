@@ -156,6 +156,14 @@ theorem Now.away (was : Now G S A sp depth w l n k m) (fresh : Fresh G m m' old 
     obtain ⟨o, own, inner⟩ := (fresh x hit).2.2.2 ((was.held q at_ x (part x both)).live)
     exact other o own s mem x inner both
 
+/-- A range that was not both writable and in use meets no range that the
+function writes and relies on. -/
+theorem Now.unseen (was : Now G S A sp depth w l n k m) (h : Unseen G m r)
+    (sub_w : Covered l' w) (sub_l : Covered l' l) : Away r l' := fun s mem x hit both => by
+  obtain ⟨q, at_, part⟩ := sub_w s mem
+  obtain ⟨u, other, part'⟩ := sub_l s mem
+  exact h x hit (was.able q at_ x (part x both)).1 (was.held u other x (part' x both)).live
+
 /-- A call that reuses no storage. -/
 theorem others_nil {l : List (Word × Nat)} : ∀ o ∈ ([] : List (Word × Nat)), Away o l :=
   fun _ mem => by cases mem

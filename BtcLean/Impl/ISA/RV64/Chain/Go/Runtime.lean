@@ -53,8 +53,8 @@ def BoxWord (G : Program) (at_ : Word) (n : Nat) : Prop :=
   ∀ (S : Given) (r : Nat → Word) (m : Memory), Ready G S r m [(r 2 + 8#64, 8)] [] G.deep G.fee →
     Leads G.p G.lib ⟨at_, r, m⟩
       (Returned G ⟨at_, r, m⟩ [(r 2 + 8#64, 8)] G.fee fun q heap =>
-        q 10 ≠ 0#64 ∧ Held G (r 2) heap (q 10, n) ∧ Shown G.p.readable n (q 10, n) ∧
-          (readLE heap (q 10) n).toNat = (r 10).toNat % 256 ^ n)
+        q 10 ≠ 0#64 ∧ Held G (r 2) heap (q 10, n) ∧ Unseen G m (q 10, n) ∧
+          Shown G.p.readable n (q 10, n) ∧ (readLE heap (q 10) n).toNat = (r 10).toNat % 256 ^ n)
 
 /-- The runtime functions. -/
 structure Runtime (G : Program) : Prop where
@@ -93,7 +93,7 @@ structure Runtime (G : Program) : Prop where
   convT32 : BoxWord G 0x26ca8#64 4
   /-- `convT64` stores eight bytes. -/
   convT64 : BoxWord G 0x7a0a0#64 8
-  /-- `memmove` copies X12 bytes from X11 to X10. The ranges may overlap. -/
+  /-- `memmove` copies X12 bytes from X11 to X10. -/
   memmove : ∀ (S : Given) (r : Nat → Word) (m : Memory) (n : Nat),
     Ready G S r m [(r 10, n)] [(r 11, n)] G.deep 0 → r 12 = BitVec.ofNat 64 n → n < 2 ^ 32 →
     Owned G.p.readable G.p.writable 1 (r 10, n) → Shown G.p.readable 1 (r 11, n) →

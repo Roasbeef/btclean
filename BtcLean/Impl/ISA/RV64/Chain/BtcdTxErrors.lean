@@ -79,7 +79,7 @@ theorem txError_size (rt : Runtime G) (gl : Globals G S)
   have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
-  go_call rt.convT64 with u heap ⟨some, held, box, value⟩
+  go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
   go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
@@ -100,7 +100,7 @@ theorem txError_negative (rt : Runtime G) (gl : Globals G S)
   have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
   have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
-  go_call rt.convT64 with u heap ⟨some, held, box, value⟩
+  go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
   go_call rt.sprintf _ _ _ [(u 10, 8)] 1 with v heap ⟨short, text, own⟩
   · go_prints
@@ -124,7 +124,7 @@ theorem txError_value (rt : Runtime G) (gl : Globals G S)
   have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
-  go_call rt.convT64 with u heap ⟨some, held, box, value⟩
+  go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
   go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
@@ -146,6 +146,7 @@ theorem txError_overflow (rt : Runtime G) (gl : Globals G S)
   have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
   have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
+  have skirts := now.skirts
   go_hold limits
   go_run
   go_call rt.sprintf _ _ _ [(0x5d0870#64, 1192)] 1 with v heap ⟨short, text, own⟩
@@ -170,7 +171,7 @@ theorem txError_sum (rt : Runtime G) (gl : Globals G S)
   have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
-  go_call rt.convT64 with u heap ⟨some, held, box, value⟩
+  go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
   go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
@@ -209,7 +210,7 @@ theorem txError_script (rt : Runtime G) (gl : Globals G S)
   have limits' : Shown G.p.readable 8 (0x5ce600#64, 1008) := gl.scriptsShown
   go_hold limits
   go_run
-  go_call rt.convT64 with u heap ⟨some, held, box, value⟩
+  go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
   go_call rt.sprintf _ _ _ [(u 10, 8), (0x5ce600#64, 1008)] 3 with v heap ⟨short, text, own⟩
   · go_prints

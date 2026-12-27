@@ -34,7 +34,7 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     time_linked small', types_loaded small', tables_loaded small', globals_loaded small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
-      (by simp) ?_,
+      (by simp) (List.pairwise_singleton _ _) ?_,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩, ?_, fun i lt => ?_⟩,
     Holds.input_bytes small⟩
   · dsimp only

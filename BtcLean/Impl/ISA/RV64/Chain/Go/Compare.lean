@@ -26,7 +26,18 @@ theorem Ready.inputs (ready : Ready G S r m rs l depth cost) (own : ∀ s ∈ l'
     Ready G S r m rs l' depth cost := { ready with
   shown := fun s mem x hit => ⟨ready.world.live x (own s mem x hit),
     ready.world.plain x (own s mem x hit),
-    (ready.world.off x (own s mem x hit)).imp_right ready.stack.high.trans⟩ }
+    (ready.world.off x (own s mem x hit)).imp_right ready.stack.high.trans⟩
+  separate := by
+    have able := ready.able
+    have old := ready.separate
+    clear ready
+    induction rs with
+    | nil => trivial
+    | cons r rs ih =>
+      refine ⟨fun s mem x hit other => ?_, ih (fun s mem => able s (.tail _ mem)) old.2⟩
+      rcases List.mem_append.mp mem with mem | mem
+      · exact old.1 s (List.mem_append_left _ mem) x hit other
+      · exact (able r (.head _) x hit).2.2 (own s mem x other) }
 
 /-- `memequal` compares two byte strings of the same length. -/
 theorem BlockLibrary.texts (lib : BlockLibrary G) (x y : List UInt8)

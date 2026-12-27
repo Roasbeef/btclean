@@ -49,7 +49,7 @@ theorem exists_tx (tx : Tx) (small : (txBoxBytes 0x0f001000 tx).length ≤ 0x100
     sizes_linked small', sanity_linked small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩
-      ?_ (by simp) ?_,
+      ?_ (by simp) (List.pairwise_singleton _ _) ?_,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + 8 ≤ 2 ^ 64 by decide,
       fun _ _ => trivial⟩, show 0x28000008 + 8 ≤ 2 ^ 64 by decide, fun i lt => ?_⟩,
     held.left.shown (by decide) (by simp), held.left.within (by simp), ?_⟩

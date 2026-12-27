@@ -27,7 +27,7 @@ variable {G : Program} {S : Given} {A : Activation} {sp pc x : Word} {depth d k 
 theorem Now.ready (now : Now G S A sp depth w l n k m) (stores : Changes w m m')
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (sub : Covered rs w) (use : Covered rs l) (show_ : Covered qs l) (deep : d ≤ depth)
-    (cheap : cost ≤ k) :
+    (cheap : cost ≤ k) (separate : Separate rs qs) :
     Ready G S r m' rs qs d cost := by
   subst top
   have h := now.stores stores
@@ -39,6 +39,7 @@ theorem Now.ready (now : Now G S A sp depth w l n k m) (stores : Changes w m m')
     able := fun s mem => by obtain ⟨q, one, part⟩ := sub s mem; exact (h.able q one).part part
     held := fun s mem => by obtain ⟨q, one, part⟩ := use s mem; exact (h.held q one).part part
     shown := fun s mem => by obtain ⟨q, one, part⟩ := show_ s mem; exact (h.held q one).part part
+    separate := separate
     room := by have := h.room; have := h.enough; omega }
 
 /-- A call and the rest of the caller. -/

@@ -133,10 +133,12 @@ theorem has_iff {s : State} (map : sets.holds (s.regs 10) s.mem (s.regs 11) ms K
   rwa [nodes.unique nodes']
 
 private theorem live_header {S : Given} {r : Nat → Word} {l : List (Word × Nat)} {depth cost : Nat}
-    {rs : List (Word × Nat)}
-    (ready : Ready (program serve) S r m rs l depth cost) {s : Word × Nat} (mem : s ∈ rs) {x : Word}
+    {rs : List (Word × Nat)} {t : Word × Nat}
+    (ready : Ready (program serve) S r m rs (t :: l) depth cost)
+    (able : ∀ s ∈ l, Able (program serve) S s) {s : Word × Nat} (mem : s ∈ l) {x : Word}
     (hit : Hits s x) : heap.live m x ∧ ¬heap.records x ∧ access.writable x :=
-  ⟨(ready.held s mem x hit).live, (ready.held s mem x hit).user, (ready.able s mem x hit).1⟩
+  ⟨(ready.shown s (.tail _ mem) x hit).live, (ready.shown s (.tail _ mem) x hit).user,
+    (able s mem x hit).1⟩
 
 /-- The memory with one more node: its bytes, the old bytes and the header. -/
 theorem link_bytes {key : Word} (room : 8 * ((16 + k + 7) / 8) ≤ heap.room m)
@@ -190,7 +192,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
     dsimp only at this
     rw [(keySize_eq type).1] at this
     simp only [ite_true, this]
-  insert S r m k g ms K c type map ready _ := by
+  insert S r m k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
     have known := has_iff (s := ⟨0x1d610#64, r, m⟩) map
     dsimp only at known
@@ -214,7 +216,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
       have : sets.total (l.toFinset.card + 1) - 56 * l.length ≤ heap.room m := ready.room
       change 56 * (l.toFinset.card + 1) - 56 * l.length ≤ _ at this
       omega
-    have used x (hit : Hits (r 11, 48) x) := live_header ready (.tail _ header) hit
+    have used x (hit : Hits (r 11, 48) x) := live_header ready owns header hit
     have inner x (hit : Hits (r 11 + 16#64, 8) x) : Hits (r 11, 48) x :=
       part_offset (i := 16) (j := 8) (by decide) (by decide) x hit
     obtain ⟨own, old⟩ := link_bytes (key := r 12) room fun x hit => (used x hit).1
@@ -269,7 +271,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
           rw [second]
           refine nodes.same few (fun x ⟨s, mem, hit⟩ off => ?_)
             fun s mem => List.mem_append_left _ mem
-          have := live_header ready (.tail _ mem) hit
+          have := live_header ready owns mem hit
           exact old x this.1 this.2.1 off
       · have := grows.room
         change heap.room m ≤ heap.room _ + _

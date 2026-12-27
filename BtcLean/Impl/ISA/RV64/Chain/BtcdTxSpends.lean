@@ -110,7 +110,7 @@ theorem leads_txSpends {post : Btcd.RiscV.State → Prop} {A : Activation} {sp t
       refine leads_insert sets now pool (n := 36) (g := 328)
         (ps := [(sp + 408#64, 48), (sp + 64#64, 328)]) (K := (done.map spendKey).toFinset) (c := c)
         (b := spendKey x.input.prevout)
-        ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       case refine_3 =>
         refine (List.toFinset_card_le (done.map spendKey)).trans_lt ?_
         rw [List.length_map]
@@ -121,7 +121,10 @@ theorem leads_txSpends {post : Btcd.RiscV.State → Prop} {A : Activation} {sp t
       case refine_12 =>
         simp only [↓readPut]
         exact one.key still
-      case refine_14 =>
+      case refine_16 =>
+        simp only [↓readPut]
+        exact pool.away_input (own'.part (by region))
+      case refine_17 =>
         clear found
         intro hs c
         go_next q heap ⟨pool, map, elem⟩

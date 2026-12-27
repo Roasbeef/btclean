@@ -47,7 +47,7 @@ theorem exists_block (b : BtcLean.Block) (small : (boxBytes 0x0f001000 b).length
     simple_runtime, jumps_linked small', sizes_linked small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩
-      (by simp) (by simp) ?_,
+      (by simp) (by simp) .nil ?_,
     held.left.shown (by decide) (by simp), held.left.within (by simp), ?_⟩
   · change 0x20000000 + (0x1000 + depth) ≤ 0x28000000
     omega
