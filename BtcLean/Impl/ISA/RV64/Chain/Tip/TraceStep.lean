@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TraceAt
 
 /-!
@@ -5,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TraceAt
 
   Checked claims:
   * `entries_append`: two runs of words that follow each other are one run.
+  * `EntryVector.kept`: a vector survives a step that keeps its ranges.
   * `TraceAt.slot`: the empty record at the end of the list.
   * `TraceAt.filled`: the list after the program has stored a block in the empty record.
   * `TraceAt.added`: the list after the program has also added a new empty record.
@@ -60,6 +62,18 @@ theorem place_ne {i j : Nat} (lt : i < j) (small : j < 2 ^ 64) :
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
     Nat.mod_eq_of_lt small] at this
   omega
+
+/-- The vector survives a step that keeps its ranges. -/
+theorem EntryVector.kept {D : List (Word × Nat)} (v : EntryVector p H a b cap vs m)
+    (same : RangesKept H D m heap) (one : (a, 24) ∈ D) (two : (b, 8 * cap) ∈ D)
+    (taken : H.Owned heap a 24) : EntryVector p H a b cap vs heap := by
+  have object : Copy m heap a a 24 := same.copies _ one
+  have block : Copy m heap b b (8 * cap) := same.copies _ two
+  obtain ⟨own, _, first, last, edge, fit, small, array, live, gap, items⟩ := v
+  refine ⟨own, taken, by rv_fact, by rv_fact, by rv_fact, fit, small, array, live.imp id ?_, gap,
+    items.copied (copy_head block (by omega))⟩
+  exact fun ⟨pos, nonzero, live⟩ =>
+    ⟨pos, nonzero, same.blocks _ _ (by omega) nonzero two live⟩
 
 /-- The empty record at the end of the list. -/
 theorem TraceAt.slot (t : TraceAt p H a b cap xs m)

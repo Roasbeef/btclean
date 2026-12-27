@@ -14144,6 +14144,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyCheck
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyEntry
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFlush
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyFrame
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyGrow
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLend
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyLoad
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyMerge
@@ -14164,8 +14165,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.Covers
 import BtcLean.Impl.ISA.RV64.Chain.Tip.Disconnect
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogCalls
 import BtcLean.Impl.ISA.RV64.Chain.Tip.LogWords
+import BtcLean.Impl.ISA.RV64.Chain.Tip.NewList
 import BtcLean.Impl.ISA.RV64.Chain.Tip.NodeListRun
 import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RecordCount
 import BtcLean.Impl.ISA.RV64.Chain.Tip.RefVector
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ShellRun
 import BtcLean.Impl.ISA.RV64.Chain.Tip.StreamAt
