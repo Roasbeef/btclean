@@ -11,7 +11,7 @@ Checked claims:
 
 * `RowAt.placed`: a node of an empty bucket becomes the first one of the list.
 * `RowAt.placed_beside`: the same when the step has changed other memory too.
-* `RowAt.slots`: only the buckets of the nodes matter.
+* `RowAt.sameSlots`: only the buckets of the nodes matter.
 * `RowAt.joined`: a node of another bucket becomes the first one of this bucket.
 -/
 
@@ -98,7 +98,7 @@ theorem RowAt.placed (zone : LinkZone p l b n (x :: ks)) (row : RowAt m b l n sl
     here head
 
 /-- Another function gives the same buckets. -/
-theorem RowAt.slots {slot' : Word → Nat} (row : RowAt m b l n slot ks)
+theorem RowAt.sameSlots {slot' : Word → Nat} (row : RowAt m b l n slot ks)
     (same : ∀ y ∈ ks, slot y = slot' y) : RowAt m b l n slot' ks := by
   obtain ⟨chain, gs, rfl, nodup, placed, empty⟩ := row
   refine ⟨chain, gs, rfl, nodup, ?_, empty⟩

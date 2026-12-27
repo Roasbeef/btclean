@@ -67,17 +67,18 @@ theorem CacheAt.all_taken (h : CacheAt p H v s m) : ∀ f ∈ s.ranges v, H.Owne
     · simp at mem
   · exact h.script_taken inside mem
 
-/-- A step of the table with `c` requests and at most `d` new entries. -/
-theorem CacheBelow.table (h : CacheBelow p H B v w under (s.ranges v) G m)
+/-- A step of the table with `c` requests and at most `d` new entries. The ranges `F` of the table
+are those of the cache, and sometimes a script that no entry has any more. -/
+theorem CacheBelow.table (h : CacheBelow p H B v w under F G m)
     (old : CacheAt p H v s m) (new : CacheAt p H v z heap)
-    (step : ViewStep p H H.room (s.ranges v) S c m (z.ranges v) heap)
+    (step : ViewStep p H H.room F S c m F' heap)
     (low : Copy m heap v v 16) (off : ∀ q ∈ S, ∀ g ∈ G, Apart q g)
     (cost : c + reserve z.count ≤ d + reserve s.count)
     (size : z.entries.length ≤ s.entries.length + d) :
-    CacheBelow p H B v w under (z.ranges v) G heap ∧
-      ViewStep p H (cacheRoom B v) (s.ranges v ++ G) S d m (z.ranges v ++ G) heap := by
+    CacheBelow p H B v w under F' G heap ∧
+      ViewStep p H (cacheRoom B v) (F ++ G) S d m (F' ++ G) heap := by
   obtain ⟨below, room⟩ := h.own step.through step.still step.spread low off
-  have whole := step.through.view (F' := s.ranges v ++ G) (T := S)
+  have whole := step.through.view (F' := F ++ G) (T := S)
     (fun f mem => ⟨f, List.mem_append_left _ mem, .refl⟩)
     fun q mem => ⟨q, List.mem_append_right _ mem, .refl⟩
   refine ⟨below, ⟨⟨whole.keeps, whole.used, whole.blocks,

@@ -64,7 +64,7 @@ theorem CacheAt.new_row (h : CacheAt p H v s m) (lone : e.range ∈ s.extra) :
     (ite_eq_right (apart_ne (h.new_apart lone mem) (by decide) (by decide)).symm).trans
       (named d mem)
   refine ⟨fun y => if y = e.node then e.key else name y, ite_eq_left rfl, all,
-    row.slots fun y mem => ?_⟩
+    row.sameSlots fun y mem => ?_⟩
   obtain ⟨d, at_, rfl⟩ := List.mem_map.mp mem
   exact (place d at_).trans (congrArg s.bucketOf (all d at_).symm)
 
