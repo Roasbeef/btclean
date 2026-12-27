@@ -34,7 +34,7 @@ def fromGenesis (C : CoinView) (bs : List BtcLean.Block) : List BtcLean.Block :=
   C.params.genesis :: bs.reverse
 
 /-- The chains in the block index. -/
-def knownChains (G : Program) (C : CoinView) (S : Given) (ks : List (Word × Nat))
+def knownBlockChains (G : Program) (C : CoinView) (S : Given) (ks : List (Word × Nat))
     (stored : Hash256 → Option BtcLean.Block) (g : Word) : Set (List BtcLean.Block) :=
   {chain | ∃ x bs, KnownAt G C S ks stored g x bs ∧ chain = fromGenesis C bs}
 
@@ -66,7 +66,7 @@ theorem accepted_iff (rule : Decides C stored)
 /-- The best chain is a preferred valid chain among the chains in the block index. -/
 theorem ChainChoice.preferred (h : ChainChoice G C S ks stored g W 0#64 t cs)
     (rule : Decides C stored) :
-    PreferredBlockChain C.pow C.params (knownChains G C S ks stored g) (fromGenesis C cs) := by
+    PreferredBlockChain C.pow C.params (knownBlockChains G C S ks stored g) (fromGenesis C cs) := by
   refine ⟨⟨t, cs, h.tip, rfl⟩, (accepted_iff rule h.tip.block).mp h.valid, ?_⟩
   rintro _ ⟨x, bs, known, rfl⟩ valid
   unfold blockChainWork
