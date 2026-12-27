@@ -50,6 +50,14 @@ theorem ViewStep.beside (step : Since H [] S c m heap) (same : Frozen p m heap)
     (room : ∀ k, R m (k + c) → R heap k) : ViewStep p H R F S c m F heap :=
   ⟨step.beside room, .refl, same⟩
 
+/-- A step that costs less. -/
+theorem ViewStep.less (h : ViewStep p H R F S c m F' heap) (less : ∀ m k, R m (k + 1) → R m k)
+    (le : c ≤ d) : ViewStep p H R F S d m F' heap := { h with through := h.through.less less le }
+
+/-- Larger ranges. -/
+theorem ViewStep.parts (h : ViewStep p H R F S c m F' heap) (inside : ∀ q ∈ S, ∃ r ∈ T, Part q r) :
+    ViewStep p H R F T c m F' heap := { h with through := h.through.parts inside }
+
 /-- A range in use that is apart from the view and from the other changes keeps its bytes. -/
 theorem ViewStep.copy (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)
     (off : ∀ q ∈ F ++ S, Apart q (a, n)) : Copy m heap a a n := h.through.copy own off
