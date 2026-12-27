@@ -77,12 +77,6 @@ theorem Split.right {red : Bool} {l : Shape} (h : Split t key k xs (Shape.node r
   · exact fun less => more (less.trans (before y mem x (.head _)))
   · exact more
 
-/-- A tree at the null address has no nodes. -/
-theorem Planted.empty (h : Planted m s 0#64 q) : s = .leaf := by
-  cases s with
-  | leaf => rfl
-  | node => exact absurd h.1.symm h.2.1
-
 /-- The facts that every step of the walk keeps. -/
 structure Walking (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell h : Word)
     (t : Shape) (key : Word → OutPoint) (k : OutPoint) (r : Nat → Word) (m1 m : Memory)

@@ -46,6 +46,9 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `std::sort` for block times | Core RV64 | [`leads_sortBlockTimes`](../BtcLean/Impl/ISA/RV64/Chain/SortBlockTimes.lean) |
 | `ContextualCheckBlockHeader` | Core RV64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/ContextualCheckBlockHeader.lean) |
 | `find` in the table of all headers | Core RV64 | [`leads_headerFind`](../BtcLean/Impl/ISA/RV64/Chain/HeaderFind.lean) |
+| `_M_rehash` of this table | Core RV64 | [`leads_headerRehash`](../BtcLean/Impl/ISA/RV64/Chain/HeaderRehash.lean) |
+| `_M_insert_unique_node` of this table | Core RV64 | [`leads_headerInsert`](../BtcLean/Impl/ISA/RV64/Chain/HeaderInsert.lean) |
+| `_M_get_insert_unique_pos` of `std::set<CBlockIndex*>` | Core RV64 | [`leads_entryPlace`](../BtcLean/Impl/ISA/RV64/Chain/EntryPlace.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
@@ -104,6 +107,8 @@ proved here:
 * the red-black tree functions `_Rb_tree_decrement` and
   `_Rb_tree_insert_and_rebalance` of the C++ library
   ([`TreeLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/TreeLibrary.lean)),
+* the growth policy `_M_need_rehash` of its hash tables
+  ([`GrowthLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/HeaderTable/GrowthLibrary.lean)),
 * the clock `NodeClock::now`
   ([`ClockLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/ClockLibrary.lean)),
 * `tfm::format`, which prints the version in the reason of a rejection

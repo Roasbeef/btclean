@@ -9,11 +9,11 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open CoreSpend (Data)
 open Wide
 
 /-- What the function needs. -/
-structure BeforeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (h b : Word) (n : Nat)
+structure BeforeSite (p : Permissions) (lib : Library) {ok : Word → Prop} (H : Heap ok)
+    (h b : Word) (n : Nat)
     (ks : List Word) (name : Word → Hash256) (k : Hash256) (cell : Word) (r : Nat → Word)
     (m : Memory) : Prop where
   /-- The guard and the library. -/

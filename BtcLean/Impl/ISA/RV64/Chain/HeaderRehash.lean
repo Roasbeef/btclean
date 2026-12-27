@@ -232,7 +232,7 @@ private theorem rehash_moved (site : RehashSite p lib H h b n ks name n' cell r 
     rcases mem with rfl | rfl | ⟨x, mem, rfl⟩
     · exact since.owned (taken_part table.taken (show Part (h + 16#64, 8) (h, 56) by region))
     · exact H.inside _ _ _ live
-    · exact since.owned (taken_part (H.inside _ _ _ (table.live x mem)) (by region))
+    · exact since.owned (taken_part (table.live x mem) (by region))
   have loop : Since H [] _ 0 heap out := .changes total taken
   have full := (since.parts (T := moves h ks r) fun q mem =>
     ⟨_, .head _, List.mem_singleton.mp mem ▸ .refl⟩).trans loop (by simp) fun q mem => by
@@ -263,7 +263,8 @@ private abbrev Enlarged (p : Permissions) (H : Heap (Data p)) (h b : Word) (n : 
   ∃ c ks', ks'.Perm ks ∧ TableAt p H h c n' ks' name out ∧ Unused H m (c, 8 * n') ∧
     Since H (oldArray h b n) (rehashRanges h ks r) (units (8 * n')) m out
 
-private theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
+/-- The returned array is apart from the object. -/
+theorem old_apart (table : TableAt p H h b n ks name m) {q : Word × Nat}
     (mem : q ∈ oldArray h b n) : q = (b, 8 * n) ∧ Apart (h, 56) q := by
   unfold oldArray at mem
   split at mem
@@ -358,10 +359,8 @@ private theorem rehash_end (site : RehashSite p lib H h b n ks name n' cell r m)
         simpa using ((nodeGap x (mine x mem)).mono (by region)).mono_right (by region))
     · exact changes_copy stores (by
         simpa using ((parts (h, 48) (by simp [tableParts])).mono_right (by region)).symm)
-    · have node := (table.nodes x (mine x mem)).next
-      refine full.blocks _ _ (by decide) (host.live (by region)) (table.live x (mine x mem)) ?_
-      exact fun q old eq => apart_ne ((old_apart table old).1 ▸ aside q old x (mine x mem))
-        (by have := table.some; omega) (by decide) ((old_apart table old).1 ▸ eq).symm
+    · exact fun i lt => full.used _ (table.live x (mine x mem) i lt) (outside_iff.mpr
+        fun q old hit => aside q old x (mine x mem) _ hit (hits_offset lt))
     · refine List.Pairwise.perm (table.replaced parts) ?_ fun gap => gap.symm
       exact ((perm.symm.map _).cons _).cons _
   have stay : Copy heap out (r 2 - 64#64) (r 2 - 64#64) 64 :=
@@ -466,7 +465,7 @@ theorem leads_headerRehash (site : RehashSite p lib H h b n ks name n' cell r m)
         ((objectGap.mono low).mono_right (by region))
       exact ((old_apart table (some ▸ .head _)).2.symm).mono_right (by region)
     · have mem := perm.mem_iff.mp mem
-      exact copy (since.owned (taken_part (H.inside _ _ _ (table.live x mem))
+      exact copy (since.owned (taken_part (table.live x mem)
         (show Part (x, 8) (x, 200) by region)))
         (((List.pairwise_cons.mp (List.pairwise_cons.mp table.apart).2).1 (x, 200)
           (by simp [mem])).mono_right (by region))

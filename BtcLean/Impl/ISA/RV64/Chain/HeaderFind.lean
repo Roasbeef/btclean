@@ -12,10 +12,10 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {h b cell : Word} {n : Nat}
+variable {p : Permissions} {lib : Library} {ok : Word → Prop} {H : Heap ok}
+  {h b cell : Word} {n : Nat}
   {ks : List Word} {name : Word → Hash256} {k : Hash256} {m : Memory} {r : Nat → Word}
 
 /-- The node `a` of the table has the block hash `k`. The result is zero if there is no such
@@ -71,7 +71,7 @@ theorem leads_headerFind (host : Host p lib cell m) (code : Linked p CoreIndexRV
       obtain ⟨own, q, mem, part⟩ := table.front order
       exact ⟨own.toShown, (gap q mem).mono_right part, (table.row.chain.next order).1⟩
     have step : Since H [] [(r 2 - 48#64, 48)] 0 m heap :=
-      .changes changes (by simpa using taken_part stackTaken part)
+      .changes changes (by simpa using used_part stackTaken part)
     have table := table.since step same null fun s mem q inside => by
       rw [List.mem_singleton.mp mem]
       exact (gap q inside).mono part

@@ -36,6 +36,25 @@ theorem Since.after (h : Since H gone S c m mid) (k : Since H [] T d mid heap)
   · refine k.room j (h.room _ ?_)
     rwa [Nat.add_assoc, Nat.add_comm d]
 
+/-- A step in front of one that returns blocks. The later step may also change bytes that
+were not in use at the start. -/
+theorem Since.front (h : Since H [] S c m mid) (k : Since H gone T d mid heap)
+    (inside : ∀ q ∈ T, (∃ r ∈ S, Part q r) ∨ Unused H m q) : Since H gone S (c + d) m heap := by
+  have still (x : Word) (own : H.taken m x) : H.taken mid x := h.used x own (by simp [Outside])
+  refine ⟨fun x own gap => ?_, fun x own gap => k.used x (still x own) gap,
+    fun a j pos nonzero live ne =>
+      k.blocks a j pos nonzero (h.blocks a j pos nonzero live (by simp)) ne, fun j all => ?_⟩
+  · have first := h.keeps x own fun q mem => gap q (List.mem_append_right _ mem)
+    have second := k.keeps x first.2 (outside_iff.mpr fun q mem hit => ?_)
+    · exact ⟨second.1.trans first.1, second.2⟩
+    rcases List.mem_append.mp mem with mem | mem
+    · exact outside_iff.mp gap q (List.mem_append_left _ mem) hit
+    · rcases inside q mem with ⟨r, mem, part⟩ | new
+      · exact outside_iff.mp gap r (List.mem_append_right _ mem) (part x hit)
+      · exact new x hit own
+  · refine k.room j (h.room _ ?_)
+    rwa [Nat.add_assoc, Nat.add_comm d]
+
 /-- The end of a function whose last call returns to the caller. -/
 theorem handed_tail {p : Permissions} {lib : Library} {H : Heap (Data p)} {r u : Nat → Word}
     {x pc : Word} {out : (Nat → Word) → Memory → Prop} (at_ : x = r 1) (top : u 2 = r 2)
