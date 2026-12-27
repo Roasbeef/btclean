@@ -27,7 +27,7 @@ abbrev InputsParsed (H : Heap (Data p)) (r : Nat → Word) (m : Memory) (a b h :
     (bs : List UInt8) : State → Prop :=
   Parsed H 3 ⟨coreRV64ReadInputsBase, r, m⟩ a b size
     [(a, 32), (h, 24), (r 2 - 4624#64, 4624)] bs (Codec.decode (α := CountedList TxIn) bs)
-    fun y _ heap => Made H (vectorLayout inputLayout) (H.taken m) h y.val heap
+    fun y _ heap => ∃ d, OpenVector H inputLayout m h d y.val heap
 
 /-- An input takes at least one byte. -/
 theorem input_taken (x : TxIn) : Codec.encode x ≠ [] := fun none => by
@@ -47,7 +47,7 @@ theorem inputsLeave (site : ReaderSite p r a b h size 4624 24) (found : readSize
   · exact .done (.inr ⟨by rw [counted_some found, none]; rfl, thrown⟩)
   dsimp only at s at_ u2 kept
   subst at_
-  obtain ⟨y, decoded, made⟩ := s.1.done (by decide) found
+  obtain ⟨y, decoded, opened⟩ := s.1.done found
   have took := s.1.progress.less
   have count := s.1.progress.count
   have env := s.1.env
@@ -60,7 +60,7 @@ theorem inputsLeave (site : ReaderSite p r a b h size 4624 24) (found : readSize
   rv_run code'
   rv_run code'
   exact parsed_back link rfl (by simp only [↓readPut]) (by rv_keeps) decoded (by omega)
-    (s.1.since.less (by unfold cost; omega)) s.1.feed made
+    (s.1.since.less (by unfold cost; omega)) s.1.feed ⟨d, opened⟩
 
 set_option maxRecDepth 65536 in
 /-- The choice of the first batch. The number of inputs is on the stack. -/

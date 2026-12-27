@@ -47,7 +47,7 @@ theorem outputsLeave (site : ReaderSite p r a b h size 4592 24) (found : readSiz
   · exact .done (.inr ⟨by rw [counted_some found, none]; rfl, thrown⟩)
   dsimp only at s at_ u2 kept
   subst at_
-  obtain ⟨y, decoded, made⟩ := s.done (by decide) found
+  obtain ⟨y, decoded, opened⟩ := s.done found
   have took := s.progress.less
   have count := s.progress.count
   have env := s.env
@@ -60,7 +60,7 @@ theorem outputsLeave (site : ReaderSite p r a b h size 4592 24) (found : readSiz
   rv_run code'
   rv_run code'
   exact parsed_back link rfl (by simp only [↓readPut]) (by rv_keeps) decoded (by omega)
-    (s.since.less (by unfold cost; omega)) s.feed made
+    (s.since.less (by unfold cost; omega)) s.feed (opened.made (by decide))
 
 set_option maxRecDepth 65536 in
 /-- The run behind the call that reads the size. -/

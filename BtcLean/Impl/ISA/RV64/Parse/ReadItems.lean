@@ -50,12 +50,13 @@ theorem itemsDone (found : readSize bs = some (x, tail)) (t : State)
   rcases s with ⟨d, c, xs, rest, s, same, paid, at_, u2, u22, kept⟩ | ⟨none, thrown⟩
   swap
   · exact .inr ⟨by rw [counted_some found, none]; rfl, thrown⟩
-  obtain ⟨y, decoded, made⟩ := s.done (by decide) found
+  obtain ⟨y, decoded, opened⟩ := s.done found
   have took := s.progress.less
   have count := s.progress.count
   have less := size_takes found
   exact .inl ⟨y, rest, decoded, by omega, s.env, s.frame, s.feed, s.pair,
-    s.since.less (by unfold cost; omega), same, made, at_, u2, u22, kept⟩
+    s.since.less (by unfold cost; omega), same,
+    opened.made (by decide), at_, u2, u22, kept⟩
 
 set_option maxRecDepth 65536 in
 /-- The run behind the call that reads the number of items. -/
