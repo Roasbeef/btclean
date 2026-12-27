@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.RV64.Decode.BufferAt
 import BtcLean.Impl.ISA.RV64.Decode.ReadGlobals
+import BtcLean.Impl.ISA.RV64.Decode.ReaderTable
 import BtcLean.Impl.ISA.RV64.Decode.TxArgs
 
 /-!

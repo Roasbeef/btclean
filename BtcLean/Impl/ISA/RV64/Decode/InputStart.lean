@@ -63,7 +63,6 @@ theorem leads_inputStart (site : TxSite G S pool r start ws old) {c : Nat}
   have saved := same_next (K := s.kept) (W := W) (fun _ _ _ _ => rfl) same fun _ => id
   have live := hold.live
   go_keep hold leads_canPreallocate (bs := bs) (least := 41) site.lib.gl tables with q₁ heap₁ got
-  · exact table
   · exact buffer.same (by region)
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes fun _ => id

@@ -134,7 +134,6 @@ theorem leads_outputStep (site : TxSite G S pool r start ws old) {c : Nat}
   go_keep rest call rt all.msg all.lib all.gl all.tables all.names all.pools all.pg (s := s)
     (bs := bs) with q heap₂ got
   · exact own.at_
-  · exact table
   · exact buffer.same (by region)
   go_run 242
   unfold RecordOut at got

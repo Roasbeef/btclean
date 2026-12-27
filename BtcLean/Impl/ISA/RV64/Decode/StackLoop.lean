@@ -124,7 +124,6 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
   replace own := own.keep hold same (by region)
   have saved := same_next (K := s.kept) (W := L) (fun _ _ _ _ => rfl) same fun _ => id
   go_keep hold leads_readVarInt (bs := bs) rt site.lib.gl site.lib.tables with q heap got
-  · exact table
   · exact buffer.same (by region)
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes fun _ => id
@@ -173,7 +172,6 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
   replace saved := same_next saved same fun _ => id
   have live := hold.live
   go_keep hold leads_canPreallocate (bs := tail) (least := 1) site.lib.gl tables with q₁ heap₁ got
-  · exact table
   · exact buffer'.same (by region)
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes fun _ => id

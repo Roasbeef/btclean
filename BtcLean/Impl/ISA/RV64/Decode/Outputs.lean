@@ -188,7 +188,6 @@ theorem leads_outputs (site : TxSite G S pool r start ws old)
   go_run
   have hold := own.pool
   go_keep hold leads_readVarInt (bs := bs) rt site.lib.gl site.lib.tables with q heap got
-  · exact table
   replace own := own.keep hold bytes (by region)
   unfold VarIntOut at got
   rcases found : CompactSize.decode bs with _ | ⟨n, tail⟩

@@ -71,7 +71,6 @@ theorem leads_copyStart (site : TxSite G S pool r start ws old)
   have saved := same_next (K := s.kept) (W := W) (fun _ _ _ _ => rfl) same fun _ => id
   go_keep hold leads_readAtLeast (n := 4) (bs := bs) (cap := 8) rt site.lib.gl tables
     with q heap got
-  · exact table
   · exact buffer.same (by region)
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes fun _ => id

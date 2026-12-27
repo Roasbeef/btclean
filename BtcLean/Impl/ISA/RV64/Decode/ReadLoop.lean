@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdDecodeRV64
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 import BtcLean.Impl.ISA.RV64.Decode.BufferAt
+import BtcLean.Impl.ISA.RV64.Decode.ReaderTable
 
 /-!
   # The loop of io.ReadAtLeast in btcd on RV64
@@ -13,9 +14,6 @@ namespace BtcLean.Impl.ISA.RV64.Decode
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go
-
-/-- The method table of `*bytes.Buffer` as an `io.Reader`. -/
-abbrev bufferReaderTable : Word := 0x5d5760#64
 
 /-- The function was entered with the registers `r` and the memory `m`. It is at the
 head of its loop. It has read `j` of `n` bytes, and the last call has returned the

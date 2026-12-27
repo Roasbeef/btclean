@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Decode.BufferRead
+import BtcLean.Impl.ISA.RV64.Decode.ReaderTable
 
 /-!
   # The arguments of btcd's transaction reader

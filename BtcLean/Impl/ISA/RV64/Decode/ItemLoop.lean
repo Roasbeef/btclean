@@ -121,7 +121,6 @@ theorem leads_itemStep (site : TxSite G S pool r start ws old) {n i : Nat}
   go_keep rest call rt all.msg all.lib all.gl all.tables all.pools all.pg (s := s)
     (bs := bs) (n := 19) with q heap₂ got
   · exact own.at_
-  · exact table
   · exact all.names.item
   · exact all.names.item_shown
   · exact buffer.same (by region)
