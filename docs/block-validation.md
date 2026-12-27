@@ -369,8 +369,13 @@ conditions of their own:
 | `UpdateCoins`, `CCoinsViewCache::AddCoin`, `SpendCoin`, `FetchCoin`, `AccessCoin`, `HaveInputs` | 1100 down to 68 | the coins after a block |
 
 The cache of coins is a hash table on top of a database. The proof treats the
-view as an abstract map from outpoints to coins. The table code and the database
-are a contract at first.
+view as an abstract map from outpoints to coins. The database is a contract.
+
+Known gap: the theorems on the table and on the concrete cache (the rows of the
+status table from `_M_allocate_buckets` to `CCoinsViewCache::GetCoin`) do not
+apply to Core's cache yet. `CacheAt` places the memory pool apart from the cache
+object. In the binary the pool lies inside the object, at offset 56. The
+theorems over an abstract coin view don't depend on this.
 
 ### Chain selection (M4)
 

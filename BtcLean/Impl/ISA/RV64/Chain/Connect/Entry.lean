@@ -1,8 +1,10 @@
+import BtcLean.Impl.ISA.BlockImages.CoreLinksRV64
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.BlockImages.CoreCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.CoreConnectRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeightsRV64
+import BtcLean.Impl.ISA.RV64.Chain.CheckHeader.Code
 import BtcLean.Impl.ISA.RV64.Chain.Connect.Places
 import BtcLean.Impl.ISA.RV64.Chain.Host
 
@@ -70,11 +72,19 @@ structure ConnectEntry (p : Permissions) (lib : Library) (cell : Word) (r : Nat 
   /-- The code of the coin cache. -/
   coins : Linked p CoreCoinsRV64.image heap
   /-- The code of the block checks. -/
-  blocks : Linked p CoreBlockRV64.image heap
-  /-- The code of the block index. -/
-  headers : Linked p CoreHeaderRV64.image heap
+  headerCode : HeaderCode p heap
+  /-- The code of the small functions for the start and the end. -/
+  links : Linked p CoreLinksRV64.image heap
   /-- The code of the vector of heights. -/
   grows : Linked p CoreHeightsRV64.image heap
+
+/-- The code of the block checks. -/
+theorem ConnectEntry.blocks (h : ConnectEntry p lib cell r heap) :
+    Linked p CoreBlockRV64.image heap := h.headerCode.text
+
+/-- The code of the block index. -/
+theorem ConnectEntry.headers (h : ConnectEntry p lib cell r heap) :
+    Linked p CoreHeaderRV64.image heap := h.headerCode.header
 
 /-- The frame survives a step that keeps these parts of the stack. -/
 theorem ConnectEntry.copied (h : ConnectEntry p lib cell r mid) (same : Frozen p mid heap)
@@ -84,12 +94,12 @@ theorem ConnectEntry.copied (h : ConnectEntry p lib cell r mid) (same : Frozen p
     and_true] at frame
   obtain ⟨one, two, three⟩ := frame
   obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, object, just, state,
-    host, code, coins, blocks, headers, grows⟩ := h
+    host, code, coins, headerCode, links, grows⟩ := h
   have host := host.frozen same
   have code := code.frozen same
   have coins := coins.frozen same
-  have blocks := blocks.frozen same
-  have headers := headers.frozen same
+  have headerCode := headerCode.frozen same
+  have links := links.frozen same
   have grows := grows.frozen same
   constructor <;> rv_fact
 
