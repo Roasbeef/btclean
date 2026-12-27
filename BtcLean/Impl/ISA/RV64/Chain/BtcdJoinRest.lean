@@ -5,7 +5,6 @@ import BtcLean.Impl.ISA.RV64.Chain.BlockSettled
 import BtcLean.Impl.ISA.RV64.Chain.HoldBest
 import BtcLean.Impl.ISA.RV64.Chain.HoldFlush
 import BtcLean.Impl.ISA.RV64.Chain.JoinNotice
-import BtcLean.Impl.ISA.RV64.Chain.JoinParts
 import BtcLean.Impl.ISA.RV64.Chain.JoinSlots
 
 /-!
@@ -38,7 +37,7 @@ def joinRestCost (G : Program) (V : IndexView) (C : CoinView) (n : Nat)
 set_option maxRecDepth 65536 in
 /-- The rest of the function. -/
 theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H.b H.i H.v g w)
-    (code : BestCode G C m) (parts : Linked G.p JoinPart.image m)
+    (code : BestCode G C m)
     (joins : Linked G.p BtcdBlockRV64.image m) (deep : G.deep + 1168 ≤ d)
     (deep' : C.deep + 656 ≤ d) (split : d + 288 ≤ depth)
     (run : HoldRun G V C S H (joinFrame H) n s t (C.after c.chain).headers W c depth e q m)

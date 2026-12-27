@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldCalls
 
   Checked claims:
   * `HoldRun.aside_input`: an input does not meet the ranges of the function.
-  * `HoldRun.find`: `LookupNode` returns the node of a hash.
+  * `HoldRun.find`, `HoldRun.findInput`: `LookupNode` returns the node of a hash.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -92,5 +92,21 @@ theorem HoldRun.find (run : HoldRun G V C S H f n s t l W c depth e q m)
     exact out.2
   · simp only [readMemory]
   · simp only [readMemory]
+
+/-- The same for a hash that is an input. -/
+theorem HoldRun.findInput (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
+    (code : Linked G.p BtcdIndexRV64.image m) (args : Covered [holdArgs H.sp] f)
+    (spill : Owned G.p.readable G.p.writable 8 (holdArgs H.sp)) (deep : G.deep + 512 ≤ depth)
+    (own : Within S.I (H.i + 48#64, 8)) (nodes : V.nodes H.base (S.data (H.i + 48#64)) ms g k)
+    (kept : ∀ r ∈ ms, r ∈ H.kept) (off : ∀ r ∈ ms, Off G r) (arg : q 10 = H.i)
+    (text : Text G S (q 11) K.bytes) (link : (q 1).toNat % 2 = 0)
+    (next : HoldGoes G V C S H f n s t l W c depth e m (q 1) (fun q => q 10 = g (hashKey K))
+      post) : Leads G.p G.lib ⟨btcdRV64IndexLookupBase, q, m⟩ post := by
+  obtain ⟨shown, last, bytes⟩ := run.known text
+  have input := text.own
+  rw [K.2] at input
+  exact run.find lib coins code args spill deep own nodes kept off arg shown last
+    (run.aside_input input) bytes link next
 
 end BtcLean.Impl.ISA.RV64.Chain
