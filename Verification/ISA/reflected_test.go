@@ -63,3 +63,27 @@ func TestCheckReflected(t *testing.T) {
 		t.Error("accepted another address")
 	}
 }
+
+func TestSpecTable(t *testing.T) {
+	source := "\ndef small : Array UInt32 := #[\n  0x01020304, 0x0a]\n"
+	body, err := specTable(source, "small", 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(body, []byte{4, 3, 2, 1, 10, 0, 0, 0}) {
+		t.Fatalf("read %x", body)
+	}
+	body, err = specTable(strings.Replace(source, "UInt32", "Nat", 1), "small", 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(body, []byte{4, 3, 2, 1, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0}) {
+		t.Fatalf("read %x", body)
+	}
+	if _, err := specTable(source, "other", 4); err == nil {
+		t.Error("accepted a missing table")
+	}
+	if _, err := specTable(strings.Replace(source, "0x0a", "x", 1), "small", 4); err == nil {
+		t.Error("accepted a word that is no number")
+	}
+}

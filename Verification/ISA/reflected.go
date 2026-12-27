@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"debug/elf"
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -24,6 +25,40 @@ var reflectedCode = []reflected{
 	{"coreRV64", "RV64/CoreSha256/TransformCode.lean", "_ZN12_GLOBAL__N_16sha2569TransformEPjPKhm"},
 	{"coreRV64", "RV64/CoreRipemd160/TransformCode.lean", "_ZN12_GLOBAL__N_19ripemd1609TransformEPjPKh"},
 	{"coreRV64", "RV64/CoreSha1/TransformCode.lean", "_ZN12_GLOBAL__N_14sha19TransformEPjPKh"},
+	{"btcdRV64", "RV64/GoSha256/BlockCode.lean", "crypto/internal/fips140/sha256.block.abi0"},
+	{"btcdRV64", "RV64/GoSha1/BlockCode.lean", "crypto/sha1.blockGeneric"},
+	{"btcdRV64", "RV64/GoRipemd160/BlockCode.lean", "golang.org/x/crypto/ripemd160._Block"},
+}
+
+// reflectedTables lists the tables of the block functions. A proof names the
+// address of the first one on a line of its own, and the others follow it. The
+// values are those of a file in BtcLean/Crypto.
+var reflectedTables = []struct {
+	target, file, line, spec string
+	// The number of bytes of an entry.
+	width int
+	// The variables and the arrays of the specification.
+	parts [][2]string
+}{
+	{"btcdRV64", "RV64/GoSha256/BlockRun.lean", "def constantsBase : Nat := 0x%x", "Sha256.lean", 4,
+		[][2]string{{"crypto/internal/fips140/sha256._K", "roundConstants"}}},
+	{"btcdRV64", "RV64/GoRipemd160/BlockRun.lean", "def tablesBase : Nat := 0x%x", "Ripemd160.lean", 8,
+		[][2]string{
+			{"golang.org/x/crypto/ripemd160._n", "leftOrder"},
+			{"golang.org/x/crypto/ripemd160._r", "leftShift"},
+			{"golang.org/x/crypto/ripemd160.n_", "rightOrder"},
+			{"golang.org/x/crypto/ripemd160.r_", "rightShift"},
+		}},
+}
+
+// reflectedPlaces lists other variables whose address a proof names on a line
+// of its own.
+var reflectedPlaces = []struct {
+	target, file, line, symbol string
+	size                       uint64
+}{
+	{"btcdRV64", "RV64/GoSha1/Program.lean", "abbrev fipsEnabled : Word × Nat := (0x%x#64, 1)",
+		"crypto/fips140.enabled", 1},
 }
 
 // reflectedPads lists the tables with the padding of a hash. The proofs name
@@ -53,6 +88,26 @@ var (
 	reflectedSize = regexp.MustCompile(`(?m)^  size := ([0-9]+)$`)
 	reflectedText = regexp.MustCompile(`(?m)^    "([0-9a-f]*)"$`)
 )
+
+// specTable reads an array of numbers from a file in BtcLean/Crypto. Each
+// entry has the given number of bytes.
+func specTable(source, name string, width int) ([]byte, error) {
+	_, rest, found := strings.Cut(source, "\ndef "+name+" : Array ")
+	kind, rest, open := strings.Cut(rest, " := #[")
+	body, _, closed := strings.Cut(rest, "]")
+	if !found || !open || !closed || kind != "UInt32" && kind != "Nat" {
+		return nil, fmt.Errorf("no table %s", name)
+	}
+	var out []byte
+	for _, word := range strings.Split(body, ",") {
+		value, err := strconv.ParseUint(strings.TrimSpace(word), 0, 32)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, binary.LittleEndian.AppendUint64(nil, value)[:width]...)
+	}
+	return out, nil
+}
 
 // parseReflected reads the address and the bytes of a Lean file with one function.
 func parseReflected(source string) (uint64, []byte, error) {
@@ -208,8 +263,62 @@ func checkReflectedImages(root string) error {
 			}
 			checked++
 		}
+		for _, r := range reflectedTables {
+			if r.target != t.name {
+				continue
+			}
+			source, err := read(r.file)
+			if err != nil {
+				return err
+			}
+			spec, err := read("../../Crypto/" + r.spec)
+			if err != nil {
+				return err
+			}
+			next := t.symbol(table, r.parts[0][0]).Value
+			if !has(source, r.line+"\n", next) {
+				return fmt.Errorf("%s: %s is at %#x", r.file, r.parts[0][0], next)
+			}
+			for _, part := range r.parts {
+				want, err := specTable(spec, part[1], r.width)
+				if err != nil {
+					return err
+				}
+				s := t.symbol(table, part[0])
+				if s.Value != next || s.Size != uint64(len(want)) {
+					return fmt.Errorf("%s: %s is at %#x with %d bytes", r.file, part[0], s.Value, s.Size)
+				}
+				body, err := loadedBytes(f, s.Value, len(want))
+				if err != nil {
+					return err
+				}
+				if !bytes.Equal(body, want) {
+					return fmt.Errorf("%s differs from %s", part[0], part[1])
+				}
+				next += s.Size
+				checked++
+			}
+		}
+		for _, r := range reflectedPlaces {
+			if r.target != t.name {
+				continue
+			}
+			source, err := read(r.file)
+			if err != nil {
+				return err
+			}
+			s := t.symbol(table, r.symbol)
+			if s.Size != r.size || !has(source, r.line+"\n", s.Value) {
+				return fmt.Errorf("%s: %s is at %#x with %d bytes", r.file, r.symbol, s.Value, s.Size)
+			}
+			checked++
+		}
 	}
-	if want := len(reflectedCode) + len(reflectedPads) + len(reflectedPointers); checked != want {
+	want := len(reflectedCode) + len(reflectedPads) + len(reflectedPointers) + len(reflectedPlaces)
+	for _, r := range reflectedTables {
+		want += len(r.parts)
+	}
+	if checked != want {
 		return fmt.Errorf("compared %d of %d entries", checked, want)
 	}
 	fmt.Printf("%d code images and constants of the hash proofs match\n", checked)
