@@ -128,11 +128,8 @@ theorem leads_coinAddAll {bs : List Word} {vs : List (Word × Nat)} {txs : List 
   clear bytes
   xgo_run
   have far' : ∀ s ∈ boxCells bs ++ vs, Away s cs := fun s one t two => (far t two s one).symm
-  refine leads_askId (tx := tx) (i := i) now pool.split.2 pool.split.1 far' ?ids rt msg types
+  refine leads_askId (tx := tx) (i := i) now pool.split.2 pool.split.1 far' ids rt msg types
     types' merkle sizes ?one two small ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?onward
-  case ids =>
-    refine ids.same (pool.split.2.same (w := [(r 4 + 18446744073709551472#64, 144)]) ?_ ?_) <;>
-      xgo_side
   case one => simpa only [↓readPut] using one
   case onward =>
     clear pool

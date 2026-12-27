@@ -14,7 +14,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins CoinMapView Fresh Given SpentAt)
-open BtcLean.Impl.ISA.RV64.Chain (coinbase_slots height_stored null_parts)
+open BtcLean.Impl.ISA.RV64.Chain (coinbase_slots height_stored null_parts spentBy_slots)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -113,7 +113,8 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
         simp only [last_index]
         refine leads_branch (fun last => ?_) fun other => ?_
         · xgo_run
-          xgo_keep pool lib.blocks.texts x.input.prevout.txid.bytes (List.replicate 32 0) with q heap eq
+          xgo_keep pool lib.blocks.texts x.input.prevout.txid.bytes (List.replicate 32 0) with q
+            heap eq
           · rw [bytes]
           · exact one.hash
           · exact gl.gl.zeroHash
@@ -159,7 +160,7 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
       case result =>
         rw [CoinTable.connectTx?, none, ite_eq_left (fun _ mem => nomatch mem)]
         exact ⟨zero, zero', rfl, (List.append_nil _).symm⟩
-      all_goals simp only [↓readPut]
+      all_goals assumption
     · rw [ite_eq_right first] at *
       have eq := spentBy_slots first
       have number : (spentBy tx).length = (slots tx).length := by rw [eq, List.length_map]
@@ -173,12 +174,31 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
         SpendKept r height (slots tx).length (S.data (S.data (r 3) + 8#64)) p last)
         ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, now.stores ?_, pool.stores now.able ?_,
           coins.same lib.maps ?here, state.spent.same ?there⟩, ?_, ?_,
-          ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩ ?rest
-      case rest =>
+          ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩ ?loop
+      case loop =>
         clear now pool state code' sigs scripts merkle sizes code
         intro last ⟨state, back, base, kept⟩
-        trace_state
-        sorry
+        refine leads_spendEach (xs := slots tx) (D := 816) lib gl rows (by rwa [slots_length]) low
+          ready' (by omega) (by omega) (Nat.le_add_right _ _) args view far (slots tx).length 0 _ _
+          _ t l (Nat.zero_add _) state (by xgo_midway) ⟨kept, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_
+        case refine_8 =>
+          intro v g heap all state mid slots
+          rw [List.drop_zero] at all state
+          rw [← eq] at state
+          refine leads_connectPut lib gl (.inr rfl) state ready' (by omega) mid far one two small
+            few short low (by omega) (Nat.le_add_left _ _) view slots.at0 slots.at3 slots.at1
+            slots.map fun q last hs' zero zero' coins spent fresh far' _ =>
+              ⟨hs', _, _, coins, spent, fresh, far', ?_⟩
+          rw [CoinTable.connectTx?, ite_eq_left (every.mpr all)]
+          exact ⟨zero, zero', rfl, rfl⟩
+        case refine_9 =>
+          intro v last t' l' no some pool coins spent
+          rw [List.drop_zero] at no
+          refine ⟨hs, t', l', coins.grow lib.maps (Nat.le_add_right _ _), spent,
+            pool.split.1.fresh m, far, ?_⟩
+          rw [CoinTable.connectTx?, ite_eq_right (every.not.mpr no)]
+          exact some
+        all_goals first | assumption | simp only [↓readPut]
       case here =>
         refine fun s mem => pool.same (w := [(r 4 + 18446744073709551432#64, 184)]) ?_ ?_ s
           (List.mem_append_left _ mem) <;> xgo_side

@@ -178,7 +178,7 @@ theorem leads_callBoxHash (rt : Runtime G) (hashes : HashLibrary G) (types : Btc
     (pool : Pool G.base S A sp l ((a + 56#64, 8) :: vs) m)
     (other : Pool G.base S A sp l ks m) (far : ∀ s ∈ (a + 56#64, 8) :: vs, Away s ks)
     (code : Linked G.p BtcdCoinsAMD64.image m')
-    (at_ : BlockBoxAt G S a b) (cache : BoxHashAt G.base m' a b.header.hash vs)
+    (at_ : BlockBoxAt G S a b) (cache : BoxHashAt G.base m a b.header.hash vs)
     (stores : Changes w m m')
     (link : Canonical (readLE m' sp 8)) (high : sp.toNat + 8 ≤ G.top)
     (clear : Away (sp, 8) [(sp + 8#64, 8)]) (forward : Forward r) (low_zero : r 46 = 0#64)
@@ -202,6 +202,7 @@ theorem leads_callBoxHash (rt : Runtime G) (hashes : HashLibrary G) (types : Btc
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64BlockBoxHashBase, r, g, m', fs⟩ post := by
   subst top at10
+  replace cache := cache.same (pool.same inner stores)
   have ready := ready_pool now (qs := []) pool stores link high clear forward low_zero high_zero rfl
     thread sub use
     (fun _ mem => nomatch mem) deep cheap ⟨away_nil, trivial⟩

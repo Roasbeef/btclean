@@ -104,7 +104,7 @@ theorem leads_txIds (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTypes
 /-- A call that asks for an id. The ranges `ks` stay as they are. -/
 theorem leads_askId (now : Now G.base S A sp depth w l new k m)
     (pool : Pool G.base S A sp l (boxCells bs ++ vs) m) (other : Pool G.base S A sp l ks m)
-    (far : ∀ s ∈ boxCells bs ++ vs, Away s ks) (ids : IdsAt G.base S m' bs vs txs) (rt : Runtime G)
+    (far : ∀ s ∈ boxCells bs ++ vs, Away s ks) (ids : IdsAt G.base S m bs vs txs) (rt : Runtime G)
     (msg : MessageLibrary G) (types : BtcdTypes S) (types' : MerkleTypes S)
     (code : Linked G.p BtcdMerkleAMD64.image m')
     (sizes : Linked G.p BtcdSizesAMD64.image m') (one : bs[i]? = some (r 0))
@@ -130,6 +130,7 @@ theorem leads_askId (now : Now G.base S A sp depth w l new k m)
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64TxHashBase, r, g, m', fs⟩ post := by
   subst top
+  replace ids := ids.same (pool.same inner stores)
   have ready := ready_pool now (qs := []) pool stores link high clear forward low_zero high_zero rfl
     thread sub use
     (fun _ mem => nomatch mem) deep cheap ⟨away_nil, trivial⟩
