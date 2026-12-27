@@ -163,6 +163,19 @@ theorem load_wide {k : Nat} (small : k ≤ 8) (h : 8 * k ≤ n) :
   rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt this,
     Nat.mod_eq_of_lt (readLE m a k).isLt]
 
+/-- A byte of a loaded word is a load of that byte. -/
+theorem load_part {k s : Nat} (small : k ≤ 8) (whole : s % 8 = 0) (lt : s < 8 * k) :
+    ((readLE m a k >>> s).setWidth 8).setWidth 64 = readLE m (a + BitVec.ofNat 64 (s / 8)) 1 := by
+  have split : 8 * (s / 8) = s := by omega
+  have byte := readLE_byte m a small (show s / 8 < k by omega)
+  rw [split] at byte
+  rw [BtcLean.Impl.Btcd.RiscV.readByte, ← Tokenizer.word, ← byte]
+
+/-- The first byte of a loaded word is a load of that byte. -/
+theorem load_first {k : Nat} (small : k ≤ 8) (some_ : 0 < k) :
+    ((readLE m a k).setWidth 8).setWidth 64 = readLE m a 1 := by
+  simpa using load_part (m := m) (a := a) small (Nat.zero_mod 8) (show 0 < 8 * k by omega)
+
 /-- The conditions after an instruction that sets the carry and a zero flag. -/
 theorem tested_tests : (Flags.tested c (some b)).test 2 = some c ∧
     (Flags.tested c (some b)).test 3 = some (!c) ∧

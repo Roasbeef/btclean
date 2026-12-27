@@ -92,6 +92,11 @@ theorem put_own (h : q i = a) : put q i a = q := by
   · rename_i eq; rw [eq, h]
   · rfl
 
+/-- Remember a fact about the current memory. -/
+theorem leads_have (claim : Memory → Prop) (h : claim m)
+    (next : claim m → Leads p lib ⟨pc, r, f, m, fs⟩ post) : Leads p lib ⟨pc, r, f, m, fs⟩ post :=
+  next h
+
 /-- The run depends on the register file, not on the way it is written. -/
 theorem leads_regs (h : q = r) (k : Leads p lib ⟨pc, r, f, m, fs⟩ post) :
     Leads p lib ⟨pc, q, f, m, fs⟩ post := h ▸ k

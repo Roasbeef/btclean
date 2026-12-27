@@ -196,6 +196,7 @@ import BtcLean.Impl.ISA.RV64.WideCall
 import BtcLean.Impl.ISA.X86.Wide.DecodeLocal
 import BtcLean.Impl.ISA.X86.Wide.Tactic
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
+import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.UintCompare
 import BtcLean.Impl.ISA.X86.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
@@ -238,8 +239,10 @@ import BtcLean.Impl.ISA.Symbolic.Spares
 import BtcLean.Impl.ISA.Symbolic.Solve
 import BtcLean.Impl.ISA.Symbolic.Words
 import BtcLean.Impl.ISA.Symbolic.CodeImage
+import BtcLean.Impl.ISA.BlockImages.BtcdHeaderAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdWorkAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64

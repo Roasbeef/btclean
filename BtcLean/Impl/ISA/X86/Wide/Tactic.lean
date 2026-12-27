@@ -170,7 +170,7 @@ macro "x_simp" : tactic => `(tactic|
     read_64, read_32, read_16, read_8,
     putReg_64, putReg_32, putReg_16, putReg_8,
     blend_read_8, blend_read_16, blend_twice_8, blend_zero_8, narrow_8, narrow_16, narrow_wide,
-    widen_8, widen_16, narrow_8_32, widen_8_32, load_wide, shifted, bit,
+    widen_8, widen_16, narrow_8_32, widen_8_32, load_wide, load_part, load_first, shifted, bit,
     minus_tests, bits_tests, plus_tests, borrow_tests, tested_tests, carry_tests, bit_tests,
     counted_tests, quotients_32, quotients_64, quotients_unsigned, below_test,
     Bool.toNat_false, Bool.toNat_true,

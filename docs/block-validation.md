@@ -326,3 +326,35 @@ sign flag of an addition only without signed overflow (`Plain`).
 with vector stores and a loop, and
 [`BlockSubsidy`](../BtcLean/Impl/ISA/X86/Chain/BlockSubsidy.lean) one with a
 division and a variable shift.
+
+## How to prove one function of btcd on x86-64
+
+The files are in [`X86/Chain/Go`](../BtcLean/Impl/ISA/X86/Chain/Go/Tactic.lean).
+The heap, the inputs and the state between two calls are the notions from RV64.
+`G.base` is the x86-64 program in the form that they expect, so new objects appear
+as `Fresh G.base m heap [] range`.
+
+    Ready G S r m rs l depth cost → … →
+      Leads G.p G.lib ⟨base, r, f, m, fs⟩
+        (Returned G ⟨base, r, f, m, fs⟩ rs cost fun q heap => result)
+
+* Arguments and results are in RAX, RBX, RCX, RDI, RSI, R8, R9, R10 and R11. These
+  are the registers 0, 3, 1, 7, 6, 8, 9, 10 and 11.
+* `r 4` points to the return address. The words where the callee may store its
+  arguments start at `r 4 + 8#64`.
+* `depth` is the frame with the saved frame pointer and eight bytes for the return
+  address of the next callee. A function that starts with `push %rbp` and
+  `sub $0x58,%rsp` needs `G.deep + 104` and starts with `xgo_start 96`.
+
+| RV64 | x86-64 |
+| --- | --- |
+| `go_start n` | `xgo_start n` |
+| `go_run` | `xgo_run` |
+| `go_call` | `xgo_call`. A theorem has two more arguments, the flags and the thread base |
+| `go_meet` | `xgo_meet` |
+| `go_copy` | not needed. The compiler copies a hash with vector registers |
+| `go_return` | `xgo_return` |
+
+`xgo_run` also runs loops with a fixed number of rounds.
+[`BtcdHashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) is a short
+example with such a loop, two calls and a write barrier.
