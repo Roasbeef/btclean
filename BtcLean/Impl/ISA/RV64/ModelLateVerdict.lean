@@ -61,8 +61,8 @@ theorem late_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh 
   have L := hashes_late l spends (flags := flags) (amount := ctx.amount.toBitVec) (link := link)
   rw [outs] at L
   refine h.agrees_late L (engine_tools l fun _ _ => id) (supplies l rfl) (program_caller l witness)
-    (fun _ => ⟨0, 128, long_things l, long_budget l⟩) (fun on => ?_) (by decide) (by decide) ordered l.selected spent rfl pk some'
-    fun _ _ => .of_rest
+    (fun _ => ⟨0, 128, long_things l, long_budget l⟩) (fun on => ?_) (by decide) (by decide) ordered
+    l.selected spent rfl pk some' fun _ _ => .of_rest
   exact List.eq_nil_of_length_eq_zero (by rw [things_length, empty on]; rfl)
 
 /-- For every spend in range there is a memory in which NewEngine and Execute accept exactly if
