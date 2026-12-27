@@ -233,7 +233,7 @@ theorem hashSequence (sink : HashSink p r (r 11) h 4320 m) (short : message.leng
   refine leads_pause (known := fun out => Changes [(r 2 - 4320#64, 4216)] heap out ∧
     readLE out (r 2 - 136#64) 4 = x.sequence.toBitVec.setWidth 64)
     ⟨by region, by rv_fact; exact signed_word _⟩ fun m2 ⟨stores, value⟩ => ?_
-  have fixed' := sink.frozen stores
+  have fixed' := sink.quiet stores
   have s := s.stores sink stores
   refine (Hashing.write (al := 4) (n := 4) sink short s (by rv_fact; decide) (by rv_fact)
     (by rv_fact) (by rv_fact) (encodeBitVecLE_length 4 _)

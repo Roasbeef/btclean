@@ -67,13 +67,18 @@ theorem Hashing.next (s : Hashing p lib cell h r m message left heap)
     since.trans (changes_parts changes (by simpa using ⟨.inl (by region), .inr .refl⟩))⟩
 
 /-- Stores to the stack change writable bytes only. -/
-theorem HashSink.frozen (sink : HashSink p r q h 4320 m)
-    (changes : Changes [(r 2 - 4320#64, 4216)] heap out) : Frozen p heap out := fun x fixed => by
+theorem HashSink.silent (sink : HashSink p r q h 4320 m)
+    (changes : Changes [(r 2 - 4320#64, 4320)] heap out) : Frozen p heap out := fun x fixed => by
   refine changes x fun a mem => Nat.not_lt.mp fun hit => fixed ?_
-  obtain rfl : a = (r 2 - 4320#64, 4216) := by simpa using mem
-  have part : Part (r 2 - 4320#64, 4216) (r 2 - 4320#64, 4320) := by region
-  have own := sink.stack.write.2 _ (part x hit)
+  obtain rfl : a = (r 2 - 4320#64, 4320) := by simpa using mem
+  have own := sink.stack.write.2 _ hit
   rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at own
+
+/-- So do stores to the locals. -/
+theorem HashSink.quiet (sink : HashSink p r q h 4320 m)
+    (changes : Changes [(r 2 - 4320#64, 4216)] heap out) : Frozen p heap out :=
+  sink.silent (changes_parts changes (by simpa using (by region :
+    Part (r 2 - 4320#64, 4216) (r 2 - 4320#64, 4320))))
 
 /-- Stores to the locals and to the stack below. -/
 theorem Hashing.stores (s : Hashing p lib cell h r m message left heap)
@@ -82,7 +87,7 @@ theorem Hashing.stores (s : Hashing p lib cell h r m message left heap)
     Hashing p lib cell h r m message left out := by
   obtain ⟨done, all, prior⟩ := s.prior
   have two := sink.two
-  exact s.next sink (changes.mono (by simp)) (sink.frozen changes)
+  exact s.next sink (changes.mono (by simp)) (sink.quiet changes)
     ⟨done, all, buffered_across prior changes (by region)⟩
 
 end BtcLean.Impl.ISA.RV64.Parse
