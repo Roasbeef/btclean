@@ -18,14 +18,14 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
 
 set_option maxRecDepth 65536 in
 /-- The function checks the proof of work of a new header. -/
 theorem accept_checked (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 24 ≤ acceptCost I) (regs : Regs cell c r u) (u20 : u 20 = c + 2528#64)
+    (few : d + 24 ≤ cost) (regs : Regs cell c r u) (u20 : u 20 = c + 2528#64)
     (u25 : u 25 = a) (u26 : u 26 = 4096#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 672#64, u, heap⟩ fun s =>
       P.pow.checkProofOfWork x.hash x.bits = true ∧ Reached (coreRV64AcceptBlockHeaderBase + 950#64)

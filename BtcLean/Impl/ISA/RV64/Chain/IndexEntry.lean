@@ -36,7 +36,7 @@ theorem new_entry (site : IndexSite p lib H M b n ks name t key x rest best cell
     (work : number heap (z + 80#64) 32 = coreChainWork (x :: rest.headers))
     (first : Changes (bestParts z r) heap mid) (status : readLE mid (z + 128#64) 4 = 2#64)
     (slot : readLE mid (r 12) 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers)))
-    (set : Joined p H (M + 128#64) t key (z + 40#64) out)
+    (set : Joined p H (M + 128#64) t key (z + 40#64) mid out)
     (last : Since H [] (joinParts M t r) 1 mid out) (same : Frozen p mid out) :
     NewEntry p H M b n ks name t key x rest best (r 12) m z c n' ks' gone
         (wroteParts M b n ks t r) (units (8 * (4 * ks.length + 32)) + 2) out ∧
@@ -107,7 +107,10 @@ theorem new_entry (site : IndexSite p lib H M b n ks name t key x rest best cell
     (fun s mem => (run.fresh.apart site.table.taken).mono ((parts s mem).trans behind))
     fun s mem q link => (run.nodeClear q link).mono (parts s mem)
   refine ⟨⟨run.same.trans same', own, live, run.fresh, run.perm, run.old, run.array, ?_, table,
-    ?_, fields.count, fields.total, by rv_fact, by rv_fact, set⟩, frame⟩
+    ?_, fields.count, fields.total, by rv_fact, by rv_fact, ⟨_, set,
+    fun q mem => step.owned (run.table.used q mem), fun a k own gap => step.owned fun i lt =>
+      run.since.used _ (own i lt) (outside_iff.mpr fun q mem hit =>
+        gap q mem _ hit (hits_offset lt))⟩⟩, frame⟩
   · refine ((run.since.parts fun q mem => ⟨q, ?_, .refl⟩).after whole fun q mem => ?_).less (by
       rw [insertCost]
       omega)

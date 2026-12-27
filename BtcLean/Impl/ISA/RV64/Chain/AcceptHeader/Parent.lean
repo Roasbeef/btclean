@@ -19,14 +19,14 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log y : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
 
 set_option maxRecDepth 65536 in
 /-- The function looks for the entry of the previous header. -/
 theorem accept_parent (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 20 ≤ acceptCost I)
+    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 20 ≤ cost)
     (regs : Regs cell c r u) (u20 : u 20 = c + 2528#64) (u26 : u 26 = 4096#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 950#64, u, heap⟩ fun s =>
       (∃ y ∈ I.nodes, I.name y = x.prevBlockHash ∧ readLE m (y + 128#64) 4 &&& 96#64 = 0#64 ∧

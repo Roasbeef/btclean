@@ -59,7 +59,10 @@ structure NewEntry (p : Permissions) (H : Heap (Data p)) (M b : Word) (n : Nat) 
   status : readLE out (z + 128#64) 4 = 2#64
   /-- The best entry. -/
   slot : readLE out a 8 = nextBest m best (z + 40#64) (coreChainWork (x :: rest.headers))
-  /-- The set of changed entries has the new entry. -/
-  set : Joined p H (M + 128#64) t key (z + 40#64) out
+  /-- The set of changed entries has the new entry. The function made its node when the new
+  table was in use, together with the memory of the caller except for the old array. -/
+  set : ∃ mid, Joined p H (M + 128#64) t key (z + 40#64) mid out ∧
+    (∀ q ∈ tableParts (M + 480#64) c n' ks', H.Owned mid q.1 q.2) ∧
+      ∀ a k, H.Owned m a k → (∀ q ∈ gone, Apart q (a, k)) → H.Owned mid a k
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -26,11 +26,11 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log : Word}
-  {r : Nat → Word} {m : Memory} {shows : Nat → Prop}
+  {cost : Nat} {r : Nat → Word} {m : Memory} {shows : Nat → Prop}
 
 set_option maxRecDepth 65536 in
 /-- The first part of the function. -/
-theorem accept_start (site : Site p lib H P genesis I x cell a c r m)
+theorem accept_start (site : Site p lib H P genesis I x cell a c cost r m)
     (cover : Cover p lib H shows log c) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase, r, m⟩ fun s =>
       Inside p lib H cell x [stackOf r] 0 [] r m s.mem ∧ Regs cell c r s.regs ∧
@@ -39,7 +39,7 @@ theorem accept_start (site : Site p lib H P genesis I x cell a c r m)
       (s.pc = coreRV64AcceptBlockHeaderBase + 208#64 ∧ x.hash = genesis ∨
         s.pc = coreRV64AcceptBlockHeaderBase + 122#64 ∧ x.hash ≠ genesis) := by
   obtain ⟨host, code, link, stack, stackTaken, r10, header, manager, first, firstValue, state,
-    stateGap, place, index, indexGap, known, more, room⟩ := site
+    stateGap, place, index, indexGap, known, room⟩ := site
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code.index .acceptBlockHeader
   have chain := manager.chain
@@ -78,7 +78,8 @@ theorem accept_start (site : Site p lib H P genesis I x cell a c r m)
     (name := I.name) (k := x.hash) (cell := cell) host code.index cover.index.compare
     (table := table) (gap := fun q mem => (tableGap q mem).mono (by rv_side))
     (key := by simp only [↓readPut]; exact spelled)
-    (stackTaken := taken_part next (by rv_side)) (r10 := by rv_fact; exact BitVec.add_comm ..)) with q1 fin changes1 found
+    (stackTaken := taken_part next (by rv_side)) (r10 := by rv_fact; exact BitVec.add_comm ..))
+    with q1 fin changes1 found
   have last := changes_frozen (p := p) changes1 (by simpa using by region)
   have saved := saved.copied last (changes_copy changes1 (by simpa using by region))
   have all := all.trans (changes_parts changes1 (by simpa using by region))

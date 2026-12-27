@@ -19,7 +19,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
+  {R : List (Word × Nat)} {d cost : Nat} {r u : Nat → Word} {m heap : Memory} {shows : Nat → Prop}
 
 /-- Ask the log, write the message if it wants one, and reject the header. -/
 local macro "refuse_parent " now:ident site:ident cover:ident all:ident verdict:ident
@@ -52,9 +52,9 @@ local macro "refuse_parent " now:ident site:ident cover:ident all:ident verdict:
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem refuse_missing (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
+    (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1272#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
@@ -64,9 +64,9 @@ theorem refuse_missing (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem refuse_failed (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
+    (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1210#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
@@ -76,9 +76,9 @@ theorem refuse_failed (now : Inside p lib H cell x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem refuse_branch (now : Inside p lib H cell x R d [] r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 12, 72) ∈ R) (fresh : FreshState p H (r 12) heap)
-    (few : d + 20 ≤ acceptCost I) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
+    (few : d + 20 ≤ cost) (regs : Rejecting cell r u) (u18 : u 18 = r 2 - 216#64)
     (u25 : u 25 = r 11 + 4#64) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1146#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)

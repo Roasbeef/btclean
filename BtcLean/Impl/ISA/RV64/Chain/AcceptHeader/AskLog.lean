@@ -14,13 +14,13 @@ the state and the code `linked` are the ones after the calls. -/
 macro "ask_log " now:ident site:ident cover:ident all:ident linked:ident out:ident stay:ident :
     tactic => `(tactic|
   (rv_run $linked
-   rv_heap (Inside.ask $now $site $cover $all (by first | omega | (unfold acceptCost; omega)))
+   rv_heap (Inside.ask $now $site $cover $all (by omega))
      with q1 out1 same1 keeps1 ⟨next1, stay1, answer⟩
    have $now := next1 same1
    have $linked := $(now).frame.code.index .acceptBlockHeader
    rv_run $linked
    rv_heap (Inside.tell $now .level rfl $site $cover $all
-     (by first | omega | (unfold acceptCost; omega)) ⟨by rv_fact, by rv_fact, by rv_fact⟩)
+     (by omega) ⟨by rv_fact, by rv_fact, by rv_fact⟩)
      with q2 $out same2 keeps2 ⟨next2, stay2⟩
    have $now := next2 same2
    have $stay := copy_trans stay2 stay1

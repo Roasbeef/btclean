@@ -19,7 +19,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a c log code : Word}
-  {R : List (Word × Nat)} {d : Nat} {s v : Text} {r u : Nat → Word} {m heap : Memory}
+  {R : List (Word × Nat)} {d cost : Nat} {s v : Text} {r u : Nat → Word} {m heap : Memory}
   {shows : Nat → Prop}
 
 set_option maxRecDepth 65536 in
@@ -36,8 +36,8 @@ private theorem judged_quiet (h : Judged p lib H cell x R d [] r code s v m heap
 set_option maxRecDepth 65536 in
 /-- `CheckBlockHeader` has failed. -/
 theorem judged_first (h : Judged p lib H cell x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 20 ≤ acceptCost I) (regs : Regs cell c r u) :
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 20 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 688#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
         (Refused p lib H cell R (d + 20) r code m)) := by
@@ -61,8 +61,8 @@ theorem judged_first (h : Judged p lib H cell x R d [] r code s v m heap)
 set_option maxRecDepth 65536 in
 /-- `ContextualCheckBlockHeader` has failed. -/
 theorem judged_second (h : Judged p lib H cell x R d [] r code s v m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 20 ≤ acceptCost I) (regs : Regs cell c r u) :
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 20 ≤ cost) (regs : Regs cell c r u) :
     Leads p lib ⟨coreRV64AcceptBlockHeaderBase + 1570#64, u, heap⟩
       (Reached (coreRV64AcceptBlockHeaderBase + 152#64)
         (Refused p lib H cell R (d + 20) r code m)) := by

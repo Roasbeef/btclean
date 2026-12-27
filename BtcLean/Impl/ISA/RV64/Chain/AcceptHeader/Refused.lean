@@ -22,7 +22,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a b c log code : Word}
-  {R : List (Word × Nat)} {d : Nat} {us vs : List Text} {s t y z : Text} {r w u : Nat → Word}
+  {R : List (Word × Nat)} {d cost : Nat} {us vs : List Text} {s t y z : Text} {r w u : Nat → Word}
   {m heap : Memory} {shows : Nat → Prop}
 
 /-- The registers in front of the epilogue. The result is `v`. -/
@@ -70,7 +70,7 @@ local macro "refuse " now:ident site:ident cover:ident all:ident parts:ident y1:
 set_option maxRecDepth 65536 in
 /-- The copy that sets the result itself. -/
 theorem refuse_first (now : Inside p lib H cell x R d (us ++ y :: z :: vs) r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (parts : us ++ vs = [t, s]) (y1 : y.at_ = r 2 - 152#64)
     (z1 : z.at_ = r 2 - 184#64) (s1 : s.at_ = r 12 + 8#64) (t1 : t.at_ = r 12 + 40#64)
     (mode : readLE heap (r 12) 4 = 1#64) (result : readLE heap (r 12 + 4#64) 4 = code)
@@ -82,7 +82,7 @@ theorem refuse_first (now : Inside p lib H cell x R d (us ++ y :: z :: vs) r m h
 set_option maxRecDepth 65536 in
 /-- The copy that returns the result of `Invalid`. -/
 theorem refuse_second (now : Inside p lib H cell x R d (us ++ y :: z :: vs) r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (parts : us ++ vs = [t, s]) (y1 : y.at_ = r 2 - 152#64)
     (z1 : z.at_ = r 2 - 184#64) (s1 : s.at_ = r 12 + 8#64) (t1 : t.at_ = r 12 + 40#64)
     (mode : readLE heap (r 12) 4 = 1#64) (result : readLE heap (r 12 + 4#64) 4 = code)

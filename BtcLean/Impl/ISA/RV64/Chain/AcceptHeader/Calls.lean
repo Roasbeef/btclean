@@ -23,7 +23,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {P : HeaderChainParams}
   {genesis : Hash256} {I : HeaderIndex} {x : BlockHeader} {cell a b c log : Word}
-  {R : List (Word × Nat)} {d : Nat} {ts us vs : List Text} {t : Text} {r w : Nat → Word}
+  {R : List (Word × Nat)} {d cost : Nat} {ts us vs : List Text} {t : Text} {r w : Nat → Word}
   {m heap : Memory} {shows : Nat → Prop}
 
 /-- The stack below the frame, seen from the stack pointer inside the function. -/
@@ -33,19 +33,19 @@ private theorem deep_eq (r : Nat → Word) : r 2 - 544#64 - 16384#64 = r 2 - 169
 
 /-- The stack below the frame is in use. -/
 theorem Inside.deepTaken (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) : H.Owned heap (r 2 - 16928#64) 16384 :=
+    (site : Site p lib H P genesis I x cell a c cost r m) : H.Owned heap (r 2 - 16928#64) 16384 :=
   taken_part (h.texts.step.owned site.stackTaken) (show Part (deep r) (stackOf r) by region)
 
 /-- There is room for more requests. -/
 theorem Inside.room (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (e : Nat) (few : d + e ≤ acceptCost I) :
+    (site : Site p lib H P genesis I x cell a c cost r m) (e : Nat) (few : d + e ≤ cost) :
     ∃ k, H.room heap (k + e) :=
   h.texts.room site.room e few
 
 /-- A call of `LogInstance`. -/
 theorem Inside.ask (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (w1 : (w 1).toNat % 2 = 0)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ cost) (w1 : (w 1).toNat % 2 = 0)
     (w2 : w 2 = r 2 - 544#64) :
     Leads p lib ⟨LogCall.log.base, w, heap⟩
       (Handed H ⟨LogCall.log.base, w, heap⟩ [deep r] fun q out =>
@@ -62,8 +62,8 @@ theorem Inside.ask (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A call that asks a question or writes a message. -/
 theorem Inside.tell (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
-    (quiet : f.builds = false) (site : Site p lib H P genesis I x cell a c r m)
-    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I)
+    (quiet : f.builds = false) (site : Site p lib H P genesis I x cell a c cost r m)
+    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ cost)
     (arguments : f.Arguments p H log c w heap) (w1 : (w 1).toNat % 2 = 0)
     (w2 : w 2 = r 2 - 544#64) :
     Leads p lib ⟨f.base, w, heap⟩ (Handed H ⟨f.base, w, heap⟩ [deep r] fun _ out =>
@@ -80,7 +80,7 @@ theorem Inside.tell (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
 
 /-- The log can print a string. -/
 theorem Inside.printable (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (mem : t ∈ ts)
+    (site : Site p lib H P genesis I x cell a c cost r m) (mem : t ∈ ts)
     (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) : Printable p H b heap := by
   have own := (site.slot (h.slots t mem)).1
   subst at_
@@ -88,8 +88,8 @@ theorem Inside.printable (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A message with the name of the function and one string. -/
 theorem Inside.tellNamed (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ cost) (mem : t ∈ ts)
     (small : t.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b) (names : Names w)
     (format : w 17 = 0x939aa8#64 ∨ w 17 = 0x939c40#64)
     (one : readLE heap (r 2 - 544#64) 8 = 0x937950#64)
@@ -107,8 +107,8 @@ theorem Inside.tellNamed (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A message with two strings. -/
 theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts) (mem' : s ∈ ts)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ cost) (mem : t ∈ ts) (mem' : s ∈ ts)
     (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b)
     (at' : s.at_ = b') (names : Names w) (format : w 17 = 0x939af8#64 ∨ w 17 = 0x939b38#64)
     (one : readLE heap (r 2 - 544#64) 8 = b) (two : readLE heap (r 2 - 536#64) 8 = b')
@@ -126,8 +126,8 @@ theorem Inside.tellTwo {b' : Word} {s : Text} (h : Inside p lib H cell x R d ts 
 
 /-- A message with the name of the function and two strings. -/
 theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a c r m) (cover : Cover p lib H shows log c)
-    (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I) (mem : t ∈ ts) (mem' : s ∈ ts)
+    (site : Site p lib H P genesis I x cell a c cost r m) (cover : Cover p lib H shows log c)
+    (all : stackOf r ∈ R) (few : d + 4 ≤ cost) (mem : t ∈ ts) (mem' : s ∈ ts)
     (small : t.size + 1 ≤ 2 ^ 20) (small' : s.size + 1 ≤ 2 ^ 20) (at_ : t.at_ = b)
     (at' : s.at_ = b') (names : Names w) (format : w 15 = 0x939ac8#64 ∨ w 15 = 0x939b70#64)
     (w16 : w 16 = b) (w17 : w 17 = b') (w1 : (w 1).toNat % 2 = 0)
@@ -140,7 +140,7 @@ theorem Inside.tellThree {b' : Word} {s : Text} (h : Inside p lib H cell x R d t
     w17 ▸ h.printable site mem' small' at'⟩ w1 w2
 
 /-- The place of a new string is on the stack. -/
-private theorem place_in (site : Site p lib H P genesis I x cell a c r m)
+private theorem place_in (site : Site p lib H P genesis I x cell a c cost r m)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) : Slot r b ∧ Part (b, 32) (stackOf r) := by
   have stack := site.stack
   rcases slot with rfl | rfl
@@ -149,8 +149,8 @@ private theorem place_in (site : Site p lib H P genesis I x cell a c r m)
 
 /-- A call that builds a string at `b`. -/
 theorem Inside.print (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
-    (builds : f.builds = true) (site : Site p lib H P genesis I x cell a c r m)
-    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I)
+    (builds : f.builds = true) (site : Site p lib H P genesis I x cell a c cost r m)
+    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ cost)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) (free : ∀ t ∈ ts, b ≠ t.at_)
     (arguments : f.Arguments p H log c w heap) (w1 : (w 1).toNat % 2 = 0)
     (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) :
@@ -175,8 +175,8 @@ theorem Inside.print (h : Inside p lib H cell x R d ts r m heap) (f : LogCall)
 
 /-- A call of `uint256::ToString`. -/
 theorem Inside.hashText {a' : Word} (h : Inside p lib H cell x R d ts r m heap)
-    (site : Site p lib H P genesis I x cell a' c r m)
-    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ acceptCost I)
+    (site : Site p lib H P genesis I x cell a' c cost r m)
+    (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (few : d + 4 ≤ cost)
     (slot : b = r 2 - 184#64 ∨ b = r 2 - 152#64) (free : ∀ t ∈ ts, b ≠ t.at_)
     (shown : Shown p.readable 1 (a, 32)) (w1 : (w 1).toNat % 2 = 0)
     (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) (w11 : w 11 = a) :
@@ -203,7 +203,7 @@ theorem Inside.hashText {a' : Word} (h : Inside p lib H cell x R d ts r m heap)
 
 /-- A call that returns the block of the string at `b`. -/
 theorem Inside.drop (h : Inside p lib H cell x R d (us ++ t :: vs) r m heap)
-    (site : Site p lib H P genesis I x cell a c r m)
+    (site : Site p lib H P genesis I x cell a c cost r m)
     (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (at_ : t.at_ = b)
     (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = r 2 - 544#64) (w10 : w 10 = b) :
     Leads p lib ⟨coreRV64StringDisposeBase, w, heap⟩

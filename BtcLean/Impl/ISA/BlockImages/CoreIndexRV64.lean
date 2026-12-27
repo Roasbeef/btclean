@@ -222,6 +222,16 @@ def coreRV64TreeNext : Array (BitVec 8) := #[
     0x98, 0x6f, 0xe3, 0x0d, 0xa7, 0xfe, 0x18, 0x6d, 0x63, 0x83, 0xe7, 0x00,
     0x3e, 0x85, 0x82, 0x80]
 
+/-- Linked address of _ZN11CBlockIndex11GetAncestorEi. -/
+def coreRV64AncestorOfBase : BitVec 64 := 0x32cd48
+
+/-- Bytes of _ZN11CBlockIndex11GetAncestorEi in increasing address order. -/
+def coreRV64AncestorOf : Array (BitVec 8) := #[
+    0x01, 0x11, 0x97, 0x87, 0x9d, 0x00, 0x83, 0xb7, 0xe7, 0xd4, 0x98, 0x63,
+    0x3a, 0xe4, 0x01, 0x47, 0x06, 0xec, 0x22, 0x67, 0x9c, 0x63, 0xb9, 0x8f,
+    0x01, 0x47, 0x81, 0xe7, 0xe2, 0x60, 0x05, 0x61, 0xad, 0xb5, 0x97, 0x40,
+    0xd3, 0xff, 0xe7, 0x80, 0x60, 0x5c]
+
 /-- Linked address of _ZN17ChainstateManager17AcceptBlockHeaderERK12CBlockHeaderR20BlockValidationStatePP11CBlockIndexb. -/
 def coreRV64AcceptBlockHeaderBase : BitVec 64 := 0x2d9278
 
@@ -475,6 +485,8 @@ inductive CoreIndexRV64 where
   | addToBlockIndex
   /-- See `coreRV64TreeNext`. -/
   | treeNext
+  /-- See `coreRV64AncestorOf`. -/
+  | ancestorOf
   /-- See `coreRV64AcceptBlockHeader`. -/
   | acceptBlockHeader
 
@@ -488,6 +500,7 @@ def CoreIndexRV64.image : CoreIndexRV64 → CodeImage
   | .entryInsert => ⟨coreRV64EntryInsertBase, coreRV64EntryInsert⟩
   | .addToBlockIndex => ⟨coreRV64AddToBlockIndexBase, coreRV64AddToBlockIndex⟩
   | .treeNext => ⟨coreRV64TreeNextBase, coreRV64TreeNext⟩
+  | .ancestorOf => ⟨coreRV64AncestorOfBase, coreRV64AncestorOf⟩
   | .acceptBlockHeader => ⟨coreRV64AcceptBlockHeaderBase, coreRV64AcceptBlockHeader⟩
 
 end BtcLean.Impl.ISA.BlockImages
