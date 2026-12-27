@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.RV64.Decode.TxState
 
   Checked claims:
 
-  * `ArenaOwn.record`: the function owns the script buffer after the call.
+  * `ArenaOwn.after`, `ArenaOwn.record`: the function owns the script buffer after the
+    call.
   * `TxSite.made`: the caller gets the script buffer back.
   * `budget_step`: the rest of the bytes pays for the other calls.
 -/
@@ -21,8 +22,23 @@ open Go
 variable {G : Program} {S : Given} {A : Activation} {sp : Word} {depth k k₁ n : Nat}
   {ks T W : List (Word × Nat)} {m heap : Memory} {a p : Word} {s t : Arena}
 
-/-- The function owns the script buffer after a call that staged `n` bytes at `p`.
-The ranges `T` go back to the pool. -/
+/-- The function owns the script buffer after a call that staged `n` bytes at `p`. -/
+theorem ArenaOwn.after (h : ArenaOwn G S A sp ks W m a s)
+    (was : Now G S A sp depth (ks ++ s.open) (ks ++ s.open) [] k m)
+    (now : Now G S A sp depth (ks ++ s.open) (ks ++ s.open) [] k₁ heap)
+    (step : ArenaStep G m heap a s t p n (8 * G.fee)) (fresh : Fresh G m heap [s.free] (p, n))
+    (rest : Pool G S A sp (ks ++ s.open) (s.kept ++ W) heap)
+    (same : ∀ q ∈ s.kept ++ W, Same q m heap) (paid : climb G s.size + 8 * G.fee ≤ k) :
+    Now G S A sp depth ks ks [] (k - (climb G s.size + 8 * G.fee) + climb G t.size) heap ∧
+      ArenaOwn G S A sp ks W heap a t ∧ Inside s.kept t.kept ∧ Inside [(p, n)] t.kept := by
+  obtain ⟨own, old, new⟩ := h.next was now step fresh rest same
+  have room := was.room
+  have more := step.room
+  refine ⟨(now.drop_pool).credit (by omega), own, old, fun q mem x hit => ?_⟩
+  obtain rfl := List.mem_singleton.mp mem
+  exact new x hit
+
+/-- The ranges `T` also go back to the pool. -/
 theorem ArenaOwn.record (h : ArenaOwn G S A sp (ks ++ T) W m a s)
     (parts : T.Pairwise Apart ∧ ∀ q ∈ T, Away q ks)
     (was : Now G S A sp depth (ks ++ T ++ s.open) (ks ++ T ++ s.open) [] k m)
@@ -33,15 +49,9 @@ theorem ArenaOwn.record (h : ArenaOwn G S A sp (ks ++ T) W m a s)
     Now G S A sp depth ks ks [] (k - (climb G s.size + 8 * G.fee) + climb G t.size) heap ∧
       ArenaOwn G S A sp ks (T ++ W) heap a t ∧ Inside s.kept t.kept ∧
         Inside [(p, n)] t.kept := by
-  obtain ⟨own, old, new⟩ := h.next was now step fresh rest same
-  have room := was.room
-  have more := step.room
-  have rich := (now.drop_pool).credit
-    (k' := k - (climb G s.size + 8 * G.fee) + climb G t.size) (by omega)
+  obtain ⟨rich, own, old, new⟩ := h.after was now step fresh rest same paid
   obtain ⟨now, own⟩ := own.put rich parts
-  refine ⟨now, own, old, fun q mem x hit => ?_⟩
-  obtain rfl := List.mem_singleton.mp mem
-  exact new x hit
+  exact ⟨now, own, old, new⟩
 
 /-- The caller gets the script buffer back. -/
 theorem TxSite.made {pool r : Nat → Word} {start m₀ : Memory} {ws old w l new : List (Word × Nat)}

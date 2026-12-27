@@ -39,7 +39,13 @@ code_window txOutputStart := (BtcdDecodeRV64.image .txDecode) 1570 232
 /-- One step of the loop over the outputs. -/
 code_window txOutputStep := (BtcdDecodeRV64.image .txDecode) 1802 254
 
+/-- One step of the loop over the items of a witness. -/
+code_window txItemStep := (BtcdDecodeRV64.image .txDecode) 3246 136
+
 /-- The error about too many witness items. -/
 code_window txErrorItems := (BtcdDecodeRV64.image .txDecode) 3552 168
+
+/-- The return with an error about a witness item. -/
+code_window txItemReturn := (BtcdDecodeRV64.image .txDecode) 3800 12
 
 end BtcLean.Impl.ISA.RV64.Decode
