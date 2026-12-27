@@ -296,6 +296,8 @@ import BtcLean.Impl.ISA.RV64.Chain.TxRejectSize
 import BtcLean.Impl.ISA.RV64.Chain.TxRejectValue
 import BtcLean.Impl.ISA.RV64.Chain.TxRejectInput
 import BtcLean.Impl.ISA.RV64.Chain.TxRejected
+import BtcLean.Impl.ISA.RV64.Chain.TxSizes
+import BtcLean.Impl.ISA.RV64.Chain.TxStart
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Limbs

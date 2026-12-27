@@ -121,7 +121,7 @@ abbrev txDesk (c : TxFault) (r : Nat → Word) : List (Word × Nat) :=
 /-- The places of a reject path. -/
 theorem TxSite.desk {tx : Tx} (site : TxSite p H tx r m) (c : TxFault) :
     Desk p H (txDesk c r) (r 2 - 272#64) (r 11) (r 2 - c.slot) (r 2 - 120#64) m := by
-  obtain ⟨_, stack, stackTaken, _, ⟨state, stateTaken, _, _, _⟩, stateGap, _⟩ := site
+  obtain ⟨_, stack, stackTaken, _, ⟨state, stateTaken, _, _, _⟩, stateGap, _, _, _, _⟩ := site
   have low : r 2 - 272#64 - 4272#64 = r 2 - 4544#64 := by
     rw [BitVec.sub_sub]
     rfl
