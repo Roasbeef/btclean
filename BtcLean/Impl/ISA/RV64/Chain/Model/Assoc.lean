@@ -205,19 +205,19 @@ theorem lookup_spec (h : assoc k m p ms f n) :
 
 /-- The bytes of a new node: the value `v`, the first pointer of the map, no mark and the
 key at `key`. -/
-def fresh (m : Memory) (p key v : Word) (i : Nat) : BitVec 8 :=
+def nodeByte (m : Memory) (p key v : Word) (i : Nat) : BitVec 8 :=
   if i < 8 then v.extractLsb' (8 * i) 8
   else if i < 16 then m (p + BitVec.ofNat 64 (i - 8))
   else if i < 24 then 0 else m (key + BitVec.ofNat 64 (i - 24))
 
 /-- The memory with one more node. -/
-def cons (m : Memory) (p key v : Word) (k : Nat) : Memory :=
-  storeLE 8 (take m (24 + k) (fresh m p key v)) p (next m)
+def pushNode (m : Memory) (p key v : Word) (k : Nat) : Memory :=
+  storeLE 8 (take m (24 + k) (nodeByte m p key v)) p (next m)
 
 variable {serve : Word → State → State} {key_ v w : Word} {rs old : List (Word × Nat)}
 
-private theorem cons_changes :
-    Changes [(p, 8)] (take m (24 + k) (fresh m p key_ v)) (cons m p key_ v k) :=
+private theorem pushNode_changes :
+    Changes [(p, 8)] (take m (24 + k) (nodeByte m p key_ v)) (pushNode m p key_ v k) :=
   changes_store .refl (fun _ => id) (.head _) _
 
 /-- The room that a node needs. -/
@@ -225,10 +225,10 @@ theorem node_room (small : k ≤ 36) (room : 64 ≤ heap.room m) :
     8 * ((24 + k + 7) / 8) ≤ heap.room m := by omega
 
 /-- One more node is a step of the library. -/
-theorem cons_grows (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p)
-    (mine : ∃ s ∈ rs, Part (p, 8) s) : Grows sp rs 64 m (cons m p key_ v k) := by
+theorem pushNode_grows (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p)
+    (mine : ∃ s ∈ rs, Part (p, 8) s) : Grows sp rs 64 m (pushNode m p key_ v k) := by
   refine ((take_grows (node_room small room)).le (d := 64) (by omega)).trans (d := 0)
-    (.writes cons_changes ?_ ?_)
+    (.writes pushNode_changes ?_ ?_)
   · rintro s (_ | ⟨_, mem⟩) x hit
     · exact ⟨(header x hit).2.2, (header x hit).2.1⟩
     · cases mem
@@ -238,82 +238,84 @@ theorem cons_grows (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Head
     · cases mem
 
 /-- The node is new. -/
-theorem cons_fresh (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) :
-    Fresh (program serve) m (cons m p key_ v k) old (next m, 24 + k) := fun x hit => by
-  have := take_fresh (serve := serve) (f := fresh m p key_ v) (old := old) (node_room small room)
+theorem pushNode_fresh (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) :
+    Fresh (program serve) m (pushNode m p key_ v k) old (next m, 24 + k) := fun x hit => by
+  have := take_fresh (serve := serve) (f := nodeByte m p key_ v) (old := old) (node_room small room)
     x hit
   refine ⟨this.1, this.2.1, ?_, this.2.2.2⟩
   change heap.live _ x
-  rw [(view_changes (cons_changes (key_ := key_) (v := v) (k := k)) ?_).1]
+  rw [(view_changes (pushNode_changes (key_ := key_) (v := v) (k := k)) ?_).1]
   · exact this.2.2.1
   · rintro s (_ | ⟨_, mem⟩) x hit
     · exact (header x hit).2.1
     · cases mem
 
 /-- All bytes in use outside the header stay the same. -/
-theorem cons_old (small : k ≤ 36) (room : 64 ≤ heap.room m) (live : heap.live m x)
-    (plain : ¬heap.records x) (off : ¬Hits (p, 8) x) : cons m p key_ v k x = m x :=
+theorem pushNode_old (small : k ≤ 36) (room : 64 ≤ heap.room m) (live : heap.live m x)
+    (plain : ¬heap.records x) (off : ¬Hits (p, 8) x) : pushNode m p key_ v k x = m x :=
   (ite_eq_right off).trans ((take_grows (sp := x) (rs := []) (node_room small room)).kept x
     ⟨live, plain, .inr le_rfl⟩ fun _ mem => by cases mem)
 
 /-- A new node does not meet a range that was in use. -/
-theorem cons_apart (small : k ≤ 36) (room : 64 ≤ heap.room m) {s : Word × Nat}
+theorem pushNode_apart (small : k ≤ 36) (room : 64 ≤ heap.room m) {s : Word × Nat}
     (used : ∀ x, Hits s x → heap.live m x) : Apart s (next m, 24 + k) := fun x hit other => by
   obtain ⟨_, mem, _⟩ := (take_fresh (serve := fun _ => id) (f := fun _ => 0)
     (node_room small room) (old := []) x other).2.2.2 (used x hit)
   cases mem
 
 /-- The bytes of the new node. -/
-theorem cons_byte (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) {i : Nat}
-    (lt : i < 24 + k) : cons m p key_ v k (next m + BitVec.ofNat 64 i) = fresh m p key_ v i :=
-  (ite_eq_right fun other => cons_apart small room (fun x hit => (header x hit).1) _ other
+theorem pushNode_byte (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) {i : Nat}
+    (lt : i < 24 + k) :
+    pushNode m p key_ v k (next m + BitVec.ofNat 64 i) = nodeByte m p key_ v i :=
+  (ite_eq_right fun other => pushNode_apart small room (fun x hit => (header x hit).1) _ other
     (hits_offset lt)).trans (take_byte (node_room small room) lt)
 
 /-- The words and the key of the new node. -/
-theorem cons_reads (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) :
-    readLE (cons m p key_ v k) p 8 = next m ∧ readLE (cons m p key_ v k) (next m) 8 = v ∧
-      readLE (cons m p key_ v k) (next m + 8#64) 8 = readLE m p 8 ∧
-      readLE (cons m p key_ v k) (next m + 16#64) 8 = 0#64 ∧
-      keyAt (cons m p key_ v k) (next m + 24#64) k = keyAt m key_ k := by
-  have byte {i : Nat} (lt : i < 24 + k) := cons_byte (key_ := key_) (v := v) small room header lt
+theorem pushNode_reads (small : k ≤ 36) (room : 64 ≤ heap.room m) (header : Header m p) :
+    readLE (pushNode m p key_ v k) p 8 = next m ∧ readLE (pushNode m p key_ v k) (next m) 8 = v ∧
+      readLE (pushNode m p key_ v k) (next m + 8#64) 8 = readLE m p 8 ∧
+      readLE (pushNode m p key_ v k) (next m + 16#64) 8 = 0#64 ∧
+      keyAt (pushNode m p key_ v k) (next m + 24#64) k = keyAt m key_ k := by
+  have byte {i : Nat} (lt : i < 24 + k) :=
+    pushNode_byte (key_ := key_) (v := v) small room header lt
   refine ⟨read_eight _ _ _, ?_, ?_, ?_, ?_⟩
   · refine BitVec.eq_of_getLsbD_eq fun i hi => ?_
     have := byte (i := i / 8) (by omega)
     rw [readLE_bit _ _ (by decide), decide_eq_true (by omega), Bool.true_and, Tokenizer.word,
-      this, fresh, ite_eq_left (by omega), BitVec.getLsbD_extractLsb',
+      this, nodeByte, ite_eq_left (by omega), BitVec.getLsbD_extractLsb',
       decide_eq_true (Nat.mod_lt _ (by decide)), Bool.true_and, Nat.div_add_mod]
   · refine read_copied fun i lt => ?_
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), fresh, ite_eq_right (by omega),
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), nodeByte, ite_eq_right (by omega),
       ite_eq_left (by omega), Nat.add_sub_cancel_left]
-  · have : readLE (cons m p key_ v k) (next m + 16#64) 8 = readLE (fun _ => 0) 0 8 := by
+  · have : readLE (pushNode m p key_ v k) (next m + 16#64) 8 = readLE (fun _ => 0) 0 8 := by
       refine read_copied fun i lt => ?_
-      rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), fresh, ite_eq_right (by omega),
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), nodeByte, ite_eq_right (by omega),
         ite_eq_right (by omega), ite_eq_left (by omega)]
     exact this.trans (by decide)
   · refine List.map_congr_left fun i mem => ?_
     have := List.mem_range.mp mem
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), fresh, ite_eq_right (by omega),
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, byte (by omega), nodeByte, ite_eq_right (by omega),
       ite_eq_right (by omega), ite_eq_right (by omega), Nat.add_sub_cancel_left]
 
 /-- One more node sets the value of the key at `key_`. The caller may still write the value. -/
 theorem assoc_push (small : k ≤ 36) (h : assoc k m p ms f n)
     (used : ∀ s ∈ ms, ∀ x, Hits s x → heap.live m x ∧ ¬heap.records x ∧ access.writable x)
     (room : 64 ≤ heap.room m)
-    (same : ∀ s ∈ ms, Same s (cons m p key_ v k) m')
-    (rest : Same (next m + 8#64, 16 + k) (cons m p key_ v k) m')
+    (same : ∀ s ∈ ms, Same s (pushNode m p key_ v k) m')
+    (rest : Same (next m + 8#64, 16 + k) (pushNode m p key_ v k) m')
     (value : readLE m' (next m) 8 = w) :
     assoc k m' p ((next m, 8) :: (next m + 8#64, 16 + k) :: ms)
       (Function.update f (keyAt m key_ k) (some w)) (n + 1) := by
   obtain ⟨⟨t, mem, part⟩, l, chain, apart, few, rfl⟩ := h
   have header : Header m p := fun x hit => used t mem x (part x hit)
-  obtain ⟨head, -, link, mark, name⟩ := cons_reads (key_ := key_) (v := v) small room header
+  obtain ⟨head, -, link, mark, name⟩ := pushNode_reads (key_ := key_) (v := v) small room header
   have old x (one : Node ms p k x) : Same (x, 24 + k) m m' := fun y hit => by
     obtain ⟨s, own, at_⟩ := one.inside small hit
-    refine (same s own y at_).trans (cons_old small room (used s own y at_).1
+    refine (same s own y at_).trans (pushNode_old small room (used s own y at_).1
       (used s own y at_).2.1 fun other => ?_)
     exact one.off y other hit
   have away x (one : Node ms p k x) : Apart (x, 24 + k) (next m, 24 + k) :=
-    cons_apart small room fun y hit => by
+    pushNode_apart small room fun y hit => by
       obtain ⟨s, own, at_⟩ := one.inside small hit
       exact (used s own y at_).1
   have nodes : ∀ x ∈ l, Same (x, 24 + k) m m' := fun x own => old x (chain.all x own)
@@ -334,11 +336,12 @@ theorem assoc_push (small : k ≤ 36) (h : assoc k m p ms f n)
   refine ⟨⟨t, .tail _ (.tail _ mem), part⟩, next m :: l, ⟨?_, next_some, ?_, ?_⟩,
     List.pairwise_cons.mpr ⟨fun x own z one two => away x (chain.all x own) z two one, apart⟩,
     Nat.succ_le_succ few, ?_⟩
-  · rw [(show Same (p, 8) (cons m p key_ v k) m' from fun x hit => same t mem x (part x hit)).read
+  · rw [(show Same (p, 8) (pushNode m p key_ v k) m' from
+        fun x hit => same t mem x (part x hit)).read
       fun _ => id, head]
   · refine ⟨(take_owned (n := 24 + k) 8 rfl (node_room small room)).toShown,
       ⟨_, .head _, fun _ => id⟩, ⟨_, .tail _ (.head _), fun _ => id⟩, ?_⟩
-    exact cons_apart small room fun x hit => (header x hit).1
+    exact pushNode_apart small room fun x hit => (header x hit).1
   · rw [rest.read inner, link]
     exact chain.same fun x own one => ⟨one.wider fun _ h => .tail _ (.tail _ h),
       (node_reads (nodes x own) small).2.1⟩

@@ -53,7 +53,7 @@ noncomputable def access_ (k : Nat) (s : State) : State :=
 /-- `mapassign` for keys of `k` bytes: a new node, whose value the caller writes. -/
 def assignKey (k : Nat) (s : State) : State :=
   ⟨s.regs 1, fun j => if j = 10 then next s.mem else s.regs j,
-    cons s.mem (s.regs 11) (s.regs 12) 0#64 k⟩
+    pushNode s.mem (s.regs 11) (s.regs 12) 0#64 k⟩
 
 /-- `(*mapSlice).get`: the pointer of the outpoint on the stack. -/
 noncomputable def sliceGet (s : State) : State :=
@@ -63,7 +63,7 @@ noncomputable def sliceGet (s : State) : State :=
 
 /-- `(*mapSlice).put`: a new node with the pointer at X11. -/
 def slicePut (s : State) : State :=
-  ⟨s.regs 1, s.regs, cons s.mem (s.regs 10) (s.regs 2 + 8#64) (s.regs 11) 36⟩
+  ⟨s.regs 1, s.regs, pushNode s.mem (s.regs 10) (s.regs 2 + 8#64) (s.regs 11) 36⟩
 
 /-- The memory with a mark on every node of the list that has the key. -/
 def strike (m : Memory) (k : Nat) (key : List (BitVec 8)) : List Word → Memory
@@ -160,10 +160,10 @@ theorem assign_leads {pc : Word} (at_ : serve pc ⟨pc, r, m⟩ = assignKey k �
   have room : 64 ≤ heap.room m := ready.room
   obtain ⟨⟨t, mem, part⟩, -⟩ := id map
   have header : Header m (r 11) := fun x hit => used t mem x (part x hit)
-  have grows : Grows (r 2) ((r 2 + 8#64, 24) :: ms) 64 m (cons m (r 11) (r 12) 0#64 k) :=
-    cons_grows small room header ⟨t, .tail _ mem, part⟩
-  have fresh old : Fresh (program serve) m (cons m (r 11) (r 12) 0#64 k) old (next m, 24 + k) :=
-    cons_fresh small room header
+  have grows : Grows (r 2) ((r 2 + 8#64, 24) :: ms) 64 m (pushNode m (r 11) (r 12) 0#64 k) :=
+    pushNode_grows small room header ⟨t, .tail _ mem, part⟩
+  have fresh old : Fresh (program serve) m (pushNode m (r 11) (r 12) 0#64 k) old (next m, 24 + k) :=
+    pushNode_fresh small room header
   have owned := take_owned (n := 24 + k) 8 rfl (node_room small room)
   have value_part : Part (next m, 8) (next m, 24 + k) := first_part (by omega)
   have rest_part : Part (next m + 8#64, 16 + k) (next m, 24 + k) :=
@@ -171,7 +171,7 @@ theorem assign_leads {pc : Word} (at_ : serve pc ⟨pc, r, m⟩ = assignKey k �
   refine leads_served at_ grows.frozen (grows.returned (ite_eq_right (by decide))
     (ite_eq_right (by decide)) ?_)
   change ∃ rest, (∀ s ∈ (next m, 8) :: rest,
-      Fresh (program serve) m (cons m (r 11) (r 12) 0#64 k) ms s) ∧ _
+      Fresh (program serve) m (pushNode m (r 11) (r 12) 0#64 k) ms s) ∧ _
   refine ⟨(next m + 8#64, 16 + k) :: ms, ?_, ?_, ?_, fun last w same value => ?_⟩
   · refine List.forall_mem_cons.mpr ⟨fun x hit => fresh ms x (value_part x hit),
       List.forall_mem_cons.mpr ⟨fun x hit => fresh ms x (rest_part x hit), fun s mem x hit => ?_⟩⟩
@@ -181,7 +181,7 @@ theorem assign_leads {pc : Word} (at_ : serve pc ⟨pc, r, m⟩ = assignKey k �
     · have one : (x - next m).toNat < 8 := one
       have two : (x - (next m + 8#64)).toNat < 16 + k := two
       bv_omega
-    · exact fun x one two => cons_apart small room (fun y hit => (used s mem y hit).1) x two
+    · exact fun x one two => pushNode_apart small room (fun y hit => (used s mem y hit).1) x two
         (value_part x one)
   · change Owned access.readable access.writable 8 (next m, 8)
     have fits : (next m).toNat + (24 + k) ≤ 2 ^ 64 := owned.read.1
@@ -384,12 +384,12 @@ theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
     obtain ⟨⟨t, mem, part⟩, -⟩ := id map
     have header : Header m (r 10) := fun x hit => used t mem x (part x hit)
     obtain ⟨-, value, -, -, -⟩ :=
-      cons_reads (key_ := r 2 + 8#64) (v := r 11) (k := 36) le_rfl room header
+      pushNode_reads (key_ := r 2 + 8#64) (v := r 11) (k := 36) le_rfl room header
     have grows : Grows (r 2) ([(r 2 + 8#64, 64)] ++ ms) 64 m
-        (cons m (r 10) (r 2 + 8#64) (r 11) 36) :=
-      cons_grows le_rfl room header ⟨t, .tail _ mem, part⟩
-    have fresh : Fresh (program serve) m (cons m (r 10) (r 2 + 8#64) (r 11) 36) ms
-        (next m, 60) := cons_fresh le_rfl room header
+        (pushNode m (r 10) (r 2 + 8#64) (r 11) 36) :=
+      pushNode_grows le_rfl room header ⟨t, .tail _ mem, part⟩
+    have fresh : Fresh (program serve) m (pushNode m (r 10) (r 2 + 8#64) (r 11) 36) ms
+        (next m, 60) := pushNode_fresh le_rfl room header
     have value_part : Part (next m, 8) (next m, 60) := first_part (by decide)
     have rest_part : Part (next m + 8#64, 52) (next m, 60) :=
       part_at (i := 8) (by decide) (by decide)
