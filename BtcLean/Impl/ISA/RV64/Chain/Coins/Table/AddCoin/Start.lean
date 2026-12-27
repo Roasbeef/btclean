@@ -119,7 +119,7 @@ theorem storeStart (site : StoreSite p lib H B v coins s w under G o c d cell r 
         (StoreOpened p lib H cell v r m) t ∨
       c.isSpendable = false ∧ Reached (coreRV64AddCoinBase + 390#64)
         (StoreOpened p lib H cell v r m) t := by
-  obtain ⟨setting, link, stack, stackTaken, holds, off, view, -, -, -, coin, apart, block, -⟩ :=
+  obtain ⟨setting, link, stack, stackTaken, holds, off, view, -, -, -, coin, apart, block, -, -⟩ :=
     site
   obtain ⟨object, taken, value, unspent, script, valid, origin, high⟩ := coin
   obtain ⟨size, place, wrap, spells⟩ := script

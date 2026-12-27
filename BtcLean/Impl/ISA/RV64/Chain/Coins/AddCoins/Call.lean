@@ -155,7 +155,7 @@ theorem putCall (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
     refine { link := by rw [w1]; decide, stack := ?_, taken := ?_, off := ?_,
              view := by rw [w10]; exact now.view, point := by rw [w11]; exact point,
              still := .inr ?_, room := by rw [w10]; exact now.room site.room (more.trans_le most),
-             object := by rw [w12]; exact coin, apart := ?_, block := ?_, fresh := ?_ }
+             object := by rw [w12]; exact coin, apart := ?_, block := ?_, small := ?_, fresh := ?_ }
     · rw [below]
       region
     · rw [below]
@@ -175,6 +175,9 @@ theorem putCall (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
         rcases inside with rfl | rfl
         · exact whole.mono low
         · exact whole.mono coinPart
+    · have short := site.short _ (List.getElem_mem lt)
+      unfold scriptLimit at short
+      exact Nat.lt_of_le_of_lt (Nat.add_le_add_right short 29) (by decide)
     · intro _
       rw [w13, baseFlag]
       by_cases yes : tx.Coinbase

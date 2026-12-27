@@ -51,6 +51,8 @@ structure StoreSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   /-- So is the block of the script, which is also apart from the object. -/
   block : ∀ b ∈ coinBlock d c, ∀ q ∈ s.ranges v ++ G ++ [(r 2 - 4480#64, 4480), (r 12, 48)],
     Apart q b
+  /-- The size of the script fits a signed number of 32 bits. -/
+  small : c.output.scriptPubKey.code.val.length + 29 < 2 ^ 31
   /-- The caller allows that a coin is replaced, or there is no coin. -/
   fresh : c.isSpendable = true → r 13 ≠ 0#64 ∨ coins.lookup o = none
 

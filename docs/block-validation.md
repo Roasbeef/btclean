@@ -56,6 +56,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `erase` of the coin cache | Core RV64 | [`leads_eraseNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/EraseNode.lean) |
 | `CCoinsViewCache::FetchCoin`, given `GetCoin` of the view below | Core RV64 | [`leads_fetchCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/FetchCoin.lean) |
 | `CCoinsViewCache::SpendCoin` of the concrete cache | Core RV64 | [`leads_spendCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/SpendCoin.lean) |
+| `CCoinsViewCache::AddCoin` of the concrete cache | Core RV64 | [`leads_storeCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AddCoin.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
