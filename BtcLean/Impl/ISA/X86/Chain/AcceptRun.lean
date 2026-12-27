@@ -97,13 +97,16 @@ theorem AcceptRun.line (run : AcceptRun G V P S rs cost m₀ old u i v p a s T H
       ((u 4 + 18446744073709551360#64, 256) :: (u 4, 8) :: logRanges u) [] c m :=
   run.now.inner (by region) (by region) cheap
 
-/-- The view of the header chain and its array last. -/
+/-- The view of the header chain and its array last, also behind writes of the
+function. -/
 theorem AcceptRun.last (run : AcceptRun G V P S rs cost m₀ old u i v p a s T H e q m)
-    (off : Off G.base (v, 32)) :
-    ∀ r ∈ [(v + 8#64, 24), (s.array, 8 * s.room)], Lasting G.base m r :=
-  List.forall_mem_cons.mpr ⟨(off.part (by region)).lasting (run.now.held (v, 32) (by simp) |>.part
-    (by region)), List.forall_mem_cons.mpr ⟨(run.store.off _ (.head _)).lasting
-      (run.now.held _ (by simp)), fun _ mem => (nomatch mem)⟩⟩
+    (off : Off G.base (v, 32)) (stores : Changes ((u 4 + 18446744073709551360#64, 256) ::
+      acceptRanges u i v s.array s.room) m m') :
+    ∀ r ∈ [(v + 8#64, 24), (s.array, 8 * s.room)], Lasting G.base m' r := by
+  have now := run.now.stores stores
+  exact List.forall_mem_cons.mpr ⟨(off.part (by region)).lasting
+    (now.held (v, 32) (by simp) |>.part (by region)), List.forall_mem_cons.mpr
+      ⟨(run.store.off _ (.head _)).lasting (now.held _ (by simp)), fun _ mem => (nomatch mem)⟩⟩
 
 /-- The state behind a log line. -/
 theorem AcceptRun.behind (run : AcceptRun G V P S rs cost m₀ old u i v p a s T H e q m)
