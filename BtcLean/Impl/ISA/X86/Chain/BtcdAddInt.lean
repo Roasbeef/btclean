@@ -176,4 +176,181 @@ private theorem leads_numberSign (rt : Runtime G) (msg : MessageLibrary G) (type
         · exact Symbolic.Bytes.same (n := 1) (byte_loaded tail) rfl (by region)
         · exact byte_stored (by decide)
 
+set_option maxRecDepth 65536 in
+/-- AddInt64 has written the bytes of the magnitude. -/
+private theorem leads_numberEnd (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTypes S)
+    {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31)
+    (small : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16))) (zero : v ≠ 0) {i : Nat} {done : List UInt8}
+    (state : NumberState G S r m d heap q) (length : done.length = i) (most : i ≤ 4)
+    (steps : ScriptNum.magnitudeBytes v.natAbs = done) (at2 : q 2 = 0#64)
+    (at7 : q 7 = r 4 + 18446744073709551543#64) (at3 : q 3 = BitVec.ofNat 64 i)
+    (at6 : q 6 = 9#64) (at8 : q 8 = BitVec.ofInt 64 v)
+    (front : Symbolic.Bytes heap (r 4 + 18446744073709551543#64) done) :
+    Leads G.p G.lib ⟨0x797b64#64, q, g, heap, fs⟩
+      (Returned G ⟨btcdAMD64AddIntBase, r, f, m, fs⟩
+        [(r 4 + 8#64, 16), (r 0, 40), (d, 5)] (G.fee + 24) fun q heap => q 0 = r 0 ∧
+          ∃ d', Built G.base m heap (r 0) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
+  obtain ⟨low, last, eq, -⟩ := ScriptNum.magnitudeBytes_eq_append (Int.natAbs_ne_zero.mpr zero)
+  obtain rfl := steps.symm.trans eq
+  rw [List.length_append, List.length_cons, List.length_nil] at length
+  subst length
+  have code := state.code
+  xgo_run 653
+  refine leads_numberSign rt msg types state rfl (by omega) bound bound' small zero
+    (encode_steps eq) at7 at3 at6 at8 (fun i lt => ?_) ?_
+  · have := front i (by rw [List.length_append]; omega)
+    rwa [List.getElem_append_left lt] at this
+  · have := front low.length (by simp)
+    rw [Btcd.RiscV.readByte, this, List.getElem_append_right le_rfl]
+    apply BitVec.eq_of_toNat_eq
+    have lt := last.toNat_lt
+    simp
+
+set_option maxRecDepth 65536 in
+/-- AddInt64 writes the bytes of the magnitude. It has written `done`. -/
+private theorem leads_numberLoop (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTypes S)
+    {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31)
+    (small : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16))) (zero : v ≠ 0) {k : Nat} :
+    ∀ {i rest : Nat} {done : List UInt8} {heap : Memory} {q : Nat → Word} {g : Flags}
+      (_state : NumberState G S r m d heap q) (_length : done.length = i) (_left : i + k = 4)
+      (_less : rest < 256 ^ k)
+      (_steps : ScriptNum.magnitudeBytes v.natAbs = done ++ ScriptNum.magnitudeBytes rest)
+      (_at2 : q 2 = BitVec.ofNat 64 rest)
+      (_at7 : q 7 = r 4 + 18446744073709551543#64) (_at3 : q 3 = BitVec.ofNat 64 i)
+      (_at6 : q 6 = 9#64) (_at8 : q 8 = BitVec.ofInt 64 v)
+      (_front : Symbolic.Bytes heap (r 4 + 18446744073709551543#64) done),
+    Leads G.p G.lib ⟨0x797b64#64, q, g, heap, fs⟩
+      (Returned G ⟨btcdAMD64AddIntBase, r, f, m, fs⟩
+        [(r 4 + 8#64, 16), (r 0, 40), (d, 5)] (G.fee + 24) fun q heap => q 0 = r 0 ∧
+          ∃ d', Built G.base m heap (r 0) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
+  induction k with
+  | zero =>
+    intro i rest done heap q g state length left less steps at2 at7 at3 at6 at8 front
+    obtain rfl := Nat.lt_one_iff.mp less
+    exact leads_numberEnd rt msg types bound bound' small zero state length (by omega)
+      (by simpa using steps) at2 at7 at3 at6 at8 front
+  | succ k ih =>
+    intro i rest done heap q g state length left less steps at2 at7 at3 at6 at8 front
+    have big : rest < 2 ^ 32 := less.trans_le (by
+      calc 256 ^ (k + 1) ≤ 256 ^ 4 := Nat.pow_le_pow_right (by decide) (by omega)
+        _ = 2 ^ 32 := by decide)
+    have value : (BitVec.ofNat 64 rest).toInt = rest := by
+      rw [BitVec.toInt_eq_toNat_of_lt] <;> simp only [BitVec.toNat_ofNat] <;> omega
+    rcases Nat.eq_zero_or_pos rest with rfl | more
+    · exact leads_numberEnd rt msg types bound bound' small zero state length (by omega)
+        (by simpa using steps) at2 at7 at3 at6 at8 front
+    obtain ⟨ready, args, cells, array, now, code, ⟨data, len, cap, fine⟩, mid, at0⟩ := id state
+    xgo_resume 144
+    xgo_run
+    rw [value, ite_eq_right (by omega)]
+    rw [ScriptNum.magnitudeBytes_of_ne_zero (n := rest) (by omega), List.append_cons] at steps
+    have quotient : rest / 256 < 256 ^ k := by
+      rw [Nat.div_lt_iff_lt_mul (by decide), ← pow_succ]
+      exact less
+    have fits : i ≤ 3 := by omega
+    have longer : (done ++ [UInt8.ofNat (rest % 256)]).length = i + 1 := by
+      rw [List.length_append, length, List.length_singleton]
+    interval_cases i
+    all_goals
+      xgo_run 516
+      refine ih (by number_state) longer (by omega) quotient
+        steps (by simp only [↓readPut, next_byte_word (big.trans (by decide))])
+        (by xtx_fact) (by simp only [↓readPut]) (by xtx_fact) (by xtx_fact)
+        (Symbolic.Bytes.append (Symbolic.Bytes.same front length (by front_same)) ?_)
+      simp only [length, BitVec.add_assoc, addLiterals, BitVec.add_zero]
+      exact byte_stored (by rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]; exact low_byte_word rest)
+
+private theorem is_minus_one {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31) :
+    BitVec.ofInt 64 v = 18446744073709551615#64 ↔ v = -1 := by
+  rw [← BitVec.toNat_inj, BitVec.toNat_ofInt]
+  simp only [BitVec.toNat_ofNat]
+  omega
+
+set_option maxRecDepth 65536 in
+/-- AddInt64 gets the builder and a number of 32 bits. -/
+theorem leads_addInt (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTypes S)
+    (code : Linked G.p BtcdBlockContextAMD64.image m)
+    {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31)
+    (ready : Ready G S r m [(r 4 + 8#64, 16), (r 0, 40), (d, 5)] [] (G.deep + 112 + 88 + 152)
+      (G.fee + 24))
+    (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
+    (cells : Owned (reads G.p) (writes G.p) 8 (r 0, 40))
+    (array : Owned (reads G.p) (writes G.p) 1 (d, 5)) (at3 : r 3 = BitVec.ofInt 64 v)
+    (at_ : BuilderAt m (r 0) d 0 5) :
+    Leads G.p G.lib ⟨btcdAMD64AddIntBase, r, f, m, fs⟩
+      (Returned G ⟨btcdAMD64AddIntBase, r, f, m, fs⟩
+        [(r 4 + 8#64, 16), (r 0, 40), (d, 5)] (G.fee + 24) fun q heap => q 0 = r 0 ∧
+          ∃ d', Built G.base m heap (r 0) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
+  obtain ⟨data, len, cap, fine⟩ := at_
+  have sign : (BitVec.ofInt 64 v).toInt = v := by
+    rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le] <;> omega
+  have none : BitVec.ofInt 64 v = 0#64 ↔ v = 0 := by
+    rw [← BitVec.toInt_inj, sign]
+    exact .rfl
+  have whole := ready
+  xgo_start 144
+  have old : Fresh G.base m m [(d, 5)] (d, 1) := fun x hit => by
+    have hit' : Hits (d, 5) x := lt_of_lt_of_le (b := 1) hit (Nat.le_add_left 1 4)
+    have able := now.able (d, 5) (by simp) x hit'
+    exact ⟨able.1, able.2.1, (now.held (d, 5) (by simp) x hit').live, fun _ => ⟨_, .head _, hit'⟩⟩
+  xgo_run
+  by_cases zero : BitVec.ofInt 64 v = 0#64
+  · rw [ite_eq_left zero]
+    obtain rfl := none.mp zero
+    xgo_run
+    xgo_return
+    refine ⟨by xtx_fact, d, old.later ((now.stores (by region)).held (d, 5) (by simp)) fun x hit =>
+      lt_of_lt_of_le (b := 1) hit (Nat.le_add_left 1 4), owned_first array, ?_, ?_, ?_, ?_⟩
+    · simp only [readMemory]
+    · simp only [readMemory]
+      rfl
+    · simp only [readMemory]
+    · exact byte_stored (x := 0) rfl
+  have some' := none.not.mp zero
+  rw [ite_eq_right zero]
+  xgo_run
+  refine leads_shared 0x797a06#64 (fun u heap => Midway G 144 r m u heap ∧ u 1 = 5#64 ∧
+    u 2 = 1#64 ∧ u 8 = d ∧ u 0 = r 0 ∧ u 3 = BitVec.ofInt 64 v ∧ (v = -1 ∨ (1 ≤ v ∧ v ≤ 16)))
+    (fun u g ⟨mid, at1, at2, at8, at0, at3, small⟩ => ?_) fun few => ?_
+  · obtain ⟨top_now, base_now, thread_now, low_now, high_now, forward_now, back, saved⟩ := mid
+    simp only [subLiteral] at top_now base_now saved
+    xgo_run
+    xgo_return
+    have eq : pushInt64 v = [UInt8.ofNat (v + 0x50).toNat] := ite_eq_left small
+    rw [eq]
+    refine ⟨by xtx_fact, d, old.later ((now.stores (by region)).held (d, 5) (by simp)) fun x hit =>
+      lt_of_lt_of_le (b := 1) hit (Nat.le_add_left 1 4), owned_first array, ?_, ?_, ?_, ?_⟩
+    · simp only [readMemory]
+    · simp only [readMemory]
+      rfl
+    · simp only [readMemory]
+    · exact byte_stored (by rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]; exact opcode_byte small)
+  by_cases minus : BitVec.ofInt 64 v = 18446744073709551615#64
+  · rw [ite_eq_left minus]
+    exact few _ _ ⟨by xgo_midway, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact,
+      .inl ((is_minus_one bound bound').mp minus)⟩
+  rw [ite_eq_right minus]
+  xgo_run
+  by_cases small : (BitVec.ofInt 64 v + 18446744073709551615#64).toNat ≤ 15
+  · rw [ite_eq_left small]
+    exact few _ _ ⟨by xgo_midway, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact,
+      .inr ((has_opcode bound bound').mp small)⟩
+  have plain : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16)) := fun h =>
+    h.elim ((is_minus_one bound bound').not.mp minus) ((has_opcode bound bound').not.mp small)
+  have word := magnitude_word bound bound'
+  have less : v.natAbs < 256 ^ 4 := by omega
+  rw [ite_eq_right small]
+  xgo_run 516
+  have value : (if (BitVec.ofInt 64 v).toInt < 0 then -BitVec.ofInt 64 v
+      else BitVec.ofInt 64 v) = BitVec.ofNat 64 v.natAbs := by
+    rw [sign, ← word]
+    by_cases up : 0 ≤ v
+    · rw [ite_eq_right (Int.not_lt.mpr up), ite_eq_left up]
+    · rw [ite_eq_left (Int.not_le.mp up), ite_eq_right up]
+      exact (BitVec.zero_sub _).symm
+  exact leads_numberLoop rt msg types bound bound' plain some' (i := 0) (done := [])
+    (by number_state) rfl rfl less rfl (by simp only [↓readPut, value])
+    (by xtx_fact) (by simp only [↓readPut]) (by xtx_fact) (by xtx_fact)
+    fun _ lt => absurd lt (Nat.not_lt_zero _)
+
 end BtcLean.Impl.ISA.X86.Chain
