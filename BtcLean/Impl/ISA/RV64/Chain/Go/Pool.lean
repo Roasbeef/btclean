@@ -85,6 +85,20 @@ theorem Now.pool (now : Now G S A sp depth (w ++ hs) (l ++ hs) new k m)
   mine := fun r mem => now.mine r (List.mem_append_right _ mem)
   away := away
 
+/-- The spill area of a call meets no range of a set. -/
+theorem Pool.spill {s t : Word × Nat} (h : Pool G S A sp l hs m) (use : Covered [s] l)
+    (far : Away s (t :: ps)) : Away s (t :: (ps ++ hs)) := by
+  intro q mem
+  rw [← List.cons_append] at mem
+  rcases List.mem_append.mp mem with mem | mem
+  · exact far q mem
+  · obtain ⟨u, one, part⟩ := use s (.head _)
+    exact fun x hit other => h.away q mem u one x other (part x hit)
+
+/-- An input meets no range that the function writes. -/
+theorem Pool.away_input {s : Word × Nat} (h : Pool G S A sp l hs m) (own : Within S.I s) :
+    Away s hs := fun q mem x hit other => (h.able q mem x other).2.2 (own x hit)
+
 private theorem spares_left (h : Spares (l ++ hs) rs m m') : Spares l rs m m' :=
   fun r mem => h r (List.mem_append_left _ mem)
 
@@ -122,7 +136,7 @@ theorem leads_find (lib : SetLibrary G V) (now : Now G S A sp depth w l new k m)
     (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 24)] w)
     (use : Covered [(sp + 8#64, 24)] l) (own : Covered ps l) (key : Held G sp m (r 12, n))
     (bytes : keyAt m' (r 12) n = b) (shown : Shown G.p.readable 1 (r 12, n))
-    (far : Away (sp + 8#64, 24) ps)
+    (far : Away (sp + 8#64, 24) ((r 12, n) :: ps))
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
       Now G S A sp depth w l new k heap → Still S.I S.start heap →
       Spares l [(sp + 8#64, 24)] m' heap →
@@ -134,7 +148,7 @@ theorem leads_find (lib : SetLibrary G V) (now : Now G S A sp depth w l new k m)
   have big := (now.with_pool pool).hold key
   have ready : Ready G S r m' [(r 2 + 8#64, 24)] ((r 12, n) :: (ps ++ hs)) G.deep 0 := by
     refine big.ready (changes_left stores) link rfl thread (covered_left sub) ?_ ?_ deep
-      (Nat.zero_le _)
+      (Nat.zero_le _) ⟨?_, trivial⟩
     · intro s mem
       obtain ⟨q, one, part⟩ := use s mem
       exact ⟨q, List.mem_cons_of_mem _ (List.mem_append_left _ one), part⟩
@@ -145,6 +159,7 @@ theorem leads_find (lib : SetLibrary G V) (now : Now G S A sp depth w l new k m)
       · obtain ⟨q, one, part⟩ := own s mem
         exact ⟨q, List.mem_cons_of_mem _ (List.mem_append_left _ one), part⟩
       · exact ⟨s, List.mem_cons_of_mem _ (List.mem_append_right _ mem), .refl⟩
+    · exact pool.spill use far
   refine leads_pool now pool (lib.find S r m' n g _ K c type map ready shown) stores rfl thread sub
     use (Nat.zero_le _) fun q heap top thread was now still spares out frozen => ?_
   obtain ⟨pool, same, found⟩ := out
@@ -155,7 +170,7 @@ theorem leads_find (lib : SetLibrary G V) (now : Now G S A sp depth w l new k m)
     obtain ⟨u, one, part⟩ := own s mem
     refine spares u one x (part x hit) (outside_iff.mpr fun v two other => ?_)
     obtain rfl := List.mem_singleton.mp two
-    exact far s mem x other hit
+    exact far s (.tail _ mem) x other hit
   · exact same s mem
 
 /-- `mapassign` adds a key. The set may get new ranges, which join the pool. -/
@@ -166,8 +181,9 @@ theorem leads_insert (lib : SetLibrary G V)
     (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
     (deep : G.deep ≤ depth) (sub : Covered ((sp + 8#64, 24) :: ps) w)
     (use : Covered ((sp + 8#64, 24) :: ps) l) (key : Held G sp m (r 12, n))
-    (bytes : keyAt m' (r 12) n = b)
-    (shown : Shown G.p.readable 1 (r 12, n))
+    (bytes : keyAt m' (r 12) n = b) (shown : Shown G.p.readable 1 (r 12, n))
+    (far : Away (sp + 8#64, 24) ((r 12, n) :: ps)) (near : Away (r 12, n) ps)
+    (nearer : Away (r 12, n) hs)
     (next : ∀ hs' c' q heap, q 2 = sp → q 27 = G.thread →
       Now G S A sp depth w l new (e + (V.total N - c)) m' →
       Now G S A sp depth w l new (e + (V.total N - c')) heap → Still S.I S.start heap →
@@ -187,17 +203,24 @@ theorem leads_insert (lib : SetLibrary G V)
     rcases List.mem_append.mp mem with mem | mem
     · exact covered_left h s mem
     · exact ⟨s, List.mem_append_right _ mem, .refl⟩
-  have ready : Ready G S r m' ((r 2 + 8#64, 24) :: (ps ++ hs)) [(r 12, n)] G.deep
+  have ready : Ready G S r m' [(r 2 + 8#64, 24)] ((r 12, n) :: (ps ++ hs)) G.deep
       (V.total (K.card + 1) - c) := by
-    refine big.ready (changes_left stores) link rfl thread (wide sub) ?_ ?_ deep (by omega)
-    · intro s mem
-      obtain ⟨q, one, part⟩ := wide use s mem
+    refine big.ready (changes_left stores) link rfl thread
+      (fun s one => wide sub s (List.mem_singleton.mp one ▸ .head _)) (fun s one => ?_)
+      (fun s mem => ?_) deep (by omega) ⟨pool.spill ?_ far, trivial⟩
+    · obtain ⟨q, one, part⟩ := wide use s (List.mem_singleton.mp one ▸ .head _)
       exact ⟨q, List.mem_cons_of_mem _ one, part⟩
-    · intro s mem
-      obtain rfl := List.mem_singleton.mp mem
-      exact ⟨_, List.mem_cons_self, .refl⟩
-  refine leads_go both (lib.insert S r m' n g _ K c type map ready shown) (changes_left stores) rfl
-    thread (wide sub) (by omega) fun q heap top thread was now still spares out frozen => ?_
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · exact ⟨_, List.mem_cons_self, .refl⟩
+      · obtain ⟨q, one, part⟩ := wide use s (.tail _ mem)
+        exact ⟨q, List.mem_cons_of_mem _ one, part⟩
+    · exact fun s one => use s (List.mem_singleton.mp one ▸ .head _)
+  have able s (mem : s ∈ ps ++ hs) : Able G S s := by
+    obtain ⟨q, one, part⟩ := wide sub s (.tail _ mem)
+    exact (both.able q one).part part
+  refine leads_go both (lib.insert S r m' n g _ K c type map ready able
+    (fun s mem => (List.mem_append.mp mem).elim (near s) (nearer s)) shown) (changes_left stores)
+    rfl thread (wide sub) (by omega) fun q heap top thread was now still spares out frozen => ?_
   obtain ⟨more, c', map, le, room, fresh, elem⟩ := out
   have top := (lib.bound map).trans (lib.mono (Finset.card_insert_le _ _))
   have after : Now G S A (r 2) depth w l new (e + (V.total N - c')) heap := { now.drop_pool with

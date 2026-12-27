@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
+import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
 /-!
@@ -83,6 +84,16 @@ def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
 /-- The variable `zeroHash`. -/
 def zeroHash : Word × Array (BitVec 8) := (0xa9bf00#64, (List.replicate 32 0#8).toArray)
 
+/-- The variables for the integers 1 and 2 ^ 256 of the package `workmath`. -/
+def bigVars : Word × Array (BitVec 8) :=
+  (0xa77098#64, Pinned.words [0x0e000000#64, 0x0e000028#64])
+
+/-- The bytes of these integers. -/
+def bigBoth : List (BitVec 8) := bigBytes 0x0e000000 1 ++ bigBytes 0x0e000028 (2 ^ 256)
+
+/-- These integers. -/
+def bigVals : Word × Array (BitVec 8) := (0x0e000000#64, bigBoth.toArray)
+
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
   codes.map (fun i => (i.base, i.bytes)) ++
@@ -97,7 +108,9 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
       zeroHash, (btcdRV64BranchesTypeBase, btcdRV64BranchesType),
       (btcdRV64ByteTypeBase, btcdRV64ByteType), (btcdRV64BoolTypeBase, btcdRV64BoolType),
       (btcdRV64TxPointerTypeBase, btcdRV64TxPointerType),
-      (btcdRV64TxBoxTypeBase, btcdRV64TxBoxType), (input, bytes)]
+      (btcdRV64TxBoxTypeBase, btcdRV64TxBoxType),
+      (btcdRV64Int64TypeBase, btcdRV64Int64Type), bigVars, bigVals,
+      (btcdRV64LimbTypeBase, btcdRV64LimbType), (input, bytes)]
 
 variable {bytes : Array (BitVec 8)} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
@@ -204,9 +217,11 @@ private theorem item {t : Word × Array (BitVec 8)} {i : Nat}
 theorem types_loaded (small : bytes.size ≤ 0x100000) : BtcdTypes (given (parts bytes)) where
   bigInt := constant small (item (i := 0) rfl)
   word := constant small (item (i := 1) rfl)
+  limb := constant small (item (i := 22) rfl)
   ruleError := constant small (item (i := 2) rfl)
   hash := constant small (item (i := 3) rfl)
   time := constant small (item (i := 4) rfl)
+  int64 := constant small (item (i := 19) rfl)
   blockNode := constant small (item (i := 5) rfl)
 
 /-- The tables are loaded. -/
@@ -219,6 +234,21 @@ theorem tables_loaded (small : bytes.size ≤ 0x100000) :
     (item (i := 11) rfl)).part 128 (by decide +kernel) (by decide +kernel), by decide, by decide,
     fun _ _ => trivial⟩
 
+/-- The bytes of a constant. -/
+theorem constant_holds {S : Given} {a : Nat} {l : List (BitVec 8)}
+    (h : Constant S (BitVec.ofNat 64 a) l.toArray) (fit : a + l.length < 2 ^ 63) :
+    Holds S a l := by
+  refine ⟨fit, fun j lt => ⟨?_, ?_⟩⟩
+  · rw [BitVec.ofNat_add]
+    exact h.own _ (hits_offset (by simpa using lt))
+  · rw [BitVec.ofNat_add]
+    have := h.mapped j (by simpa using lt)
+    simpa [lt] using this
+
+private theorem ints (small : bytes.size ≤ 0x100000) :
+    Holds (given (parts bytes)) 0x0e000000 bigBoth :=
+  constant_holds (constant (t := bigVals) small (item (i := 21) rfl)) (by decide +kernel)
+
 /-- The global variables have their values. -/
 theorem globals_loaded (small : bytes.size ≤ 0x100000) :
     BtcdGlobals (program serve) (given (parts bytes)) where
@@ -226,6 +256,18 @@ theorem globals_loaded (small : bytes.size ≤ 0x100000) :
   zone_own := (constant (t := zone) small (item (i := 9) rfl)).own
   zone := Pinned.read_words (l := [localZone])
     (constant (t := zone) small (item (i := 9) rfl)).mapped (i := 0) (by decide)
+  one := ⟨_, _, _, _, ⟨by decide, by decide, fun _ _ => trivial⟩,
+    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa77098#64) 0
+      (piece := Pinned.words [0x0e000000#64]) (by decide +kernel) (by decide +kernel)).own,
+    Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64])
+      (constant (t := bigVars) small (item (i := 20) rfl)).mapped (i := 0) (by decide),
+    (ints small).left.big (by decide) (by decide)⟩
+  most := ⟨_, _, _, _, ⟨by decide, by decide, fun _ _ => trivial⟩,
+    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa77098#64) 8
+      (piece := Pinned.words [0x0e000028#64]) (by decide +kernel) (by decide +kernel)).own,
+    Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64])
+      (constant (t := bigVars) small (item (i := 20) rfl)).mapped (i := 1) (by decide),
+    (ints small).right.big (by decide +kernel) le_rfl⟩
 
 /-- The type descriptors of the merkle root are loaded. -/
 theorem merkleTypes_loaded (small : bytes.size ≤ 0x100000) :
@@ -261,6 +303,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 19) rfl)
+  constant small (item (i := 23) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

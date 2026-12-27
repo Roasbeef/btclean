@@ -52,7 +52,7 @@ theorem Holds.pow {S : Given} {h : BlockHeader} {limit : Nat}
       BigAt simple S 0x0f001080#64 0x0f0010a0#64 (digits limit) (digits limit) limit := by
   have right := at_.right
   rw [headerBytes_length] at right
-  exact ⟨at_.left.header (by decide), right.big (by decide) small⟩
+  exact ⟨at_.left.header (by decide), right.big (by decide) small.le⟩
 
 /-- checkProofOfWork returns in this program. -/
 theorem runs_checkPow (h : BlockHeader) (limit : Nat) (small : limit < 2 ^ 256) (flags : Word) :

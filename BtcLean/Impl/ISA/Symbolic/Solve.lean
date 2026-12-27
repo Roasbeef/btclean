@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Symbolic.Facts
 import BtcLean.Impl.ISA.Symbolic.Spares
 
 /-!
@@ -40,19 +41,6 @@ partial def wordLit? (e : Expr) : MetaM (Option Nat) := do
 
 /-- A literal machine word. -/
 def mkWord (v : Nat) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (mkNatLit v)
-
-/-- An address with its base and its distance from it. -/
-structure Address where
-  /-- The base. -/
-  base : Expr
-  /-- The distance. -/
-  off : Expr
-  /-- The distance as a number if it is a literal. -/
-  lit : Option Nat
-  /-- The address. -/
-  whole : Expr
-  /-- `At base off whole`. -/
-  proof : Expr
 
 private def wordType : Expr := mkApp (mkConst ``BitVec) (mkNatLit 64)
 
@@ -115,17 +103,6 @@ partial def splitAddress (a : Expr) : MetaM Address := do
     | _, _ => return atom
   | _ => return atom
 
-/-- A region given by its start and its size. -/
-structure Region where
-  /-- The start. -/
-  start : Address
-  /-- The size. -/
-  size : Expr
-  /-- The size as a number if it is a literal. -/
-  lit : Option Nat
-  /-- The pair. -/
-  whole : Expr
-
 /-- Read a pair of a start and a size. -/
 def region? (r : Expr) : MetaM (Option Region) := do
   let r := r.consumeMData
@@ -145,7 +122,7 @@ def regionAt (a n : Expr) : MetaM Region := do
 private def truth : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
 
 /-- Prove a condition on symbolic distances by arithmetic. -/
-syntax "region_side" : tactic
+syntax (name := regionSide) "region_side" : tactic
 
 macro_rules
   | `(tactic| region_side) => `(tactic| first | with_reducible assumption | omega | bv_omega)
@@ -211,37 +188,6 @@ def apartDirect (r s : Region) : MetaM (Option Expr) := do
   let some one ← side (leExpr r.size (← distExpr s.start.off r.start.off)) | return none
   let some two ← side (leExpr s.size (← distExpr r.start.off s.start.off)) | return none
   return mkAppN (mkConst ``apart_of) (args ++ #[r.start.proof, s.start.proof, one, two])
-
-/-- The hypotheses about memory. -/
-structure Facts where
-  /-- Two apart regions with the proof. -/
-  aparts : Array (Region × Region × Expr) := #[]
-  /-- Lists of apart regions with the list and the proof. -/
-  lists : Array (Array Region × Expr × Expr) := #[]
-  /-- Readable regions: the permission, the alignment and proofs of both. -/
-  shown : Array (Expr × Expr × Region × Expr) := #[]
-  /-- Regions with both permissions. -/
-  owned : Array (Expr × Expr × Expr × Region × Expr) := #[]
-  /-- Regions that are never written. -/
-  fixed : Array (Expr × Region × Expr) := #[]
-  /-- Changes: the list, the old and the new memory. -/
-  changes : Array (Expr × Expr × Expr × Expr) := #[]
-  /-- Copies: the old and the new memory, the destination, the source and the size. -/
-  copies : Array (Expr × Expr × Region × Expr × Expr) := #[]
-  /-- Cleared ranges. -/
-  zeros : Array (Expr × Region × Expr) := #[]
-  /-- Equations about reads: the memory, the address, the size and the value. -/
-  values : Array (Expr × Address × Expr × Expr × Expr) := #[]
-  /-- Kept ranges: the list, the changed ranges, the old and the new memory. -/
-  spares : Array (Array Region × Expr × Expr × Expr × Expr × Expr) := #[]
-  /-- Addresses with their first values: the set, the first memory and the memory. -/
-  stills : Array (Expr × Expr × Expr × Expr) := #[]
-  /-- Regions inside a set of addresses. -/
-  withins : Array (Expr × Region × Expr) := #[]
-  /-- A region that avoids a list of regions. -/
-  aways : Array (Region × Array Region × Expr × Expr) := #[]
-  /-- Lists of regions that avoid a set of addresses. -/
-  skirts : Array (Expr × Array Region × Expr × Expr) := #[]
 
 /-- The entries of a literal list. -/
 partial def listItems (l : Expr) : MetaM (Option (List Expr)) := do
@@ -871,7 +817,7 @@ def proveRegion (type : Expr) : MetaM (Option Expr) := do
   | _ => return none
 
 /-- Prove a goal about regions from the hypotheses. -/
-elab "region" : tactic => withMainContext do
+elab (name := regionTactic) "region" : tactic => withMainContext do
   let goal ← getMainGoal
   let type ← instantiateMVars (← goal.getType)
   let type := type.consumeMData

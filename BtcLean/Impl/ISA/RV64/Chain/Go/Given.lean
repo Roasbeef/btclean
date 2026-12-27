@@ -8,13 +8,14 @@ import BtcLean.Impl.ISA.Symbolic.Spares
   as globals and the headers of the chain. There can be any number of them,
   so they are a set and not a list.
 
-  Four predicates describe a range for a Go function:
+  Five predicates describe a range for a Go function:
 
   * `Held`: every call that is made at a stack pointer leaves the range alone
     unless it says otherwise.
   * `Able`: a write to the range damages no record and no input.
   * `Fresh`: the range was allocated between two memories.
   * `Scratch`: the program may write the range, but nobody relies on it.
+  * `Unseen`: the range was not both writable and in use.
 
   Checked claims:
   * All of them hold for the parts of a range.
@@ -50,6 +51,11 @@ def Fresh (G : Program) (m m' : Memory) (old : List (Word × Nat)) (r : Word × 
 it. The buffer of the write barrier is of this kind. -/
 def Scratch (G : Program) (m : Memory) (r : Word × Nat) : Prop :=
   ∀ x, Hits r x → G.p.writable x ∧ ¬G.heap.records x ∧ ¬G.heap.live m x
+
+/-- The range was not both writable and in use. The runtime returns such ranges
+when a value can lie in a constant table or in a new object. -/
+def Unseen (G : Program) (m : Memory) (r : Word × Nat) : Prop :=
+  ∀ x, Hits r x → G.p.writable x → ¬G.heap.live m x
 
 variable {G : Program} {S : Given} {m m' : Memory} {sp : Word} {r s : Word × Nat}
   {old : List (Word × Nat)}

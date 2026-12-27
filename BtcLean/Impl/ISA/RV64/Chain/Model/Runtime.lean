@@ -120,10 +120,12 @@ private theorem leads_boxWord (at_ : serve pc = boxWord n) (dvd : 8 % n = 0) (so
     (show 8 + 7 ≤ 0x10000 by decide)) dvd).mono fun t h => { h with out := ?_ }
   obtain ⟨fresh, own, bytes⟩ := h.out
   refine ⟨fresh.ne_zero some, fun x hit => ⟨(fresh x hit).2.2.1, (fresh x hit).2.1, ?_⟩,
-    own.toShown, ?_⟩
+    fun x hit _ live => ?_, own.toShown, ?_⟩
   · by_contra! both
     obtain ⟨_, mem, _⟩ := (fresh x hit).2.2.2 (ready.world.stack x both.1
       (lt_of_lt_of_le both.2 ready.stack.high))
+    cases mem
+  · obtain ⟨_, mem, _⟩ := (fresh x hit).2.2.2 live
     cases mem
   · rw [readLE_toNat _ _ small]
     exact number_bytes bytes

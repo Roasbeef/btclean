@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.BigGlobal
 import BtcLean.Impl.ISA.RV64.Chain.Go.Clock
 
 /-!
@@ -22,5 +23,9 @@ structure BtcdGlobals (G : Program) (S : Given) : Prop where
   zone_own : Within S.I (0xa5d018#64, 8)
   /-- It points to the local time zone. -/
   zone : readLE S.start 0xa5d018#64 8 = localZone
+  /-- The variable `bigOne` of the package `workmath`. -/
+  one : ∃ a d len cap, BigGlobal G S 0xa77098#64 a d len cap 1
+  /-- The variable `oneLsh256` of the package `workmath`. -/
+  most : ∃ a d len cap, BigGlobal G S 0xa770a0#64 a d len cap (2 ^ 256)
 
 end BtcLean.Impl.ISA.RV64.Chain

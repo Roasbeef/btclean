@@ -47,8 +47,8 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
   insert : ∀ (S : Given) (r : Nat → Word) (m : Memory) (k g : Nat) (ms : List (Word × Nat))
       (K : Finset (List (BitVec 8))) (c : Nat),
     (r 10, k, g) ∈ setTypes → V.holds (r 10) m (r 11) ms K c →
-    Ready G S r m ((r 2 + 8#64, 24) :: ms) [(r 12, k)] G.deep (V.total (K.card + 1) - c) →
-    Shown G.p.readable 1 (r 12, k) →
+    Ready G S r m [(r 2 + 8#64, 24)] ((r 12, k) :: ms) G.deep (V.total (K.card + 1) - c) →
+    (∀ s ∈ ms, Able G S s) → Away (r 12, k) ms → Shown G.p.readable 1 (r 12, k) →
     Leads G.p G.lib ⟨0x1d610#64, r, m⟩
       (Returned G ⟨0x1d610#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total (K.card + 1) - c)
         fun q heap => ∃ new c', V.holds (r 10) heap (r 11) (ms ++ new)

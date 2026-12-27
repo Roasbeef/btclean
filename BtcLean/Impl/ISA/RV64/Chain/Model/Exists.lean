@@ -48,7 +48,8 @@ theorem exists_start (bytes : Array (BitVec 8)) (small : bytes.size ≤ 0x100000
     simple_bigLibrary, jumps_linked small, work_linked small, header_linked small,
     bigIntType_constant small, wordType_constant small, start_ready (images_fit small) guard_mem
       (show (0 : Word).toNat % 2 = 0 by decide) rfl
-      ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_ ?_ ?_,
+      ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_ ?_
+      (List.pairwise_singleton _ _) ?_,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩, ?_, fun i lt => ?_⟩,
     ⟨show 0x0f001000 % 8 = 0 by decide, ?_, fun _ _ => trivial⟩,
     (input_constant small).mapped⟩

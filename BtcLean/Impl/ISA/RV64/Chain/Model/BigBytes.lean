@@ -22,11 +22,11 @@ def bigBytes (a v : Nat) : List (BitVec 8) :=
 variable {S : Given} {a v : Nat} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
 /-- A big integer. -/
-theorem Holds.big (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (small : v < 2 ^ 256) :
+theorem Holds.big (h : Holds S a (bigBytes a v)) (even : a % 8 = 0) (small : v ≤ 2 ^ 256) :
     BigAt (program serve) S (BitVec.ofNat 64 a) (BitVec.ofNat 64 (a + 32)) (digits v) (digits v)
       v := by
   have few : digits v ≤ 64 := by
-    have : Nat.size v ≤ 256 := Nat.size_le.mpr small
+    have : Nat.size v ≤ 257 := (Nat.size_le_size small).trans_eq Nat.size_pow
     unfold digits
     omega
   have h1 := h.right.right

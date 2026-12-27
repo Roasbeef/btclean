@@ -24,12 +24,21 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `base_uint::bits` | Core RV64 | [`leads_uintBits`](../BtcLean/Impl/ISA/RV64/Chain/UintBits.lean) |
 | `base_uint::operator/=` | Core RV64 | [`leads_uintDiv`](../BtcLean/Impl/ISA/RV64/Chain/UintDiv.lean) |
 | `arith_uint256::SetCompact` | Core RV64 | [`leads_setCompact`](../BtcLean/Impl/ISA/RV64/Chain/SetCompact.lean) |
+| `arith_uint256::GetCompact` | Core RV64 | [`leads_getCompact`](../BtcLean/Impl/ISA/RV64/Chain/GetCompact.lean) |
 | `CheckProofOfWork` | Core RV64 | [`leads_checkProofOfWork`](../BtcLean/Impl/ISA/RV64/Chain/CheckProofOfWork.lean) |
+| `CBlockIndex::GetAncestor` | Core RV64 | [`leads_getAncestor`](../BtcLean/Impl/ISA/RV64/Chain/GetAncestor.lean) |
+| `CBlockIndex::GetMedianTimePast` | Core RV64 | [`leads_medianTimePast`](../BtcLean/Impl/ISA/RV64/Chain/MedianTimePast.lean) |
+| `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
+| `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
+| `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd RV64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd RV64 | [`leads_checkPow`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckPow.lean) |
 | `Time.After`, `Before`, `Equal`, `Add` | btcd RV64 | [`leads_timeAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTime.lean) |
 | `CheckBlockHeaderSanity` | btcd RV64 | [`leads_headerSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderSanity.lean) |
+| `blockNode.RelativeAncestorCtx`, `Ancestor` | btcd RV64 | [`leads_nodeRelative`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNode.lean) |
+| `CalcPastMedianTime` | btcd RV64 | [`leads_medianTime`](../BtcLean/Impl/ISA/RV64/Chain/BtcdMedianTime.lean) |
+| `assertNoTimeWarp` | btcd RV64 | [`leads_noTimeWarp`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTimeWarp.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -264,6 +273,8 @@ btcd have their own form. The files are in
   caller. Those words, from `r 2 + 8#64` on, are part of `rs`.
 * `l` lists other ranges that the function reads. They keep their contents
   across its calls.
+* No range of `rs` meets another range of `rs` or `l`. `Ready` asks for this
+  because a callee may store its arguments in `rs` before it reads `l`.
 * `depth` is the stack that the function needs, as `G.deep + n`. `G.deep` is
   enough for each function of the library.
 * `cost` bounds what the function takes from the heap, as a multiple of `G.fee`.
@@ -289,6 +300,16 @@ The runtime functions are the fields of
 the form of a theorem about the function, so that a proof of its code can
 replace it. [`BtcdHashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean)
 is a short example with a loop, two calls and a write barrier.
+
+### The contracts must be true of the code
+
+A contract is a claim about machine code that nobody has proved yet. If it is
+false for a single state, no program with that code meets it, and each theorem
+that uses it is empty for the binary. So a contract has to name every condition
+that the code relies on, even one that no caller would break: which ranges are
+apart, how long a slice may be, and whether a result is new. `Ready` has the
+conditions that all functions share. `Unseen` describes a result that is either
+new or in a constant table, such as the one of `convT64`.
 
 ### The contracts can hold together
 

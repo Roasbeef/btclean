@@ -119,7 +119,8 @@ theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
     (link : (r 1).toNat % 2 = 0) (thread : r 27 = 0x0f000000#64)
     (stack : 0x20000000 + depth ≤ (r 2).toNat ∧ (r 2).toNat ≤ 0x30000000 ∧ (r 2).toNat % 8 = 0)
     (writes : ∀ s ∈ rs, (r 2).toNat ≤ s.1.toNat ∧ s.1.toNat + s.2 ≤ 0x30000000)
-    (reads : ∀ s ∈ l, s.1.toNat + s.2 ≤ 0x10000000) (room : cost ≤ 0x8000000) :
+    (reads : ∀ s ∈ l, s.1.toNat + s.2 ≤ 0x10000000) (apart : rs.Pairwise Apart)
+    (room : cost ≤ 0x8000000) :
     Ready (program serve) (given parts) r (first parts) rs l depth cost := by
   have high {s : Word × Nat} {x : Word} (mem : s ∈ rs) (hit : Hits s x) :
       (r 2).toNat ≤ x.toNat ∧ x.toNat < 0x30000000 := by
@@ -157,6 +158,10 @@ theorem start_ready (fit : Fit (Pinned.sizes parts)) (mem : guard ∈ parts)
         omega
       · have := below fit own
         omega
+    separate := separate_of apart fun s mem t mem' x hit other => by
+      have := high mem hit
+      have := low mem' other
+      omega
     held := fun s mem x hit => by
       have := high mem hit
       exact ⟨live_above _ (by omega), not_record (.inr (by omega)), .inr this.1⟩

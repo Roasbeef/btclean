@@ -60,7 +60,7 @@ theorem leads_merkleBranches (rt : Runtime G) (msg : MessageLibrary G)
   replace two := two.copy b.length_val.le copy
   go_run
   refine leads_have (fun heap => Message G S heap
-    [(q 10, 64), (r 2 + 18446744073709551512#64, 104)] (r 2 + 18446744073709551592#64)
+    [(q 10, 64), (r 2 + 18446744073709551592#64, 24)] (r 2 + 18446744073709551592#64)
     (a.bytes ++ b.bytes)) ?_ fun value => ?_
   · refine .branches (q 10) _ ?_ ?_ (by simp [a.length_val, b.length_val]) (by region) (by region)
       (by region) (.append (one.same a.length_val (by region)) ?_)
@@ -68,7 +68,7 @@ theorem leads_merkleBranches (rt : Runtime G) (msg : MessageLibrary G)
     · simp only [readMemory, BitVec.add_assoc, addLiterals]
     · rw [a.length_val]
       exact two.same b.length_val (by region)
-  go_call msg.doubleHash _ _ _ [(q 10, 64), (r 2 + 18446744073709551512#64, 104)]
+  go_call msg.doubleHash _ _ _ [(q 10, 64), (r 2 + 18446744073709551592#64, 24)]
     (a.bytes ++ b.bytes) with u heap hash
   have len : (Merkle.combine a b).bytes.length = 32 := (Merkle.combine a b).length_val
   change Symbolic.Bytes _ _ (Merkle.combine a b).bytes at hash
