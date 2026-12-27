@@ -3,9 +3,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.CacheWork
 /-!
 # What the functions of the hash table leave alone
 
-A function of the table changes the three words of the array and of the first entry, the links of
-the entries, the idle memory of the pool and the cells that hold no entry. The contents of the
-entries and the other words of the object keep their values.
+A function of the table changes the last 64 bytes of the object, the links of the entries, the
+idle memory of the pool and the cells that hold no entry. The contents of the entries and the
+other words of the object keep their values.
 
 Checked claims:
 
@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {v b : Word} {s : CacheShape} {e 
 
 /-- A range that a function of the table may change. -/
 def TableRange (v : Word) (s : CacheShape) (q : Word × Nat) : Prop :=
-  Part q (v + 392#64, 24) ∨ (∃ c ∈ poolIdle s.pool s.free s.rest s.links, Part q c) ∨
+  Part q (v + 392#64, 64) ∨ (∃ c ∈ poolIdle s.pool s.free s.rest s.links, Part q c) ∨
     (∃ e ∈ s.entries, Part q (e.node, 8)) ∨ (∃ c ∈ s.small ++ s.extra, Part q c) ∨
     ∀ f ∈ (v, 456) :: (poolParts s.pool s.links s.chunks ++ s.entries.flatMap Entry.blocks),
       Apart q f
@@ -57,14 +57,11 @@ theorem CacheShape.lone_cell (mem : c ∈ s.small ++ s.extra) : c ∈ s.cells :=
 
 /-- The other words of the object. -/
 theorem CacheAt.kept_object (h : CacheAt p H v s m) (range : TableRange v s q)
-    (part : Part c (v, 392) ∨ Part c (v + 416#64, 40)) : Apart q c := by
-  have whole : Part c (v, 456) := part.elim (fun part => part.trans (.head (by omega)))
-    fun part => part.trans (part_slice (o := 416) (by omega))
+    (part : Part c (v, 392)) : Apart q c := by
+  have whole : Part c (v, 456) := part.trans (.head (by omega))
   rcases range with here | ⟨d, mem, here⟩ | ⟨e, mem, here⟩ | ⟨d, mem, here⟩ | off
   · refine Apart.mono ?_ here
-    rcases part with part | part
-    · exact Apart.mono_right (by region) part
-    · exact Apart.mono_right (by region) part
+    exact Apart.mono_right (by region) part
   · exact (((h.pooled.idle mem).2.2 _ h.pool_off).symm.mono here).mono_right whole
   · exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm.mono
       (here.trans (.head (by omega)))).mono_right whole
@@ -95,6 +92,18 @@ theorem CacheAt.script_off (h : CacheAt p H v s m) (mem : e ∈ s.entries) (insi
   have apart := h.apart
   rw [CacheShape.ranges, ← List.append_assoc, ← List.cons_append, List.pairwise_append] at apart
   exact fun f mem => apart.2.2 f mem c at_
+
+/-- A large array is apart from the other parts of the cache. -/
+theorem CacheAt.large_off (h : CacheAt p H v s m) (mem : q ∈ s.large) :
+    ∀ f ∈ (v, 456) :: (poolParts s.pool s.links s.chunks ++ s.entries.flatMap Entry.blocks),
+      Apart q f := by
+  have apart := List.pairwise_append.mp (List.pairwise_cons.mp h.apart).2
+  intro f inside
+  rcases List.mem_cons.mp inside with rfl | inside
+  · exact (h.object_off q (List.mem_append_right _ (List.mem_append_left _ mem))).symm
+  rcases List.mem_append.mp inside with inside | inside
+  · exact (apart.2.2 f inside q (List.mem_append_left _ mem)).symm
+  · exact (List.pairwise_append.mp apart.2.1).2.2 q mem f inside
 
 /-- The scripts do not change. -/
 theorem CacheAt.kept_block (h : CacheAt p H v s m) (range : TableRange v s q)
@@ -127,14 +136,11 @@ theorem CacheAt.kept_entry (h : CacheAt p H v s m) (step : Through H R F T k m h
 
 /-- The words of the object that a step of the table leaves alone. -/
 theorem CacheAt.kept_word (h : CacheAt p H v s m) (step : Through H R F T k m heap)
-    (range : ∀ q ∈ F ++ T, TableRange v s q) {o n : Nat}
-    (fit : o + n ≤ 392 ∨ 416 ≤ o ∧ o + n ≤ 456) :
+    (range : ∀ q ∈ F ++ T, TableRange v s q) {o n : Nat} (fit : o + n ≤ 392) :
     readLE heap (v + BitVec.ofNat 64 o) n = readLE m (v + BitVec.ofNat 64 o) n := by
   have whole : Part (v + BitVec.ofNat 64 o, n) (v, 456) := part_slice (by omega)
-  refine read_copied (step.copy (taken_part h.taken whole) fun q mem =>
-    h.kept_object (range q mem) (fit.imp (fun fit => part_slice fit) fun ⟨low, high⟩ => ?_))
-  have := part_slice (a := v + 416#64) (n := 40) (o := o - 416) (k := n) (by omega)
-  rwa [BitVec.add_assoc, ← BitVec.ofNat_add (n := 64) (x := 416), Nat.add_sub_cancel' low] at this
+  exact read_copied (step.copy (taken_part h.taken whole) fun q mem =>
+    h.kept_object (range q mem) (part_slice fit))
 
 /-- The ring of the changed entries survives a step of the table. -/
 theorem CacheAt.kept_ring (h : CacheAt p H v s m) (step : Through H R F T k m heap)

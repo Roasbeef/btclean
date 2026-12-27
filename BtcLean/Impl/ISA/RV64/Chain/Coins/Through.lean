@@ -11,6 +11,7 @@ the view before the call. After the call the view has new ranges `F'`. A byte of
 Checked claims:
 
 * `Since.through`: a step that only returns blocks of the view is such a step.
+* `Through.view`: the view can include more ranges.
 * `Through.join`: two steps in a row are one step.
 * `Through.owned`, `Through.copy`: a range in use that is apart from the view and
   from the stack stays in use and keeps its bytes.
@@ -91,6 +92,19 @@ theorem Through.parts (h : Through H R F S c m heap) (inside : ∀ q ∈ S, ∃ 
   · exact ⟨q, List.mem_append_left _ mem, .refl⟩
   · obtain ⟨r, mem, part⟩ := inside q mem
     exact ⟨r, List.mem_append_right _ mem, part⟩
+
+/-- A larger view. A range of the step may become a part of the view. -/
+theorem Through.view (h : Through H R F S c m heap) (one : ∀ f ∈ F, ∃ g ∈ F', Part f g)
+    (two : ∀ q ∈ S, ∃ g ∈ F' ++ T, Part q g) : Through H R F' T c m heap := by
+  have away {x : Word} (out : Outside F' x) : Outside F x := outside_iff.mpr fun f mem hit => by
+    obtain ⟨g, mem, part⟩ := one f mem
+    exact outside_iff.mp out g mem (part x hit)
+  refine ⟨h.keeps.parts fun q mem => ?_, fun x own out => h.used x own (away out),
+    fun a k pos nonzero live out => h.blocks a k pos nonzero live (away out), h.room⟩
+  rcases List.mem_append.mp mem with mem | mem
+  · obtain ⟨g, mem, part⟩ := one q mem
+    exact ⟨g, List.mem_append_left _ mem, part⟩
+  · exact two q mem
 
 /-- Two steps in a row. -/
 theorem Through.join (h : Through H R F S c m mid) (k : Through H R F' T d mid heap)
