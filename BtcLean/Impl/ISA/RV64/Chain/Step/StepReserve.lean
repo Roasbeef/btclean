@@ -283,7 +283,8 @@ set_option maxRecDepth 65536 in
 /-- The active chain has `n` entries. If this is the whole branch, the loop ends. Otherwise the
 program empties the vector and makes room for the entries up to the height `goal n bs.length`. -/
 theorem leads_stepReserve (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (path : StepPath p K A m V bs a) (room : ∃ j, H.room m (j + total)) (enough : bound + 1 ≤ total)
+    (path : StepPath p K A m V bs a) (room : ∃ j, H.room m (j + total))
+    (enough : n < bs.length → bound + 1 ≤ total)
     (state : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u heap)
     (u26 : u 26 = BitVec.ofNat 64 (n - 1))
     (done : ∀ q, n = bs.length →
@@ -317,6 +318,7 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits cell c r m k V R
   have less : n < bs.length := by
     refine Nat.lt_of_le_of_ne high fun same => more ?_
     rw [same]
+  replace enough := enough less
   have some : 0 < n := by omega
   have ahead : BitVec.ofNat 64 (n - 1) + 32#64 = BitVec.ofNat 64 (n + 31) := by
     rw [show 32#64 = BitVec.ofNat 64 32 from rfl, ← BitVec.ofNat_add]
