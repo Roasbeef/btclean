@@ -334,6 +334,8 @@ state the same as on RV64.
 | `CCoinsViewCache::AccessCoin`, given `FetchCoin` | Core x86-64 | [`accessesCoins`](../BtcLean/Impl/ISA/X86/Chain/Coins/AccessProof.lean) |
 | `CCoinsViewCache::HaveCoin`, given `FetchCoin` | Core x86-64 | [`leads_haveCoin`](../BtcLean/Impl/ISA/X86/Chain/Coins/HaveCoin.lean) |
 | `CCoinsViewCache::HaveInputs`, given `FetchCoin` | Core x86-64 | [`leads_haveInputs`](../BtcLean/Impl/ISA/X86/Chain/Coins/HaveInputs.lean) |
+| `CTransaction::GetValueOut` | Core x86-64 | [`leads_valueOut`](../BtcLean/Impl/ISA/X86/Chain/ValueOut.lean) |
+| `Consensus::CheckTxInputs` up to the reason of a rejection, given `FetchCoin` | Core x86-64 | [`leads_checkTxInputs`](../BtcLean/Impl/ISA/X86/Chain/CheckInputs.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule

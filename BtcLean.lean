@@ -448,6 +448,16 @@ import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Transactions
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.TxFail
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Walking
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Wish
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Fault
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Loop
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Next
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Pay
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Regs
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Round
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Saved
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Site
+import BtcLean.Impl.ISA.X86.Chain.CheckInputs.Start
 import BtcLean.Impl.ISA.X86.Chain.CheckMerkleRoot
 import BtcLean.Impl.ISA.X86.Chain.CheckTransaction
 import BtcLean.Impl.ISA.X86.Chain.CheckWitness
@@ -473,6 +483,7 @@ import BtcLean.Impl.ISA.X86.Chain.CheckWitness.WitnessCover
 import BtcLean.Impl.ISA.X86.Chain.Coins.AccessCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.AccessProof
 import BtcLean.Impl.ISA.X86.Chain.Coins.CallSite
+import BtcLean.Impl.ISA.X86.Chain.Coins.CoinWord
 import BtcLean.Impl.ISA.X86.Chain.Coins.FetchCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs
@@ -692,6 +703,7 @@ import BtcLean.Impl.ISA.X86.Chain.TxSet
 import BtcLean.Impl.ISA.X86.Chain.TxSizes
 import BtcLean.Impl.ISA.X86.Chain.TxStart
 import BtcLean.Impl.ISA.X86.Chain.TxValues
+import BtcLean.Impl.ISA.X86.Chain.ValueOut
 import BtcLean.Impl.ISA.X86.Chain.WitnessLeaves
 import BtcLean.Impl.ISA.X86.Chain.WitnessProgram
 import BtcLean.Impl.ISA.X86.Chain.WitnessProgram.Copy
