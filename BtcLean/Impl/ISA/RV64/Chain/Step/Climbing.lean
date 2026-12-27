@@ -12,7 +12,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPool
   * `EntryVector.pushed`: the vector after the store of one more entry.
   * `Climbing.renew`: the state after a change of the vector.
   * `Climbing.vary`: the state survives new values of some variables.
+  * `Climbing.called`: the state after the call of a function that needs only the stack.
   * `Climbing.clear`: the state after the program has emptied the vector.
+  * `Climbing.push`: the state after the store of one more entry.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -181,6 +183,29 @@ theorem Climbing.vary {q : Nat → Word}
     implies_true, and_true]
   exact ⟨by region, by region, by region⟩
 
+/-- A function that needs only the stack has returned. -/
+theorem Climbing.called {q : Nat → Word} {d : Nat}
+    (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
+    (step : Since H [] rs d mid heap) (same : Frozen p mid heap)
+    (inside : ∀ q ∈ rs, Part q (stepStack r)) (regs : StepRegs K A r t q) :
+    Climbing p lib H W K A fits cell r m k V R ts x y t bs a n (bound + d) b cap xs
+      { S with cost := S.cost + d } q heap := by
+  have own := (h.here.run.own (slotPart r) (by simp)).1
+  have off (q : Word × Nat) (mem : q ∈ rs) : Apart q (slotPart r) :=
+    (show Apart (stepStack r) (slotPart r) by region).mono (inside q mem)
+  have still : Copy mid heap (r 2 - 432#64) (r 2 - 432#64) 128 := step.copy own off
+  have slots {s : Word × Nat} (part : Part s (slotPart r)) : Copy mid heap s.1 s.1 s.2 :=
+    copy_part still part
+  refine h.renew (h.here.aside step same fun q mem => .inl (inside q mem)) ⟨rfl, rfl, rfl, rfl⟩ ?_
+    regs (h.vector.past step (fun q mem => (off q mem).mono_right (by region)) (fun q mem => ?_)
+      (by simp)) h.blocks (Nat.add_le_add_right h.cost d)
+  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨slots (s := (r 2 - 432#64, 16)) (by region), slots (s := (r 2 - 408#64, 16)) (by region),
+      slots (s := (r 2 - 360#64, 8)) (by region)⟩
+  · refine vector_apart fun s own => ?_
+    rw [← h.blocks] at own
+    exact ((h.here.run.own s (List.mem_append_left _ own)).2 _ (.head _)).mono (inside q mem)
+
 /-- The program has emptied the vector. -/
 theorem Climbing.clear {q : Nat → Word}
     (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
@@ -208,5 +233,47 @@ theorem Climbing.clear {q : Nat → Word}
     rv_fact
   · have old := vector.edge
     rv_fact
+
+/-- The place of the end pointer of the vector. -/
+private theorem field_place (e : Word) : e - 320#64 = e - 328#64 + 8#64 := by bv_decide
+
+/-- The program has stored one more entry. -/
+theorem Climbing.push {q : Nat → Word} {v : Word}
+    (h : Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap xs S u mid)
+    (stack : Owned p.readable p.writable 16 (stepWhole r)) (space : xs.length < cap)
+    (step : Changes [(b + BitVec.ofNat 64 (8 * xs.length), 8), (r 2 - 320#64, 8)] mid heap)
+    (value : readLE heap (b + BitVec.ofNat 64 (8 * xs.length)) 8 = v)
+    (last : readLE heap (r 2 - 320#64) 8 = b + BitVec.ofNat 64 (8 * (xs.length + 1)))
+    (regs : StepRegs K A r t q) :
+    Climbing p lib H W K A fits cell r m k V R ts x y t bs a n bound b cap (xs ++ [v]) S q
+      heap := by
+  have vector := h.vector
+  have own := (h.here.run.own (slotPart r) (by simp)).1
+  have object := h.object
+  have cell : Part (b + BitVec.ofNat 64 (8 * xs.length), 8) (b, 8 * cap) := part_slice (by omega)
+  have field : Part (r 2 - 320#64, 8) (slotPart r) := by region
+  have mine : (b, 8 * cap) ∈ S.blocks := by
+    rw [h.blocks, vectorBlocks, ite_eq_right (by omega)]
+    exact .head _
+  have since : Since H [] [(b + BitVec.ofNat 64 (8 * xs.length), 8), (r 2 - 320#64, 8)] 0 mid
+      heap := by
+    refine .changes step ?_
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨used_part vector.block cell, used_part own field⟩
+  have same : Frozen p mid heap := changes_frozen step (by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨(vector.cell space).write, by region⟩)
+  have at_ : r 2 - 320#64 = r 2 - 328#64 + 8#64 := field_place _
+  refine h.renew (h.here.aside since same ?_) ⟨rfl, rfl, rfl, rfl⟩ (fun s mem =>
+    changes_copy step ?_) regs (vector.pushed space (by rwa [at_] at step) value
+      (by rwa [at_] at last)) h.blocks h.cost
+  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨.inr (.inr (.inr ⟨_, mine, cell⟩)), .inr (.inl field)⟩
+  · have inside : Part s (slotPart r) := by
+      revert s
+      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      exact ⟨by region, by region, by region⟩
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨(object.symm.mono cell).mono_right inside, brief_apart s mem _ (.head _)⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

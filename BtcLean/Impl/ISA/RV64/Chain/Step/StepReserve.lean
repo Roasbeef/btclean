@@ -300,7 +300,8 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits cell c r m k V R
   have front := path.common.some
   have short := path.short
   obtain ⟨pos, top⟩ := path.last
-  obtain ⟨shown, height, small⟩ := path_entry (path.branch.frozen here.run.later) top
+  obtain ⟨given, height, small⟩ := path_entry (path.branch.frozen here.run.later) top
+  have shown := given.shown
   have form := (height_form small).1
   have code' := (entry.act.frozen here.run.later) .activateStep
   rv_run code' 400

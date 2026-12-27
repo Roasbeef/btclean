@@ -37,7 +37,8 @@ theorem leads_stepFirst (entry : StepEntry p lib H W K A fits cell c r m k V R t
   have stack := entry.stack
   have ⟨host, _⟩ := here.saved
   have keep := host.keep
-  obtain ⟨shown, height, small⟩ := path_entry (path.branch.frozen here.run.later) fork
+  obtain ⟨given, height, small⟩ := path_entry (path.branch.frozen here.run.later) fork
+  have shown := given.shown
   have form := (height_form small).1
   have live : f ≠ 0#64 := host.live (by region)
   have known : (f, 152) ∈ nodeParts K S.view S.rest := by

@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPlace
 
   Checked claims:
   * `path_entry`: what the program finds in an entry of the branch.
+  * `path_back`: an entry leads to the entry before it.
   * `StepPath.rises`: the last entry does not come before another entry.
 -/
 
@@ -42,9 +43,9 @@ structure StepPath (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Memor
 variable {p : Permissions} {K : ChainPlace} {A : StepPlace} {m heap : Memory} {V : ChainView}
   {bs : Branch} {a i j : Nat} {d e : Word}
 
-/-- The program can read an entry of a branch, and it finds the height. -/
+/-- The pointers and the height of an entry do not change, and the program finds the height. -/
 theorem path_entry (branch : BranchAt p bs m) (at_ : bs.path[i]? = some e) :
-    Shown p.readable 8 (e, 28) ∧ readLE m (e + 24#64) 4 = BitVec.ofNat 64 i ∧ i < 2 ^ 31 := by
+    Given p 8 (e, 28) ∧ readLE m (e + 24#64) 4 = BitVec.ofNat 64 i ∧ i < 2 ^ 31 := by
   have lt := (List.getElem?_eq_some_iff.mp at_).1
   rw [path_length] at lt
   rw [path_at lt] at at_
@@ -53,10 +54,32 @@ theorem path_entry (branch : BranchAt p bs m) (at_ : bs.path[i]? = some e) :
   have size := length_below lt
   obtain ⟨f, rest, cut⟩ := List.exists_cons_of_length_eq_add_one size
   rw [cut] at part
-  refine ⟨cut ▸ part.1.links.shown, path_height branch lt, ?_⟩
+  refine ⟨cut ▸ part.1.links, path_height branch lt, ?_⟩
   have := part.1.small
   rw [cut, List.length_cons] at size
   omega
+
+/-- An entry of a branch leads to the entry before it. -/
+theorem path_back (branch : BranchAt p bs m) (one : bs.path[i]? = some d)
+    (two : bs.path[i + 1]? = some e) : readLE m (e + 8#64) 8 = d := by
+  have lt := (List.getElem?_eq_some_iff.mp two).1
+  rw [path_length] at lt
+  rw [path_at (by omega)] at one
+  rw [path_at lt] at two
+  obtain rfl := Option.some.inj one
+  obtain rfl := Option.some.inj two
+  have at_ := branch.below (i + 1)
+  have size := length_below lt
+  obtain ⟨f, rest, cut⟩ := List.exists_cons_of_length_eq_add_one size
+  have lower : bs.below i = rest := by
+    rw [← below_below (Nat.le_succ i) lt, cut, below_cons (by
+      rw [cut, List.length_cons] at size
+      omega)]
+    have top := below_top (es := rest)
+    rwa [show rest.length - 1 = i by rw [cut, List.length_cons] at size; omega] at top
+  rw [cut] at at_ ⊢
+  rw [lower]
+  exact at_.1.previous
 
 /-- The branch has an entry at each height. -/
 theorem path_get (lt : i < bs.length) : ∃ e, bs.path[i]? = some e := ⟨_, path_at lt⟩
