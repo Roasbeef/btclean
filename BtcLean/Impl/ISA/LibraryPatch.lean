@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.LibraryCovers
   Checked claims:
   * The combined library covers a contract without such calls if the second
     library does.
+  * It also covers a contract that the first library follows for its calls.
   * It covers the first library if the second one covers the calls of the first
     library that it gets.
   * A library that answers only the calls of some contracts covers them.
@@ -37,6 +38,21 @@ theorem Library.patch_base (cover : base.Covers part) (apart : ∀ s, part.ready
   obtain ⟨admitted, ⟨t, reply⟩, allowed⟩ := cover s ready
   exact ⟨.inr ⟨out, admitted⟩, ⟨t, fun one => absurd one out, fun _ => reply⟩,
     fun t both => allowed t (both.2 out)⟩
+
+/-- A contract stays covered if the own library follows it for the calls that
+it gets. -/
+theorem Library.patch_shared (cover : base.Covers part)
+    (agree : ∀ s, here s → part.ready s →
+      own.ready s ∧ (∃ t, own.reply s t) ∧ ∀ t, own.reply s t → part.reply s t) :
+    (Library.patch here own base).Covers part := by
+  intro s ready
+  by_cases one : here s
+  · obtain ⟨admitted, ⟨t, reply⟩, allowed⟩ := agree s one ready
+    exact ⟨.inl ⟨one, admitted⟩, ⟨t, fun _ => reply, fun out => absurd one out⟩,
+      fun t both => allowed t (both.1 one)⟩
+  · obtain ⟨admitted, ⟨t, reply⟩, allowed⟩ := cover s ready
+    exact ⟨.inr ⟨one, admitted⟩, ⟨t, fun in_ => absurd in_ one, fun _ => reply⟩,
+      fun t both => allowed t (both.2 one)⟩
 
 /-- The own contract is covered if `base` covers its other calls. -/
 theorem Library.patch_own (live : ∀ s, own.ready s → ∃ t, own.reply s t)

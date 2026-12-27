@@ -199,12 +199,15 @@ theorem Taken.digest (t : Taken h m heap ctx (h.padding (readLE m (ctx + 88#64) 
     omega
   rw [t.state, count, held.words, held.rest, complete_full full, resume]
 
+/-- The eight bytes of the length at the end of the padding. -/
+def lengthBytes : ShortHash → UInt64 → List UInt8
+  | .ripemd160, bits => (Sha256.word64Bytes bits).reverse
+  | .sha1, bits => Sha256.word64Bytes bits
+
 /-- The padding of a message with `c` bytes: a part of a table and the length. -/
 theorem padding_parts (h : ShortHash) (c : Word) : h.padding c.toNat =
     ((0x80 : UInt8) :: List.replicate 63 0).take ((119#64 - c).toNat % 64 + 1) ++
-      match h with
-      | .ripemd160 => (Sha256.word64Bytes (UInt64.ofBitVec (c <<< 3))).reverse
-      | .sha1 => Sha256.word64Bytes (UInt64.ofBitVec (c <<< 3)) := by
+      h.lengthBytes (UInt64.ofBitVec (c <<< 3)) := by
   have parts := Sha.padding_parts c
   cases h with
   | sha1 => exact parts

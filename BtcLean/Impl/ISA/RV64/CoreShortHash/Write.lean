@@ -229,8 +229,7 @@ private theorem blocks (prog₀ : Program h p cell m) (cover : lib.Covers (helpe
       all_goals rv_fact
 
 set_option maxRecDepth 65536 in
-/-- `Write` takes in the bytes at A1. -/
-theorem leads_write (prog : Program h p cell m) (cover : lib.Covers (helpers p))
+private theorem takes (prog : Program h p cell m) (cover : lib.Covers (helpers p))
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem) (call : WriteCall p r n) :
     Leads p lib ⟨Service.write.base h, r, m⟩
       (Returned ⟨Service.write.base h, r, m⟩ [(r 10, 96), (r 2 - 1104#64, 1104)] fun q heap =>
@@ -308,5 +307,17 @@ theorem leads_write (prog : Program h p cell m) (cover : lib.Covers (helpers p))
       all_goals try rv_fact
       rw [← hf]
       simp only [waiting, readMemory]
+
+/-- `Write` takes in the bytes at A1. -/
+theorem leads_write (prog : Program h p cell m) (cover : lib.Covers (helpers p))
+    (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
+    (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 1104#64, 1104))
+    (ctx : Owned p.readable p.writable 8 (r 10, 96)) (src : Shown p.readable 1 (r 11, n))
+    (size : r 12 = BitVec.ofNat 64 n) (one : Apart (r 2 - 1104#64, 1104) (r 10, 96))
+    (two : Apart (r 2 - 1104#64, 1104) (r 11, n)) (gap : Apart (r 10, 96) (r 11, n)) :
+    Leads p lib ⟨Service.write.base h, r, m⟩
+      (Returned ⟨Service.write.base h, r, m⟩ [(r 10, 96), (r 2 - 1104#64, 1104)] fun q heap =>
+        q 10 = r 10 ∧ Taken h m heap (r 10) (slice m (r 11) n)) :=
+  takes prog cover keep ⟨link, stack, ctx, src, size, one, two, gap⟩
 
 end BtcLean.Impl.ISA.RV64.CoreShortHash

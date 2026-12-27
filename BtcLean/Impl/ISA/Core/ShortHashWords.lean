@@ -1,5 +1,7 @@
+import BtcLean.Impl.ISA.Core.ShaDigest
 import BtcLean.Impl.ISA.Core.ShaWords
 import BtcLean.Impl.ISA.Core.ShortHashPieces
+import BtcLean.Impl.ISA.SerializerAmount
 
 /-!
   # The words of SHA-1 and RIPEMD-160 in memory
@@ -10,6 +12,7 @@ import BtcLean.Impl.ISA.Core.ShortHashPieces
   Checked claims:
   * `rounds_one`: 64 bytes are one call of the compression function.
   * `block_word`: a word of a block is a word in memory, reversed for SHA-1.
+  * `slice_counted`: the last word of the padding in memory.
   * `slice_digest`: the digest consists of the bytes of the chaining words.
 -/
 
@@ -17,7 +20,7 @@ namespace BtcLean.Impl.ISA.Core.ShortHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core.Sha (slice slice_length slice_add slice_swapped)
-open BtcLean.Impl.ISA.Reflect (reverse)
+open BtcLean.Impl.ISA.Reflect (reverse reverse8)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {h : ShortHash} {m out : Memory} {src ctx dst a : Word}
@@ -99,6 +102,23 @@ theorem slice_word {w : BitVec 32} (b0 : readLE out a 1 = stored (h.order w))
     rw [bytes, ← reversed_bytes]
     exact slice_swapped (w := reverse w) (by rw [twice]; exact b0) (by rw [twice]; exact b1)
       (by rw [twice]; exact b2) (by rw [twice]; exact b3)
+
+/-- The last eight bytes of the padding as a machine word. -/
+def counted : ShortHash → Word → Word
+  | .ripemd160 => id
+  | .sha1 => reverse8
+
+/-- The last eight bytes of the padding in memory. -/
+theorem slice_counted {x : Word} (same : readLE m a 8 = h.counted x) :
+    slice m a 8 = h.lengthBytes (UInt64.ofBitVec x) := by
+  have plain := SerializerWord.read64 (v := UInt64.ofBitVec (h.counted x)) same
+  refine plain.trans ?_
+  change BtcLean.Serialize.encodeBitVecLE 8 (h.counted x) = _
+  cases h <;>
+  · simp only [BtcLean.Serialize.encodeBitVecLE, Sha256.word64Bytes, List.reverse_cons,
+      List.reverse_nil, List.nil_append, List.cons_append, List.cons.injEq, and_true, counted,
+      lengthBytes, reverse8, reverse, id]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> bv_decide
 
 /-- The digest consists of the bytes of the chaining words. -/
 theorem slice_digest (each : ∀ i < 5, slice out (dst + word (4 * i)) 4 =
