@@ -239,6 +239,8 @@ import BtcLean.Impl.ISA.X86.Chain.BlockSort
 import BtcLean.Impl.ISA.X86.Chain.BlockSort.Frame
 import BtcLean.Impl.ISA.X86.Chain.BlockSort.Space
 import BtcLean.Impl.ISA.X86.Chain.BlockSubsidy
+import BtcLean.Impl.ISA.X86.Chain.BtcdBigToCompact
+import BtcLean.Impl.ISA.X86.Chain.BtcdCalcWork
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckPow
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
@@ -288,6 +290,7 @@ import BtcLean.Impl.ISA.X86.Chain.GetCompact
 import BtcLean.Impl.ISA.X86.Chain.GetNextWork
 import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Go.BigLibrary
+import BtcLean.Impl.ISA.X86.Chain.Go.BigZero
 import BtcLean.Impl.ISA.X86.Chain.Go.Call
 import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.X86.Chain.Go.Clock
