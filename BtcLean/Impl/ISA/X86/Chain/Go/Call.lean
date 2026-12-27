@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Ready
 namespace BtcLean.Impl.ISA.X86.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given Now Activation Able Held Fresh Scratch)
+open BtcLean.Impl.ISA.RV64.Go (Given Now Activation Able Held Fresh Scratch Separate)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
@@ -29,7 +29,8 @@ theorem leads_ready (now : Now G.base S A sp depth w l n k m) (stores : Changes 
     (link : Canonical (readLE m' sp 8)) (high : sp.toNat + 8 ≤ G.top) (clear : Away (sp, 8) rs)
     (forward : Forward r) (low_zero : r 46 = 0#64) (high_zero : r 47 = 0#64) (top : r 4 = sp)
     (thread : r 14 = G.thread) (sub : Covered rs w) (use : Covered rs l) (show_ : Covered qs l)
-    (deep : d ≤ depth) (cheap : cost ≤ k) : Ready G S r m' rs qs d cost := by
+    (deep : d ≤ depth) (cheap : cost ≤ k) (separate : Separate rs qs) :
+    Ready G S r m' rs qs d cost := by
   subst top
   have h := now.stores stores
   exact {
@@ -44,6 +45,7 @@ theorem leads_ready (now : Now G.base S A sp depth w l n k m) (stores : Changes 
     able := fun s mem => by obtain ⟨q, one, part⟩ := sub s mem; exact (h.able q one).part part
     held := fun s mem => by obtain ⟨q, one, part⟩ := use s mem; exact (h.held q one).part part
     shown := fun s mem => by obtain ⟨q, one, part⟩ := show_ s mem; exact (h.held q one).part part
+    separate := separate
     room := by
       have : G.heap.room A.mem + k ≤ G.heap.room m' + A.cost := h.room
       have : A.cost ≤ G.heap.room A.mem := h.enough
