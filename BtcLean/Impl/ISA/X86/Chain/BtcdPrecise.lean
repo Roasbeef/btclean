@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdPrecise
+import BtcLean.Impl.ISA.RV64.Chain.ScriptBytes
 import BtcLean.Impl.ISA.X86.Chain.BtcdCountScript
 import BtcLean.Impl.ISA.X86.Chain.BtcdLastPush
 import BtcLean.Impl.ISA.X86.Chain.Go.Commit
-import BtcLean.Impl.ISA.RV64.Chain.ScriptBytes
 
 /-!
   # btcd's count for a payment to a script hash on x86-64

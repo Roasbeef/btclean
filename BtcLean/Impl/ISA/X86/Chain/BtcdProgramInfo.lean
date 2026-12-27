@@ -1,12 +1,12 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdScriptAMD64
+import BtcLean.Impl.ISA.BlockRules.ScriptKinds
+import BtcLean.Impl.ISA.RV64.Chain.BtcdProgramInfo
+import BtcLean.Impl.ISA.RV64.Chain.Go.InputAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.TextByte
+import BtcLean.Impl.ISA.X86.Chain.BtcdCountScript
 import BtcLean.Impl.ISA.X86.Chain.BtcdPrecise
 import BtcLean.Impl.ISA.X86.Chain.Go.Leaf
 import BtcLean.Impl.ISA.X86.Chain.SigOpBytes
-import BtcLean.Impl.ISA.RV64.Chain.BtcdProgramInfo
-import BtcLean.Impl.ISA.BlockImages.BtcdScriptAMD64
-import BtcLean.Impl.ISA.BlockRules.ScriptKinds
-import BtcLean.Impl.ISA.X86.Chain.BtcdCountScript
-import BtcLean.Impl.ISA.RV64.Chain.Go.InputAt
-import BtcLean.Impl.ISA.RV64.Chain.Go.TextByte
 import BtcLean.Script.SigOps.Witness
 
 /-!
