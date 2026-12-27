@@ -242,6 +242,6 @@ theorem leads_acceptRest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLi
     have done := state.store
     have new := state.fresh
     go_return
-    exact ⟨_, H, new, done, rfl, rfl, .inl ⟨rfl, some, rfl, rfl, bit⟩⟩
+    exact ⟨_, H, new, done, rfl, rfl, .inl ⟨rfl, some, rfl, rfl, bit.2⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

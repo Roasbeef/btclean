@@ -12,6 +12,10 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open Go
 
+/-- The address of the local variable that says whether the block was known to be
+valid. -/
+abbrev bestFlag (u : Nat → Word) : Word := u 2 + 18446744073709551456#64
+
 /-- The function has started with the registers `u`, and the flag is not set. -/
 structure BestSlots (S : Given) (u : Nat → Word) (heap : Memory) : Prop where
   /-- The return address. -/

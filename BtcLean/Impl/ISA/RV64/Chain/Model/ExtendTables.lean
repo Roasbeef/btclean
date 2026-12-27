@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeRecords
 import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Extend
+import BtcLean.Impl.ISA.RV64.Chain.SwitchTypes
 
 /-!
   # The tables of btcd in a run with more inputs
@@ -13,7 +14,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Extend
   Checked claims:
   * `Extend.tables`, `Extend.globals`, `Extend.opcodes` and `Extend.logger`: the tables
     of methods, the global variables, the table of opcodes and the logger stay in memory.
-  * `LogTypes.extend` and `BuilderTypes.extend`: so do these type descriptors.
+  * `LogTypes.extend`, `BuilderTypes.extend` and `SwitchTypes.extend`: so do these type
+    descriptors.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -90,5 +92,14 @@ theorem LogTypes.extend (h : LogTypes S) (more : Extend S S') : LogTypes S' wher
 theorem BuilderTypes.extend (h : BuilderTypes S) (more : Extend S S') : BuilderTypes S' where
   config := Constant.extend h.config more
   builder := Constant.extend h.builder more
+
+/-- So do the types for a reorganization. -/
+theorem SwitchTypes.extend (h : SwitchTypes S) (more : Extend S S') : SwitchTypes S' where
+  block := Constant.extend h.block more
+  spent := Constant.extend h.spent more
+  error := Constant.extend h.error more
+  load := Constant.extend h.load more
+  undo := Constant.extend h.undo more
+  view := Constant.extend h.view more
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
