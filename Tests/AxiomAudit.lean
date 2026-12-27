@@ -20049,6 +20049,30 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.checkHeldRun
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.checks_held
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.tapChecks_held
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.checks_nil
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.tapChecks_nil
+#assert_axioms BtcLean.Impl.ISA.X86.SigCache.Checks.weaken
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsBy
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spendsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.redeemsHeld
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_spendBy
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_bare_spendBy
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.steps_needBy
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.obligationsBy
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.checks_needBy
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.checks_held
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.tapChecks_held
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.TapCache.held
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.ecdsa_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.schnorr_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.dispatch_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.method_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Exists.run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Add.run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Release.release_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Made.allowed
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.Made.cache
+#assert_axioms BtcLean.Impl.ISA.RV64.SigCache.quiet_tools
 
 /-! ## A checker with a signature cache -/
 

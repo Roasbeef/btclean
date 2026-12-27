@@ -12852,3 +12852,4 @@ import BtcLean.Impl.ISA.RV64.SigCacheTools
 import BtcLean.Impl.ISA.RV64.SigCacheValue
 import BtcLean.Impl.ISA.SigCacheCallImages
 import BtcLean.Impl.ISA.SigCacheEntry
+import BtcLean.Impl.ISA.X86.SigCacheBare

@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.X86.LoopSpendCheck
   a nil error exactly when the Script rule accepts the spend. `redeems` is the
   theorem for P2SH spends with any redeem script, and `spends` is the theorem for
   spends in which neither the P2SH rule nor the witness rule takes part.
-  `spendsBy` is that theorem with a signature cache of the caller, for which
-  CheckSignature meets its contract.
+  `spendsBy` and `redeemsBy` are these theorems with a signature cache of the
+  caller, for which CheckSignature meets its contract.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -24,7 +24,8 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
 open BtcLean.Impl.ISA.X86.Loop (Bare Fees LoopImage Prices RedeemInputs SpendInputs
-  execute_bare_spend execute_bare_spendBy execute_scriptHash_spend redeemJob spendJob taken)
+  execute_bare_spend execute_bare_spendBy execute_scriptHash_spend
+  execute_scriptHash_spendBy redeemJob spendJob taken)
 open BtcLean.Script
 open BtcLean.Serialize
 
@@ -164,10 +165,13 @@ end EngineBase
 
 /-- For every P2SH spend with a push-only input script, NewEngine returns an engine,
 and Execute agrees with the full Script check. Under the witness rule the witness
-must be empty, and the last push must not be a witness program. -/
-theorem EngineCaller.redeems
+must be empty, and the last push must not be a witness program. The caller passes
+the signature cache `sc`. `C` allows it for all inputs and memories that keep the
+inputs `I` and their bytes, and CheckSignature meets its contract for the caches
+that `C` allows. -/
+theorem EngineCaller.redeemsBy
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
-      ⟨coins.map Coin.output, i, tx⟩)
+      ⟨coins.map Coin.output, i, tx⟩ sc)
     (g : Supplies p lib H a fee I m tx.body base F need)
     (grows : PayToHash.Grows p lib H fee.stack) (image : PayToHash.Image p I m)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -178,7 +182,10 @@ theorem EngineCaller.redeems
     (push : isPushOnly sig = true) (lock : isPayToScriptHash pk = true)
     (active : flags.p2sh = true)
     (plain : flags.witness = true → tx.inputWitness i = [] ∧
-      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs)
+    (held : ∀ K heap, (∀ x, I x → K x ∧ heap x = m x) → C K heap sc)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H fee.stack fee.check K heap →
+      SigCache.Checks p lib H (120 + fee.stack) fee.check K heap (C K heap)) :
     ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
@@ -202,18 +209,18 @@ theorem EngineCaller.redeems
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
-    (extra := RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r))
+    (extra := fun K heap => RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩ (given sig pk at_.script at_.cap r) K heap sc C)
     (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
-    ⟨h.facts g.image rested arrival (fun _ h => h) _ rfl rfl rfl,
+    ⟨h.factsBy g.image rested arrival (fun _ h => h) _ rfl rfl rfl held,
       image.steady (rested.carry fun _ h => h)⟩ (.inl rfl)
-  · refine (execute_scriptHash_spend (base := base) (F := F) (need := need) (c := c)
+  · refine (execute_scriptHash_spendBy (base := base) (sc := sc) (C := C) (F := F) (need := need) (c := c)
       (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
       (w := opening a r vm pair I spare) g.runtime grows rfl rfl rfl ?_ g.more copy ordered selected
       spent left right h.short.1 push lock active legacy ⟨rfl, rfl⟩ h.area.2 rich
-      ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_).mono fun t done => ?_
+      ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_ checks).mono fun t done => ?_
     · refine fun pl' script at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl le_rfl
       have := h.inputs.spend.body
       rw [← at₁] at this
@@ -224,6 +231,29 @@ theorem EngineCaller.redeems
         rested.headers.1.2.2
     · exact h.judged done.run done.verdict
   exact h.enough room _
+
+/-- For every P2SH spend with a push-only input script, NewEngine returns an engine,
+and Execute agrees with the full Script check. Under the witness rule the witness
+must be empty, and the last push must not be a witness program. -/
+theorem EngineCaller.redeems
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need)
+    (grows : PayToHash.Grows p lib H fee.stack) (image : PayToHash.Image p I m)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : 543 * F + H.charge 96 + 6 * H.charge 24 + c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (push : isPushOnly sig = true) (lock : isPayToScriptHash pk = true)
+    (active : flags.p2sh = true)
+    (plain : flags.witness = true → tx.inputWitness i = [] ∧
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
+    ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
+        (word sig.length) at_.cap s ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) :=
+  h.redeemsBy (C := fun _ _ x => x = 0) g grows image copy rich ordered selected spent left right
+    push lock active plain (fun _ _ _ => rfl) fun K heap _ => (g.runtime.signing K heap).checks
 
 /-- For every spend in which neither the P2SH rule nor the witness rule takes
 part, NewEngine returns an engine, and Execute agrees with the full Script check.
