@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Parse.ItemLayout
 import BtcLean.Impl.ISA.RV64.Parse.ItemStart
+import BtcLean.Impl.ISA.X86.Parse.ItemSlots
 import BtcLean.Impl.ISA.X86.Parse.ParseHost
 import BtcLean.Impl.ISA.X86.Parse.Parsed
 import BtcLean.Impl.ISA.X86.Parse.ReaderSite
@@ -12,7 +13,6 @@ import BtcLean.Impl.ISA.X86.Parse.RowSpot
   the transaction reader.
 
   Checked claims:
-  * `ItemSlots.copied`: the locals keep their values with their bytes.
   * `ItemMid.next`: the facts of a round survive every step of the round.
 -/
 
@@ -29,26 +29,6 @@ open Chain Wide
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {fs kind v l a b h e f f' : Word}
   {size n goal c d : Nat} {rest rest' : List UInt8} {heap m out : Memory}
   {r u w : Nat → Word} {S : List (Word × Nat)}
-
-/-- The locals of the transaction reader that the loop over the items of the
-witness stack with its header at `h` uses. The next item is at `e`. -/
-structure ItemSlots (r : Nat → Word) (h e : Word) (goal n : Nat) (m : Memory) : Prop where
-  /-- The argument. -/
-  pair : readLE m (r 4 - 304#64) 8 = r 7
-  /-- The place of the next item. -/
-  item : readLE m (r 4 - 296#64) 8 = e
-  /-- The input, which has the stack 80 bytes behind its start. -/
-  input : readLE m (r 4 - 288#64) 8 = h - 80#64
-  /-- The end of the batch. -/
-  goal : readLE m (r 4 - 280#64) 8 = BitVec.ofNat 64 goal
-  /-- The number of items. -/
-  count : readLE m (r 4 - 264#64) 8 = BitVec.ofNat 64 n
-
-/-- The locals keep their values with their bytes. -/
-theorem ItemSlots.copied (s : ItemSlots r h e goal n m)
-    (same : Copy m heap (r 4 - 304#64) (r 4 - 304#64) 48) : ItemSlots r h e goal n heap := by
-  obtain ⟨one, two, three, four, five⟩ := s
-  constructor <;> x_fact
 
 /-- The facts inside a round. The item is at `e`, the vector of items has its
 header at `h`, and `heap` is the memory at the start of the round. The local for
