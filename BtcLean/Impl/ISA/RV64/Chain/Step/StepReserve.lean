@@ -125,7 +125,8 @@ private theorem step_room (entry : StepEntry p lib H W K A fits cell c r m k V R
         readLE out (r 2 - 416#64) 8 = readLE heap (r 2 - 416#64) 8 →
           Leads p lib ⟨coreRV64ActivateStepBase + 400#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 1028#64, u, heap⟩ post := by
-  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, _, _, vector, blocks, _, cost⟩ := state
+  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, blocks, cost⟩ :=
+    state.toStepFrame
   have stack := entry.stack
   have cover := entry.cover
   have ⟨host, _⟩ := here.saved
@@ -290,7 +291,8 @@ theorem leads_stepReserve (entry : StepEntry p lib H W K A fits cell c r m k V R
         Leads p lib ⟨coreRV64ActivateStepBase + 810#64, q, heap⟩ post)
     (next : Listed p lib H W K A fits cell r m k V R ts x y t bs a n bound post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 354#64, u, heap⟩ post := by
-  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, _, _, vector, _, advanced, _⟩ := state
+  have ⟨here, ⟨u2, u9, u21, u22, u23, u24, u25, kept⟩, _, _, vector, _, _⟩ := state.toStepFrame
+  have advanced := state.advanced
   have stack := entry.stack
   have ⟨host, _⟩ := here.saved
   have keep := host.keep
