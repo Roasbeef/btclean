@@ -57,8 +57,8 @@ theorem keyRun
     (plain : readLE s.mem (vm + 82) 1 = 0) (active : readLE s.mem vm 4 &&& 65536 ≠ 0)
     (rows : Span (fun x => p.readable x ∧ I x) wit (24 * witness.length))
     (shape : witness.length = 1 ∨ witness.length = 2 ∧ ∃ a, annex? witness = some a)
-    (args : KeySpend p (Wide I vm) s.mem (passed s.mem vm wit) (pushed s.mem vm) ctx witness
-      key sig most)
+    (args : KeySpend p lib H e fee (Wide I vm) s.mem (passed s.mem vm wit) (pushed s.mem vm) ctx
+      witness key sig most)
     (at_ : TxRead.entry s.mem (vm + 8 + 8) ctx.index = row)
     (table : readLE s.mem (row + 64) 8 = wit)
     (left : keyCost H fee (annex? witness) ≤ H.room s.mem) :
