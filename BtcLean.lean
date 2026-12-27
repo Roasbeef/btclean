@@ -15287,6 +15287,8 @@ import BtcLean.Impl.ISA.X86.GoSha256.BlockPass
 import BtcLean.Impl.ISA.X86.GoSha256.BlockRun
 import BtcLean.Impl.ISA.X86.GoSha256.BlockStage
 import BtcLean.Impl.ISA.X86.HashParts
+import BtcLean.Impl.ISA.X86.HashLoaded
+import BtcLean.Impl.ISA.X86.CoreEverySpendHashed
 import BtcLean.Impl.ISA.X86.HashedAssumed
 import BtcLean.Impl.ISA.X86.HashedAssumedExample
 import BtcLean.Impl.ISA.X86.CacheHashed

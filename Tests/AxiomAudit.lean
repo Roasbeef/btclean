@@ -20494,6 +20494,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_hashed_cached
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed_cached
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.sha_program
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.hash_program
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_hashed
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_hashed
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_hashed_cached
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_hashed_cached
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.native_late
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.wrapped_late
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_late
