@@ -972,6 +972,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyCheck
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyBest
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyAssumed
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyOption
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyHeld
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyRepeat
+import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchRegs
+import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchOutput
+import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchTx
+import BtcLean.Impl.ISA.RV64.Chain.Connect.SearchBlock
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

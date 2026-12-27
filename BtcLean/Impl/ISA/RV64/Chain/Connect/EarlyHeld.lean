@@ -11,6 +11,8 @@ Checked claims:
 
 * `EarlyHeld.turn`: the values survive code that changes other registers only.
 * `EarlyOpen.returned`: everything that the function needs survives such a call.
+* `EarlyOpen.asked`: the same for a call that may change the ranges of the view.
+* `EarlyOpen.less`: a larger number of requests.
 * `EarlyOpen.pointer`: the pointer to the manager keeps its value.
 -/
 
@@ -75,6 +77,31 @@ theorem EarlyOpen.returned (now : EarlyOpen site lib cell x spent F' G heap) (re
   · unfold ScriptsOn
     rw [read_copied (changes_copy stores fun z mem => (parts z mem).apart _ (.head _))]
     exact held.2.2
+
+/-- The same for a call that may change the ranges of the view. -/
+theorem EarlyOpen.asked {k : Nat} {F'' : List (Word × Nat)}
+    (now : EarlyOpen site lib cell x spent F' G heap) (regs : EarlyRegs r w)
+    (held : EarlyHeld r c y w heap) (top : q 2 = w 2) (kept : Keeps CoreSha.saved q w)
+    (step : Through H (V.room (r 14)) F' T k heap out) (still : Frozen p heap out)
+    (grown : Spread H heap F' F'') (view : V.holds (r 14) s.utxos F'' out)
+    (parts : ∀ z ∈ T, Loose r z) :
+    EarlyRegs r q ∧ EarlyHeld r c y q out ∧
+      EarlyOpen site lib cell none (spent + k) F'' G out := by
+  have stack := site.stack
+  refine ⟨regs.after (by rv_keeps), ⟨?_, ?_, ?_⟩,
+    now.call step still grown view fun z mem => (parts z mem).early⟩
+  · exact (kept 21 (by decide)).trans (held.1.trans (kept 22 (by decide)).symm)
+  · exact held.2.1.after now.state step fun z mem => .inl fun q' inside =>
+      (parts z mem).apart q' (.tail _ inside)
+  · unfold ScriptsOn
+    rw [read_copied (now.state.copy (q := (r 2 - 3000#64, 8)) step (by region) fun z mem =>
+      .inl ((parts z mem).apart _ (.head _)))]
+    exact held.2.2
+
+/-- A larger number of requests. -/
+theorem EarlyOpen.less {k : Nat} (now : EarlyOpen site lib cell x spent F' G heap)
+    (le : spent ≤ k) : EarlyOpen site lib cell x k F' G heap :=
+  { now with state := { now.state with over := now.state.over.less le } }
 
 /-- The pointer to the manager keeps its value. -/
 theorem EarlyOpen.pointer {site : ConnectSite B K r pow s b e rest n c t F m}
