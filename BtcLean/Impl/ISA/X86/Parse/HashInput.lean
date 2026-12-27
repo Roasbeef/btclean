@@ -169,13 +169,12 @@ theorem narrow_biased {n : Nat} (small : n < 2 ^ 31) :
     narrow_length (by omega)]
 
 /-- The size field of a script, and the place of its bytes. -/
-theorem scriptFields {p : Permissions} {code : List UInt8}
-    (script : ScriptAt (user p) (b + 40#64) code heap) :
-    ∃ v data, readLE heap (b + 68#64) 4 = BitVec.ofNat 64 v ∧ BytesAt (user p) data code heap ∧
-      (v ≤ 28 ∧ v = code.length ∧ data = b + 40#64 ∨
-        28 < v ∧ v = code.length + 29 ∧ readLE heap (b + 40#64) 8 = data) := by
+theorem scriptFields {p : Permissions} {a : Word} {code : List UInt8}
+    (script : ScriptAt (user p) a code heap) :
+    ∃ v data, readLE heap (a + 28#64) 4 = BitVec.ofNat 64 v ∧ BytesAt (user p) data code heap ∧
+      (v ≤ 28 ∧ v = code.length ∧ data = a ∨
+        28 < v ∧ v = code.length + 29 ∧ readLE heap a 8 = data) := by
   obtain ⟨data, stored, text⟩ := script.stored
-  rw [show b + 68#64 = b + 40#64 + 28#64 by bv_omega]
   rcases stored with ⟨size, few, place⟩ | ⟨size, place⟩
   · exact ⟨_, data, size, text, .inl ⟨few, rfl, place.symm⟩⟩
   exact ⟨_, data, size, text, .inr ⟨by omega, rfl, place⟩⟩
@@ -201,6 +200,7 @@ theorem spentScriptSize (sink : HashSink p r q h 4312 m) (short : message.length
     apart_fixed fixed stack.write Part.refl Part.refl
   have small := script.small
   obtain ⟨v, data, size, _, form⟩ := scriptFields script
+  rw [show b + 40#64 + 28#64 = b + 68#64 by bv_omega] at size
   have low : BitVec.setWidth 32 (BitVec.ofNat 64 v) = BitVec.ofNat 32 v := by
     simp
   have value : (BitVec.ofNat 32 v).toNat = v := by
@@ -259,6 +259,7 @@ theorem spentScriptBytes (sink : HashSink p r q h 4312 m) (short : message.lengt
     apart_fixed fixed stack.write Part.refl Part.refl
   have small := script.small
   obtain ⟨k, data, size, text, form⟩ := scriptFields script
+  rw [show b + 40#64 + 28#64 = b + 68#64 by bv_omega] at size
   have ⟨⟨seen, still⟩, room, spells⟩ := text
   have seen : Shown (reads p) 1 (data, x.scriptSig.code.val.length) := seen
   have clear : Apart (r 4 - 4312#64, 4320) (data, x.scriptSig.code.val.length) :=
