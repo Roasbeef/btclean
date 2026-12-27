@@ -33,9 +33,13 @@ Further limits on btcd:
   items and the signature budget stay below 2^31.
 * On RV64 the caller passes the cached transaction hashes if a witness program
   runs, and for version 0 they are the hashes of the transaction. btcd itself
-  passes nil if no input of the transaction has a witness. A witness program in
-  such a transaction is outside the theorem. On x86-64 the theorem still asks
-  for these hashes whenever WITNESS is set.
+  passes nil if no input of the transaction has a witness. NewEngine then
+  computes the hashes, and
+  [`EngineCaller.agrees_late`](../BtcLean/Impl/ISA/RV64/EngineLateAgrees.lean)
+  covers this caller. It asks for scripts that parse and are not both empty, a
+  source that finds every spent output, and an empty witness for a Taproot
+  output. On x86-64 the theorem still asks for these hashes whenever WITNESS is
+  set.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
@@ -59,7 +63,9 @@ Further limits on Core:
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
-Taproot with witness items of at most 10,000 bytes, and for x86-64
+Taproot with witness items of at most 10,000 bytes, and
+[`late_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller that
+passes nil for the hashes. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
 There is no such state yet for Core's `agree_every`.
 [`exists_beforeTaproot`](../BtcLean/Impl/ISA/RV64/CoreEarlySpendLoaded.lean) and
@@ -75,7 +81,8 @@ RV64 for the theorems on each of the two parts.
 3. On Core x86-64, remove the condition on numbers that are too long from
    tapscripts, and the limit of 10,000 bytes. RV64 has neither.
 4. One concrete state for Core's `agree_every` on each architecture.
-5. The checker with the signature cache in Core, and the nil hashes in btcd.
+5. The checker with the signature cache in Core, and the nil hashes in btcd on
+   x86-64.
 6. One theorem that states the agreement of all four binaries on the same spend.
 
 ## ISA proofs up to December 24, 2026 (UTC)

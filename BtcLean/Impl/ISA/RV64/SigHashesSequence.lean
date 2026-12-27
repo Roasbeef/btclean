@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.SigHashesFrame
 
 /-!
-   The blocks of btcd's hash of all sequence numbers on RV64
+  # The blocks of btcd's hash of all sequence numbers on RV64
 
   calcHashSequence keeps its buffer in its frame. For each input it appends the
   four bytes of the sequence number, and at the end it passes the bytes to
