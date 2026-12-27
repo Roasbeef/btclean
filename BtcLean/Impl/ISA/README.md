@@ -6293,8 +6293,7 @@ that deletes old blocks can take another path of the program, which is not prove
 yet.
 
 The functions that move the active chain are in
-[RV64/Chain/Active](RV64/Chain/Active). ActivateBestChainStep, ConnectTip and
-DisconnectTip are not proved yet, but the functions for the chain itself are.
+[RV64/Chain/Active](RV64/Chain/Active).
 
 * [leads_findFork](RV64/Chain/Active/FindFork.lean) finds the last block that a
   branch and the active chain have in common.
@@ -6308,3 +6307,22 @@ DisconnectTip are not proved yet, but the functions for the chain itself are.
 * [leads_activeState](RV64/Chain/Active/ActiveState.lean) takes the lock
   `cs_main` and reads the pointer to the active chain state. The contract of the
   lock functions is for a thread that already holds the lock.
+
+ActivateBestChainStep moves the active chain to the branch of the best candidate.
+The proof is in [RV64/Chain/Step](RV64/Chain/Step).
+
+* [leads_activateStep](RV64/Chain/Step/ActivateStep.lean) says that the program
+  disconnects the blocks above the last block that the active chain and the
+  branch have in common. Then it connects blocks of the branch. It stops when the
+  new tip has more work than the old tip, at the end of the branch, or at a block
+  that does not connect.
+* [Advanced](RV64/Chain/Step/Advanced.lean) describes the new active chain and
+  the candidates that remain. A failed block has the flag of a failed block, and
+  the program removes it from the candidates.
+* [StepDone](RV64/Chain/Step/StepDone.lean) describes the memory after the
+  return.
+
+ConnectTip and DisconnectTip are not proved yet. [StepCalls](RV64/Chain/Step/StepCalls.lean)
+states what the step needs from them, and from the functions that update the pool
+of waiting transactions, the warnings and the counters of references. The theorem
+says nothing about a system error, such as a failed read from the disk.

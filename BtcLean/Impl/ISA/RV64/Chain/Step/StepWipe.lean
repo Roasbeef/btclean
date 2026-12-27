@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Step.StepEnd
 import BtcLean.Impl.ISA.RV64.Chain.Step.TextClear
+import BtcLean.Impl.ISA.RV64.Chain.Step.WipePlace
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 
 /-!
@@ -23,63 +24,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} 
   {A : StepPlace} {fits : List Word → Word → Prop} {cell a b t x y : Word}
   {c cap i j k n bound : Nat} {r u : Nat → Word} {m mid heap out : Memory} {V : ChainView}
   {R ts bs cs : List (Word × Nat)} {xs : List Word} {S : StepPoint} {post : State → Prop}
-
-/-- The place of the empty strings. -/
-abbrev tempPart (r : Nat → Word) : Word × Nat := (r 2 - 192#64, 72)
-
-/-- The ranges that the program changes when it clears the verdict at `a`. Its texts have the blocks
-`ts`. -/
-abbrev wipeRanges (r : Nat → Word) (a : Word) (ts : List (Word × Nat)) : List (Word × Nat) :=
-  tempPart r :: stepStack r :: (r 14, 1) :: verdictParts a ts
-
-/-- The ranges at the start. -/
-private structure WipePlace (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (a : Word)
-    (bs cs : List (Word × Nat)) (heap : Memory) : Prop where
-  /-- The verdict. -/
-  object : Owned p.readable p.writable 8 (a, 72)
-  /-- The flag. -/
-  flag : Owned p.readable p.writable 1 (r 14, 1)
-  /-- The ranges are in use. -/
-  taken : ∀ q ∈ wipeRanges r a (bs ++ cs), H.Owned heap q.1 q.2
-  /-- The verdict is apart from the stack and the flag. -/
-  clear : ∀ q ∈ [tempPart r, stepStack r, (r 14, 1)], Apart q (a, 72)
-  /-- The flag is apart from the stack. -/
-  low : ∀ q ∈ [tempPart r, stepStack r], Apart q (r 14, 1)
-  /-- The blocks of the texts are apart from the other ranges. -/
-  blocks : ∀ s ∈ bs ++ cs, ∀ q ∈ [tempPart r, stepStack r, (r 14, 1), (a, 72)], Apart q s
-  /-- And from each other. -/
-  off : ∀ q ∈ bs, ∀ s ∈ cs, Apart q s
-
-/-- The ranges of the program. -/
-private theorem wipe_place (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (here : StepHere p lib H W K A cell r m V R ts x y S heap) (same : S.texts = bs ++ cs)
-    (off : ∀ q ∈ bs, ∀ s ∈ cs, Apart q s) : WipePlace p H r A.verdict bs cs heap := by
-  have own (s : Word × Nat) (mem : s ∈ stepOwn r S.blocks) := here.run.own s mem
-  have extra := here.run.extra
-  rw [same] at own extra
-  obtain ⟨_, pairs, _⟩ := List.pairwise_append.mp here.off
-  simp only [List.pairwise_cons, List.forall_mem_cons] at pairs
-  have temp : Part (tempPart r) (highPart r) := .head (by decide)
-  have high := own (highPart r) (by simp)
-  have byte := own (r 14, 1) (by simp)
-  have inside {q : Word × Nat} (mem : q ∈ verdictParts A.verdict (bs ++ cs)) :
-      q ∈ stepStack r :: (verdictParts A.verdict (bs ++ cs) ++ nodeParts K S.view S.rest) :=
-    .tail _ (List.mem_append_left _ mem)
-  have stack : H.Owned heap (stepStack r).1 (stepStack r).2 := here.run.node.owned _ (.head _)
-  have clear (q : Word × Nat) (mem : q ∈ verdictParts A.verdict (bs ++ cs)) :
-      ∀ s ∈ [tempPart r, stepStack r, (r 14, 1)], Apart s q := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨((high.2 q (inside mem)).symm).mono temp, (extra q mem).2 _ (.head _),
-      (byte.2 q (inside mem)).symm⟩
-  refine ⟨here.reason.object, entry.found, ?_, clear _ (.head _), ?_, fun s mem => ?_, off⟩
-  · refine List.forall_mem_cons.mpr ⟨used_part high.1 temp, List.forall_mem_cons.mpr ⟨stack,
-      List.forall_mem_cons.mpr ⟨byte.1, fun q mem => (extra q mem).1⟩⟩⟩
-  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨pairs.2.1.2.1.mono temp, byte.2 _ (.head _)⟩
-  · have := clear s (.tail _ mem)
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      at this ⊢
-    exact ⟨this.1, this.2.1, this.2.2, here.reason.apart s (same ▸ mem)⟩
 
 /-- The string at `s` is empty and has no block. -/
 private def Blank (s : Word) (out : Memory) : Prop :=
