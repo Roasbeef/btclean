@@ -34,7 +34,7 @@ structure WitnessScan (G : Program) (S : Given) (A : Activation) (sp tx back : W
   self : readLE heap (sp + 48#64) 8 = tx
 
 /-- Prove that the state is that of the function between two parts. -/
-macro "scan_state" : tactic => `(tactic|
+macro (name := scanStateTactic) "scan_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
     by with_reducible assumption, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 

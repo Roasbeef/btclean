@@ -57,7 +57,7 @@ theorem BlockContextState.cheaper {G : Program} {S : Given} {c : SanityCall}
   { h with now := h.now.less refl refl refl le_rfl (by omega) }
 
 /-- Prove that the state is that of the function between two parts. -/
-macro "context_state" : tactic => `(tactic|
+macro (name := contextStateTactic) "context_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
     by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 

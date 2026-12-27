@@ -15,7 +15,7 @@ open BtcLean.Impl.ISA.RV64.Go (lastFact)
 open BtcLean.Impl.ISA.Symbolic
 
 /-- Enter a function that opens no frame. -/
-elab "xgo_leaf" : tactic => do
+elab (name := xgoLeafTactic) "xgo_leaf" : tactic => do
   let some decl ← lastFact ``Ready | throwError "no hypothesis `Ready`"
   let ready := mkIdent decl.userName
   let depth ← withMainContext do
