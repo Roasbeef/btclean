@@ -100,21 +100,19 @@ instance instDecidableFits (n : Nat) (v : Int) : Decidable (Fits n v) :=
 def writePair (s : State) (n : Nat) (low high : BitVec n) (f : Flags) : State :=
   finish (write s n (.reg 0) low) n (.reg 2) high f
 
-/-- Divide RDX and RAX by `d`. The quotient goes to RAX and the remainder to
-RDX. A quotient that does not fit raises an exception. -/
-def divide (s : State) (signed : Bool) (n : Nat) (d : BitVec n) : Option State :=
-  let high := read s n (.reg 2)
-  let low := read s n (.reg 0)
+/-- Divide the number in two registers by `d`. The result is the quotient and
+the remainder. A quotient that does not fit raises an exception. -/
+def quotients {n : Nat} (signed : Bool) (high low d : BitVec n) :
+    Option (BitVec n × BitVec n) :=
   if signed then
     let v := signedJoined high low
     if d ≠ 0 ∧ Fits n (v.tdiv d.toInt) then
-      some (writePair s n (BitVec.ofInt n (v.tdiv d.toInt)) (BitVec.ofInt n (v.tmod d.toInt))
-        .unknown)
+      some (BitVec.ofInt n (v.tdiv d.toInt), BitVec.ofInt n (v.tmod d.toInt))
     else none
   else
     let v := joined high low
     if d ≠ 0 ∧ v / d.toNat < 2 ^ n then
-      some (writePair s n (BitVec.ofNat n (v / d.toNat)) (BitVec.ofNat n (v % d.toNat)) .unknown)
+      some (BitVec.ofNat n (v / d.toNat), BitVec.ofNat n (v % d.toNat))
     else none
 
 /-- The number of places of a shift. -/
@@ -321,7 +319,9 @@ def execute (op : Instruction) (len : Nat) (s : State) : Option State :=
     let x := read s n a
     let y := read s n b
     some (finish s n (.reg d) (x * y) (.bit (decide ((x * y).toInt ≠ x.toInt * y.toInt))))
-  | .div signed n a => divide s signed n (read s n a)
+  | .div signed n a =>
+    (quotients signed (read s n (.reg 2)) (read s n (.reg 0)) (read s n a)).map fun v =>
+      writePair s n v.1 v.2 .unknown
   | .signs n => some (write s n (.reg 2) (if (read s n (.reg 0)).toInt < 0 then -1 else 0))
   | .turn op n d k => turn s n d (read s n d) (places s n k) op
   | .double left n d r k => some (double s left n d (read s n d) (read s n (.reg r)) (places s n k))

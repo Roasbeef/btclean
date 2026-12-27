@@ -193,12 +193,6 @@ private theorem filled_kept {k : Nat} (h : heap x = s.mem x)
   split at done <;> cases done
   exact h
 
-private theorem divide_kept {n : Nat} {signed : Bool} {d : BitVec n}
-    (done : divide s signed n d = some t) : t.mem x = s.mem x := by
-  unfold divide at done
-  dsimp only at done
-  split at done <;> split at done <;> cases done <;> rfl
-
 private theorem scan_kept {n i k : Nat} {v : BitVec n} (done : scan s n i v k = some t) :
     t.mem x = s.mem x := by
   unfold scan at done
@@ -220,7 +214,7 @@ theorem execute_kept {op : Instruction} {len : Nat} (ok : Allowed p len s op)
   case setcc cc d =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp done
     exact write_kept ok out
-  case jcc | cmov => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp done; rfl
+  case jcc | cmov | div => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp done; rfl
   case call => cases done; exact store_kept ok out _ _
   case push | invoke => cases done; exact store_kept ok.2 out _ _
   case repStosq | repStosd =>
@@ -230,7 +224,6 @@ theorem execute_kept {op : Instruction} {len : Nat} (ok : Allowed p len s op)
     dsimp only at done
     split at done <;> cases done
     exact repeat_kept ok.2 out
-  case div => exact divide_kept (s := { s with pc := s.pc + BitVec.ofNat 64 len }) done
   case bsf | bsr => exact scan_kept (s := { s with pc := s.pc + BitVec.ofNat 64 len }) done
   case tzcnt n d a =>
     obtain ⟨_, done⟩ := Option.ite_none_left_eq_some.mp done

@@ -233,3 +233,45 @@ free function `u` with one equation for each register that matters and
 `Changes` fact and one equation for each stack slot that is read later.
 [`UintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) is the shortest
 example with a call, a loop and a changed array.
+
+## How to prove one function on x86-64
+
+The steps are the same. The machine is in
+[`X86/Wide`](../BtcLean/Impl/ISA/X86/Wide). Its decoder reads Core's block code
+except `ud2` and `rep movsb`, and btcd's except `adcx`, `adox`, `mulx` and
+`syscall`. It leaves out AVX and SHA-NI, so the claims are about a processor on
+which the runtime checks do not select those paths.
+
+State the theorem as
+`Leads p lib ⟨base, r, f, m, fs⟩ (Returned saved ⟨base, r, f, m, fs⟩ ranges fun q heap => result)`.
+
+- `f` are the flags on entry and `fs` is the thread base. Leave both free.
+- `saved` lists the registers that a C++ function keeps. Use `savedGo` for Go.
+- The return address is in memory. Every theorem needs
+  `Canonical (readLE m (r 4) 8)` and `Shown (reads p) 8 (r 4, 8)`.
+- `Forward r` says that the direction flag is clear. It is register 48.
+- Permissions are `reads p` and `writes p`. They include the check that the
+  address is canonical.
+- The stack guard is at `fs + 40`, see
+  [`Host`](../BtcLean/Impl/ISA/X86/Chain/Host.lean).
+
+The registers have the numbers of the manual: RAX is 0, RCX 1, RDX 2, RBX 3,
+RSP 4, RBP 5, RSI 6, RDI 7, then R8 to R15. XMM register `i` is the pair `16 + 2 * i`
+and `17 + 2 * i`.
+
+| RV64 | x86-64 |
+| --- | --- |
+| `rv_run` | `x_run` |
+| `rv_call` | `x_call` |
+| `rv_return` | `x_return` |
+| `rv_fact` | `x_fact` |
+| `leads_branch` | the same name in `X86.Wide` |
+
+`x_run` leaves a separate goal for each condition that the processor checks, for
+example a divisor that is not zero. It also stops when the model gives the
+sign flag of an addition only without signed overflow (`Plain`).
+
+[`UintToArith`](../BtcLean/Impl/ISA/X86/Chain/UintToArith.lean) is an example
+with vector stores and a loop, and
+[`BlockSubsidy`](../BtcLean/Impl/ISA/X86/Chain/BlockSubsidy.lean) one with a
+division and a variable shift.
