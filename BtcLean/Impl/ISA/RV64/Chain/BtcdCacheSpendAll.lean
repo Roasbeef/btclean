@@ -88,13 +88,13 @@ private theorem leads_callCacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
     ⟨fun hs' fresh => have ⟨pool, _, new⟩ := renew hs' fresh; ⟨pool, new⟩, out⟩ frozen
 
 /-- A range that was new after a later state was new after an earlier one. -/
-private theorem fresh_before {m₀ m₁ m₂ : Memory} {old : List (Word × Nat)} {s : Word × Nat}
+theorem fresh_before {m₀ m₁ m₂ : Memory} {old : List (Word × Nat)} {s : Word × Nat}
     (h : Fresh G m₁ m₂ old s) (live : ∀ x, G.heap.live m₀ x → G.heap.live m₁ x) :
     Fresh G m₀ m₂ old s := fun x hit =>
   ⟨(h x hit).1, (h x hit).2.1, (h x hit).2.2.1, fun use => (h x hit).2.2.2 (live x use)⟩
 
 /-- Two steps that each get new storage. -/
-private theorem fresh_after {m₀ m₁ m₂ : Memory} {old old' : List (Word × Nat)} {s : Word × Nat}
+theorem fresh_after {m₀ m₁ m₂ : Memory} {old old' : List (Word × Nat)} {s : Word × Nat}
     (h : Fresh G m₁ m₂ old s) (first : ∀ o ∈ old, Fresh G m₀ m₁ old' o)
     (live : ∀ x, G.heap.live m₀ x → G.heap.live m₁ x) : Fresh G m₀ m₂ old' s := fun x hit =>
   ⟨(h x hit).1, (h x hit).2.1, (h x hit).2.2.1, fun use => by
@@ -102,7 +102,7 @@ private theorem fresh_after {m₀ m₁ m₂ : Memory} {old old' : List (Word × 
     exact (first o mem x other).2.2.2 use⟩
 
 /-- New storage does not meet a range that is in use and was not given up. -/
-private theorem fresh_apart {m₁ m₂ : Memory} {old : List (Word × Nat)} {s u : Word × Nat}
+theorem fresh_apart {m₁ m₂ : Memory} {old : List (Word × Nat)} {s u : Word × Nat}
     (h : Fresh G m₁ m₂ old s) (live : ∀ x, Hits u x → G.heap.live m₁ x) (away : Away u old) :
     Apart u s := fun x one two => by
   obtain ⟨o, mem, other⟩ := (h x two).2.2.2 (live x one)
