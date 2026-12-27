@@ -494,16 +494,26 @@ def btcdRV64ScriptLimits : Array (BitVec 8) := #[
     0x28, 0xe0, 0x55, 0x00, 0x00, 0x00, 0x00, 0x00, 0x81, 0x02, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 
+/-- Linked address of runtime.convTnoptr-tramp1. -/
+def btcdRV64ConvTnoptrJumpBase : BitVec 64 := 0x24d038
+
+/-- Bytes of runtime.convTnoptr-tramp1 in increasing address order. -/
+def btcdRV64ConvTnoptrJump : Array (BitVec 8) := #[
+    0x97, 0xaf, 0xdd, 0xff, 0x67, 0x80, 0x0f, 0xbb]
+
 /-- The functions of BtcdSanityRV64. -/
 inductive BtcdSanityRV64 where
   /-- See `btcdRV64TxSanity`. -/
   | txSanity
   /-- See `btcdRV64BlockSanity`. -/
   | blockSanity
+  /-- See `btcdRV64ConvTnoptrJump`. -/
+  | convTnoptrJump
 
 /-- The image of each function. -/
 def BtcdSanityRV64.image : BtcdSanityRV64 → CodeImage
   | .txSanity => ⟨btcdRV64TxSanityBase, btcdRV64TxSanity⟩
   | .blockSanity => ⟨btcdRV64BlockSanityBase, btcdRV64BlockSanity⟩
+  | .convTnoptrJump => ⟨btcdRV64ConvTnoptrJumpBase, btcdRV64ConvTnoptrJump⟩
 
 end BtcLean.Impl.ISA.BlockImages

@@ -161,6 +161,7 @@ BtcdSanityRV64	btcdRV64	BlockSanity	github.com/btcsuite/btcd/blockchain.checkBlo
 BtcdSanityRV64	btcdRV64	RuleErrorType	-	0x51b560	48
 BtcdSanityRV64	btcdRV64	Limits	-	0x5d0870	1192
 BtcdSanityRV64	btcdRV64	ScriptLimits	-	0x5ce600	1008
+BtcdSanityRV64	btcdRV64	ConvTnoptrJump	runtime.convTnoptr-tramp1	-	-
 CoreBlockRV64	coreRV64	GetScriptOp	_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE	-	-
 CoreBlockRV64	coreRV64	SigOpCount	_ZNK7CScript13GetSigOpCountEb	-	-
 CoreBlockRV64	coreRV64	LegacySigOpCount	_Z19GetLegacySigOpCountRK12CTransaction	-	-

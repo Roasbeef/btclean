@@ -72,7 +72,7 @@ def time : List BtcdTimeRV64 := [
   .timeAfter, .timeBefore, .timeEqual, .timeAdd, .timeAddSec]
 
 /-- The functions of BtcdSanityRV64. -/
-def sanity : List BtcdSanityRV64 := [.txSanity, .blockSanity]
+def sanity : List BtcdSanityRV64 := [.txSanity, .blockSanity, .convTnoptrJump]
 
 /-- The functions of BtcdMerkleRV64. -/
 def merkle : List BtcdMerkleRV64 := [

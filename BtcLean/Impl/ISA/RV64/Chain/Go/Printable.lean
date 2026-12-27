@@ -30,6 +30,9 @@ inductive Printable (G : Program) (m : Memory) (l : List (Word × Nat)) (p : Wor
   /-- A hash. -/
   | hash (shown : Shown G.p.readable 1 (p, 32)) (use : Covered [(p, 32)] l) :
     Printable G m l p 0x4e33c0#64
+  /-- A pointer to a hash. Its method `String` writes the hash in hexadecimal. -/
+  | hashPointer (shown : Shown G.p.readable 1 (p, 32)) (use : Covered [(p, 32)] l) :
+    Printable G m l p 0x520140#64
   /-- A string. -/
   | text (d : Word) (n : Nat) (shown : Shown G.p.readable 8 (p, 16)) (ptr : readLE m p 8 = d)
     (size : readLE m (p + 8#64) 8 = BitVec.ofNat 64 n) (small : n ≤ 4096)
