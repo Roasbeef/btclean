@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.Chain.ByteLibrary
 import BtcLean.Impl.ISA.X86.Wide.Tactic
 
 /-!
@@ -6,7 +7,7 @@ import BtcLean.Impl.ISA.X86.Wide.Tactic
   Every function of Core copies a stack guard into its frame and compares the
   copy before it returns. The guard is 40 bytes behind the thread base. The
   program never writes it. The code and the replies of the C library change
-  writable bytes only.
+  writable bytes only. The library contains `memcpy`, `memmove` and `memset`.
 
   Checked claims:
   * `Host.live`: a pointer to a readable byte is not null.
@@ -28,6 +29,8 @@ structure Host (p : Permissions) (lib : Library) (fs : Word) : Prop where
   guardFixed : Fixed (writes p) (fs + 40#64, 8)
   /-- The library changes writable bytes only. -/
   keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem
+  /-- The library has the byte functions. -/
+  bytes : lib.Covers (byteLibrary p)
   /-- Nothing is mapped at the null address. -/
   null : ¬p.readable 0#64
 

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Symbolic.Solve
-import BtcLean.Impl.ISA.X86.Wide.Rules
+import BtcLean.Impl.ISA.X86.Wide.Repeat
 
 /-!
   # Automatic execution on the wide x86-64 machine
@@ -46,7 +46,7 @@ partial def registerValue (r : Expr) (j : Nat) : MetaM (Expr × Option Expr) := 
 partial def knownValue (r : Expr) (j : Nat) : MetaM (Expr × Option Expr) := do
   for decl in ← getLCtx do
     if decl.isImplementationDetail then continue
-    match_expr decl.type.consumeMData with
+    match_expr (← instantiateMVars decl.type).consumeMData with
     | Eq _ a v =>
       unless a.isApp && a.appFn! == r do continue
       let some k ← getNatValue? a.appArg! | continue
@@ -72,13 +72,14 @@ partial def knownValue (r : Expr) (j : Nat) : MetaM (Expr × Option Expr) := do
 
 /-- The entries of a literal list of registers. -/
 partial def kept (l : Expr) : MetaM (List Nat) := do
-  match_expr l.consumeMData with
+  let l := (← instantiateMVars l).consumeMData
+  match_expr l with
   | List.nil _ => return []
   | List.cons _ a t =>
     let some k ← getNatValue? a | throwError "{a} is not a literal"
     return k :: (← kept t)
   | _ =>
-    let some next ← withDefault (delta? l) | throwError "{l} is not a literal list"
+    let some next ← delta? l | throwError "{l} is not a literal list"
     kept next
 
 end
@@ -164,7 +165,8 @@ macro "x_simp" : tactic => `(tactic|
     { decide := true, maxSteps := 1000000, implicitDefEqProofs := false }) only [
     Stretch.owes, Allowed, Reaches, Modifies, Vector, Pushes,
     wide_effect, turn, double, putHalves, low,
-    after_some, after_none, after_map, after_if, canonical_if, canonical_literal,
+    after_some, after_none, after_map, after_if, after_filled, after_copied,
+    canonical_if, canonical_literal,
     read_64, read_32, read_16, read_8,
     putReg_64, putReg_32, putReg_16, putReg_8,
     blend_read_8, blend_read_16, blend_twice_8, blend_zero_8, narrow_8, narrow_16, narrow_wide,
@@ -176,9 +178,10 @@ macro "x_simp" : tactic => `(tactic|
     ↓readPut, readKnown, sortPut, readMemory, ↓reduceIte,
     BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, subCounter, BitVec.reduceNeg,
     BitVec.reduceNot, BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd,
-    Nat.reduceDiv, Nat.reduceSub, Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr, BitVec.reduceShiftLeft,
-    BitVec.reduceHShiftLeft, BitVec.reduceSignExtend, BitVec.reduceSetWidth, BitVec.reduceToNat,
-    BitVec.reduceToInt, BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth,
+    Nat.reduceDiv, Nat.reduceSub, Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr,
+    BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceSignExtend,
+    BitVec.reduceSetWidth, BitVec.reduceToNat, BitVec.reduceToInt,
+    BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth,
     BitVec.ushiftRight_zero, BitVec.shiftLeft_zero, BitVec.zero_shiftLeft,
     BitVec.add_zero, BitVec.zero_add, BitVec.add_assoc, BitVec.setWidth_eq, BitVec.signExtend_eq,
     BitVec.xor_self, BitVec.zero_and, BitVec.zero_or, BitVec.or_zero, BitVec.sub_zero,
@@ -328,11 +331,12 @@ macro_rules
 
 /-- Settle a condition of a function theorem at a call. -/
 macro "x_side" : tactic => `(tactic|
-  (try simp only [↓readPut, readKnown, readMemory, Forward, canonical_literal]) <;> first
+  (try simp only [↓readPut, readKnown, readMemory, Forward]) <;> first
     | with_reducible assumption
     | region
     | decide
     | with_reducible rfl
+    | (simp only [canonical_literal, Nat.reducePow, Nat.reduceLT]; done)
     | skip)
 
 /-- Close a return. What remains is the claim about the result. -/
@@ -370,8 +374,24 @@ macro_rules
      try simp only [↓readPut, addLiterals, subLiteral, BitVec.add_assoc, BitVec.add_zero]
        at top $changes:ident out
      x_transport frozen
-     simp only [↓readPut, readKnown, readMemory]
+     try simp only [↓readPut, readKnown, readMemory]
      revert out
      rintro $out:rcasesPat))
+
+/-- Forget how a repeated store cleared a range. The names are those of the
+new memory, the changes and the zeros. -/
+macro "x_clear " heap:ident changes:ident zeros:ident : tactic => `(tactic|
+  (refine leads_cleared (by decide) ?_
+   intro $heap $changes $zeros frozen
+   try simp only [Nat.reduceMul] at $changes:ident $zeros:ident
+   x_transport frozen))
+
+/-- Forget how a repeated copy filled a range. The names are those of the new
+memory, the changes and the copy. -/
+macro "x_copied " heap:ident changes:ident copy:ident : tactic => `(tactic|
+  (refine leads_copied (by decide) ?_
+   intro $heap $changes $copy frozen
+   try simp only [Nat.reduceMul] at $changes:ident $copy:ident
+   x_transport frozen))
 
 end BtcLean.Impl.ISA.X86.Wide

@@ -300,7 +300,9 @@ State the theorem as
 - Permissions are `reads p` and `writes p`. They include the check that the
   address is canonical.
 - The stack guard is at `fs + 40`, see
-  [`Host`](../BtcLean/Impl/ISA/X86/Chain/Host.lean).
+  [`Host`](../BtcLean/Impl/ISA/X86/Chain/Host.lean). Its library has `memcpy`,
+  `memmove` and `memset`. The theorems about them are in
+  [`ByteLibrary`](../BtcLean/Impl/ISA/X86/Chain/ByteLibrary.lean).
 
 The registers have the numbers of the manual: RAX is 0, RCX 1, RDX 2, RBX 3,
 RSP 4, RBP 5, RSI 6, RDI 7, then R8 to R15. XMM register `i` is the pair `16 + 2 * i`
@@ -312,6 +314,8 @@ and `17 + 2 * i`.
 | `rv_call` | `x_call` |
 | `rv_return` | `x_return` |
 | `rv_fact` | `x_fact` |
+|  | `x_clear heap changes zeros` after `rep stos` with zero |
+|  | `x_copied heap changes copy` after `rep movsq` |
 | `leads_branch` | the same name in `X86.Wide` |
 
 `x_run` leaves a separate goal for each condition that the processor checks, for
