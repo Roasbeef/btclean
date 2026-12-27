@@ -67,13 +67,13 @@ theorem Judged.of_none {v : State} (h : JudgedBy none flags coins i tx input coi
   refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans ?_⟩
   rw [verifyScript_eq_verifyScriptBy, CheckContext.spendChecker_plain rfl]
 
-/-- The storage functions use the arena of the permissions, four TiB of the
+/-- The storage functions use the arena of the permissions, 110 TiB of the
 address space. The program has nothing in this range. -/
 def arena : Word := BitVec.ofNat 64 arenaStart
 
 /-- The program can read and write every byte of the arena. -/
-theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j) := by
-  have size : arenaSize = 2 ^ 42 := rfl
+theorem arenaData (j : Nat) (lt : j < 0x6E0000000000) : Data permissions (arena + word j) := by
+  have size : arenaSize = 0x6E0000000000 := rfl
   have at_ : (arena + word j).toNat = arenaStart + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = arenaStart from rfl]
     simp only [arenaStart]
@@ -95,12 +95,12 @@ theorem arenaReserved (m : Memory) :
   rw [BitVec.toNat_sub, base] at near
   omega
 
-/-- Outside functions with an allocator that grants up to `2 ^ 25`
-requests. -/
+/-- Outside functions with an allocator that grants up to
+1,700,000,000 requests. -/
 theorem outside (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) :
     ∃ (H : Heap (Data permissions)) (lib : Library), Outside permissions H lib encode pair ∧
-      Reserved H m ∧ ∀ k ≤ 2 ^ 25, H.room m k := by
+      Reserved H m ∧ ∀ k ≤ 1700000000, H.room m k := by
   obtain ⟨lib, functions⟩ := outside_exists m arenaData (by decide) (by decide) (by decide)
     encode pair
   refine ⟨_, lib, functions, arenaReserved m, fun k few => ?_⟩

@@ -99,7 +99,7 @@ def cacheCodes : List (Word × Array (BitVec 8)) :=
     cache .schnorrEntry, cache .get, table .set, cache .ecdsa, cache .schnorr, cache .schnorrBase]
 
 /-- The code can be executed. The images, the scripts, the transaction and
-the witness can be read. The stack with the status word and four TiB of address
+the witness can be read. The stack with the status word and 110 TiB of address
 space for the storage functions can be read and written. -/
 def permissions : Permissions where
   executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧
@@ -107,9 +107,9 @@ def permissions : Permissions where
       c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size) ∨
       ∃ c ∈ blockCodes, c.base ≤ x.toNat ∧ x.toNat < c.base + c.size)
   readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨
-    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x60000000000
+    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x700000000000
   writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨
-    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x60000000000
+    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x700000000000
   protectedCode := by
     rintro x ⟨low, high, -⟩ write
     omega

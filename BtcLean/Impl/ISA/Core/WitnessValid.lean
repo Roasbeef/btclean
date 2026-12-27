@@ -68,12 +68,10 @@ theorem witness_fits {witness : List (List UInt8)}
     have small (item) (mem : item ∈ front) := small item (List.mem_reverse.mpr mem)
     rw [List.length_append, List.length_singleton] at count
     have flat := flat_le small
-    refine ⟨by simpa using count.trans (by omega), ?_, fun item mem => ?_⟩
-    · rw [List.flatten_append, List.flatten_singleton, List.length_append]
-      omega
-    · rcases List.mem_append.mp mem with mem | mem
-      · exact (small item mem).trans (by omega)
-      · exact List.mem_singleton.mp mem ▸ short.trans (by omega)
+    constructor
+    rw [List.flatten_append, List.flatten_singleton, List.length_append, List.length_append,
+      List.length_singleton]
+    omega
   · rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right size] at fine
     split at fine
     swap
@@ -85,6 +83,6 @@ theorem witness_fits {witness : List (List UInt8)}
     have small := (script_fits rfl fine).2
     have small (item) (mem : item ∈ witness) := small item (List.mem_reverse.mpr mem)
     have flat := flat_le small
-    exact ⟨by omega, by omega, fun item mem => (small item mem).trans (by omega)⟩
+    exact ⟨by omega⟩
 
 end BtcLean.Impl.ISA.Core.WitnessLoader

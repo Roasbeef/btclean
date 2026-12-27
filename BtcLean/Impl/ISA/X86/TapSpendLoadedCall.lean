@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Core.Bip341.OfObject
+import BtcLean.Impl.ISA.X86.CacheLoadedClass
 import BtcLean.Impl.ISA.X86.CoreTaprootCommitting
 import BtcLean.Impl.ISA.X86.CoreTapscriptLinked
-import BtcLean.Impl.ISA.X86.CacheLoadedClass
 import BtcLean.Impl.ISA.X86.TapSpendLoadedMemory
 import BtcLean.Impl.ISA.X86.WitnessLoadedCall
 
@@ -153,7 +153,7 @@ theorem tapInput (held : Reserved H (tapMemory seen ctx coin items empty sig pk)
     limits index
   have count := limits.count
   have size := rowsOf_length (items := items)
-  have start : rowsAt.toNat = 0x3610000 := rfl
+  have start : rowsAt.toNat = 0x30000000 := rfl
   have place := rowPlace limits
   exact {
     read := readable (a := vectorAt) (by decide)

@@ -79,8 +79,7 @@ theorem dataOutside (limits : WitnessLimits items) :
     ∀ s ∈ dataParts slot body i coin items,
       0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x3600028 ∨
       0x3600100 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x3600400 ∨
-      0x3610000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000 := by
-  have count := limits.count
+      0x30000000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x50000000 := by
   have total := limits.total
   have size := Legacy.buffers_length items
   have literal (v : Nat) : (OfNat.ofNat v : Word).toNat = v % 2 ^ 64 := rfl

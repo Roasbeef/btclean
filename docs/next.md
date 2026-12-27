@@ -104,7 +104,8 @@ for a transaction with one input and no cached hashes.
 For Core's `agree_every` see `exists_every` on
 [RV64](../BtcLean/Impl/ISA/RV64/CoreEverySpendLoaded.lean) and on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
-with at most 2,304 witness items of at most 32,736 bytes each.
+in a block within the weight limit if no script has more than 10,000 bytes
+([LoadedBlock](../BtcLean/Impl/ISA/Core/LoadedBlock.lean)).
 `exists_every_cached` in the same files does this for a checker with any
 signature cache. For `agree_every_linked` see `exists_every_linked` and
 `exists_every_fresh` on

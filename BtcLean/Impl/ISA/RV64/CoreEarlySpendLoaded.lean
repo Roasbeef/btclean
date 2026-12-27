@@ -82,13 +82,12 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
     (by decide) pointBytes pairBytes
   refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
     faithful_example (arenaReserved _) ?_ spent needs early⟩
-  refine SlotHeap.room_blank ?_
-  rw [show SlotHeap.slots 42 = 2 ^ 25 from rfl]
+  refine SlotHeap.room_blank (le_trans ?_ (by decide : 1700000000 ≤ SlotHeap.slots 0x6E0000000000))
   have := spent.small
   have := spent.short
   have := spent.witness.count
   have := spent.witness.units
-  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by
+  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 4000000 := by
     unfold CoreWitness.scriptLength
     cases last : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _

@@ -146,20 +146,20 @@ theorem served_taproot_every (raise : lib.Covers (throwLibrary H F))
     ⟨F, throwing raise spent.small held⟩
 
 /-- Outside functions for every spend, with an allocator that grants up to
-`2 ^ 25` requests. They answer the lookups in the signature cache `known`. -/
+1,700,000,000 requests. They answer the lookups in the signature cache `known`. -/
 theorem outsideTaproot (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) (known : Option SignatureCache) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib encode pair ∧
       lib.Covers (XOnly.library permissions encode) ∧ LooksUp lib known ∧ Reserved H m ∧
-      ∀ k ≤ 2 ^ 25, H.room m k := by
+      ∀ k ≤ 1700000000, H.room m k := by
   obtain ⟨F, lib, raise, functions, cover, lookup⟩ := outside_taproot_every m arenaData (by decide)
     (by decide) (by decide) encode pair seat ((known.map SignatureCache.known).getD fun _ => false)
   refine ⟨_, F, lib, raise, functions, cover, fun cache some => ?_, arenaReserved m,
     fun k few => ?_⟩
   · subst some
     exact lookup
-  · exact SlotHeap.room_blank few
+  · exact SlotHeap.room_blank (few.trans (by decide))
 
 /-- For every P2TR spend there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/

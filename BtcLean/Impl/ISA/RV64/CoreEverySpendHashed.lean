@@ -18,7 +18,9 @@ import BtcLean.Impl.ISA.RV64.CoreHashedRun
   * `exists_hashed_cached`, `exists_hashed`: there are outside functions for
     which this holds.
 
-  Limit: the memory has room for the sizes in `LoadedInput` and `SpentLimits`.
+  Limit: each script has at most 10,000 bytes. All other sizes in `LoadedInput`
+  and `SpentLimits` follow from the weight limit of a block, see
+  `Core/LoadedBlock`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

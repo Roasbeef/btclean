@@ -20,7 +20,9 @@ import BtcLean.Impl.ISA.RV64.CoreTaprootLoaded
     which this holds. So the conditions of `agree_every` can be met together,
     for every spend that fits in the memory and for every cache.
 
-  Limit: the memory has room for the sizes in `LoadedInput` and `SpentLimits`.
+  Limit: each script has at most 10,000 bytes. All other sizes in `LoadedInput`
+  and `SpentLimits` follow from the weight limit of a block, see
+  `Core/LoadedBlock`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
@@ -112,16 +114,16 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
   (served_every_answers raise functions cover faithful .generic held room spent outputs
     needs).mono fun _ => .of_none
 
-/-- Such a spend needs at most 2^25 pieces of storage. -/
+/-- Such a spend needs at most 1,700,000,000 pieces of storage. -/
 theorem everyRequests_le (spent : LoadedInput coins i tx input coin) :
     0 + everyRequests flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
-      (tx.inputWitness i) ≤ 2 ^ 25 := by
+      (tx.inputWitness i) ≤ 1700000000 := by
   have count := spent.witness.count
   have most := longest_le spent.witness.each
   have copies := spent.witness.units
   have small := spent.small
   have short := spent.short
-  have last : scriptLength (tx.inputWitness i) ≤ 32736 := by
+  have last : scriptLength (tx.inputWitness i) ≤ 4000000 := by
     unfold scriptLength
     cases found : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _

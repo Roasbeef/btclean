@@ -20108,6 +20108,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_every_cached
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_cached
 
+/-! ## Every spend in a block in the concrete memories -/
+
+#assert_axioms BtcLean.Impl.ISA.Core.WitnessLoader.LoadedInput.of_weight
+#assert_axioms BtcLean.Impl.ISA.Core.TaprootLoader.SpentLimits.of_weight
+
 /-! ## The code of the signature cache -/
 
 #assert_axioms BtcLean.Impl.ISA.Core.CacheTableLoader.exists_cells

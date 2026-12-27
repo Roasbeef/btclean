@@ -23,8 +23,9 @@ import BtcLean.Impl.ISA.RV64.CoreEverySpendLoaded
   this run asks the cache about has neither the zero digest nor the digest of
   another such input or of a logged one.
 
-  Limits: the memory has room for the sizes in `LoadedInput` and `SpentLimits`.
-  One hart runs. The functions of the C and C++ libraries, the locks and the
+  Limits: each script has at most 10,000 bytes. All other sizes in `LoadedInput`
+  and `SpentLimits` follow from the weight limit of a block, see
+  `Core/LoadedBlock`. One hart runs. The functions of the C and C++ libraries, the locks and the
   secp256k1 library are contracts.
 -/
 
@@ -139,8 +140,8 @@ theorem exists_every_linked (one : LoadedCache) (spent : LoadedInput coins i tx 
     (callerLibrary_confined m arenaData (by decide) (by decide) (by decide) pointBytes pairBytes)
   exact ⟨_, Flight.free _, _, _, raise, functions, cover, behind, srv,
     served_every_linked one raise functions cover faithful_example caller_other srv behind
-      (arenaReserved m) (SlotHeap.room_blank (everyRequests_le spent)) spent outputs needs fields
-      honest⟩
+      (arenaReserved m) (SlotHeap.room_blank ((everyRequests_le spent).trans (by decide)))
+      spent outputs needs fields honest⟩
 
 /-- A new cache has an honest table. So the theorem covers a first run that
 finds no entry and stores the ones that it checks. -/
