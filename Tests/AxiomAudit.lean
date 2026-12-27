@@ -20562,6 +20562,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_findNode
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_allocateNode
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_allocateBuckets
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_rehashNodes
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkBlock
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkWitness
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_contextualCheckBlock
