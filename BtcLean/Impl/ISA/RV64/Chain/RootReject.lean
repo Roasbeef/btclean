@@ -1,5 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.Reject
 import BtcLean.Impl.ISA.RV64.Chain.RootKnown
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFault
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultRegs
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultKnown
+import BtcLean.Impl.ISA.RV64.Chain.RootReject.RootFaultDone
 
 /-!
   # The rejections of `CheckMerkleRoot` in Core on RV64
@@ -25,38 +29,10 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {b : BtcLean.Block}
   {m mid heap : Memory} {r u : Nat → Word} {cell : Word}
 
-/-- The rejections. -/
-inductive RootFault where
-  /-- The root differs from the header. -/
-  | differs
-  /-- The list has equal pairs. -/
-  | mutated
-
 /-- The address of the code. -/
 abbrev RootFault.base : RootFault → Word
   | .differs => coreRV64CheckMerkleRootBase + 130#64
   | .mutated => coreRV64CheckMerkleRootBase + 250#64
-
-/-- The registers of a rejection. -/
-structure RootFaultRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 160#64
-  /-- The reason. -/
-  u8 : u 8 = r 2 - 120#64
-  /-- The state. -/
-  u9 : u 9 = r 11
-  /-- The message. -/
-  u18 : u 18 = r 2 - 88#64
-  /-- The result false. -/
-  u19 : u 19 = 0#64
-  /-- The address of the guard. -/
-  u20 : u 20 = cell
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r
-
-/-- The ranges of a rejection. -/
-abbrev rootDesk (r : Nat → Word) : List (Word × Nat) :=
-  [(r 11, 72), (r 2 - 120#64, 32), (r 2 - 88#64, 32), below (r 2 - 160#64)]
 
 /-- The places of the reject paths. -/
 theorem RootCheckSite.desk (site : RootCheckSite p H b r m) :
@@ -76,21 +52,6 @@ theorem RootCheckSite.desk (site : RootCheckSite p H b r m) :
       | region
       | exact stateTaken
       | exact taken_part stackTaken (by region)
-
-/-- The state records the rejection and the strings of the function still exist. -/
-structure RootFaultKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The registers. -/
-  regs : RootFaultRegs cell r u
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The state and the strings. -/
-  record : ∃ x y : Text, x.at_ = r 2 - 120#64 ∧ y.at_ = r 2 - 88#64 ∧
-    Recorded p H (rootDesk r) (r 11) 5#64 4 [y, x] m heap
 
 set_option maxRecDepth 65536 in
 /-- Both rejections. -/
@@ -186,22 +147,6 @@ theorem rootRecorded (c : RootFault) (host : Host p lib cell m)
     constructor
     case kept => dsimp only; rv_keeps
     all_goals rv_fact
-
-/-- The rejection is complete. -/
-structure RootFaultDone (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The registers. -/
-  regs : RootFaultRegs cell r u
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- Only the state, the stack and new blocks have changed. -/
-  step : Since H [] (rootDesk r) 4 m heap
-  /-- The state is rejected. -/
-  rejected : RejectedState p H (r 11) 5#64 m heap
 
 set_option maxRecDepth 65536 in
 /-- The strings of the second rejection are returned with calls. -/

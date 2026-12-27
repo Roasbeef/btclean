@@ -40,6 +40,6 @@ theorem InputAt.frozen {x : TxIn} (h : InputAt p a x m) (keep : Frozen p m heap)
   · exact (h.record.field keep 32 4 (by decide)).trans h.vout
   · exact (h.record.field keep 72 4 (by decide)).trans h.sequence
 
-instance steadyInput : Steady p (InputAt p) := ⟨InputAt.frozen⟩
+instance steadyInput : Fact (Steady p (InputAt p)) := ⟨InputAt.frozen⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

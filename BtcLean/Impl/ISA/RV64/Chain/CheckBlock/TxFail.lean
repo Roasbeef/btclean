@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Transactions
-import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary
-import BtcLean.Impl.ISA.RV64.Chain.StringCopy
+import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.MessageRegs
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Printing
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Quartet
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.DropRegs
 
 /-!
   # The rejection of a block with a bad transaction in CheckBlock of Core on RV64
@@ -12,128 +15,6 @@ import BtcLean.Impl.ISA.RV64.Chain.StringCopy
   * `message`: the rejection records the code `BLOCK_CONSENSUS` in the state and comes to
     the common end with the result false.
 -/
-
-namespace BtcLean.Impl.ISA.RV64.Chain
-
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
-open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open CoreSpend (Data heapLibrary)
-open Wide
-
-variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m1 m heap : Memory}
-  {w : Nat → Word} {cell sp d e st code : Word} {n c : Nat} {R : List (Word × Nat)} {x : Text}
-  {ts : List Text}
-
-/-- The length of a string is a word. -/
-theorem StringAt.word {a : Word} {bs : List (Word × Nat)} (h : StringAt p H a n bs m) :
-    (readLE m (a + 8#64) 8).toNat = n := by
-  obtain ⟨size, _, _, ⟨_, short, _⟩ | ⟨cap, _, fit, small, _⟩⟩ := h
-  all_goals
-    rw [size]
-    exact toNat_small (by first | omega | (unfold largeLimit at small; omega))
-
-/-- The strings of a rejected state exist. -/
-theorem RejectedState.live (h : RejectedState p H st code m1 m) (short : ShortState st m)
-    (step : Since H [] R c m1 m) (taken : H.Owned m1 st 72) : ∃ x y : Text,
-      x.at_ = st + 8#64 ∧ y.at_ = st + 40#64 ∧ x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344 ∧
-        Texts p H R c [y, x] m1 m := by
-  obtain ⟨_, _, n, k, bs, cs, one, two, newOne, newTwo, apart⟩ := h
-  obtain ⟨first, second⟩ := short
-  have sizeOne := one.word
-  have sizeTwo := two.word
-  rw [BitVec.add_assoc] at sizeOne sizeTwo
-  refine ⟨⟨st + 8#64, n, bs⟩, ⟨st + 40#64, k, cs⟩, rfl, rfl, sizeOne ▸ first, sizeTwo ▸ second,
-    step, by simpa using ⟨two, one⟩,
-    List.forall_mem_cons.mpr ⟨newTwo, List.forall_mem_cons.mpr ⟨newOne, by simp⟩⟩,
-    by simpa using ⟨taken.field 40 32 (by decide), taken.field 8 32 (by decide)⟩, ?_⟩
-  refine List.pairwise_cons.mpr ⟨?_, List.pairwise_singleton _ _⟩
-  simp only [List.mem_singleton, forall_eq]
-  exact ⟨by region, apart⟩
-
-/-- A call of the copy constructor of `std::string` in a reject path. -/
-theorem Texts.copyOf (h : Texts p H R c ts m1 m) (host : Host p lib cell m)
-    (code : Linked p CoreBlockRV64.image m) (heaps : lib.Covers (heapLibrary H)) (mem : x ∈ ts)
-    (at_ : x.at_ = e) (small : x.size + 1 ≤ 57344)
-    (stack : Owned p.readable p.writable 16 (sp - 4272#64, 4272))
-    (stackTaken : H.Owned m1 (sp - 4272#64) 4272) (stackIn : ∃ r ∈ R, Part (below sp) r)
-    (own : Owned p.readable p.writable 8 (d, 32)) (taken : H.Owned m1 d 32)
-    (inside : ∃ r ∈ R, Part (d, 32) r) (gap : Apart (below sp) (d, 32))
-    (source : Owned p.readable p.writable 8 (e, 32))
-    (off : ∀ t ∈ ts, Apart (d, 32) (t.at_, 32) ∧ Apart (below sp) (t.at_, 32))
-    (room : ∃ j, H.room m (j + 1)) (w1 : (w 1).toNat % 2 = 0) (w2 : w 2 = sp) (w10 : w 10 = d)
-    (w11 : w 11 = e) :
-    Leads p lib ⟨coreRV64StringCopyBase, w, m⟩
-      (Handed H ⟨coreRV64StringCopyBase, w, m⟩ [(d, 32), below sp] fun _ heap =>
-        Since H [] [(d, 32), below sp] 1 m heap ∧
-        ∃ t : Text, t.at_ = d ∧ t.size = x.size ∧ Texts p H R (c + 1) (t :: ts) m1 heap) := by
-  subst at_
-  have part : Part (sp - 4160#64, 4160) (below sp) := by region
-  have inner : H.Owned m (sp - 4160#64) 4160 :=
-    taken_part (h.step.owned stackTaken) part
-  have string := h.live x mem
-  have new := h.new x mem
-  have site : CopySite p H x.size w m := by
-    refine ⟨w1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨x.blocks, ?_, fun q block => ?_⟩, small, room⟩
-      <;> simp only [w2, w10, w11]
-    · region
-    · exact inner
-    · exact own
-    · exact h.step.owned taken
-    · exact gap.mono part
-    · exact source
-    · exact h.step.owned (h.slot x mem)
-    · exact (off x mem).2.mono part
-    · exact (off x mem).1
-    · exact string
-    · exact ⟨((new q block).apart (taken_part stackTaken part)).symm,
-        ((new q block).apart taken).symm⟩
-  refine (leads_stringCopy host code heaps site).mono ?_
-  rintro t ⟨back, _, step, bs, string, new⟩
-  rw [w2, w10] at step
-  rw [w10] at string
-  have step : Since H [] [(d, 32), below sp] 1 m t.mem := step.parts (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
-      forall_eq_or_imp, forall_eq]
-    exact ⟨.inl .refl, .inr part⟩)
-  refine ⟨back, step.keeps, step, ⟨d, x.size, bs⟩, rfl, rfl, h.push step ?_ ?_ string new taken
-    fun u mem => (off u mem).1⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨inside, stackIn⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact fun u mem => off u mem
-
-/-- A call of one of the functions that print. -/
-theorem Texts.made (h : Texts p H R c ts m1 m) (k : Maker) (cover : lib.Covers (makerLibrary H))
-    (stack : Owned p.readable p.writable 16 (sp - 16384#64, 16384))
-    (stackTaken : H.Owned m1 (sp - 16384#64) 16384)
-    (stackIn : ∃ r ∈ R, Part (sp - 16384#64, 16384) r)
-    (own : Owned p.readable p.writable 8 (d, 32)) (taken : H.Owned m1 d 32)
-    (inside : ∃ r ∈ R, Part (d, 32) r) (gap : Apart (sp - 16384#64, 16384) (d, 32))
-    (off : ∀ t ∈ ts, Apart (d, 32) (t.at_, 32) ∧ Apart (sp - 16384#64, 16384) (t.at_, 32))
-    (args : k.Arguments p H w m) (room : ∃ j, H.room m (j + 4)) (w1 : (w 1).toNat % 2 = 0)
-    (w2 : w 2 = sp) (w10 : w 10 = d) :
-    Leads p lib ⟨k.base, w, m⟩
-      (Handed H ⟨k.base, w, m⟩ [(d, 32), (sp - 16384#64, 16384)] fun _ heap =>
-        Since H [] [(d, 32), (sp - 16384#64, 16384)] 4 m heap ∧
-        ∃ t : Text, t.at_ = d ∧ t.size + 1 ≤ 57344 ∧ Texts p H R (c + 4) (t :: ts) m1 heap) := by
-  have site : MakerSite p H k w m := by
-    refine ⟨?_, ?_, ?_, ?_, args, room⟩ <;> simp only [w2, w10]
-    · exact own
-    · exact h.step.owned taken
-    · exact h.step.owned stackTaken
-    · exact gap
-  refine (leads_maker k cover w1 (by rwa [w2]) site).mono ?_
-  rintro t ⟨back, _, step, n, bs, small, string, new⟩
-  rw [w2, w10] at step
-  rw [w10] at string
-  refine ⟨back, step.keeps, step, ⟨d, n, bs⟩, rfl, small, h.push step ?_ ?_ string new taken
-    fun u mem => (off u mem).1⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨inside, stackIn⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact fun u mem => off u mem
-
-end BtcLean.Impl.ISA.RV64.Chain
 
 namespace BtcLean.Impl.ISA.RV64.Chain.CheckBlock
 
@@ -166,42 +47,6 @@ theorem Site.wide (site : Site p H params b r m) :
       | region
       | exact stateTaken
       | exact taken_part taken (by region)
-
-/-- The registers of this reject path. -/
-structure MessageRegs (cell : Word) (r u : Nat → Word) : Prop extends Regs cell r u where
-  /-- The reason. -/
-  u18 : u 18 = r 2 - 320#64
-  /-- The text of the hash. -/
-  u21 : u 21 = r 2 - 288#64
-  /-- The reason of the transaction. -/
-  u25 : u 25 = r 2 - 184#64
-
-/-- The function builds its message. The strings `ts` exist and have cost `c` requests. -/
-structure Printing (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (c : Nat)
-    (ts : List Text) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The frame. -/
-  saved : Saved p lib cell r heap
-  /-- The registers. -/
-  regs : MessageRegs cell r u
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The state has no verdict yet. -/
-  fresh : FreshState p H (r 11) heap
-  /-- The strings. -/
-  strings : Texts p H (ranges r) c ts m heap
-
-/-- The four strings of the first half. -/
-structure Quartet (r : Nat → Word) (x y z t : Text) : Prop where
-  /-- The reason of the transaction. -/
-  x1 : x.at_ = r 2 - 184#64
-  /-- The message of the transaction. -/
-  y1 : y.at_ = r 2 - 152#64
-  /-- The reason. -/
-  z1 : z.at_ = r 2 - 320#64
-  /-- The text of the hash. -/
-  t1 : t.at_ = r 2 - 288#64
-  /-- They are short. -/
-  small : x.size + 1 ≤ 57344 ∧ y.size + 1 ≤ 57344 ∧ z.size + 1 ≤ 57344 ∧ t.size + 1 ≤ 57344
 
 set_option maxRecDepth 65536 in
 /-- The copy of the reason and the text of the hash. -/
@@ -276,29 +121,6 @@ theorem messageHalf (site : Site p H params b r m) (heaps : lib.Covers (CoreSpen
     case kept => dsimp only; rv_keeps
     all_goals rv_fact
   all_goals rv_fact
-
-/-- The registers after the call of `ValidationState::Invalid`. -/
-structure DropRegs (cell : Word) (r u : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  u2 : u 2 = r 2 - 368#64
-  /-- The address of the guard. -/
-  u20 : u 20 = cell
-  /-- The result false. -/
-  u10 : u 10 = 0#64
-  /-- The message. -/
-  u8 : u 8 = r 2 - 224#64
-  /-- The reason. -/
-  u18 : u 18 = r 2 - 320#64
-  /-- The message of the transaction. -/
-  u19 : u 19 = r 2 - 152#64
-  /-- The text of the hash. -/
-  u21 : u 21 = r 2 - 288#64
-  /-- The copy of the message of the transaction. -/
-  u22 : u 22 = r 2 - 256#64
-  /-- The reason of the transaction. -/
-  u25 : u 25 = r 2 - 184#64
-  /-- Registers that the function never touches. -/
-  kept : Keeps [3, 4] u r
 
 /-- The block is rejected. The strings `ts` of the function still exist. -/
 structure Dropping (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word) (c : Nat)

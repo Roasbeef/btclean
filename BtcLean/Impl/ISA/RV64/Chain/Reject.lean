@@ -1,6 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.StringDispose
 import BtcLean.Impl.ISA.RV64.Chain.StringOf
 import BtcLean.Impl.ISA.RV64.Chain.Texts
+import BtcLean.Impl.ISA.RV64.Chain.Reject.Desk
+import BtcLean.Impl.ISA.RV64.Chain.Reject.Recorded
 
 /-!
   # The calls of a reject path in Core on RV64
@@ -27,48 +29,6 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m1 m heap : Memory}
   {w : Nat → Word} {cell sp st a b lit code : Word} {n k c : Nat} {R : List (Word × Nat)}
   {x y : Text} {ts : List Text}
-
-/-- The places that a reject path uses. The stack pointer is `sp`, the state is at
-`st`, and the strings are at `a` and `b`. All of them lie in the ranges `R`, which
-the caller expects to change. -/
-structure Desk (p : Permissions) (H : Heap (Data p)) (R : List (Word × Nat)) (sp st a b : Word)
-    (m1 : Memory) : Prop where
-  /-- The stack for the called functions. -/
-  stack : Owned p.readable p.writable 16 (sp - 4272#64, 4272)
-  /-- It is in use. -/
-  stackTaken : H.Owned m1 (sp - 4272#64) 4272
-  /-- It may change. -/
-  stackIn : ∃ r ∈ R, Part (sp - 4272#64, 4272) r
-  /-- The reason. -/
-  one : Owned p.readable p.writable 8 (a, 32)
-  /-- It is in use. -/
-  oneTaken : H.Owned m1 a 32
-  /-- It may change. -/
-  oneIn : ∃ r ∈ R, Part (a, 32) r
-  /-- The message. -/
-  two : Owned p.readable p.writable 8 (b, 32)
-  /-- It is in use. -/
-  twoTaken : H.Owned m1 b 32
-  /-- It may change. -/
-  twoIn : ∃ r ∈ R, Part (b, 32) r
-  /-- The state. -/
-  state : Owned p.readable p.writable 8 (st, 72)
-  /-- It is in use. -/
-  stateTaken : H.Owned m1 st 72
-  /-- It may change. -/
-  stateIn : ∃ r ∈ R, Part (st, 72) r
-  /-- The reason is not on the stack of the called functions. -/
-  oneGap : Apart (sp - 4272#64, 4272) (a, 32)
-  /-- Neither is the message. -/
-  twoGap : Apart (sp - 4272#64, 4272) (b, 32)
-  /-- Neither is the state. -/
-  stateGap : Apart (sp - 4272#64, 4272) (st, 72)
-  /-- The strings are apart. -/
-  slots : Apart (a, 32) (b, 32)
-  /-- The reason is apart from the state. -/
-  stateOne : Apart (st, 72) (a, 32)
-  /-- The message is apart from the state. -/
-  stateTwo : Apart (st, 72) (b, 32)
 
 /-- The places are still in use after other steps. -/
 theorem Desk.since {S : List (Word × Nat)} (h : Desk p H R sp st a b m1)
@@ -153,16 +113,6 @@ theorem Desk.message (desk : Desk p H R sp st a b m1) (h : Texts p H R c [x] m1 
   build h host code heaps texts desk.stack desk.stackTaken desk.stackIn desk.two desk.twoTaken
     desk.twoIn desk.twoGap (by simpa [x1] using ⟨desk.slots.symm, desk.oneGap⟩) text small room w1
     w2 w10 w11
-
-/-- The state is rejected and the strings on the stack still exist. -/
-structure Recorded (p : Permissions) (H : Heap (Data p)) (R : List (Word × Nat)) (st code : Word)
-    (c : Nat) (ts : List Text) (m1 m : Memory) : Prop where
-  /-- The mode is invalid. -/
-  mode : readLE m st 4 = 1#64
-  /-- The result code. -/
-  result : readLE m (st + 4#64) 4 = code
-  /-- The strings of the state come first. -/
-  texts : ∃ u v : Text, u.at_ = st + 8#64 ∧ v.at_ = st + 40#64 ∧ Texts p H R c (v :: u :: ts) m1 m
 
 /-- The call of `ValidationState::Invalid`. Other strings may exist. -/
 theorem Desk.invalidAmong (copy : InvalidCopy) (desk : Desk p H R sp st a b m1)

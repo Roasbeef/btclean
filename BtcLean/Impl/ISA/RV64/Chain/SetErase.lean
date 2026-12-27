@@ -165,10 +165,6 @@ theorem held_stack (i : Fin 9) : 2 ∈ eraseHeld i := by
   | 7 => decide
   | 8 => decide
 
-/-- Two steps keep the registers. -/
-theorem keeps_after {l : List Nat} {v w : Nat → Word} (h : Keeps l w v) (k : Keeps l v u) :
-    Keeps l w u := fun j mem => (h j mem).trans (k j mem)
-
 /-- The loop of one of the first eight levels. -/
 theorem emptiesUpper (cover : lib.Covers (heapLibrary H)) (i : Fin 8)
     (right : Empties p lib H cell t2) (left : Empties p lib H cell t1)

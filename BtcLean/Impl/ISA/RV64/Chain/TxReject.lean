@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.InlineReason
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame
+import BtcLean.Impl.ISA.RV64.Chain.TxReject.TxFault
+import BtcLean.Impl.ISA.RV64.Chain.TxReject.TxFaultKnown
 
 /-!
   # The rejections of CheckTransaction in Core on RV64
@@ -21,27 +23,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m1 m mid heap : Memory}
   {r u : Nat → Word} {cell : Word}
-
-/-- The rejections. -/
-inductive TxFault where
-  /-- There is no input. -/
-  | noInputs
-  /-- There is no output. -/
-  | noOutputs
-  /-- The transaction is too large. -/
-  | oversize
-  /-- An amount is negative. -/
-  | negative
-  /-- An amount is too large. -/
-  | large
-  /-- The sum of the amounts is too large. -/
-  | total
-  /-- Two inputs spend the same output. -/
-  | duplicate
-  /-- The script of a coinbase has the wrong size. -/
-  | script
-  /-- An input spends no output. -/
-  | null
 
 namespace TxFault
 
@@ -87,16 +68,6 @@ def size : TxFault → Nat
   | script => 13
   | null => 21
 
-/-- The offset of the string object with the reason below the stack of the caller. -/
-def slot : TxFault → Word
-  | duplicate => 184#64
-  | _ => 152#64
-
-/-- The register with the address of the short text of the reason. -/
-def mark : TxFault → Nat
-  | duplicate => 21
-  | _ => 9
-
 set_option maxRecDepth 65536 in
 /-- The texts are in the read-only data. -/
 theorem shown (c : TxFault) (texts : Constant p coreRV64TransactionTextsBase
@@ -113,10 +84,6 @@ theorem shown (c : TxFault) (texts : Constant p coreRV64TransactionTextsBase
   · exact texts.text 200 21 (by decide) rfl (by decide) (by decide)
 
 end TxFault
-
-/-- The ranges of a rejection. -/
-abbrev txDesk (c : TxFault) (r : Nat → Word) : List (Word × Nat) :=
-  [(r 11, 72), (r 2 - c.slot, 32), (r 2 - 120#64, 32), below (r 2 - 272#64)]
 
 /-- The places of a reject path. -/
 theorem TxSite.desk {tx : Tx} (site : TxSite p H tx r m) (c : TxFault) :
@@ -138,29 +105,6 @@ theorem TxSite.desk {tx : Tx} (site : TxSite p H tx r m) (c : TxFault) :
       | exact taken_part stackTaken (by region)
       | (cases c <;> simp only [TxFault.slot] <;>
           first | region | exact taken_part stackTaken (by region))
-
-/-- The state records the rejection and the strings of the function still exist. -/
-structure TxFaultKnown (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
-    (c : TxFault) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop where
-  /-- The registers of the function. -/
-  regs : TxRegs cell r u
-  /-- The address of the short text of the message. -/
-  u8 : u 8 = r 2 - 104#64
-  /-- The address of the short text of the reason. -/
-  mark : u c.mark = r 2 - c.slot + 16#64
-  /-- The result false. -/
-  u10 : u 10 = 0#64
-  /-- The guard and the library. -/
-  host : Host p lib cell heap
-  /-- The code. -/
-  code : Linked p CoreBlockRV64.image heap
-  /-- Read-only bytes are the same. -/
-  later : Later p m heap
-  /-- The strings of the state are short. -/
-  short : ShortState (r 11) heap
-  /-- The state and the strings. -/
-  record : ∃ x y : Text, x.at_ = r 2 - c.slot ∧ y.at_ = r 2 - 120#64 ∧ y.blocks = [] ∧
-    Recorded p H (txDesk c r) (r 11) 1#64 3 [y, x] m heap
 
 /-- What a rejection starts with. The state has no verdict yet. -/
 structure Rejecting (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)

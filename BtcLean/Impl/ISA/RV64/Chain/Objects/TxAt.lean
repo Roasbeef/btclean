@@ -58,6 +58,6 @@ theorem TxAt.frozen {tx : Tx} (h : TxAt p a tx m) (keep : Frozen p m heap) :
   · exact h.object.spells keep 57 (by rw [Hash256.bytes, Hash256.length_val]; decide) h.txid
   · exact h.object.spells keep 89 (by rw [Hash256.bytes, Hash256.length_val]; decide) h.wtxid
 
-instance steadyTx : Steady p (TxAt p) := ⟨TxAt.frozen⟩
+instance steadyTx : Fact (Steady p (TxAt p)) := ⟨TxAt.frozen⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
