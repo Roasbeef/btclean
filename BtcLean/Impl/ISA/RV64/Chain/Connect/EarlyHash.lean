@@ -1,7 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockHash
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyParts
-import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyReady
-import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyRegs
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyOpen
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyTools
 import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 import BtcLean.Impl.ISA.RV64.Chain.SameBytes
@@ -44,8 +43,8 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
     (links : Linked p CoreLinksRV64.image m) (grows : Linked p CoreHeightsRV64.image m)
     (tools : EarlyTools B lib m) (site : ConnectSite B K r pow s b e rest n c t F m) :
     Leads p lib ⟨coreRV64ConnectBlockBase, r, m⟩
-      (EarlyAt V lib cell r K (connectOutside r n) F m s.utxos 164#64 0 [] fun _ heap =>
-        HashShown r b heap ∧ BlockReady p H pow b (r 11) (r 12) c heap) := by
+      (EarlyAt site lib cell (s.headers.head?.map BlockHeader.hash) 164#64 0 [] fun _ heap =>
+        HashShown r b heap) := by
   have stack := site.stack
   have live : r 13 ≠ 0#64 := by
     rw [site.tip]
@@ -75,8 +74,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
     case grows => exact grows
     all_goals rv_fact
   rintro mid ⟨stores, saved, place⟩
-  have now := EarlyState.start site stores saved
-  have ready : BlockReady p H pow b (r 11) (r 12) c mid := site.ready_early stores now
+  have now := EarlyOpen.start site stores saved
   refine name_regs fun w regs' => ?_
   have w1 : w 1 = coreRV64ConnectBlockBase + 140#64 := by subst regs'; rfl
   have w10 : w 10 = r 2 - 2104#64 := by subst regs'; rv_fact
@@ -91,7 +89,7 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   have below : w 2 - 4272#64 = r 2 - 7392#64 := by rw [regs.u2, BitVec.sub_sub]; rfl
   have call := leads_blockHash (r := w) (x := b.header) saved.host saved.headers tools.check.hasher
     saved.headerCode.hasher (by rw [w1]; decide) (by rw [below]; region)
-    (w11 ▸ site.ready.header.frozen now.over.same) (by rw [w10]; region)
+    (w11 ▸ site.ready.header.frozen now.state.over.same) (by rw [w10]; region)
     (by rw [below, w10]; region)
   refine leads_after call saved.host.keep ?_
   rw [w1, w10, below]
@@ -99,14 +97,14 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   have q18 : q 18 = r 2 - 2104#64 := (kept 18 (by decide)).trans w18
   replace regs := regs.after (w := q) (by rv_keeps)
   replace place : readLE out (r 2 - 3008#64) 8 = r 2 - 2104#64 := by rv_fact
-  replace ⟨now, ready⟩ := site.stores now ready stores still (by
+  replace now := now.stores stores still (by
     rv_each ⟨early_locals (by region), early_calls (by region)⟩)
   clear call w1 w10 w11 w18 below kept top stores still q10
-  obtain ⟨h, pointer, text⟩ := (site.branch.1.frozen now.over.same).hash
+  obtain ⟨h, pointer, text⟩ := (site.branch.1.frozen now.state.over.same).hash
   obtain ⟨-, -, -, u26, -⟩ := id regs
   obtain ⟨links, -⟩ := site.branch.1.links
   rw [← site.tip] at links pointer
-  have code' := connectOpens_loaded (now.saved.code .connectBlock)
+  have code' := connectOpens_loaded (now.state.saved.code .connectBlock)
   rv_run code'
   refine name_regs fun w regs' => ?_
   have w1 : w 1 = coreRV64ConnectBlockBase + 158#64 := by subst regs'; rfl
@@ -121,14 +119,14 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
   have size : b.header.hash.bytes.length = 32 := b.header.hash.length_val
   have same : e.2.hash.bytes = b.header.hash.bytes := by rw [site.header]
   rw [same] at text
-  have away := now.over.away (r 2 - 1051696#64, 1051696) (.head _)
+  have away := now.state.over.away (r 2 - 1051696#64, 1051696) (.head _)
   have below : w 2 - 4096#64 = r 2 - 7216#64 := by rw [regs.u2, BitVec.sub_sub]; rfl
   obtain ⟨⟨shown, fixed⟩, -⟩ := id text
   rw [size] at shown fixed
   have call := leads_order (r := w) (m := out) (n := 32) (al := 1) (be := 8) tools.moves
     (by rw [w1]; decide) (by rw [below]; region) w12 (by decide) (w10 ▸ shown) (by rw [w11]; region)
     (by rw [below, w10]; region) (by rw [below, w11]; region)
-  refine leads_after call now.saved.host.keep ?_
+  refine leads_after call now.state.saved.host.keep ?_
   rw [w1, w10, w11, below]
   intro q fin top kept stores order still
   have q10 : q 10 = 0#64 := (order_zero order text.same hash size size).2 rfl
@@ -137,11 +135,11 @@ theorem connectHash (host : Host p lib cell m) (code : Linked p CoreConnectRV64.
     rw [size]
     exact changes_copy stores (by simpa using by region))
   replace place : readLE fin (r 2 - 3008#64) 8 = r 2 - 2104#64 := by rv_fact
-  replace ⟨now, ready⟩ := site.stores now ready stores still (by
+  replace now := now.stores stores still (by
     simpa using early_calls (by region))
   clear call w1 w10 w11 w12 below kept top stores still order text away same shown fixed pointer
-  have code' := connectOpens_loaded (now.saved.code .connectBlock)
+  have code' := connectOpens_loaded (now.state.saved.code .connectBlock)
   rv_run code'
-  exact .done ⟨rfl, regs, ⟨⟨hash, place⟩, ready⟩, F, now⟩
+  exact .done ⟨rfl, regs, ⟨hash, place⟩, F, now⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

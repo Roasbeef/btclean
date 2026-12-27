@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyState
-import BtcLean.Impl.ISA.RV64.Chain.Reached
+import BtcLean.Impl.ISA.RV64.WideCall
 
 /-!
 # The registers of `ConnectBlock` before its loop
@@ -11,12 +10,10 @@ Checked claims:
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State)
-open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
-open CoreSpend (Data)
+open BtcLean.Impl.Btcd.RiscV (Word)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {r u w : Nat → Word}
+variable {r u w : Nat → Word}
 
 /-- The registers that hold the stack pointer and arguments. -/
 structure EarlyRegs (r u : Nat → Word) : Prop where
@@ -41,13 +38,5 @@ theorem EarlyRegs.after (h : EarlyRegs r u) (kept : Keeps earlyKept w u) : Early
   u24 := (kept 24 (by decide)).trans h.u24
   u26 := (kept 26 (by decide)).trans h.u26
   kept k mem := (kept k (by revert k; decide)).trans (h.kept k mem)
-
-/-- The function is at the offset `o` before its loop. The claim `hold` is about the registers and
-the memory there. -/
-def EarlyAt (V : CoinView p H) (lib : Library) (cell : Word) (r : Nat → Word)
-    (K : ScriptCaches p H) (S F : List (Word × Nat)) (m : Memory) (coins : UtxoSet) (o : Word)
-    (spent : Nat) (G : List (Word × Nat)) (hold : (Nat → Word) → Memory → Prop) : State → Prop :=
-  Reached (coreRV64ConnectBlockBase + o) fun u heap => EarlyRegs r u ∧ hold u heap ∧
-    ∃ F', EarlyState V lib cell r K S F m coins spent F' G heap
 
 end BtcLean.Impl.ISA.RV64.Chain
