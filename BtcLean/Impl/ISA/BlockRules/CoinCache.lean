@@ -7,7 +7,10 @@ import BtcLean.Impl.ISA.BlockRules.CoinBlock
   that the cache has looked for. btcd reads an entry from the database if the cache has none,
   and it removes a spent entry at once if there is none below.
 
-  Checked claims: none, this file has only definitions.
+  Checked claims:
+
+  * `SpendRun.done`, `SpendRun.missing`, `SpendRun.next`: the three ways in which a run of
+    spends goes on.
 -/
 
 namespace BtcLean.Impl.ISA.BlockRules
@@ -32,18 +35,31 @@ def CoinTable.consume (t : CoinTable) (o : OutPoint) : CoinTable :=
 /-- btcd spends a list of outpoints in order, and stops at the first one whose coin it does not
 find. The table `t` becomes `t'`, and `coins` are the coins that btcd has taken. The last
 argument says whether it found all coins. The database has the coins `base`. -/
-inductive CoinTable.SpendRun (base : OutPoint → Option Coin) :
+def CoinTable.SpendRun (base : OutPoint → Option Coin) :
     CoinTable → List OutPoint → CoinTable → List Coin → Bool → Prop
-  /-- No outpoint is left. -/
-  | done (t : CoinTable) : SpendRun base t [] t [] true
-  /-- The coin of the next outpoint is missing. -/
-  | missing {t t' : CoinTable} {o : OutPoint} {os : List OutPoint} :
-      t.Fetched base o t' → t'.entry o = none → SpendRun base t (o :: os) t' [] false
-  /-- btcd consumes the entry of the next outpoint and goes on. -/
-  | next {t t₁ t' : CoinTable} {o : OutPoint} {os : List OutPoint} {e : CoinEntry}
-      {coins : List Coin} {all : Bool} :
-      t.Fetched base o t₁ → t₁.entry o = some e →
-      SpendRun base (t₁.consume o) os t' coins all →
-      SpendRun base t (o :: os) t' (e.coin :: coins) all
+  | t, [], t', coins, all => t' = t ∧ coins = [] ∧ all = true
+  | t, o :: os, t', coins, all =>
+    (t.Fetched base o t' ∧ t'.entry o = none ∧ coins = [] ∧ all = false) ∨
+      ∃ t₁ e rest, t.Fetched base o t₁ ∧ t₁.entry o = some e ∧
+        SpendRun base (t₁.consume o) os t' rest all ∧ coins = e.coin :: rest
+
+/-- No outpoint is left. -/
+theorem CoinTable.SpendRun.done {base : OutPoint → Option Coin} (t : CoinTable) :
+    CoinTable.SpendRun base t [] t [] true :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The coin of the next outpoint is missing. -/
+theorem CoinTable.SpendRun.missing {base : OutPoint → Option Coin} {t t' : CoinTable}
+    {o : OutPoint} {os : List OutPoint} (fetched : t.Fetched base o t') (no : t'.entry o = none) :
+    CoinTable.SpendRun base t (o :: os) t' [] false :=
+  .inl ⟨fetched, no, rfl, rfl⟩
+
+/-- btcd consumes the entry of the next outpoint and goes on. -/
+theorem CoinTable.SpendRun.next {base : OutPoint → Option Coin} {t t₁ t' : CoinTable}
+    {o : OutPoint} {os : List OutPoint} {e : CoinEntry} {coins : List Coin} {all : Bool}
+    (fetched : t.Fetched base o t₁) (found : t₁.entry o = some e)
+    (rest : CoinTable.SpendRun base (t₁.consume o) os t' coins all) :
+    CoinTable.SpendRun base t (o :: os) t' (e.coin :: coins) all :=
+  .inr ⟨t₁, e, coins, fetched, found, rest, rfl⟩
 
 end BtcLean.Impl.ISA.BlockRules
