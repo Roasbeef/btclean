@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.Core.Bip341.Move
 import BtcLean.Impl.ISA.RV64.CheckSchnorrMain
 import BtcLean.Impl.ISA.RV64.CoreEvalTapRanges
 
@@ -24,7 +23,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.CoreTaproot (moves codeLater)
 open CoreSpend
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Script.Interpreter (codeSeparatorPosition)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Secp256k1 (Point)
@@ -55,14 +54,14 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {cell old out : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {t : State} {i j : Nat}
-  {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s : ExecState}
   {encode : Point → Vector UInt8 64}
 
 /-- The stack block of the Schnorr check as a range of the frame. -/
 theorem schnorrBlock :
     (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) =
-      (E.sp + 18446744073709502112#64, 49504) := by
+      (E.sp + 18446744073709502000#64, 49616) := by
   rw [schnorrSp, BitVec.add_assoc]
   rfl
 
@@ -70,8 +69,8 @@ theorem schnorrBlock :
 theorem schnorrBlock_part :
     Part (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) (helperRange (helperSp E)) := by
   rw [schnorrBlock, helperRange_eq]
-  have := Part.at_ (s := (E.sp + 18446744073709485840#64, 65776)) 16272#64 49504
-    (by decide : (16272#64).toNat + 49504 ≤ 65776)
+  have := Part.at_ (s := (E.sp + 18446744073709485840#64, 65776)) 16160#64 49616
+    (by decide : (16160#64).toNat + 49616 ≤ 65776)
   rwa [BitVec.add_assoc] at this
 
 /-- A word as a 32-bit position. -/
@@ -98,7 +97,8 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start cell E) (exec : E
     (keyArg : t.regs 13 = row.ptr) (keyLen : t.regs 14 = 32) (version : t.regs 15 = 3)
     (execArg : t.regs 16 = E.exec) (errArg : t.regs 17 = E.err)
     (size : row.bytes.length = 32) :
-    CheckSchnorr.Request p (schnorrSp E) cell t (tapPlaces E P second row) ctx input output annex
+    CheckSchnorr.Request p lib (schnorrSp E) cell t (tapPlaces E P second row) ctx
+      input output annex
       (some (tapExtension leaf s)) := by
   have ses := fixed.ses
   have work := h.work
@@ -116,13 +116,21 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start cell E) (exec : E
   have thisP := objects.this
   have field (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121) : Part (E.exec + o, i) (E.exec, 121) :=
     Part.at_ (s := (E.exec, 121)) o i fit
-  have cacheClear {a : Word} {i : Nat} (away : Apart S (a, i)) :
-      Clear (outputCache E.exec) a i := by
-    refine Clear.apart (r := (a, i)) fun q mem => away.mono ?_
+  have output : ∀ r ∈ outputCache E.exec, Part r S := fun q mem => by
     simp only [outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact (field 88#64 32 (by decide)).trans execIn
     · exact (field 120#64 1 (by decide)).trans execIn
+  have cacheClear {a : Word} {i : Nat} (away : Apart S (a, i)) :
+      Clear (outputCache E.exec) a i :=
+    Clear.apart (r := (a, i)) fun q mem => away.mono (output q mem)
+  have use {a : Word} {i : Nat} (own : HeldRange p H S base a i) : H.Owned t.mem a i :=
+    fun j lt => work.old ((own.1.2 j lt).2)
+  have both {a : Word} {i : Nat} (away : Apart S (a, i)) (own : H.Owned t.mem a i) :
+      Clear (tapPlaces E P second row).spare a i := fun q mem =>
+    (List.mem_append.mp mem).elim (cacheClear away q) (spend.idleMiss own q)
+  have kind : CheckSchnorr.Class p lib (schnorrSp E) cell t.mem (tapPlaces E P second row)
+      ctx.cache := spend.classAt ses.write work blockS ses.guard rfl rfl rfl output
   have op1 := h.operand fixed hi (Part.refl (r := S))
   rw [si] at op1
   have op2 := h.operand fixed hj (Part.refl (r := S))
@@ -200,7 +208,6 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start cell E) (exec : E
       present := spend.present
       entry := go.range _ _ spend.verifyEntry
       entryEven := spend.verifyEven
-      method := (go.read spend.verifyEntry).trans spend.verify
       signature := by
         change StackBlock.Foreign _ _ _ second.ptr (word second.bytes.length).toNat
         rw [lenNat]
@@ -218,7 +225,8 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start cell E) (exec : E
       cacheSignature := by
         change Clear _ second.ptr (word second.bytes.length).toNat
         rw [lenNat]
-        exact cacheClear op1.awayData }
+        exact both op1.awayData op1.ownData }
+    kind
     tagArea := go.range _ _ spend.tagArea
     tag := spend.tag.moved (go.argument spend.tagArea)
     thirteen := go.range _ _ spend.constants.thirteen
@@ -228,10 +236,13 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start cell E) (exec : E
     cacheWrite := by
       change Span p.writable (E.exec + 88#64) 33
       exact span_part ses.write ((field 88#64 33 (by decide)).trans execIn) ses.gap
-    cacheGuard := ⟨cacheClear ses.away, cacheClear ses.slotAway⟩
-    cacheContext := ⟨cacheClear (CoreTaproot.HeldRange.apart spend.table),
-      cacheClear (CoreTaproot.HeldRange.apart spend.slot),
-      cacheClear (CoreTaproot.HeldRange.apart spend.context)⟩
+    idle := spend.idleAt work blockS
+    idleExec := spend.idleMiss (work.owned ⟨S, List.mem_cons_self, execIn⟩)
+    cacheGuard := ⟨both ses.away fun i lt => work.old (ses.guard i lt),
+      both ses.slotAway fun i lt => work.old (ses.slotOwned i lt)⟩
+    cacheContext := ⟨both (CoreTaproot.HeldRange.apart spend.table) (use spend.table),
+      both (CoreTaproot.HeldRange.apart spend.slot) (use spend.slot),
+      both (CoreTaproot.HeldRange.apart spend.context) (use spend.context)⟩
     errArea := fun _ => by
       change DataAccess p.writable E.err 4 ∧
         StackBlock.Away CheckSchnorr.block (schnorrSp E) E.err 4 ∧ _ ∧ _

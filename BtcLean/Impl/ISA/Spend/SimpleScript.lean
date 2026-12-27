@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.CheckSigBy
 import BtcLean.Impl.ISA.Spend.CheckSigRule
 import BtcLean.Script.Interpreter.Properties
 
@@ -82,7 +83,7 @@ separator. -/
 def simpleState (stack : List (List UInt8)) (count position : Nat) (weight : Int) : ExecState :=
   ⟨stack, [], [], count, position, none, weight⟩
 
-variable {c : Context} {ctx : SpendContext} {t : Token} {n count position : Nat} {weight : Int}
+variable {c : Context} {sc : SpendChecker} {t : Token} {n count position : Nat} {weight : Int}
   {stack rest : List (List UInt8)} {top second : List UInt8}
 
 private theorem named : ∀ op ∈ ([0x76, 0xa9, 0x87, 0x88, 0xac] : List UInt8),

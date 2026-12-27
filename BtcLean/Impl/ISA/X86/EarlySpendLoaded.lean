@@ -38,7 +38,8 @@ theorem served_beforeTaproot (functions : Outside permissions H lib encode pair)
     (room : H.room (witnessCaller flags f i tx input coin).mem
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
-    (spent : LoadedInput coins i tx input coin) (covered : EarlySpend flags coins i tx input coin) :
+    (spent : LoadedInput coins i tx input coin)
+    (covered : EarlySpend none flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_beforeTaproot (services functions faithful held spent.small)

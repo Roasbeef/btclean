@@ -33,7 +33,8 @@ open BtcLean.Impl.ISA.Core (longest_le)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput)
-open BtcLean.Impl.ISA.Spend (inputSpend longPushes)
+open BtcLean.Script (inputCheck)
+open BtcLean.Impl.ISA.Spend (longPushes)
 open BtcLean.Secp256k1 (Point)
 open Verify.SequencePool (permissions)
 
@@ -76,10 +77,10 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
     (revealedCode spent.small outputs spent.witness) (tapMain spent outputs held)
     (tapWitness spent outputs held) needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (tapEntry spent held room)
-    (fun _ _ _ _ _ => ⟨tapPlaces (inputSpend coins i tx), input, coin.output,
+    (fun _ _ _ _ _ => ⟨tapPlaces (inputCheck none coins i tx), input, coin.output,
       { cover := cover
         same := rfl
-        spend := tapSpending (ctx := inputSpend coins i tx) spent.small spent.limits outputs
+        spend := tapSpending (ctx := inputCheck none coins i tx) spent.small spent.limits outputs
           spent.witness (by simpa using spent.ordered) spent.selected out held
         tools := committing spent.small held
         linked := tapLinked spent.small }⟩)

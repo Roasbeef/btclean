@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Core.ObjectMove
 import BtcLean.Impl.ISA.RV64.CoreCheckerVerdict
+import BtcLean.Impl.ISA.RV64.CoreHeldRange
 import BtcLean.Impl.ISA.RV64.CoreLegacyScan
 import BtcLean.Impl.ISA.RV64.WitnessHashJoin
 
@@ -89,15 +90,6 @@ theorem hashEnv (ses : Session p H lib S base cell) (frame : StackFrame S 61440 
   · exact linked .output
   · exact linked .copy
   · exact linked .fill
-
-/-- A readable byte that the caller owns. -/
-def Held (p : Permissions) (H : Heap (Data p)) (base : Memory) (x : Word) : Prop :=
-  p.readable x ∧ H.taken base x
-
-/-- A range that the caller owns outside the shared stack. -/
-abbrev HeldRange (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (a : Word) (n : Nat) : Prop :=
-  StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 a n
 
 /-- What the caller owns outside the shared stack is unchanged at the
 digest call. -/

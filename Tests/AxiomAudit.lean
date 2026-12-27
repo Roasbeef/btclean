@@ -19949,14 +19949,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.sample_runs
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.leaf_runs
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_active
-#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyTaproot
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyTaprootBy
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.leaf_exits
 #assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_leaf
 #assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.execute_leaf_spend
 #assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.LeafSupplies.spends
 #assert_axioms BtcLean.Impl.ISA.X86.Model.engine_leaf_example
-#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.verifyTaproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.verifyTaprootBy
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_tapscript
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_taproot
@@ -20000,5 +20000,28 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Spend.longPushes_token
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
+
+/-! ## A checker with a signature cache -/
+
+#assert_axioms BtcLean.Script.cachedCheck_eq
+#assert_axioms BtcLean.Script.cachedCheck_fair
+#assert_axioms BtcLean.Script.cachedCheck_honest
+#assert_axioms BtcLean.Script.cachedCheck_none
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheGet.library_replies
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheEcdsa.computeEntry
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheSchnorr.computeEntry
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheVerifyEcdsa.probe
+#assert_axioms BtcLean.Impl.ISA.RV64.CacheVerifySchnorr.verifySchnorr
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every_fair
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every_honest
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.accept_every_honest
+#assert_axioms BtcLean.Impl.ISA.X86.CacheGet.library_replies
+#assert_axioms BtcLean.Impl.ISA.X86.CacheEcdsa.computeEntry
+#assert_axioms BtcLean.Impl.ISA.X86.CacheSchnorr.computeEntry
+#assert_axioms BtcLean.Impl.ISA.X86.CacheVerifyEcdsa.probe
+#assert_axioms BtcLean.Impl.ISA.X86.CacheVerifySchnorr.verifySchnorr
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every_fair
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every_honest
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.accept_every_honest
 
 end Tests.AxiomAudit

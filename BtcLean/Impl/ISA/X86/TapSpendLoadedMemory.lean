@@ -33,12 +33,12 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (WitnessLimits dataOrdered dataParts da
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open Verify.SequencePool (permissions)
 
 set_option maxRecDepth 65536
 
-variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {ctx : SpendContext} {coin : Coin}
+variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {ctx : CheckContext} {coin : Coin}
   {items : List (List UInt8)} {body : TxBody} {i : Nat} {a v : Word} {code : Array (BitVec 8)}
   {ls : List Segment}
 
@@ -69,7 +69,7 @@ def tapped (m : Memory) : Memory := Segment.loadWith m tapParts
 /-- The caller's memory for input `ctx.index`: the transaction, the witness,
 the spent outputs, the prepared hashes, the code of the Taproot rules and the
 parts of an exception. -/
-def revealed (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
+def revealed (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
   thrown (tapped (spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body
     ctx.spentOutputs))
 

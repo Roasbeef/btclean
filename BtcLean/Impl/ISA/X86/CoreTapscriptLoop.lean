@@ -57,7 +57,7 @@ open BtcLean.Impl.ISA.X86.CoreTapscript (EvalFrom TapLinked tapRule)
 open BtcLean.Impl.ISA.X86.Interpreter (EvalCall TapEntry TapSigning Services Throwing Throws
   TimelockArgs tapscriptNeed tapscriptNeed_mono)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (Context SpendContext verifyWitnessProgram tapleafHash
+open BtcLean.Script (Context CheckContext verifyWitnessProgramBy tapleafHash
   tapscriptLeafVersion witnessSerializedSize)
 open BtcLean.Script.Sighash.Taproot (shaSingleOutput)
 open BtcLean.Script.Taproot (annex? stripAnnex)
@@ -71,7 +71,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs vec src back data table tx : Word} {C : ProgramCall}
-  {P : SchnorrPlaces} {rows : List StackRow} {ctx : SpendContext} {input : TxIn}
+  {P : SchnorrPlaces} {rows : List StackRow} {ctx : CheckContext} {input : TxIn}
   {out : TxOut} {flags : Script.Flags} {program code : List UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {annex : Option (List UInt8)} {weight : Nat} {items : List (List UInt8)} {v : State}
@@ -85,17 +85,17 @@ private theorem budget_eq : BitVec.ofInt 64 ((weight : Int) + 50) = word weight 
 /-- At the call of ExecuteWitnessScript the execution data and the objects of
 the spend give the run of the tapscript `code` from the call of EvalScript. -/
 theorem tapscriptFrom (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (world : ProgramSetting p H lib S base start fs C)
     (flagsIs : C.flags = Eval.Consensus.argument flags) (checkerIs : C.checker = P.this)
     (ready : TapReady v.mem C.sp annex code weight)
     (numbers : Script.eval flags .tapscript
-        (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
+        (ctx.spendChecker.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
         (weight + 50) code items = .error .invalidNumber → Throws p H lib S base) :
     EvalFrom p H lib S base v.mem fs (C.execute v.regs back data code 3) items
       (tapscriptNeed 5 code.length) (Script.eval flags .tapscript
-        (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
+        (ctx.spendChecker.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
         (weight + 50) code items) := by
   obtain ⟨tapData, -, init, budget, unset, few⟩ := ready
   have errIn : (C.err, 4) ∈ C.rest := by simp [ProgramCall.rest]
@@ -104,7 +104,7 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
       (programShape.slots (os := [(528#64, 121)]) (by decide) _ (by simp [spots]))
   have even : (C.sp + 528#64).toNat % 16 = 0 := world.fixed.room.vector 528 (by decide)
   let c : Context := ⟨flags, .tapscript,
-    ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)), code⟩
+    ctx.spendChecker.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)), code⟩
   let σ := if ctx.index < ctx.tx.body.outputs.val.length then
     some (shaSingleOutput ctx.tx.body.outputs.val ctx.index) else none
   let E₀ : EvalCall := (C.execute v.regs back data code 3).tapEval v.regs [] σ
@@ -129,7 +129,7 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
       exact unset
   have runs : EvalFrom p H lib S base v.mem fs (C.execute v.regs back data code 3) items
       (tapscriptNeed 5 code.length) (Script.eval flags .tapscript
-        (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
+        (ctx.spendChecker.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
         (weight + 50) code items) :=
     EvalFrom.of_tapscript (C := C.execute v.regs back data code 3) (c := c) services
       rfl flagsIs rfl (by simp [ProgramCall.execute]) rfl (checkerIs ▸ timelock) rfl rfl objects
@@ -139,7 +139,7 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
 /-- The spend with a condition for each tapscript that stops at a number that
 is too long. -/
 private theorem tapscriptPath (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
@@ -151,7 +151,7 @@ private theorem tapscriptPath (services : Services p H lib S base encode pair)
         .error .invalidNumber → Throws p H lib S base) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
       (tapscriptNeed 5 (longest (rows.map StackRow.bytes)) + stackUnits rows)
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) :=
   runs_tapscript services.sha services.compare cover services.faithful spend tools tap input' size
     on two fun n row last shape holds _ _ _ _ setting _ flags' checker ready =>
       fun {_ _ _ _ _ _ _} => EvalFrom.raise (tapscriptFrom services cover spend timelock setting
@@ -164,7 +164,7 @@ reference rule for every witness with at least two items besides the annex,
 when the reference run of each tapscript it may run does not stop at a
 number that is too long. -/
 theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
@@ -176,7 +176,7 @@ theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
         .error .invalidNumber) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
       (tapscriptNeed 5 (longest (rows.map StackRow.bytes)) + stackUnits rows)
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) :=
   tapscriptPath services cover spend timelock tools tap input' size on two
     fun n row last shape holds bad => absurd bad (numbers n row last shape holds)
 
@@ -185,14 +185,14 @@ the verdict of the reference rule for every witness with at least two items
 besides the annex. -/
 theorem runs_tapscript_every (throwing : Throwing p H F lib S base)
     (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
       (tapscriptNeed 5 (longest (rows.map StackRow.bytes)) + stackUnits rows)
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) :=
   tapscriptPath services cover spend timelock tools tap input' size on two
     fun _ _ _ _ _ _ => ⟨F, throwing⟩
 

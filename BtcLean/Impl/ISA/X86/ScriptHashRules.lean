@@ -15,30 +15,30 @@ import BtcLean.Impl.ISA.X86.ScriptHashResult
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.ISA.Spend (payToScriptHashScript)
-open BtcLean.Script (SpendContext SpendError eval verifyScript verifyLegacyStacks castToBool)
+open BtcLean.Script (SpendChecker SpendError eval verifyScriptBy verifyLegacyStacks castToBool)
 
-variable {flags : Script.Flags} {ctx : SpendContext} {sig lock hash code : List UInt8}
+variable {flags : Script.Flags} {sc : SpendChecker} {sig lock hash code : List UInt8}
   {witness stack rest rows : List (List UInt8)} {e : Script.ScriptError}
 
 /-- The unlocking script fails. -/
 theorem verify_firstError
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .error e) :
-    verifyScript flags ctx sig lock witness = .error (.script e) := by
-  simp [verifyScript, verifyLegacyStacks, first, bind, Except.bind]
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .error e) :
+    verifyScriptBy flags sc sig lock witness = .error (.script e) := by
+  simp [verifyScriptBy, verifyLegacyStacks, first, bind, Except.bind]
 
 /-- The locking script fails. -/
 theorem verify_secondError
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .error e) :
-    verifyScript flags ctx sig lock witness = .error (.script e) := by
-  simp [verifyScript, verifyLegacyStacks, first, second, bind, Except.bind]
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : eval flags .base (sc.signatureChecker none none) 0 lock stack = .error e) :
+    verifyScriptBy flags sc sig lock witness = .error (.script e) := by
+  simp [verifyScriptBy, verifyLegacyStacks, first, second, bind, Except.bind]
 
 /-- The first two scripts leave the stack of the unlocking script if the top
 is true. -/
 theorem legacyStacks_top
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows) :
-    verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : eval flags .base (sc.signatureChecker none none) 0 lock stack = .ok rows) :
+    verifyLegacyStacks flags (sc.signatureChecker none none) sig lock =
       if topTrue rows then .ok stack else .error .evalFalse := by
   unfold verifyLegacyStacks
   rw [first]
@@ -48,28 +48,28 @@ theorem legacyStacks_top
 
 /-- The locking script leaves no true top. -/
 theorem verify_topFalse
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : eval flags .base (sc.signatureChecker none none) 0 lock stack = .ok rows)
     (top : topTrue rows = false) :
-    verifyScript flags ctx sig lock witness = .error .evalFalse := by
-  unfold verifyScript
+    verifyScriptBy flags sc sig lock witness = .error .evalFalse := by
+  unfold verifyScriptBy
   rw [legacyStacks_top first second, top]
   rfl
 
 /-- The locking script accepts, and the redeem script decides. -/
 theorem verify_hash (p2sh : flags.p2sh = true) (bare : Script.witnessProgram? lock = none)
     (yes : Script.isPayToScriptHash lock = true)
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok (code :: rest))
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock (code :: rest) = .ok rows)
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok (code :: rest))
+    (second : eval flags .base (sc.signatureChecker none none) 0 lock (code :: rest) = .ok rows)
     (top : topTrue rows = true)
     (plain : flags.witness = true → Script.witnessProgram? code = none) :
-    verifyScript flags ctx sig lock witness = hashRule flags ctx witness sig code rest := by
-  unfold verifyScript hashRule redeemRule witnessRule
+    verifyScriptBy flags sc sig lock witness = hashRule flags sc witness sig code rest := by
+  unfold verifyScriptBy hashRule redeemRule witnessRule
   rw [legacyStacks_top first second, top, bare, p2sh, yes]
-  unfold Script.verifyPayToScriptHash
+  unfold Script.verifyPayToScriptHashBy
   cases push : Script.isPushOnly sig
   · cases on : flags.witness <;> simp [bind, Except.bind]
-  cases third : eval flags .base (ctx.signatureChecker none none) 0 code rest with
+  cases third : eval flags .base (sc.signatureChecker none none) 0 code rest with
   | error e => cases on : flags.witness <;> simp [bind, Except.bind, third]
   | ok stack =>
     cases stack with
@@ -82,13 +82,13 @@ theorem verify_hash (p2sh : flags.p2sh = true) (bare : Script.witnessProgram? lo
 script hash. The same holds if the flags do not allow these forms. -/
 theorem verify_bare (plain : flags.witness = true → Script.witnessProgram? lock = none)
     (no : flags.p2sh = false ∨ Script.isPayToScriptHash lock = false)
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
+    (first : eval flags .base (sc.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : eval flags .base (sc.signatureChecker none none) 0 lock stack = .ok rows)
     (top : topTrue rows = true) :
-    verifyScript flags ctx sig lock witness = witnessRule flags witness := by
+    verifyScriptBy flags sc sig lock witness = witnessRule flags witness := by
   have skip : (flags.p2sh && Script.isPayToScriptHash lock) = false := by
     rcases no with no | no <;> simp [no]
-  unfold verifyScript witnessRule
+  unfold verifyScriptBy witnessRule
   rw [legacyStacks_top first second, top, skip]
   cases on : flags.witness
   · simp [bind, Except.bind]
@@ -113,14 +113,14 @@ theorem scriptHash_form (yes : Script.isPayToScriptHash lock = true) :
 
 /-- A script hash output fails on an empty stack. -/
 theorem scriptHash_empty (size : hash.length = 20) (rows : List (List UInt8)) :
-    eval flags .base (ctx.signatureChecker none none) 0 (payToScriptHashScript hash) [] ≠
+    eval flags .base (sc.signatureChecker none none) 0 (payToScriptHashScript hash) [] ≠
       .ok rows := by
   have small : (payToScriptHashScript hash).length = 23 := by simp [payToScriptHashScript, size]
   unfold eval Script.evalState
   rw [small]
   change Except.map _ (Script.Interpreter.run _ (0xa9 :: (0x14 :: hash ++ [0x87]))
     (Spend.simpleState [] 0 0 0)) ≠ _
-  rw [Spend.run_simple (ctx := ctx) (Script.Interpreter.Token.read_of_lt (by decide) _)
+  rw [Spend.run_simple (sc := sc) (Script.Interpreter.Token.read_of_lt (by decide) _)
     (.inr (by decide)) (by decide) (by decide) rfl rfl]
   intro done
   cases done

@@ -28,7 +28,8 @@ open BtcLean.Impl.ISA.Core (longest longest_le witnessUnits)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.WitnessLoader (TaprootInput checkerAt rowsOf rowsOf_bytes)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
-open BtcLean.Impl.ISA.Spend (TapNumbers inputSpend longPushes)
+open BtcLean.Script (inputCheck)
+open BtcLean.Impl.ISA.Spend (TapNumbers longPushes)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (tapscriptNeed)
 open CoreSpend (Data Throws throwLibrary)
@@ -43,7 +44,7 @@ variable {flags : Script.Flags} {coins : List Coin} {i n : Nat} {tx : Tx} {input
 the spent outputs of all inputs. -/
 def tapCaller (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) : State :=
-  witnessStart flags (revealed (inputSpend coins i tx) coin (tx.inputWitness i))
+  witnessStart flags (revealed (inputCheck none coins i tx) coin (tx.inputWitness i))
     input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
 /-- The storage requests of a P2TR spend with an unlocking script of `n`
@@ -61,14 +62,14 @@ private theorem served (functions : Outside permissions H lib encode pair)
       (0 + tapRequests n (tx.inputWitness i)))
     (spent : TaprootInput coins i tx input coin program n) (few : n ≤ 1000)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
-    (throws : ¬TapNumbers flags (inputSpend coins i tx) (tx.inputWitness i) program →
+    (throws : ¬TapNumbers flags (inputCheck none coins i tx) (tx.inputWitness i) program →
       Throws permissions H lib stack (tapCaller flags coins i tx input coin).mem) :
     Served permissions lib (Judged flags coins i tx input coin)
       (tapCaller flags coins i tx input coin) := by
-  have h := revealedPrepared (ctx := inputSpend coins i tx) (coin := coin)
+  have h := revealedPrepared (ctx := inputCheck none coins i tx) (coin := coin)
     (empty := (tx.inputWitness i).isEmpty) (sig := input.scriptSig.code.val) spent.small
     spent.outputs spent.witness spent.index
-  have keep := revealedKeeps (ctx := inputSpend coins i tx) (coin := coin)
+  have keep := revealedKeeps (ctx := inputCheck none coins i tx) (coin := coin)
     (empty := (tx.inputWitness i).isEmpty) (sig := input.scriptSig.code.val) spent.small
     spent.outputs spent.witness
   have out : (coins.map Coin.output)[i]? = some coin.output := by
@@ -76,11 +77,11 @@ private theorem served (functions : Outside permissions H lib encode pair)
     rfl
   have around := services (empty := (tx.inputWitness i).isEmpty)
     (sig := input.scriptSig.code.val) functions faithful held spent.small
-  have main := suppliedMain (flags := flags) spent.small (suppliedSpending
-    (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid spent.amount spent.paid h
-    keep held) held
-  have objects := tapSpending (ctx := inputSpend coins i tx) spent.small spent.limits
-    spent.outputs spent.witness (by simpa using spent.ordered) spent.selected out held
+  have main := suppliedMain (lib := lib) (flags := flags) spent.small
+    (suppliedSpending (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid
+      spent.amount spent.paid h keep held) held
+  have objects := tapSpending (lib := lib) (ctx := inputCheck none coins i tx) spent.small
+    spent.limits spent.outputs spent.witness (by simpa using spent.ordered) spent.selected out held
   have leaf := leafRuns_every (cell := (witnessCall flags input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i)).cell) around cover objects main.timelock
     (by rwa [rowsOf_bytes])
@@ -103,7 +104,7 @@ theorem served_taproot (functions : Outside permissions H lib encode pair)
       (0 + tapRequests n (tx.inputWitness i)))
     (spent : TaprootInput coins i tx input coin program n) (few : n ≤ 1000)
     (p2sh : flags.p2sh = true) (on : flags.witness = true)
-    (numbers : TapNumbers flags (inputSpend coins i tx) (tx.inputWitness i) program) :
+    (numbers : TapNumbers flags (inputCheck none coins i tx) (tx.inputWitness i) program) :
     Served permissions lib (Judged flags coins i tx input coin)
       (tapCaller flags coins i tx input coin) :=
   served functions cover faithful held room spent few p2sh on fun bad => absurd numbers bad

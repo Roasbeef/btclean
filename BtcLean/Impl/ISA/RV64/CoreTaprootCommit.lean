@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Script.Taproot
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -43,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m : Memory} {vec src row pc back : Word} {C : ProgramCall}
   {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k n depth : Nat} {rows : List StackRow} {script control : StackRow}
-  {u v : State} {post : State → Prop} {ctx : SpendContext} {input : TxIn} {out : TxOut}
+  {u v : State} {post : State → Prop} {ctx : CheckContext} {input : TxIn} {out : TxOut}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {root : List UInt8}
 
 /-- The fixed facts of the frame. -/
@@ -244,7 +244,7 @@ private theorem copyStep (world : ProgramSetting p H lib S base start C)
 /-- The code of libsecp256k1 with its context, and the stack guard, for a
 callee with the block `z`. -/
 private theorem secpLater {z : Word × Nat} {sp : Word} (fixed : ProgramFixed p H lib S base C)
-    (spend : Spending p H S base P ctx input out) (work : HeapWork H S base m mine k)
+    (spend : Spending p H lib S base P ctx input out) (work : HeapWork H S base m mine k)
     (part : Part (sp + z.1, z.2) S) : XOnly.Globals p z sp C.cell m := by
   have ses := fixed.ses
   have go := moves work part
@@ -262,7 +262,7 @@ private abbrev ctorBlock : Word × Nat := XOnly.zone 392
 /-- The constructor of a key copies 32 bytes into a slot of the frame. -/
 private theorem ctorStep (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (fixed : ProgramFixed p H lib S base C)
-    (spend : Spending p H S base P ctx input out) {t : State} {from_ o : Word}
+    (spend : Spending p H lib S base P ctx input out) {t : State} {from_ o : Word}
     (work : HeapWork H S base t.mem mine k) (pc : t.pc = XOnly.ctorBase) (top : t.regs 2 = C.sp)
     (link : t.regs 1 = back) (even : back.toNat % 2 = 0)
     (a0 : t.regs 10 = C.sp + o) (a1 : t.regs 11 = from_) (a2 : t.regs 12 = 32)
@@ -312,7 +312,7 @@ private theorem ctorStep (sha : lib.Covers (CoreSha.library p))
 /-- The constructor copies the internal key from the control block. -/
 private theorem innerStep (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src rows) (lt : n < rows.length)
     {row : Word} {c : Nat}
     (before : FrameState H S base start programShape C.sp C.rest mine k first (markedCells C) [])
@@ -357,7 +357,7 @@ private theorem innerStep (sha : lib.Covers (CoreSha.library p))
 /-- The constructor copies the output key from the program. -/
 private theorem outerStep (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (size : C.hash.length = 32)
     {row last : Word} {c : Nat}
     (before : FrameState H S base start programShape C.sp C.rest mine k first (markedCells C) [])
     (h : Stage C vec src c row last (programEntry + 1298) first u)
@@ -485,7 +485,7 @@ private theorem rootStep (sha : lib.Covers (CoreSha.library p))
 private theorem tweakStep (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
+    (spend : Spending p H lib S base P ctx input out) (tools : Committing p H S base)
     (items : RowsInput H p.readable S base src rows) (lt : n < rows.length)
     {row : Word} {c : Nat}
     (before : FrameState H S base start programShape C.sp C.rest mine k first (markedCells C) [])
@@ -554,7 +554,7 @@ The leaf hash of the script stays in the execution data. -/
 theorem commitment (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
     (rep : Faithful encode pair) (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
+    (spend : Spending p H lib S base P ctx input out) (tools : Committing p H S base)
     (size : C.hash.length = 32) (items : RowsInput H p.readable S base src rows)
     (scriptAt : rows[n]? = some script) (controlAt : rows[n + 1]? = some control)
     (length : control.bytes.length = 33 + 32 * depth) (small : depth ≤ 128)

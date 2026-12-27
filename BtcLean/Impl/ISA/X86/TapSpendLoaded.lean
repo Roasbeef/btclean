@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput cacheAt checkerAt rowsAt rowsOf
   rowsOf_bytes vectorAt)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
-open BtcLean.Impl.ISA.Spend (inputSpend)
+open BtcLean.Script (inputCheck)
 open BtcLean.Secp256k1 (Point)
 open Verify.SequencePool (permissions)
 
@@ -37,7 +37,7 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i k : Nat} {tx 
 the spent outputs of all inputs and the code of the Taproot rules. -/
 def tapCaller (flags : Script.Flags) (f : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) : State :=
-  witnessStart flags f (carried (revealed (inputSpend coins i tx) coin (tx.inputWitness i)))
+  witnessStart flags f (carried (revealed (inputCheck none coins i tx) coin (tx.inputWitness i)))
     input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
 /-- What stays fixed during the call. -/
@@ -50,7 +50,7 @@ theorem tapFixed (functions : Outside permissions H lib encode pair)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) := by
   have all := fixed (flags := flags) functions.heap held spent.short spent.small
-  have witness := tapInput (ctx := inputSpend coins i tx) held spent.small outputs
+  have witness := tapInput (ctx := inputCheck none coins i tx) held spent.small outputs
     spent.witness spent.index
   exact {
     ses := all.ses
@@ -69,7 +69,7 @@ theorem tapFixed (functions : Outside permissions H lib encode pair)
     witnessClear := ranges_apart (flags := flags) (sig := input.scriptSig.code.val)
       (pk := coin.output.scriptPubKey.code.val) (items := tx.inputWitness i) (a := vectorAt)
       (.inr (by decide)) (by decide)
-    witnessEmpty := (tapPrepared (ctx := inputSpend coins i tx) spent.small outputs
+    witnessEmpty := (tapPrepared (ctx := inputCheck none coins i tx) spent.small outputs
       spent.witness spent.index).empty spent.witness
     static := all.static
     staticRead := all.staticRead
@@ -102,11 +102,11 @@ theorem tapEntry (spent : LoadedInput coins i tx input coin)
 theorem tapMain (spent : LoadedInput coins i tx input coin)
     (outputs : SpentLimits (coins.map Coin.output))
     (held : Reserved H (tapCaller flags f coins i tx input coin).mem) :
-    VerifySpend permissions H stack (tapCaller flags f coins i tx input coin).mem
+    VerifySpend permissions H lib stack (tapCaller flags f coins i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt (inputSpend coins i tx) flags where
-  spend := tapWitnessSpending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt (inputCheck none coins i tx) flags where
+  spend := tapWitnessSpending (ctx := inputCheck none coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid outputs spent.witness held
   entry := field (j := Verify.SequencePool.imageIndex coreAMD64TransactionCheckerSlot)
     spent.small rfl (by decide)
@@ -120,13 +120,14 @@ theorem tapMain (spent : LoadedInput coins i tx input coin)
 theorem tapWitness {zero : Prop} (spent : LoadedInput coins i tx input coin)
     (outputs : SpentLimits (coins.map Coin.output))
     (held : Reserved H (tapCaller flags f coins i tx input coin).mem) :
-    Witness.WitnessSpend permissions H stack (tapCaller flags f coins i tx input coin).mem
+    Witness.WitnessSpend permissions H lib stack (tapCaller flags f coins i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) coreAMD64TransactionCheckerSlot Core.Legacy.transaction
-      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) zero where
-  spend := fun _ _ => tapWitnessSpending (ctx := inputSpend coins i tx) spent.small spent.limits
+      cacheAt rowsAt (rowsOf (tx.inputWitness i)) (inputCheck none coins i tx) zero where
+  spend := fun _ _ => tapWitnessSpending (ctx := inputCheck none coins i tx) spent.small
+    spent.limits
     spent.valid spent.amount spent.paid outputs spent.witness held
-  input := tapInput (ctx := inputSpend coins i tx) held spent.small outputs spent.witness
+  input := tapInput (ctx := inputCheck none coins i tx) held spent.small outputs spent.witness
     spent.index
   items := rowsOf_bytes
 

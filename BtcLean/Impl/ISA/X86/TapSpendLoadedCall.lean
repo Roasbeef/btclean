@@ -34,23 +34,24 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checker
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open Verify.SequencePool (permissions executable imageIndex readable)
 
 set_option maxRecDepth 65536
 
-variable {H : Heap (Data permissions)} {empty : Bool} {sig pk : List UInt8}
-  {items : List (List UInt8)} {ctx : SpendContext} {coin : Coin} {input : TxIn} {out : TxOut}
+variable {H : Heap (Data permissions)} {lib : Library} {empty : Bool}
+  {sig pk : List UInt8} {items : List (List UInt8)} {ctx : CheckContext} {coin : Coin}
+  {input : TxIn} {out : TxOut}
   {version : SigVersion}
 
 /-- The memory of the caller for a Taproot spend. -/
-abbrev tapMemory (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
+abbrev tapMemory (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
     (sig pk : List UInt8) : Memory :=
   memory (carried (revealed ctx coin items)) empty sig pk
 
 /-- The objects of the spend. The signature, the key and the places for the
 result belong to one check. -/
-def tapPlaces (ctx : SpendContext) : SchnorrPlaces where
+def tapPlaces (ctx : CheckContext) : SchnorrPlaces where
   this := checkerAt
   table := coreAMD64TransactionCheckerSlot
   sig := 0
@@ -190,8 +191,9 @@ theorem tapWitnessSpending (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
     (outputs : SpentLimits ctx.spentOutputs) (witness : WitnessLimits items)
-    (held : Reserved H (tapMemory ctx coin items empty sig pk)) :
-    CheckSig.Spending permissions H stack (tapMemory ctx coin items empty sig pk) checkerAt
+    (held : Reserved H (tapMemory ctx coin items empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    CheckSig.Spending permissions H lib stack (tapMemory ctx coin items empty sig pk) checkerAt
       coreAMD64TransactionCheckerSlot Core.Legacy.transaction cacheAt ctx version := by
   have keep := tapKeeps (coin := coin) (empty := empty) (sig := sig) small outputs witness
   have index : ctx.index < 2 ^ 32 := by
@@ -199,6 +201,8 @@ theorem tapWitnessSpending (small : pk.length ≤ 10000)
     omega
   have h := tapPrepared (coin := coin) (empty := empty) (sig := sig) small outputs witness index
   exact {
+    kind := .generic plain (field
+      (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl (by decide))
     object := {
       read := readable (a := checkerAt) (by decide)
       own := held.owned (a := checkerAt) (by decide)
@@ -210,9 +214,7 @@ theorem tapWitnessSpending (small : pk.length ≤ 10000)
       cache := h.cache
       entryRead := readable (by decide)
       entryOwn := held.owned (by decide)
-      entryAway := apart (.inr (by decide)) (by decide)
-      entry := field (j := imageIndex (coreAMD64TransactionCheckerSlot + 48)) small rfl
-        (by decide) }
+      entryAway := apart (.inr (by decide)) (by decide) }
     transaction := Core.Legacy.Object.loaded (Core.Legacy.kept limits keep) limits
       fun a n lo hi => foreign held (by omega) (by omega)
     valid := valid
@@ -239,8 +241,9 @@ theorem tapSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.t
     (count : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
     (selected : ctx.tx.body.inputs.val[ctx.index]? = some input)
     (spent : ctx.spentOutputs[ctx.index]? = some out)
-    (held : Reserved H (tapMemory ctx coin items empty sig pk)) :
-    CoreTaproot.Spending permissions H stack (tapMemory ctx coin items empty sig pk)
+    (held : Reserved H (tapMemory ctx coin items empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    CoreTaproot.Spending permissions H lib stack (tapMemory ctx coin items empty sig pk)
       (tapPlaces ctx) ctx input out := by
   have index : ctx.index < 2 ^ 32 := by
     have := limits.inputs
@@ -267,7 +270,8 @@ theorem tapSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.t
     verifyEntry := foreign (a := coreAMD64TransactionCheckerSlot + 56#64) held (by decide)
       (by decide)
     verifyEven := (by decide : (coreAMD64TransactionCheckerSlot + 56#64).toNat % 8 = 0)
-    verify := (tapField small (List.mem_of_getElem? (i := 14) rfl)).trans (by decide)
+    kind := .generic plain rfl
+      ((tapField small (List.mem_of_getElem? (i := 14) rfl)).trans (by decide))
     transaction := by
       have operands := object.taproot (by decide) (by rw [layout.inputStart]; decide)
         (by erw [layout.outputStart]; decide) selected

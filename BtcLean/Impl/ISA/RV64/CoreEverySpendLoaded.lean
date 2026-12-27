@@ -25,7 +25,8 @@ open BtcLean.Impl.ISA.Core (longest_le)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput rowsOf_bytes)
-open BtcLean.Impl.ISA.Spend (inputSpend longPushes)
+open BtcLean.Script (inputCheck)
+open BtcLean.Impl.ISA.Spend (longPushes)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (tapscriptNeed)
 open CoreSpend (Data throwLibrary)
@@ -48,10 +49,10 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
     (needs : flags.witness = true → flags.p2sh = true) :
     Served permissions lib (Judged flags coins i tx input coin)
       (tapCaller flags coins i tx input coin) := by
-  have h := revealedPrepared (ctx := inputSpend coins i tx) (coin := coin)
+  have h := revealedPrepared (ctx := inputCheck none coins i tx) (coin := coin)
     (empty := (tx.inputWitness i).isEmpty) (sig := input.scriptSig.code.val) spent.small
     outputs spent.witness spent.index
-  have keep := revealedKeeps (ctx := inputSpend coins i tx) (coin := coin)
+  have keep := revealedKeeps (ctx := inputCheck none coins i tx) (coin := coin)
     (empty := (tx.inputWitness i).isEmpty) (sig := input.scriptSig.code.val) spent.small
     outputs spent.witness
   have out : (coins.map Coin.output)[i]? = some coin.output := by
@@ -60,18 +61,18 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
   exact agree_every ⟨F, throwing raise spent.small held⟩
     (services functions faithful held spent.small) (suppliedFixed functions spent h held)
     (witnessCode spent.small)
-    (suppliedMain spent.small (suppliedSpending (ctx := inputSpend coins i tx) spent.small
+    (suppliedMain spent.small (suppliedSpending (ctx := inputCheck none coins i tx) spent.small
       spent.limits spent.valid spent.amount spent.paid h keep held) held)
-    { spend := fun _ _ => suppliedSpending (ctx := inputSpend coins i tx) spent.small
+    { spend := fun _ _ => suppliedSpending (ctx := inputCheck none coins i tx) spent.small
         spent.limits spent.valid spent.amount spent.paid h keep held
       input := suppliedInput held h spent.witness
       items := rowsOf_bytes } needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (suppliedEntry held room)
-    (fun _ _ _ _ _ => ⟨tapPlaces (inputSpend coins i tx), input, coin.output,
+    (fun _ _ _ _ _ => ⟨tapPlaces (inputCheck none coins i tx), input, coin.output,
       { order := functions.order
         cover := cover
         same := rfl
-        spend := tapSpending (ctx := inputSpend coins i tx) spent.small spent.limits outputs
+        spend := tapSpending (ctx := inputCheck none coins i tx) spent.small spent.limits outputs
           spent.witness (by simpa using spent.ordered) spent.selected out held
         tools := committing spent.small held
         linked := tapCode spent.small held }⟩)

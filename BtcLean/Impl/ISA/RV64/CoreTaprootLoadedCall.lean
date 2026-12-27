@@ -28,17 +28,18 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checker
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open CoreSpend (Data)
 
 set_option maxRecDepth 65536
 
-variable {H : Heap (Data permissions)} {m : Memory} {empty : Bool} {sig pk : List UInt8}
-  {items : List (List UInt8)} {ctx : SpendContext} {coin : Coin} {input : TxIn} {out : TxOut}
+variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {empty : Bool}
+  {sig pk : List UInt8} {items : List (List UInt8)} {ctx : CheckContext} {coin : Coin}
+  {input : TxIn} {out : TxOut}
 
 /-- The objects of the spend. The signature, the key and the places for the
 result belong to one check. -/
-def tapPlaces (ctx : SpendContext) : SchnorrPlaces where
+def tapPlaces (ctx : CheckContext) : SchnorrPlaces where
   this := checkerAt
   table := methods
   sig := 0
@@ -54,7 +55,7 @@ def tapPlaces (ctx : SpendContext) : SchnorrPlaces where
 
 /-- The caller's memory with the witness, the spent outputs, all prepared
 hashes and the exception tables. -/
-def revealed (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
+def revealed (ctx : CheckContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
   thrown (spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body ctx.spentOutputs)
 
 /-- The exception tables lie below the data of the spend. -/
@@ -100,8 +101,9 @@ theorem tapSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.t
     (count : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
     (selected : ctx.tx.body.inputs.val[ctx.index]? = some input)
     (spent : ctx.spentOutputs[ctx.index]? = some out)
-    (held : Reserved H (memory (revealed ctx coin items) empty sig pk)) :
-    CoreTaproot.Spending permissions H stack (memory (revealed ctx coin items) empty sig pk)
+    (held : Reserved H (memory (revealed ctx coin items) empty sig pk))
+    (plain : ctx.cache = none := by rfl) :
+    CoreTaproot.Spending permissions H lib stack (memory (revealed ctx coin items) empty sig pk)
       (tapPlaces ctx) ctx input out := by
   have index : ctx.index < 2 ^ 32 := by
     have := limits.inputs
@@ -130,8 +132,8 @@ theorem tapSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.t
     verifyEntry := foreign (a := methods + 56#64) held (readable (by decide)) (by decide)
       (by decide)
     verifyEven := (by decide : (methods + 56#64).toNat % 8 = 0)
-    verify := field (a := methods + 56#64)
-      (j := imageIndex (coreRV64TransactionCheckerVTableBase + 72)) small rfl (by decide)
+    kind := .generic plain rfl (field (a := methods + 56#64)
+      (j := imageIndex (coreRV64TransactionCheckerVTableBase + 72)) small rfl (by decide))
     transaction := by
       have operands := tx.object.taproot tx.even tx.inputsEven tx.outputsEven selected
       rw [layout.inputStart] at operands

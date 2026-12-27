@@ -23,12 +23,12 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open CoreSha (Service)
 
 /-- The stack block with the return link and the two arguments on the
-stack. The method of the key needs 104 bytes for its frame, 8 for the link
-and 48 KiB below it. -/
-abbrev block : Word × Nat := (18446744073709502344#64, 49448)
+stack. The deepest callee is the method of the key when the caching checker
+calls it. It has 48 KiB below its frame. -/
+abbrev block : Word × Nat := (18446744073709502232#64, 49560)
 
 /-- The part of the block that the function may write. -/
-abbrev owned : Word × Nat := (block.1, 49424)
+abbrev owned : Word × Nat := (block.1, 49536)
 
 /-- The linked code outside libsecp256k1. -/
 structure Texts (p : Permissions) (m : Memory) : Prop where
@@ -64,8 +64,8 @@ theorem even (room : Room p sp) (fit : d.toNat % 16 = 0) : (sp + d).toNat % 16 =
 /-- The stack of a callee of libsecp256k1 whose frame starts at offset
 `d`. -/
 theorem callee (room : Room p sp) {size above : Nat} (fit : d.toNat % 16 = 0)
-    (read : (d + XOnly.low.1 + BitVec.ofNat 64 49272).toNat + (49160 + size + above) ≤ 49448)
-    (write : (d + XOnly.low.1 + BitVec.ofNat 64 49272).toNat + (49160 + size) ≤ 49424) :
+    (read : (d + XOnly.low.1 + BitVec.ofNat 64 49384).toNat + (49160 + size + above) ≤ 49560)
+    (write : (d + XOnly.low.1 + BitVec.ofNat 64 49384).toNat + (49160 + size) ≤ 49536) :
     XOnly.Room p (sp + d) size above := by
   refine ⟨even room fit, ?_, ?_⟩
   · rw [XOnly.low_eq, BitVec.add_assoc]
@@ -75,7 +75,7 @@ theorem callee (room : Room p sp) {size above : Nat} (fit : d.toNat % 16 = 0)
 
 /-- The environment of the hash function. -/
 theorem hashEnv (room : Room p sp) (texts : Texts p m) (fit : d.toNat % 16 = 0)
-    (write : (d + Eval.WitnessHash.below.1 + BitVec.ofNat 64 49272).toNat + 4528 ≤ 49424) :
+    (write : (d + Eval.WitnessHash.below.1 + BitVec.ofNat 64 49384).toNat + 4528 ≤ 49536) :
     Hasher.Env SchnorrHash.routine p (sp + d) m := by
   refine ⟨texts.hash, texts.services, even room fit, ?_, ?_⟩
   · rw [BitVec.add_assoc]

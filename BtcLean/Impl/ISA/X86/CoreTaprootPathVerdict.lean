@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext verifyTaproot verifyWitnessProgram executeWitnessScript
+open BtcLean.Script (CheckContext verifyTaprootBy verifyWitnessProgramBy executeWitnessScript
   tapleafHash tapscriptLeafVersion witnessSerializedSize)
 open BtcLean.Script.Taproot (annex? annex?_eq_some_iff stripAnnex)
 open BtcLean.Secp256k1 (Point)
@@ -30,17 +30,17 @@ open Spend (taproot_eq taprootBit)
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs checker vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k n : Nat} {rows : List StackRow} {u : State} {post : State → Prop}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {flags : Script.Flags}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {flags : Script.Flags}
   {witness items : List (List UInt8)} {program script control : List UInt8}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The reference rule for a script path. -/
 theorem path_eq (shape : stripAnnex witness = items ++ [script, control]) :
-    verifyTaproot flags ctx witness program = pathRule program control script
-      (executeWitnessScript flags .tapscript (ctx.signatureChecker (annex? witness)
+    verifyTaprootBy flags ctx witness program = pathRule program control script
+      (executeWitnessScript flags .tapscript (ctx.spendChecker.signatureChecker (annex? witness)
         (some (tapleafHash tapscriptLeafVersion script))) (witnessSerializedSize witness + 50)
         script items.reverse) := by
-  unfold verifyTaproot pathRule
+  unfold verifyTaprootBy pathRule
   rw [shape]
   simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
     List.cons_append]
@@ -73,7 +73,7 @@ the reference or arrives at the run of the tapscript. -/
 theorem scriptSpend (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (compareLibrary p)) (cover : lib.Covers (XOnly.library p encode))
     (rep : Faithful encode pair) (world : ProgramSetting p H lib S base start fs C)
-    (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
+    (spend : Spending p H lib S base P ctx input out) (tools : Committing p H S base)
     (size : C.hash.length = 32) (input' : RowsInput H p.readable S base src rows)
     (flags' : C.flags = Eval.Consensus.argument flags)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
@@ -81,8 +81,8 @@ theorem scriptSpend (sha : lib.Covers (CoreSha.library p))
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem
       (startCells C rows.length) [])
     (next : ∀ v, ProgramDone p H S base start fs C mine k
-      (spendValue (verifyTaproot flags ctx (rows.map StackRow.bytes) C.hash))
-      (spendStatus (verifyTaproot flags ctx (rows.map StackRow.bytes) C.hash)) v →
+      (spendValue (verifyTaprootBy flags ctx (rows.map StackRow.bytes) C.hash))
+      (spendStatus (verifyTaprootBy flags ctx (rows.map StackRow.bytes) C.hash)) v →
       Served p lib post v)
     (exec : ∀ n row last, stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
@@ -138,14 +138,14 @@ with at least two items besides the annex, unless the last two are a
 tapscript and its control block for the output key. -/
 theorem runs_otherLeaf (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (compareLibrary p)) (cover : lib.Covers (XOnly.library p encode))
-    (rep : Faithful encode pair) (spend : Spending p H S base P ctx input out)
+    (rep : Faithful encode pair) (spend : Spending p H lib S base P ctx input out)
     (tools : Committing p H S base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
     (other : ∀ items script control, stripAnnex (rows.map StackRow.bytes) =
       items ++ [script, control] → ¬Tapscript program control script) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec 0
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post hash flags' checker setting entry next
   subst hash
   rw [taproot_eq size, on] at next

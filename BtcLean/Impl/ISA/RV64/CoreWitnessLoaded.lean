@@ -27,8 +27,8 @@ open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_exa
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput Prepared WitnessOutput cacheAt checkerAt
   rowsAt rowsOf rowsOf_bytes vectorAt)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
-open BtcLean.Impl.ISA.Spend (KeyScript inputSpend)
-open BtcLean.Script (Token payToPubKeyHashScript)
+open BtcLean.Impl.ISA.Spend (KeyScript)
+open BtcLean.Script (inputCheck Token payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
 open CoreSpend (Data)
 
@@ -97,7 +97,7 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) :=
   suppliedFixed functions spent
-    (preparedCall (ctx := inputSpend coins i tx) spent.small spent.witness spent.index) held
+    (preparedCall (ctx := inputCheck none coins i tx) spent.small spent.witness spent.index) held
 
 /-- The state is one at the entry, for any memory of the caller. -/
 theorem suppliedEntry {sig pk : List UInt8} {items : List (List UInt8)}
@@ -129,11 +129,11 @@ theorem witnessEntry (held : Reserved H (witnessCaller flags i tx input coin).me
 
 /-- The checker and the flags, in any memory that has the checker. -/
 theorem suppliedMain {sig pk : List UInt8} {items : List (List UInt8)}
-    {ctx : Script.SpendContext} (small : pk.length ≤ 10000)
-    (spend : CoreSpend.Spending permissions H stack (witnessStart flags m sig pk items).mem
+    {ctx : Script.CheckContext} (small : pk.length ≤ 10000)
+    (spend : CoreSpend.Spending permissions H lib stack (witnessStart flags m sig pk items).mem
       checkerAt methods Core.Legacy.transaction cacheAt ctx .base)
     (held : Reserved H (witnessStart flags m sig pk items).mem) :
-    VerifySpend permissions H stack (witnessStart flags m sig pk items).mem
+    VerifySpend permissions H lib stack (witnessStart flags m sig pk items).mem
       (witnessCall flags sig pk items) methods Core.Legacy.transaction cacheAt ctx flags where
   spend := spend
   entry := field (j := imageIndex methods) small rfl (by decide)
@@ -146,23 +146,24 @@ theorem suppliedMain {sig pk : List UInt8} {items : List (List UInt8)}
 /-- The checker and the flags. -/
 theorem witnessMain (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags i tx input coin).mem) :
-    VerifySpend permissions H stack (witnessCaller flags i tx input coin).mem
+    VerifySpend permissions H lib stack (witnessCaller flags i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
-        (tx.inputWitness i)) methods Core.Legacy.transaction cacheAt (inputSpend coins i tx)
+        (tx.inputWitness i)) methods Core.Legacy.transaction cacheAt (inputCheck none coins i tx)
       flags :=
-  suppliedMain spent.small (spending (ctx := inputSpend coins i tx) spent.small spent.limits
+  suppliedMain spent.small (spending (ctx := inputCheck none coins i tx) spent.small spent.limits
     spent.valid spent.amount spent.paid spent.witness held) held
 
 /-- The witness and the data of its signature hash. -/
 theorem witnessSpend {zero : Prop} (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags i tx input coin).mem) :
-    CoreWitness.WitnessSpend permissions H stack (witnessCaller flags i tx input coin).mem
+    CoreWitness.WitnessSpend permissions H lib stack (witnessCaller flags i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)) methods Core.Legacy.transaction cacheAt rowsAt
-      (rowsOf (tx.inputWitness i)) (inputSpend coins i tx) zero where
-  spend _ _ := spending (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid
+      (rowsOf (tx.inputWitness i)) (inputCheck none coins i tx) zero where
+  spend _ _ := spending (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid
     spent.amount spent.paid spent.witness held
-  input := witnessInput (ctx := inputSpend coins i tx) held spent.small spent.witness spent.index
+  input := witnessInput (ctx := inputCheck none coins i tx) held spent.small spent.witness
+    spent.index
   items := rowsOf_bytes
 
 /-- P2WPKH, with any allocator that does not hand out the caller's memory. -/

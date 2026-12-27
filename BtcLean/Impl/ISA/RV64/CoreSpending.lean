@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.RV64.CoreCheckerObject
 import BtcLean.Impl.ISA.RV64.CoreLegacyDigest
 import BtcLean.Impl.ISA.RV64.CoreSecpHeld
-import BtcLean.Script.Spend.SpendContext
+import BtcLean.Impl.ISA.RV64.CoreVerifierClass
+import BtcLean.Script.Spend.CheckContext
 
 /-!
   # The caller's spend as RV64 EvalChecksig finds it
@@ -21,13 +22,16 @@ namespace BtcLean.Impl.ISA.RV64.CoreSpend
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 
 /-- The objects of one spend outside the helper's stack `S`. -/
-structure Spending (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (checker table tx cache : Word) (ctx : SpendContext) (version : SigVersion) : Prop where
+structure Spending (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base : Memory) (checker table tx cache : Word) (ctx : CheckContext) (version : SigVersion) :
+    Prop where
   /-- The checker with its method table. -/
   object : CheckerObject p H S base checker table tx (word ctx.index) cache
+  /-- Its class. It has a signature cache exactly when `ctx` has one. -/
+  kind : EcdsaClass p H lib S base checker table ctx.cache
   /-- The transaction with all of its records. -/
   transaction : HeldTx p H S base tx ctx.tx.body
   /-- The index names an input. -/
@@ -42,27 +46,9 @@ structure Spending (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base
   /-- The secp256k1 functions and their context. -/
   secp : SecpHeld p H S base
 
-variable {p : Permissions} {H : Heap (Data p)} {S T : Word × Nat} {base m : Memory}
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S T : Word × Nat} {base m : Memory}
   {checker table tx cache index a : Word} {mine : List (Word × Nat)} {k n : Nat}
-  {ctx : SpendContext} {version : SigVersion}
-
-/-- A range outside the whole stack is apart from it. -/
-private theorem outside {ok : Word → Prop} (own : StackBlock.Foreign ok (0#64, S.2) S.1 a n) :
-    Apart S (a, n) := by
-  have := Apart.of_reads (r := (a, n)) own.2
-  rwa [BitVec.add_zero] at this
-
-/-- What an outer caller owns is unchanged. -/
-private theorem heldLater (work : HeapWork H S base m mine k) (part : Part T S) :
-    Core.Moves (Held p H base) (0#64, S.2) S.1 base (Held p H m) (0#64, T.2) T.1 m := by
-  refine ⟨fun a n own => ⟨⟨own.1.1, fun i lt => ⟨(own.1.2 i lt).1, work.old (own.1.2 i lt).2⟩⟩, ?_⟩,
-    fun a own => ?_⟩
-  · have := ((outside own).mono part).reads
-    change StackBlock.Away (0#64, T.2) T.1 a n
-    unfold StackBlock.Away
-    rwa [BitVec.add_zero]
-  · have taken : H.Owned base a 1 := fun i lt => (own.1.2 i lt).2
-    simpa using work.keeps.byte taken (Clear.single (outside own).reads) (Nat.lt_succ_self 0)
+  {ctx : CheckContext} {version : SigVersion}
 
 /-- The checker object at the later point. -/
 theorem CheckerObject.later (h : CheckerObject p H S base checker table tx index cache)
@@ -82,12 +68,11 @@ theorem CheckerObject.later (h : CheckerObject p H S base checker table tx index
   entryRead := h.entryRead
   entryOwn i lt := work.old (h.entryOwn i lt)
   entryAway := h.entryAway.mono part
-  entry := (work.read h.entryOwn h.entryAway.reads).trans h.entry
 
 /-- The constants at the later point. -/
 theorem HashHeld.later (h : HashHeld p H S base) (work : HeapWork H S base m mine k)
     (part : Part T S) : HashHeld p H T m :=
-  have go := heldLater work part
+  have go := HeldRange.later work part
   ⟨go.range _ _ h.thirteen, (go.read h.thirteen).trans h.inputInverse, go.range _ _ h.five,
     (go.read h.five).trans h.outputInverse, go.range _ _ h.oneSlot,
     (go.read h.oneSlot).trans h.oneEntry, fun i lt => (go.at_ h.oneRange lt).trans (h.one i lt),
@@ -96,19 +81,21 @@ theorem HashHeld.later (h : HashHeld p H S base) (work : HeapWork H S base m min
 /-- The transaction at the later point. -/
 theorem HeldTx.later {body : TxBody} (h : HeldTx p H S base tx body)
     (work : HeapWork H S base m mine k) (part : Part T S) : HeldTx p H T m tx body :=
-  have go := heldLater work part
+  have go := HeldRange.later work part
   ⟨h.object.move go, h.even, (go.read (h.object.header.head 8 (by decide))) ▸ h.inputsEven,
     (go.read (h.object.header.field 24 8 (by decide))) ▸ h.outputsEven⟩
 
 /-- The whole spend at the later point. -/
-theorem Spending.later (h : Spending p H S base checker table tx cache ctx version)
+theorem Spending.later (h : Spending p H lib S base checker table tx cache ctx version)
     (write : Span p.writable S.1 S.2) (work : HeapWork H S base m mine k) (part : Part T S) :
-    Spending p H T m checker table tx cache ctx version where
+    Spending p H lib T m checker table tx cache ctx version where
   object := h.object.later work part
+  kind := h.kind.later write work part
+    (work.read h.object.entryOwn h.object.entryAway.reads)
   transaction := h.transaction.later work part
   valid := h.valid
   amount v := (h.object.field work 24 8 (by decide)).trans (h.amount v)
-  cached v := (h.cached v).move (heldLater work part)
+  cached v := (h.cached v).move (HeldRange.later work part)
   constants := h.constants.later work part
   secp := ⟨h.secp.mapped.work write h.secp.entryOwn h.secp.entryAway h.secp.slotOwn
       h.secp.slotAway h.secp.own h.secp.away work,

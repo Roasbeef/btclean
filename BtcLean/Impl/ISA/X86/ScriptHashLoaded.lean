@@ -20,10 +20,10 @@ import BtcLean.Impl.ISA.X86.ScriptHashOutside
 namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Spend (DataPushes KeyScript ScriptHashInput inputSpend)
+open BtcLean.Impl.ISA.Spend (DataPushes KeyScript ScriptHashInput)
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
+open BtcLean.Script (Token cachedCheck inputCheck verifyScriptBy payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful pointBytes pairBytes faithful_example)
 open Verify.SequencePool (permissions arenaStart arenaSize InArena)
@@ -45,8 +45,8 @@ the reference error. -/
 def Judged (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (v : State) : Prop :=
   v.pc = 0x5000 ∧ v.regs 4 = 0x28010 ∧
-    (v.regs 0).truncate 8 = (if scriptCheck flags coins i tx then 1#8 else 0#8) ∧
-    readLE v.mem 0x28100 4 = spendStatus (verifyScript flags (inputSpend coins i tx)
+    (v.regs 0).truncate 8 = (if cachedCheck none flags coins i tx then 1#8 else 0#8) ∧
+    readLE v.mem 0x28100 4 = spendStatus (verifyScriptBy flags (inputCheck none coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
 
 /-- The storage functions use the arena of the permissions, four TiB of the
@@ -101,7 +101,7 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
   have short := unlock.length_le.trans (by simp : _ ≤ 10000)
   exact agree_scriptHashPubKey (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
-    (spend (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid spent.amount
+    (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock
     fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
@@ -119,7 +119,7 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
   have short := unlock.length_le.trans (by simp : _ ≤ 10000)
   exact agree_scriptHashKeyHash (services functions faithful held spent.small)
     (fixed (flags := flags) functions.heap held short spent.small)
-    (spend (ctx := inputSpend coins i tx) spent.small spent.limits spent.valid spent.amount
+    (spend (ctx := inputCheck none coins i tx) spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock width
     fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),

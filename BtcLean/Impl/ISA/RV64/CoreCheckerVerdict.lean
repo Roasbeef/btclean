@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HeapScript
 import BtcLean.Impl.ISA.RV64.CoreCheckerVector
-import BtcLean.Impl.ISA.RV64.CoreVerify
+import BtcLean.Impl.ISA.RV64.CoreCheckerVerify
 
 /-!
   # The digest and the verdict in the RV64 ECDSA checker
@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSpend
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script (CheckContext)
 open BtcLean.Secp256k1
 open Core.SecpParse
 open StackBlock (spots)
@@ -126,20 +127,22 @@ private theorem dropCopy {ok : Bool} {r : Nat → Word} (ses : Session p H lib S
       ((kept2 8 (by simp [CoreSha.saved])).trans bit)
 
 /-- From the copied signature to the return. -/
-theorem judge (ses : Session p H lib S base cell) (held : SecpHeld p H S base)
+theorem judge {ctx : CheckContext} (ses : Session p H lib S base cell) (held : SecpHeld p H S base)
     (cover : lib.Covers (secpLibrary p encode sig)) (faithful : Faithful encode sig)
     (frame : StackFrame S 61440 224 sp)
     (h : CheckMemory H S base start mine [(a, body.length + 1)] (k + need) g sp
       (readLE base cell 8) back key u.mem) (shape : Spend.HasKeyShape key)
     (short : body.length < 2 ^ 29)
     (object : CheckerObject p H S base checker table tx index cache)
+    (kind : EcdsaClass p H lib S base checker table ctx.cache)
     (pc : u.pc = checkRule + 260) (hold : CheckHold g sp checker version script cell u.regs)
     (full : Filled sp a body last u) (even : back.toNat % 2 = 0)
     (code_ : ∀ m, H.Keeps [checkRange sp] start m → HeapScript m script data cap code)
     (hash : DigestCall p H lib post S base k need sp script tx index (checker + 24#64) version
       cache mine data cap code last digest)
     (next : Judged p H lib post S base start k sp back g mine
-      (Ecdsa.verifyEncoded false key body digest)) : Served p lib post u := by
+      (ctx.knowsEcdsa digest key body || Ecdsa.verifyEncoded false key body digest)) :
+    Served p lib post u := by
   have small : key.length ≤ 65 := keyShort shape
   have own : (a, body.length + 1) ∈ [(a, body.length + 1)] ++ mine := by simp
   have blockAway := h.work.away _ own
@@ -201,11 +204,6 @@ theorem judge (ses : Session p H lib S base cell) (held : SecpHeld p H S base)
     · exact fromStack _ _ (by decide) (by decide)
     · exact SlotsApart.spots (r := (32#64, 32)) (s := (8#64, 24)) (by decide)) fun r mem =>
       ((blockAway.mono_right stackPart).mono_right ((below r mem).trans checkLow_range)).symm
-  have table2 : readLE u2.mem checker 8 = table := by
-    have := field h2.work 0 8 (by decide)
-    rw [show checker + BitVec.ofNat 64 0 = checker from BitVec.add_zero checker] at this
-    exact this.trans object.method
-  have entry2 := (h2.work.read object.entryOwn object.entryAway.reads).trans object.entry
   obtain ⟨pc2, r2, m2⟩ := u2
   obtain ⟨rfl, top2, kept2⟩ := site2
   dsimp only at *
@@ -217,52 +215,32 @@ theorem judge (ses : Session p H lib S base cell) (held : SecpHeld p H S base)
     · refine (kept2 j (by
         simp only [CoreSha.saved, List.mem_cons, List.not_mem_nil, or_false]; omega)).trans ?_
       rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  obtain ⟨u3, path3, call3, b0, b1, b2⟩ := checkerVerify (r := r2) (ses.code h2.work) top2
-    (hold2 8 (by simp)) (kept2 9 (by simp [CoreSha.saved])) (kept2 21 (by simp [CoreSha.saved]))
-    (hold2 22 (by simp)) table2 (first_access object.read object.even 8 (by decide) (by decide))
-    entry2 object.entryRead
-  have inner : StackFrame S 50176 192 (sp - 192#64) :=
-    frame.callee (BitVec.sub_add_cancel sp 192#64).symm (by decide) (by decide) (by decide)
-  have part : Part (verifyRange (sp - 192#64)) (sp - 61440#64, 61440) := by
-    have := Part.at_ (s := (sp - 61440#64, 61440)) 11072#64 (50176 + 192)
-      (by dsimp only; decide)
-    rwa [show (sp - 61440#64, 61440).1 + 11072#64 = sp - 192#64 - BitVec.ofNat 64 50176 by
-      change sp - 61440#64 + 11072#64 = sp - 192#64 - 50176#64
-      simp only [BitVec.sub_eq_add_neg, BitVec.add_assoc]
-      exact congrArg (sp + ·) (by decide)] at this
-  have job : VerifyJob p H lib S base m2 cell (sp - 192#64) (checkRule + 342) (sp + 64#64)
-      (sp + 32#64) (sp + 8#64) a encode sig key digest body :=
-    { ses, held, cover, faithful, shape
-      frame := inner
-      even := by decide
-      keyStack := (Part.head small).trans (frame.slot 64#64 65 (by decide))
-      keyAway := ((fromStack 64#64 65 (by decide) (by decide)).mono part).mono_right (.head small)
-      keyBytes := h2.key
-      digStack := frame.slot _ _ (by decide)
-      digAway := (fromStack _ _ (by decide) (by decide)).mono part
-      dig := digest2
-      vecStack := frame.slot _ _ (by decide)
-      vecEven := (frame.room ses).even 8#64 8 (by decide)
-      vecAway := (fromStack _ _ (by decide) (by decide)).mono part
-      first := vec2.first
-      last := by rw [BitVec.add_assoc]; exact vec2.last
-      bound := by omega
-      read := span_head usable (Nat.le_succ _)
-      away := (work2.away _ (by simp)).symm.mono_right (.head (Nat.le_succ _))
-      bytes := vec2.body }
-  refine .code path3 (job.served (g := r2) h2.work ⟨call3.pc, call3.mem, call3.link, ?_, call3.kept⟩
-    b0 b1 b2 fun v site4 bit4 change => ?_)
-  · rw [BitVec.sub_add_cancel]
-    exact call3.top
-  rw [BitVec.sub_add_cancel] at site4
-  have low4 : ∀ r ∈ [verifyRange (sp - 192#64)], Part r (checkLow sp) := fun r mem => by
+  have d : Digested p H lib S base cell sp checker a ((a, body.length + 1) :: mine) k encode sig
+      key digest body ⟨checkRule + 316, r2, m2⟩ := {
+    ses, held, cover, faithful, frame, shape, short
+    pc := rfl
+    top := top2
+    this := hold2 8 (by simp)
+    vecAt := kept2 9 (by simp [CoreSha.saved])
+    digestAt := kept2 21 (by simp [CoreSha.saved])
+    keyAt := hold2 22 (by simp)
+    work := h2.work
+    bytes := ⟨h2.key, digest2, vec2⟩
+    read := span_head usable (Nat.le_succ _)
+    own := ⟨(a, body.length + 1), by simp, .head (Nat.le_succ _)⟩ }
+  refine d.served object kind fun v site4 bit4 quiet => ?_
+  have low4 : ∀ r ∈ [belowCheck sp], Part r (checkLow sp) := fun r mem => by
     rw [List.mem_singleton.mp mem]
-    exact part.trans (.head (by decide))
-  have h4 := h2.touch frame small change fun r mem => .inl (low4 r mem)
-  have vec4 := vec2.keeps frame h2.work (by omega) (.changes change fun r mem => h2.work.owned
-    ⟨S, by simp, ((low4 r mem).trans checkLow_range).trans frame.inside⟩) (fun r mem => by
+    exact .head (by decide)
+  have in4 : ∀ r ∈ [belowCheck sp], Part r S := fun r mem =>
+    ((low4 r mem).trans checkLow_range).trans frame.inside
+  have h4 := h2.step (more := [(a, body.length + 1)]) frame small quiet.keeps
+    (h2.work.quiet quiet in4)
+    (h2.trail.quiet quiet fun r mem => ⟨_, by simp, (low4 r mem).trans checkLow_range⟩)
+    fun r mem => .inl (low4 r mem)
+  have vec4 := vec2.keeps frame h2.work (by omega) quiet.keeps (fun r mem => by
       rw [List.mem_singleton.mp mem]
-      exact (fromStack _ _ (by decide) (by decide)).mono part) fun r mem =>
+      exact fromStack _ _ (by decide) (by decide)) fun r mem =>
       ((blockAway.mono_right stackPart).mono_right ((low4 r mem).trans checkLow_range)).symm
   exact dropCopy ses frame h4 small short vec4 site4 hold2 bit4 even next
 
