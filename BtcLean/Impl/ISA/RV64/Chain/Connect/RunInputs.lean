@@ -23,13 +23,14 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent len i fees cost total : Nat} {txs : List Tx} {tx : Tx}
   {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
 set_option maxRecDepth 65536 in
 /-- The check of the inputs of a transaction that is not a coinbase. -/
-theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K txs e rest b m)
+theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs e rest b m)
     (fit : TxFit tx) (plain : ¬tx.Coinbase) (object : TxAt p a tx heap)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + checkRoom V tx ≤ total)
     (under : fees ≤ Consensus.maxMoney)
@@ -65,7 +66,7 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
   clear object code' height shown fixed feePlace
   rintro mid ⟨stores, object, word, reason, message, first, second⟩
   have still := changes_frozen (p := p) stores (by simpa using ⟨by region, by region⟩)
-  replace now := now.stores (w := u) site.off stores still (by
+  replace now := now.stores (w := u) stores still (by
     rv_each ⟨scratch_locals (by region), scratch_objects (by region)⟩) fun _ _ => rfl
   have mine : H.Owned mid (r 2 - 1051696#64) 1051696 := now.memory.over.mine _ (.head _)
   have state : EmptyState p H (r 2 - 496#64) mid :=
@@ -113,15 +114,14 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
   rintro q out top saved - ⟨step, F'', grown, view, verdict⟩ still
   rw [w12] at step view
   rw [w11, w14] at verdict
-  have parts : ∀ z ∈ checkRanges w, (∃ y ∈ connectScratch r, Part z y) ∨ ∃ y ∈ K, Part z y := by
+  have parts : ∀ z ∈ checkRanges w, ∃ y ∈ connectScratch r, Part z y := by
     simp only [checkRanges, w2, w11, w14]
-    rv_each ⟨.inl (scratch_calls (by region)), .inl (scratch_locals (by region)),
-      .inl (scratch_objects (by region))⟩
-  have owned : ∀ g ∈ o.ranges ++ connectStack r :: K, H.Owned mid g.1 g.2 := fun g mem => by
+    rv_each ⟨scratch_calls (by region), scratch_locals (by region), scratch_objects (by region)⟩
+  have owned : ∀ g ∈ o.ranges ++ connectStack r :: K.ranges, H.Owned mid g.1 g.2 := fun g mem => by
     rcases List.mem_append.mp mem with mem | mem
     · exact now.memory.mine g mem
     · exact now.memory.over.mine g mem
-  replace now := now.call site.off step still grown view parts (kept_call top saved)
+  replace now := now.call step still grown view parts (kept_call top saved)
   have code' := connectChecks_loaded (now.saved.code .connectBlock)
   rw [w1]
   rcases verdict with ⟨yes, valid, state, fee⟩ | ⟨no, invalid, refused⟩
@@ -164,6 +164,7 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C K tx
   · rv_run code'
     rv_run code'
     exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, mid,
-      refused, owned⟩, fun _ _ valid => absurd valid invalid⟩)
+      F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g)⟩,
+      fun _ _ valid => absurd valid invalid⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain

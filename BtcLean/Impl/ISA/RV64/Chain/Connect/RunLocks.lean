@@ -23,13 +23,14 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent i fees cost total : Nat} {txs : List Tx} {tx : Tx}
   {spends : List Coin} {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
 set_option maxRecDepth 65536 in
 /-- The check of the relative locks. -/
-theorem runLocks (moves : lib.Covers (moveLibrary p)) (site : RunSite p lib r C K txs e rest b m)
+theorem runLocks (moves : lib.Covers (moveLibrary p)) (site : RunSite p lib r C txs e rest b m)
     (object : TxAt p a tx heap) (size : spends.length = tx.body.inputs.val.length)
     (low : ∀ coin ∈ spends, coin.provenance.height ≤ C.height) (few : spent ≤ total)
     (state : EmptyState p H (txState r) heap)

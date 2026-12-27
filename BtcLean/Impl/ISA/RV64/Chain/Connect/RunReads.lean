@@ -24,7 +24,8 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent i j fees cost total : Nat} {txs : List Tx} {tx : Tx}
   {spends : List Coin} {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
@@ -41,7 +42,7 @@ private theorem step_word (n : Nat) : BitVec.ofNat 64 n + 1#64 = BitVec.ofNat 64
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop. -/
-theorem runRead (access : AccessesCoins V lib m) (site : RunSite p lib r C K txs e rest b m)
+theorem runRead (access : AccessesCoins V lib m) (site : RunSite p lib r C txs e rest b m)
     (fit : TxFit tx) (plain : ¬tx.Coinbase) (found : tx.inputCoins? coins = some spends)
     (lt : j < tx.body.inputs.val.length) (object : TxAt p a tx heap)
     (all : ∃ k, V.room (r 14) m (k + total))
@@ -93,8 +94,8 @@ theorem runRead (access : AccessesCoins V lib m) (site : RunSite p lib r C K txs
   rw [w1]
   rw [below, w10] at step
   rw [w10] at view
-  have parts : ∀ z ∈ [(r 2 - 68656#64, 65536)], (∃ y ∈ connectScratch r, Part z y) ∨
-      ∃ y ∈ K, Part z y := List.forall_mem_singleton.mpr (.inl (scratch_calls (by region)))
+  have parts : ∀ z ∈ [(r 2 - 68656#64, 65536)], ∃ y ∈ connectScratch r, Part z y :=
+    List.forall_mem_singleton.mpr (scratch_calls (by region))
   have copy {x : Word} {n : Nat} (part : Part (x, n) (r 2 - 1051696#64, 1051696))
       (off : Apart (r 2 - 68656#64, 65536) (x, n)) : Copy heap out x x n :=
     step.copy (taken_part mine part) (List.forall_mem_append.mpr ⟨fun f mem =>
@@ -112,7 +113,7 @@ theorem runRead (access : AccessesCoins V lib m) (site : RunSite p lib r C K txs
     rw [Tx.inputCoins?, ite_eq_right plain, Tx.spentCoins?_eq_some_iff] at found
     exact found.length_eq.symm
   have kept₁ : Keeps runKept w u := fun k mem => same k (by revert k; decide)
-  replace now := now.call site.off step still grown view parts (w := q) fun k mem =>
+  replace now := now.call step still grown view parts (w := q) fun k mem =>
     (kept_call q2 kept' k mem).trans (kept₁ k mem)
   rw [Nat.add_assoc, ← Nat.succ_mul] at now
   replace mine : H.Owned out (r 2 - 1051696#64) 1051696 := now.memory.over.mine _ (.head _)
@@ -185,7 +186,7 @@ theorem runRead (access : AccessesCoins V lib m) (site : RunSite p lib r C K txs
 
 /-- The rounds from the input `j` on. -/
 private theorem runRounds (access : AccessesCoins V lib m)
-    (site : RunSite p lib r C K txs e rest b m) (fit : TxFit tx) (plain : ¬tx.Coinbase)
+    (site : RunSite p lib r C txs e rest b m) (fit : TxFit tx) (plain : ¬tx.Coinbase)
     (found : tx.inputCoins? coins = some spends) (all : ∃ k, V.room (r 14) m (k + total))
     (few : spent + tx.body.inputs.val.length * V.cost ≤ total) (k : Nat) :
     ∀ {j : Nat} {u : Nat → Word} {heap : Memory}, j + (k + 1) = tx.body.inputs.val.length →
@@ -212,7 +213,7 @@ private theorem runRounds (access : AccessesCoins V lib m)
 
 set_option maxRecDepth 65536 in
 /-- The function stores the heights of all coins that the transaction spends. -/
-theorem runReads (access : AccessesCoins V lib m) (site : RunSite p lib r C K txs e rest b m)
+theorem runReads (access : AccessesCoins V lib m) (site : RunSite p lib r C txs e rest b m)
     (fit : TxFit tx) (plain : ¬tx.Coinbase) (found : tx.inputCoins? coins = some spends)
     (object : TxAt p a tx heap) (all : ∃ k, V.room (r 14) m (k + total))
     (few : spent + tx.body.inputs.val.length * V.cost ≤ total)
@@ -253,7 +254,7 @@ theorem runReads (access : AccessesCoins V lib m) (site : RunSite p lib r C K tx
   rintro mid ⟨stores, slot, object, first⟩
   have copy : Copy heap mid (txState r) (txState r) 72 := changes_copy stores
     (List.forall_mem_singleton.mpr (show Apart _ (r 2 - 496#64, 72) by region))
-  replace now := now.stores site.off stores
+  replace now := now.stores stores
     (changes_frozen stores (by simpa using by region))
     (List.forall_mem_singleton.mpr ⟨_, .tail _ (.head _), by region⟩) fun _ _ => rfl
   replace state := state.copied copy (taken_part (now.memory.over.mine _ (.head _)) txState_part)

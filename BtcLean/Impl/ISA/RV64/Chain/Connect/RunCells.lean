@@ -22,7 +22,8 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u w : Nat → Word} {cell a s : Word} {C : ConnectContext} {K F F' T : List (Word × Nat)}
+  {r u w : Nat → Word} {cell a s : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' T : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent len i j n fees cost : Nat} {hs : List Nat}
   {m heap out : Memory}
 

@@ -23,7 +23,8 @@ open CoreSpend (Data heapLibrary)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent len i fees cost total : Nat} {txs : List Tx} {tx : Tx}
   {spends : List Coin} {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
@@ -46,7 +47,7 @@ private theorem small_limit {n : Nat} (small : n < 2 ^ 63) :
 set_option maxRecDepth 65536 in
 /-- The cost of the signature operations. -/
 theorem runCost (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
-    (site : RunSite p lib r C K txs e rest b m) (fit : TxFit tx) (object : TxAt p a tx heap)
+    (site : RunSite p lib r C txs e rest b m) (fit : TxFit tx) (object : TxAt p a tx heap)
     (found : tx.inputCoins? coins = some spends)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + totalRoom V spends tx ≤ total)
     (under : cost ≤ maxBlockSigOpsCost)
@@ -84,8 +85,8 @@ theorem runCost (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V l
     all_goals try rw [below]
     · region
     · exact taken_part mine (show Part (r 2 - 68880#64, 65760) _ by region)
-    · exact fun f mem => (now.memory.over.away _ (.head _) f (List.mem_append_left _ mem)).mono_right
-        (by region)
+    · exact fun f mem => (now.memory.over.away _ (.head _) f
+        (List.mem_append_left _ mem)).mono_right (by region)
     · have := fit.many
       unfold largeLimit at this
       omega
@@ -95,9 +96,9 @@ theorem runCost (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V l
     cover (access.frozen same) call) now.saved.host.keep ?_
   rw [w1, below, w11]
   rintro q out top saved - ⟨q10, step, F'', grown, view⟩ still
-  have parts : ∀ z ∈ [(r 2 - 68880#64, 65760)], (∃ y ∈ connectScratch r, Part z y) ∨
-      ∃ y ∈ K, Part z y := List.forall_mem_singleton.mpr (.inl (scratch_calls (by region)))
-  replace now := now.call site.off step still grown view parts (w := q) fun k mem =>
+  have parts : ∀ z ∈ [(r 2 - 68880#64, 65760)], ∃ y ∈ connectScratch r, Part z y :=
+    List.forall_mem_singleton.mpr (scratch_calls (by region))
+  replace now := now.call step still grown view parts (w := q) fun k mem =>
     (kept_call top saved k mem).trans (regs k mem)
   have small := cost_small fit C.flags spends
   generalize tx.sigOpCost C.flags spends = n at *

@@ -21,8 +21,16 @@ variable {r u w : Nat → Word} {a : Word} {i : Nat}
 /-- The registers that the function needs during one round. -/
 abbrev runKept : List Nat := [2, 3, 4, 8, 9, 21, 24, 26]
 
+/-- The registers that the function needs at the end of a round. The register for the index has
+another use there. -/
+abbrev lateKept : List Nat := [2, 3, 4, 8, 9, 24, 26]
+
 /-- A call keeps the registers of a round. -/
 theorem kept_call (top : w 2 = u 2) (saved : Keeps CoreSha.saved w u) : Keeps runKept w u := by
+  rv_keeps
+
+/-- It keeps the registers at the end of a round. -/
+theorem late_call (top : w 2 = u 2) (saved : Keeps CoreSha.saved w u) : Keeps lateKept w u := by
   rv_keeps
 
 /-- The registers. The function works on the transaction `i`, whose object is at `a`. -/

@@ -22,7 +22,8 @@ open CoreSpend (Data heapLibrary)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent len i fees cost total : Nat} {txs : List Tx} {tx : Tx}
   {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
@@ -46,7 +47,7 @@ private theorem no_block {S : List (Word × Nat)} {k : Nat}
 set_option maxRecDepth 65536 in
 /-- The function changes the size of the vector of heights to the number of inputs. -/
 theorem runHeights (cover : lib.Covers (heapLibrary H)) (moves : lib.Covers (moveLibrary p))
-    (site : RunSite p lib r C K txs e rest b m) (fit : TxFit tx) (object : TxAt p a tx heap)
+    (site : RunSite p lib r C txs e rest b m) (fit : TxFit tx) (object : TxAt p a tx heap)
     (all : ∃ k, V.room (r 14) m (k + total)) (few : spent + heightRoom tx ≤ total)
     (state : EmptyState p H (txState r) heap) (u16 : u 16 = r 2 - 4208#64)
     (now : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap) :

@@ -13,6 +13,7 @@ as the caches for scripts, and with its own blocks. The memory was `m` when the 
 Checked claims:
 
 * `RunMemory.change`: the memory after a step that may move the vector of heights.
+* `HeightVector.through`: the vector of heights after a step that is apart from it.
 * `RunMemory.step`, `RunMemory.beside`: the memory after a step that may change the view, and after
   one that leaves it alone.
 * `RunMemory.frame`: the parts of the frame that the loop needs keep their bytes during a call.
@@ -184,6 +185,18 @@ theorem RunMemory.change {gone : List (Word × Nat)} {b : Word} {room n : Nat}
   · exact fun i lt => (step.copy (taken_part (h.mine _ (.tail _ dataMem)) freshPart) (fun q mem =>
       (clear _ dataMem q mem).mono_right freshPart) i lt).trans (h.fresh i lt)
 
+/-- The vector of heights survives a step that is apart from it. -/
+theorem HeightVector.through {R : Memory → Nat → Prop} {c a : Word} {cap n : Nat}
+    (h : HeightVector p H c a cap n heap) (step : Through H R F T k heap out)
+    (one : ∀ q ∈ F ++ T, Apart q (c, 24)) (two : ∀ f ∈ F, Apart f (a, 4 * cap)) :
+    HeightVector p H c a cap n out := by
+  obtain ⟨object, taken, first, last, edge, fit, small, array, live, gap⟩ := h
+  have line : Copy heap out c c 24 := step.copy taken one
+  exact ⟨object, step.owned taken fun f hit => one f (List.mem_append_left _ hit), by rv_fact,
+    by rv_fact, by rv_fact, fit, small, array, live.imp id fun ⟨pos, nonzero, live⟩ =>
+      ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (outside_apart two (by
+        rw [Hits, BitVec.sub_self]; exact Nat.mul_pos (by decide) pos))⟩, gap⟩
+
 /-- The memory after a step that leaves the headers of the two vectors alone. -/
 theorem RunMemory.step (h : RunMemory V r K F m coins spent F' o len heap)
     (step : Through H (V.room (r 14)) F' T k heap out) (same : Frozen p heap out)
@@ -191,26 +204,12 @@ theorem RunMemory.step (h : RunMemory V r K F m coins spent F' o len heap)
     (parts : ∀ q ∈ T, ∃ s ∈ connectStack r :: K, Part q s)
     (heads : ∀ q ∈ T, Apart q (r 2 - 2224#64, 24) ∧ Apart q (r 2 - 2176#64, 24)) :
     RunMemory V r K F m coins' (spent + k) F'' o len out := by
-  have clear : ∀ q ∈ F' ++ T, Apart q o.heightBlock := fun q hit => by
-    rcases List.mem_append.mp hit with hit | hit
-    · exact h.over.gap _ (.head _) q hit
-    · obtain ⟨s, from_, part⟩ := parts q hit
-      exact (h.over.away s from_ _ (List.mem_append_right _ (.head _))).symm.mono part
   have heightPart : Part (r 2 - 2176#64, 24) (connectStack r) :=
     connectKept_part (r 2 - 2176#64, 24) (by simp [connectVaried])
-  have away (f : Word × Nat) (mem : f ∈ F') : Apart f (connectStack r) :=
-    h.over.away _ (.head _) f (List.mem_append_left _ mem)
-  refine h.change (gone := []) (by rwa [List.append_nil]) (by simp) same grown view parts
-    (fun q mem => (heads q mem).1) ?_ (.inl rfl)
-  obtain ⟨object, taken, first, last, edge, fit, small, array, live, gap⟩ := h.heights
-  have line : Copy heap out (r 2 - 2176#64) (r 2 - 2176#64) 24 :=
-    step.copy taken (List.forall_mem_append.mpr
-      ⟨fun f mem => (away f mem).mono_right heightPart, fun q mem => (heads q mem).2⟩)
-  exact ⟨object, step.owned taken fun f hit => (away f hit).mono_right heightPart, by rv_fact,
-    by rv_fact, by rv_fact, fit, small, array, live.imp id fun ⟨pos, nonzero, live⟩ =>
-      ⟨pos, nonzero, step.blocks _ _ (by omega) nonzero live (outside_apart (fun f hit =>
-        clear f (List.mem_append_left _ hit)) (by
-          rw [Hits, BitVec.sub_self]; exact Nat.mul_pos (by decide) pos))⟩, gap⟩
+  exact h.change (gone := []) (by rwa [List.append_nil]) (by simp) same grown view parts
+    (fun q mem => (heads q mem).1) (h.heights.through step (List.forall_mem_append.mpr
+      ⟨fun f mem => (h.over.away _ (.head _) f (List.mem_append_left _ mem)).mono_right heightPart,
+        fun q mem => (heads q mem).2⟩) fun f mem => h.over.gap _ (.head _) f mem) (.inl rfl)
 
 /-- A step that leaves the view alone. -/
 theorem RunMemory.beside (h : RunMemory V r K F m coins spent F' o len heap)

@@ -18,7 +18,8 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K F F' : List (Word × Nat)}
+  {r u : Nat → Word} {cell a b : Word} {C : ConnectContext} {K : ScriptCaches p H}
+  {F F' : List (Word × Nat)}
   {coins : UtxoSet} {o : RunOwn} {spent len i fees cost : Nat} {txs : List Tx}
   {e : Word × BlockHeader} {rest : Branch} {m heap : Memory}
 
@@ -36,7 +37,7 @@ private theorem record_end {n : Nat} (b : Word) (small : 104 * n < 2 ^ 64) :
 
 set_option maxRecDepth 65536 in
 /-- The function has the transaction `i`. A coinbase has no checks of its inputs. -/
-theorem runHead (site : RunSite p lib r C K txs e rest b m) (lt : i < txs.length)
+theorem runHead (site : RunSite p lib r C txs e rest b m) (lt : i < txs.length)
     (now : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
     (u14 : u 14 = b) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 1810#64, u, heap⟩ fun t => ∃ a',
@@ -72,7 +73,7 @@ theorem runHead (site : RunSite p lib r C K txs e rest b m) (lt : i < txs.length
   have part : Part (r 2 - 3064#64, 8) (r 2 - 3064#64, 8) := .refl
   have next (w : Nat → Word) (regs : RunRegs r a' i w) :
       RunState V lib cell r C K F m a' i cost fees coins spent F' o len w mid :=
-    (now.stores site.off stores still (by simp [connectScratch, part]) (w := u) fun _ _ => rfl).turn
+    (now.stores stores still (by simp [connectScratch, part]) (w := u) fun _ _ => rfl).turn
       regs
   have code := now.saved.code.frozen still
   have regs' {w : Nat → Word} (w8 : w 8 = a') (same : Keeps [2, 3, 4, 9, 21, 24, 26] w u) :

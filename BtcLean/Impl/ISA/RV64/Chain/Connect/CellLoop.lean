@@ -21,9 +21,9 @@ abbrev heightsOf (spends : List Coin) : List Nat := spends.map (·.provenance.he
 
 /-- The function has stored the heights of the first `j` coins. The inputs start at `b`. -/
 structure CellLoop (V : CoinView p H) (lib : Library) (cell : Word) (r : Nat → Word)
-    (C : ConnectContext) (K F : List (Word × Nat)) (m : Memory) (a : Word) (i cost fees : Nat)
-    (coins : UtxoSet) (spent : Nat) (o : RunOwn) (spends : List Coin) (j : Nat) (u : Nat → Word)
-    (heap : Memory) : Prop where
+    (C : ConnectContext) (K : ScriptCaches p H) (F : List (Word × Nat)) (m : Memory) (a : Word)
+    (i cost fees : Nat) (coins : UtxoSet) (spent : Nat) (o : RunOwn) (spends : List Coin) (j : Nat)
+    (u : Nat → Word) (heap : Memory) : Prop where
   /-- The index of the input. -/
   u18 : u 18 = BitVec.ofNat 64 j
   /-- The state object of the transaction. -/
