@@ -39,6 +39,10 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (small : script.length < 2 ^ 31) (roomy : script.length ≤ cap) (big : cap < 2 ^ 63)
     (here : script.drop off = op :: tail) (few : k ≤ 4) (fits : n < 2 ^ 32)
     (rest : k + body.length = tail.length)
+    (place : n ≠ 0 → n ≤ body.length → (BitVec.sshiftRight
+      (-BitVec.ofNat 64 (cap - off - 1 - k)) 63 &&& BitVec.ofNat 64 k) + r 7 =
+        d + BitVec.ofNat 64 (off + 1 + k))
+    (behind : tail.drop k = body)
     (field : Script.Token.lengthFieldSize op = k)
     (read : Script.Token.read op tail =
       if n ≤ body.length then some (⟨op, body.take n⟩, body.drop n) else none) :
@@ -52,13 +56,15 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
   xgo_run
   have left : BitVec.ofNat 64 (tail.length + 1) - BitVec.ofNat 64 k + 18446744073709551615#64 =
       BitVec.ofNat 64 body.length := by
+    clear place
     rw [← rest]
     bv_omega
   have space' : BitVec.ofNat 64 (cap - off) - BitVec.ofNat 64 k + 18446744073709551615#64 =
       BitVec.ofNat 64 (cap - off - 1 - k) := by
+    clear place
     bv_omega
   rw [left, space', narrow_ofNat, narrow_ofNat, toInt_small32 (by omega)]
-  generalize _ + r 7 = p
+  generalize _ + r 7 = p at place ⊢
   have none (short : ¬n ≤ body.length) (op' : UInt8) (tail' : List UInt8)
       (at' : script.drop off = op' :: tail') : Script.Token.read op' tail' = none := by
     obtain ⟨rfl, rfl⟩ := List.cons.inj (here.symm.trans at')
@@ -82,15 +88,22 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
       have moved : ((((BitVec.ofNat 64 n + BitVec.ofNat 64 k).setWidth 32).setWidth 64 +
           BitVec.ofNat 64 off).setWidth 32 |>.setWidth 64 |> (· + 1#64)).setWidth 32 =
           BitVec.ofNat 32 (off + (⟨op, body.take n⟩ : Script.Token).byteSize) := by
+        clear place
         rw [Script.Token.byteSize, field, List.length_take, Nat.min_eq_left enough]
         apply BitVec.eq_of_toNat_eq
         simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat]
         omega
       xnext_token (read.trans (ite_eq_left enough)) moved
+      refine .front (k := off + 1 + k) (c := cap - off - 1 - k) (by simp only [readMemory])
+        (by simp only [readMemory]) (fun any => ?_) enough (by omega) (by omega) (by omega) ?_
+      · simp only [readMemory]
+        exact place any enough
+      rw [← behind, ← List.drop_drop, ← List.drop_drop, here]
+      rfl
     · rw [ite_eq_left (by omega)]
       exact fail (op := op) rt lib table ready spill cells
         ⟨now, code, by xgo_midway, ptr, len, space, off', err⟩ (by xtx_fact) (by xtx_fact) self
-        (none enough)
+        (by rw [here]; simp) (none enough)
   · have low : (BitVec.ofNat 32 n).toInt < 0 := by
       rw [BitVec.toInt_eq_toNat_cond, toNat_small32 fits]
       split_ifs <;> omega
@@ -99,6 +112,6 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     rw [narrow_ofNat, ite_eq_right (by omega)]
     exact fail (op := op) rt lib table ready spill cells
       ⟨now, code, by xgo_midway, ptr, len, space, off', err⟩ (by xtx_fact) (by xtx_fact) self
-      (none (by omega))
+      (by rw [here]; simp) (none (by omega))
 
 end BtcLean.Impl.ISA.X86.Chain

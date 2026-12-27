@@ -37,13 +37,14 @@ theorem stored_word {x : BitVec 32} {n : Nat} (at_ : x = BitVec.ofNat 32 n) (sma
   omega
 
 set_option hygiene false in
-/-- Prove that the function returns this token. The second term proves the new offset. -/
+/-- Prove that the function returns this token. The second term proves the new offset. The data
+of the token are left to prove. -/
 macro "xnext_token " read:term:max moved:term:max : tactic => `(tactic|
   refine .inr ⟨by xtx_fact, op, tail, _, _, here, $read, ⟨by simp only [readMemory],
     by simp only [readMemory], by simp only [readMemory],
     by simp only [readMemory]; exact stored_word $moved (by
       have := RV64.Chain.token_fits here $read; omega),
     by simp only [readMemory]⟩, by simp only [readMemory],
-    room_kept now (by omega) (by region)⟩)
+    room_kept now (by omega) (by region), ?_⟩)
 
 end BtcLean.Impl.ISA.X86.Chain
