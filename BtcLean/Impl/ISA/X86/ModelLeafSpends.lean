@@ -136,7 +136,7 @@ theorem leaf_budget (short : script.length ≤ 10000) (few : inputs.length ≤ 2
   have nodes : min 128 ((control.length - 33) / 32) * Taproot.pairCost heap (fare most) ≤
       128 * (fare most + 71) := Nat.mul_le_mul (Nat.min_le_left _ _) pair
   unfold engineBudget flat Rates.reserve tapCost earlyCost checkCost Taproot.commitCost
-  Taproot.rootCost
+    Taproot.rootCost
     Taproot.leafCost Taproot.keyCost WitnessStart.listCost
   dsimp only
   rw [Nat.zero_mul, Nat.zero_mul]
