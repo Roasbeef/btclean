@@ -29,11 +29,9 @@ variable {j : Job} {lib : Library}
 theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (run : Leaves j lib 0x79be60 (stackArgs 1) 119 (· 7)) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 119 := by
-  have back : (btcdAMD64DispatchOpcodeBase + word 1288).toNat < 2 ^ 47 := by decide
-  refine dispatch_call known (off := 1270) (by decide +kernel) back (fun v s same here image => ?_)
-    (fun sp g s runs image => ?_) run
-  · have code := (known _ _ here.given.extra).code
-    exact arrives_mono (stack_run (by decide +kernel) image code.1 here.run here.link
+  refine dispatch_call (off := 1270) (back := 1288) known ⟨by decide +kernel, by decide,
+    fun v s same here code => ?_, fun sp g s runs image => ?_⟩ run
+  · exact arrives_mono (stack_run (by decide +kernel) code.2.2 code.1 here.run here.link
       (by decide) here.engine (by decide))
       fun t ⟨enters, rax, rbx⟩ => ⟨enters, rax.trans (congrArg (· + 288) here.args.1), rbx⟩
   · obtain ⟨ex, _, image⟩ := image
@@ -44,17 +42,14 @@ theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     exact ⟨(ex.2 1294 (by decide)).1, _, .refl, 1294, 0, by decide +kernel,
       ⟨rfl, stack, thread, low, high⟩, rfl, rfl⟩
 
-/-- OP_TUCK. The method takes no number. -/
-theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (run : Handles j lib 0x79c0c0 tuckArgs 125) :
-    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 125 := by
+/-- The block of OP_TUCK. The method takes no number. -/
+theorem tuck_site : CallBlock j 125 1435 1448 0x79c0c0 tuckArgs (· 0) := by
   have back : (btcdAMD64DispatchOpcodeBase + word 1448).toNat < 2 ^ 47 := by decide
-  refine dispatch_call known (off := 1435) (by decide +kernel) back (fun v s same here image => ?_)
-    (fun sp g s runs _ => ⟨by rw [runs.pc]; exact back, s, .refl, 1448, 0, by decide +kernel,
-      runs, rfl, rfl⟩) run
-  have code := (known _ _ here.given.extra).code.1
+  refine ⟨by decide +kernel, back, fun v s same here code => ?_, fun sp g s runs _ =>
+    ⟨by rw [runs.pc]; exact back, s, .refl, 1448, 0, by decide +kernel, runs, rfl, rfl⟩⟩
+  obtain ⟨code, _, image⟩ := code
   have link := here.link
-  have read := here.engine
+  have read : UserSpan j.p.readable (s.regs 0) 1 := here.engine
   have rax := here.args.1
   obtain ⟨_, r, f, m, fs⟩ := s
   obtain ⟨rfl, stack, thread, low, high⟩ := here.run
@@ -66,5 +61,11 @@ theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
   refine ⟨by simpa using read, link, entry, _, .refl, ⟨⟨rfl, rfl, thread, low, high⟩, rfl⟩,
     ?_⟩
   exact congrArg (· + 288) rax
+
+/-- OP_TUCK. -/
+theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (run : Handles j lib 0x79c0c0 tuckArgs 125) :
+    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 125 :=
+  dispatch_call known tuck_site run
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -25,12 +25,6 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- What the loop needs from the function of an opcode if the stack has more items than the
-limit: it returns an error or leaves more items than the limit. -/
-def Presses (j : Job) (lib : Library) (base : Word) (args : Args) (op : UInt8) : Prop :=
-  ∀ (v : Visit) (J : Word → Prop) (s : State), v.op = op → Pressed j v J base args s →
-    Served j.p lib (fun t => Back s t ∧ Overrun j v s.mem (t.regs 0) t.mem) s
-
 /-- The premises for an opcode that finds more items than the limit. -/
 structure PressNeeds (j : Job) (lib : Library) (f : Fees) (d : Nat) : Prop where
   /-- The image of btcd. -/
@@ -52,6 +46,14 @@ theorem PressNeeds.grow (h : PressNeeds j lib f d) (user : Canonical j.p) (x : j
   have image := h.image _ _ x
   ⟨user, image.quiet, image.text (by simp [loopTexts]), image.tables _ (by
     simp [loopTables, GoElement.base, GoElement.image]), h.grows⟩
+
+/-- More stack does no harm. -/
+theorem PressNeeds.lower {k : Nat} (h : PressNeeds j lib f d) : PressNeeds (j.under k) lib f d where
+  image := h.image
+  runtime := h.runtime
+  deep := ⟨h.deep.1.trans (Nat.le_add_right _ _), h.deep.2.trans (Nat.le_add_right _ _)⟩
+  grows := h.grows
+  price := h.price
 
 /-- OP_DUP, OP_2DUP and OP_3DUP. -/
 theorem dup_presses (h : PressNeeds j lib f d) {n : Nat} (some' : 0 < n) (few : n ≤ 3)

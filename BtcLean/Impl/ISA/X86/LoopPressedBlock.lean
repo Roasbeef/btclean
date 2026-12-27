@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.LoopLeaf
-import BtcLean.Impl.ISA.X86.LoopPressed
+import BtcLean.Impl.ISA.X86.LoopPressedCall
+import BtcLean.Impl.ISA.X86.LoopPresses
 
 /-!
   # The dispatcher of btcd with more than 1,000 items on x86-64
@@ -7,7 +8,8 @@ import BtcLean.Impl.ISA.X86.LoopPressed
   Checked claims:
   * If the block of an opcode leaves an error or too many items, then the
     dispatcher returns with this result.
-  * The same holds for a block that calls a function.
+  * The same holds for a block that calls a function and for one that pushes a
+    number.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -16,23 +18,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (record word)
-
-/-- The state at the block of an opcode if the stack has more items than the limit. -/
-structure AtPressed (j : Job) (v : Visit) (J : Word → Prop) (off : Nat) (s : State) : Prop where
-  /-- Execution is at the block, in the frame of the dispatcher. -/
-  run : Runs (btcdAMD64DispatchOpcodeBase + word off) (v.a.sp - word 104) v.g s
-  /-- The permitted addresses are user addresses. -/
-  user : Canonical j.p
-  /-- The arguments of the dispatcher. -/
-  args : dispatchArgs j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data s.regs
-  /-- The opcode. -/
-  byte : s.regs 2 = wide v.op
-  /-- The arguments on the stack. -/
-  spilled : Spilled j.pl.vm v.data (v.a.sp - word 104) s.mem
-  /-- The contract of the loop without the room. -/
-  poised : Poised (j.under 104) v s.mem
-  /-- The premises for the many items. -/
-  crammed : Crammed j v J s.mem
 
 variable {j : Job} {lib : Library} {v : Visit} {J : Word → Prop} {off back n : Nat} {fn : Word}
   {args : Args} {s t : State}
@@ -45,7 +30,8 @@ def PressedLeave (j : Job) (v : Visit) (s t : State) : Prop :=
 
 /-- The dispatcher returns the result of the block. -/
 theorem pressed_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_ : leaf v.op = off)
-    (run : ∀ s : State, AtPressed j v J off s → Served j.p lib (PressedLeave j v s) s)
+    (run : ∀ s : State, AtSpot j v off s → Crammed j v J s.mem →
+      Served j.p lib (PressedLeave j v s) s)
     (e : Pressed (j.under 104) v J btcdAMD64DispatchOpcodeBase dispatchArgs s) :
     Served j.p lib (fun t => Back s t ∧ Overrun j v s.mem (t.regs 0) t.mem) s := by
   obtain ⟨_, r, f, m, fs⟩ := s
@@ -79,8 +65,7 @@ theorem pressed_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at
       (still (by decide)).trans cap⟩
     byte := byte1
     spilled := spilled
-    poised := touched
-    crammed := crammed1 }).bind fun t ⟨back, n, resumes, run2, done⟩ => ?_
+    poised := touched } crammed1).bind fun t ⟨back, n, resumes, run2, done⟩ => ?_
   have kept := Overrun.inputs (j := j) { touched with area := ⟨by omega, top⟩ } crammed1 done
   have code2 := (known _ _ (j.steady _ _ _ t.mem crammed1.extra fun x mem =>
     ⟨mem, kept x mem⟩)).code
@@ -99,42 +84,42 @@ theorem pressed_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at
   change Runs (readLE m (r 4) 8) (r 4 + 8) (r 14) u
   rwa [stack, thread]
 
-/-- The dispatcher calls a function from its frame, and the function leaves an error or too many
-items. -/
-theorem pressed_here (poised : Poised (j.under 112) v s.mem) (crammed : Crammed j v J s.mem)
-    (user : Canonical j.p)
-    (enters : Enters fn (btcdAMD64DispatchOpcodeBase + word back) (v.a.sp - word 104) v.g s.mem t)
-    (low : (btcdAMD64DispatchOpcodeBase + word back).toNat < 2 ^ 47)
-    (pass : args j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data t.regs) {err : Word → Word}
-    (run : Pressed j (v.lower 112) J fn args t → Served j.p lib (fun u => Back t u ∧
-      Overrun j (v.lower 112) t.mem (err (u.regs 0)) u.mem) t) :
-    Served j.p lib (fun u =>
-      Runs (btcdAMD64DispatchOpcodeBase + word back) (v.a.sp - word 104) v.g u ∧
-        Overrun j v s.mem (err (u.regs 0)) u.mem ∧ ∀ x, J x → u.mem x = s.mem x) t := by
-  have deep : j.need + 112 ≤ v.a.depth := poised.area.1
-  have top := poised.area.2
-  have down : v.a.sp - word 104 - 8 = v.a.sp - word 112 := BitVec.sub_sub _ _ _
-  have writes : Changes [(v.a.sp - word 112, 112), slots v.a.sp] s.mem t.mem := by
-    rw [enters.2, down]
-    exact .store (off := 0) (List.mem_cons_self) (by decide) (BitVec.add_zero _).symm _ _
-  have same := area_writes poised.frame.held (by omega) (by omega) writes
-  have link : readLE t.mem (v.a.sp - word 112) 8 = btcdAMD64DispatchOpcodeBase + word back := by
-    rw [enters.2, down]
-    exact Scan.read_eight _ _ _
-  refine (run {
-    run := by
-      have := enters.1
-      rwa [down] at this
-    canonical := by
-      change (readLE t.mem (v.a.sp - word 112) 8).toNat < _
-      rwa [link]
-    user := user
-    args := pass
-    poised := poised.lower same rfl
-    crammed := crammed.lower poised same }).mono fun u ⟨back, done⟩ => ?_
-  have all : Overrun j v s.mem (err (u.regs 0)) u.mem :=
-    Overrun.raise (j := j) poised (by decide) writes done
-  exact ⟨enters.back back, all,
-    Overrun.inputs (j := j) { poised with area := ⟨by omega, top⟩ } crammed all⟩
+/-- The code of the dispatcher after such a call. -/
+theorem Packed.code (known : ∀ I m, j.extra I m → Dispatches j.p I m) {heap : Memory}
+    (c : Crammed j v J s.mem) (same : ∀ x, J x → heap x = s.mem x) : Dispatches j.p J heap :=
+  known _ _ (j.steady _ _ _ heap c.extra fun x mem => ⟨mem, same x mem⟩)
+
+/-- A block that calls one function returns the result of this function. -/
+theorem pressed_call {op : UInt8} (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (b : CallBlock j op off back fn args (· 0)) (run : Presses j lib fn args op) :
+    Presses (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op := by
+  intro v J s same e
+  refine pressed_inline (j := j.under 8) known (same ▸ b.leaf) (fun s spot crammed => ?_) e
+  subst same
+  have crammed' : Crammed j v J s.mem := { crammed with }
+  refine .block (b.go v s rfl spot (known _ _ crammed.extra).free) fun t ⟨enters, pass⟩ => ?_
+  refine (pressed_here (j := j) (n := 104) (by decide) spot.poised crammed'
+    spot.user enters b.link pass (err := id) fun entered =>
+      run (v.lower 112) J t rfl entered).bind fun u ⟨runs, done, same⟩ => ?_
+  refine Served.block (b.leave _ _ u runs (Packed.code known crammed' same).free)
+    fun w ⟨last, n, resumes, runs, rax, mem⟩ => .done ?_
+  exact ⟨last, n, resumes, runs, by rw [rax, mem]; exact done⟩
+
+/-- A block that calls PushInt returns nil. -/
+theorem pressed_number {f : Fees} {d : Nat} {i : Int} (h : PressNeeds j lib f d)
+    (small : i.natAbs < 2 ^ 63) (at_ : leaf v.op = off) (last : back ∈ [453, 485, 1212])
+    (go : ∀ s, AtSpot (j.under 8) v off s → Crammed j v J s.mem →
+      CheckedArrives j.p s (CallsNumber j v back i s))
+    (e : Pressed (j.under 112) v J btcdAMD64DispatchOpcodeBase dispatchArgs s) :
+    Served j.p lib (fun t => Back s t ∧ Overrun j v s.mem (t.regs 0) t.mem) s := by
+  have known := fun I m x => (h.image I m x).dispatches
+  refine pressed_inline (j := j.under 8) known at_ (fun s spot crammed => ?_) e
+  have crammed' : Crammed j v J s.mem := { crammed with }
+  refine .block (go s spot crammed') fun t ⟨enters, pass⟩ => ?_
+  refine (pressed_here (j := j) (n := 104) (args := numberArgs i) (by decide)
+    spot.poised crammed' spot.user enters (number_sites _ last).1 pass (err := fun _ => 0)
+    (number_presses h small)).bind fun u ⟨runs, done, same⟩ => ?_
+  exact Served.block (clears last runs (Packed.code known crammed' same).code) fun w at_ =>
+    .done ⟨back + 4, 0, (number_sites _ last).2, at_.1, by rw [at_.2.1, at_.2.2]; exact done⟩
 
 end BtcLean.Impl.ISA.X86.Loop

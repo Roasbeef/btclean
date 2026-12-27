@@ -23,14 +23,14 @@ open BtcLean.Script (ScriptError)
 
 /-- The words that a push may change if the table of the main stack can move: also the address
 and the capacity in the header. -/
-def pushWords (j : Job) (v : Visit) : List (Word × Nat) :=
-  (j.pl.vm + 288, 24) :: cells j.pl v.conds v.room j.ctx.sigVersion
+def pushWords (j : Job) (conds : Word) (room : Nat) : List (Word × Nat) :=
+  (j.pl.vm + 288, 24) :: cells j.pl conds room j.ctx.sigVersion
 
 /-- The memory after an opcode that found more than 1,000 items. The word `err` is the type word
 of the error. Without an error the main stack still has too many items, and the altstack is
 empty. -/
 def Overrun (j : Job) (v : Visit) (m : Memory) (err : Word) (heap : Memory) : Prop :=
-  GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v) j.fee m heap ∧
+  GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v.conds v.room) j.fee m heap ∧
     (err = 0 → (∃ k, 1000 < k ∧ k < 2 ^ 31 ∧ readLE heap (j.pl.vm + 296) 8 = word k) ∧
       readLE heap (j.pl.vm + 328) 8 = 0)
 
@@ -39,7 +39,7 @@ variable {j : Job} {v : Visit} {J : Word → Prop} {m mid heap out : Memory} {er
 /-- The cells of the loop are some of these words. -/
 theorem push_wide {cost : Nat} (h : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) cost m heap) :
-    GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v) cost m heap :=
+    GoSpent j.H v.a.sp (slots v.a.sp :: pushWords j v.conds v.room) cost m heap :=
   h.wider (List.cons_subset_cons _ (List.subset_cons_self _ _)) le_rfl
 
 /-- An error of the rule. -/
@@ -65,10 +65,20 @@ theorem Overrun.prepend (spent : GoSpent j.H v.a.sp
     (done : Overrun j (v.counted j.ctx) mid err heap) : Overrun j v m err heap :=
   ⟨by simpa using (push_wide spent).trans done.1, done.2⟩
 
+/-- Objects of a routine lie outside its stack area. -/
+theorem owned_outside {p : RV64.Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}
+    {rs : List (Word × Nat)} (own : ∀ r ∈ rs, GoOwned p H a I r.1 r.2 m) :
+    ∀ x, ¬a.Off x → Outside rs x := by
+  intro x near r mem
+  by_contra! inside
+  have far := (own r mem).off.2 _ inside
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at far
+  exact near far
+
 /-- The routine may write all these words. -/
 theorem Crammed.owned (c : Crammed j v J m)
     (own : ∀ r ∈ cells j.pl v.conds v.room j.ctx.sigVersion, GoOwned j.p j.H v.a v.I r.1 r.2 m) :
-    ∀ r ∈ pushWords j v, GoOwned j.p j.H v.a J r.1 r.2 m := by
+    ∀ r ∈ pushWords j v.conds v.room, GoOwned j.p j.H v.a J r.1 r.2 m := by
   intro r mem
   rcases List.mem_cons.mp mem with rfl | mem
   · exact c.header

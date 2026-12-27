@@ -38,8 +38,37 @@ structure Pressed (j : Job) (v : Visit) (J : Word → Prop) (base : Word) (args 
   /-- The premises for the many items. -/
   crammed : Crammed j v J s.mem
 
+/-- What the loop needs from the function of an opcode if the stack has more items than the
+limit: it returns an error or leaves more items than the limit. -/
+def Presses (j : Job) (lib : Library) (base : Word) (args : Args) (op : UInt8) : Prop :=
+  ∀ (v : Visit) (J : Word → Prop) (s : State), v.op = op → Pressed j v J base args s →
+    Served j.p lib (fun t => Back s t ∧ Overrun j v s.mem (t.regs 0) t.mem) s
+
 variable {j : Job} {v : Visit} {J : Word → Prop} {n : Nat} {base : Word}
   {image : Array (BitVec 8)} {args : Args} {m heap : Memory} {s : State}
+
+/-- The main stack and its header as the code of an opcode sees them. -/
+theorem Packed.table {d top : Nat} (c : Crammed j v J m) (g : Poised j v m) (deep : d ≤ v.a.depth)
+    (fits : top ≤ v.a.top) : ∃ items : List Item, (∀ x ∈ items, x.At j.p J m) ∧
+      1000 < items.length ∧
+      ScriptStack.Owned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) j.pl.main j.pl.rows m ∧
+      ScriptStack.Holds m (j.pl.vm + 288) j.pl.main j.pl.rows items ∧
+      GoOwned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) 24 m := by
+  obtain ⟨items, bytes, stack⟩ := c.stack
+  have many := c.many
+  rw [bytes, List.length_map] at many
+  have stage := g.holds.stage g.frame
+  have old := stage.owned g.holds.engine.write deep fits
+  have header : GoOwned j.p j.H ⟨v.a.sp, d, top⟩ J (j.pl.vm + 288) 24 m :=
+    c.header.enter (g.frame.fewer c.less c.guard) deep fits
+  refine ⟨items, stack.2.2.2, many, ?_,
+    stage.holds ⟨stack.1, stack.2.1, stack.2.2.1, fun x mem => item_kept (stack.2.2.2 x mem)
+      fun x mem => ⟨c.less x mem, rfl⟩⟩, header⟩
+  exact { old with
+    fixed := ⟨.owned (by simpa [word] using header.piece 0 8 (by decide)),
+      .owned (header.piece 16 8 (by decide))⟩
+    count := { old.count with apart := fun x mem => old.count.apart x (c.less x mem) }
+    array := { old.array with apart := fun x mem => old.array.apart x (c.less x mem) } }
 
 /-- The state of the loop gives the premises of a proof for a table that can move. -/
 theorem Pressed.opened (e : Pressed j v J base args s) (text : Linked j.p J s.mem (base, image))
@@ -51,28 +80,14 @@ theorem Pressed.opened (e : Pressed j v J base args s) (text : Linked j.p J s.me
       GoOwned j.p j.H ⟨s.regs 4, j.need, 8 + n⟩ J (j.pl.vm + 288) 24 s.mem := by
   have g := e.poised
   have c := e.crammed
-  obtain ⟨items, bytes, stack⟩ := c.stack
-  have many := c.many
-  rw [bytes, List.length_map] at many
   have top := g.area.2
   have fits' : 8 + n ≤ v.a.top := by omega
-  have stage := g.holds.stage g.frame
-  have frame := g.frame.fewer c.less c.guard
-  have old := stage.owned g.holds.engine.write g.area.1 fits'
-  have header : GoOwned j.p j.H ⟨v.a.sp, j.need, 8 + n⟩ J (j.pl.vm + 288) 24 s.mem :=
-    c.header.enter frame g.area.1 fits'
+  obtain ⟨items, seen, many, owned, holds, header⟩ := Packed.table c g g.area.1 fits'
   rw [e.run.stack]
-  refine ⟨items, stack.2.2.2, many,
-    ⟨by rw [e.run.stack, e.run.thread]; exact e.run, text.2.2,
-      by rw [e.run.stack]; exact e.canonical,
-      by rw [e.run.stack, e.run.thread]; exact frame.enter g.area.1 fits'⟩, ?_,
-    stage.holds ⟨stack.1, stack.2.1, stack.2.2.1, fun x mem => item_kept (stack.2.2.2 x mem)
-      fun x mem => ⟨c.less x mem, rfl⟩⟩, header⟩
-  exact { old with
-    fixed := ⟨.owned (by simpa [word] using header.piece 0 8 (by decide)),
-      .owned (header.piece 16 8 (by decide))⟩
-    count := { old.count with apart := fun x mem => old.count.apart x (c.less x mem) }
-    array := { old.array with apart := fun x mem => old.array.apart x (c.less x mem) } }
+  exact ⟨items, seen, many, ⟨by rw [e.run.stack, e.run.thread]; exact e.run, text.2.2,
+    by rw [e.run.stack]; exact e.canonical, by
+      rw [e.run.stack, e.run.thread]
+      exact (g.frame.fewer c.less c.guard).enter g.area.1 fits'⟩, owned, holds, header⟩
 
 /-- A method that can move its table does not change the depth of the altstack. -/
 theorem Overfull.alone (h : Overfull j.p j.H v.a.sp (j.pl.vm + 288) j.pl.main j.pl.rows n j.fee m
