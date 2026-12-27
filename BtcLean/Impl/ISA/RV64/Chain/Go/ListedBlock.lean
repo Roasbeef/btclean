@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 
   Checked claims:
   * `NewTxList.lasting`: a caller can use all of this as inputs.
+  * `NewTxList.rows`: the array points to the structures.
   * `NewTxList.block`: then the block has a complete list of transactions.
   * `listRanges_away`: a range that meets no new object meets none of these inputs.
   * `NewTxList.cells`: the caches do not meet these inputs.
@@ -73,13 +74,38 @@ theorem NewBox.at_ {K : List (Word × Nat)} {c : Word} {tx : Tx} (box : NewBox G
   · rw [BitVec.add_assoc]
     exact space
 
+/-- The array points to the structures. -/
+theorem NewTxList.rows (list : NewTxList G S m heap a d bs txs) (still : Still S.I S.start heap)
+    (small : txs.length < 2 ^ 63) :
+    Pointers G (S.keep heap (listRanges a d txs.length bs))
+      (BoxAt G (S.keep heap (listRanges a d txs.length bs))) d txs := by
+  have length : bs.length = txs.length := list.boxes.boxes.length_eq
+  refine Rows.of_at fun i lt => ?_
+  have mem : bs[i] ∈ bs := List.getElem_mem (by omega)
+  have slot := list.boxes.slots i (by omega)
+  have inner {s : Word × Nat} (one : s ∈ [(bs[i], 8), (bs[i] + 32#64, 32)]) :
+      s ∈ listRanges a d txs.length bs :=
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨_, mem, one⟩))
+  refine ⟨?_, ?_, ?_⟩
+  · exact word_shown list.array.toShown lt
+  · have array : Within (S.keep heap (listRanges a d txs.length bs)).I (d, 8 * txs.length) :=
+      keep_within (List.mem_cons_of_mem _ List.mem_cons_self)
+    exact array.part (Part.at_ (s := (d, _)) _ _ (by
+      have := Nat.mod_le (8 * i) (2 ^ 64)
+      rw [BitVec.toNat_ofNat]
+      dsimp only
+      omega))
+  · change BoxAt G _ (readLE heap (d + BitVec.ofNat 64 (8 * i)) 8) _
+    rw [slot]
+    exact (List.forall₂_iff_get.mp list.boxes.boxes).2 i (by omega) lt |>.at_ still
+      (list.boxes.cells _ mem) (inner (.head _)) (inner (.tail _ (.head _)))
+
 /-- The block has a complete list. -/
 theorem NewTxList.block (list : NewTxList G S m heap a d bs b.txs.val)
     (still : Still S.I S.start heap) (shown : Shown G.p.readable 8 (a, 104))
     (own : Within S.I (a, 32)) (msg : BlockAt G S (S.data a) b) :
     BlockBoxAt G (S.keep heap (listRanges a d b.txs.val.length bs)) a b := by
   have more : Extends S (S.keep heap (listRanges a d b.txs.val.length bs)) := extends_keep still
-  have length : bs.length = b.txs.val.length := list.boxes.boxes.length_eq
   have small := msg.count.small
   have start : (S.keep heap (listRanges a d b.txs.val.length bs)).data (a + 72#64) = d := list.ptr
   refine ⟨shown, more.within (own.part (by region)), keep_within List.mem_cons_self, ?_, ?_, ?_,
@@ -92,25 +118,7 @@ theorem NewTxList.block (list : NewTxList G S m heap a d bs b.txs.val)
     · rw [BitVec.add_assoc]
       exact list.cap
   · rw [start]
-    refine Rows.of_at fun i lt => ?_
-    have mem : bs[i] ∈ bs := List.getElem_mem (by omega)
-    have slot := list.boxes.slots i (by omega)
-    have inner {s : Word × Nat} (one : s ∈ [(bs[i], 8), (bs[i] + 32#64, 32)]) :
-        s ∈ listRanges a d b.txs.val.length bs :=
-      List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨_, mem, one⟩))
-    refine ⟨?_, ?_, ?_⟩
-    · exact word_shown list.array.toShown lt
-    · have array : Within (S.keep heap (listRanges a d b.txs.val.length bs)).I
-          (d, 8 * b.txs.val.length) := keep_within (List.mem_cons_of_mem _ List.mem_cons_self)
-      exact array.part (Part.at_ (s := (d, _)) _ _ (by
-        have := Nat.mod_le (8 * i) (2 ^ 64)
-        rw [BitVec.toNat_ofNat]
-        dsimp only
-        omega))
-    · change BoxAt G _ (readLE heap (d + BitVec.ofNat 64 (8 * i)) 8) _
-      rw [slot]
-      exact (List.forall₂_iff_get.mp list.boxes.boxes).2 i (by omega) lt |>.at_ still
-        (list.boxes.cells _ mem) (inner (.head _)) (inner (.tail _ (.head _)))
+    exact list.rows still small
 
 /-- Ranges away from the slice, the array and the structures are away from the inputs. -/
 theorem listRanges_away {n : Nat} {l : List (Word × Nat)} (slice : Away (a + 72#64, 25) l)
