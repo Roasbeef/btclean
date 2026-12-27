@@ -53,31 +53,6 @@ private theorem word_bits (arg : (r 11).setWidth 32 = bits.toBitVec) :
     Nat.shiftLeft_eq, BitVec.toNat_ofNat, ← low]
   omega
 
-private theorem up (low : 3 < k) (high : k < 256) :
-    ((BitVec.ofNat 64 k + 18446744073709551613#64).setWidth 32 <<< 3).signExtend 64 =
-      BitVec.ofNat 64 (8 * (k - 3)) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
-    BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  split_ifs <;> omega
-
-private theorem down (low : k ≤ 3) :
-    ((3#64 - BitVec.ofNat 64 k).setWidth 32 <<< 3).signExtend 64 =
-      BitVec.ofNat 64 (8 * (3 - k)) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
-    BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  split_ifs <;> omega
-
-private theorem cut (small : n < 2 ^ 31) :
-    ((BitVec.ofNat 64 n).setWidth 32 >>> k).signExtend 64 = BitVec.ofNat 64 (n / 2 ^ k) := by
-  have le : n / 2 ^ k ≤ n := Nat.div_le_self _ _
-  rw [narrow_ofNat, ← signed_small (lt_of_le_of_lt le small)]
-  congr 1
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small32 (by omega),
-    toNat_small32 (by omega)]
-
 /-- A number with one nonzero word. -/
 private theorem lone {a : Word} (one : readLE m a 4 = BitVec.ofNat 64 n) (small : n < 2 ^ 32)
     (two : readLE m (a + 4#64) 4 = 0#64) (three : readLE m (a + 8#64) 8 = 0#64)
@@ -168,7 +143,7 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
       · rw [BitVec.ushiftRight_zero, narrow_ofNat, wide_small small]
     have code' := code .setCompact
     rv_run code'
-    rw [up h size]
+    rw [bytes_up h size]
     rv_call leads_uintShl host code with q' heap' changes' ⟨result', shifted⟩
     refine large _ _ code ⟨by constructor <;> rv_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals try rv_fact
@@ -180,7 +155,7 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
       rw [compactWord, ite_eq_left (by omega), Nat.pow_mul]
     have less : bits.toNat % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by decide)
     rv_run code'
-    rw [down (by omega), shift_amount (by omega), cut (by omega), ← word] at code ⊢
+    rw [bytes_down (by omega), shift_amount (by omega), shift_right32 (by omega), ← word] at code ⊢
     rv_call leads_copy (n := 32) (al := 8) (be := 4) cover with q heap changes ⟨result, copy⟩
     refine small _ _ code ⟨by constructor <;> rv_fact, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals try rv_fact
