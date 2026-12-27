@@ -53,6 +53,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `_M_rehash` of the coin cache | Core RV64 | [`leads_rehashNodes`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/RehashNodes.lean) |
 | `_M_insert_unique_node` of the coin cache | Core RV64 | [`leads_insertNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/InsertNode.lean) |
 | `_M_erase` of the coin cache | Core RV64 | [`leads_removeNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/RemoveNode.lean) |
+| `erase` of the coin cache | Core RV64 | [`leads_eraseNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/EraseNode.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
