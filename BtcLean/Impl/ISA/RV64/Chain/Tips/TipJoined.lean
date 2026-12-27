@@ -24,7 +24,7 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {h k y a b s : Word} {t t' : Shape}
   {key : Word → Word} {R : Ranks} {m heap out mid fin e : Memory} {xs ys : List Word}
-  {S : List (Word × Nat)}
+  {S : List (Word × Nat)} {l : Nat}
 
 /-- The set with the entry `k`. -/
 def TipAdded (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key : Word → Word)
@@ -36,13 +36,13 @@ def TipAdded (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key :
 
 /-- The new node `a` holds the entry `k`. The library function may link it. -/
 theorem tip_ready (nodes : NodesAt p H h t key heap) (gap : ∀ q ∈ setParts h t.list,
-      Apart (s, 4096) q) (taken : H.Owned heap s 4096)
-    (grant : H.Grant [(s, 4096)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
+      Apart (s, l) q) (taken : H.Owned heap s l)
+    (grant : H.Grant [(s, l)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
     (spot : TipSpot R t h key k y b xs ys heap) :
-    Movable p (s, 4096) (a :: h :: t.list) ∧ SetHeader mid h t ∧ Side t h y b xs ys mid := by
+    Movable p (s, l) (a :: h :: t.list) ∧ SetHeader mid h t ∧ Side t h y b xs ys mid := by
   have fresh := unused_grant grant
   have ownNode := granted_own grant
-  have step : Since H [] [(s, 4096)] 1 heap out := .grant grant
+  have step : Since H [] [(s, l)] 1 heap out := .grant grant
   have away (q : Word × Nat) (mem : q ∈ setParts h t.list) : Apart (a, 40) q :=
     fresh.apart (nodes.used q mem)
   have slice : Part (a + 32#64, 8) (a, 40) := by region
@@ -66,13 +66,13 @@ theorem tip_ready (nodes : NodesAt p H h t key heap) (gap : ∀ q ∈ setParts h
 
 /-- The header of the set keeps its number until the program adds one. -/
 theorem tip_number (nodes : NodesAt p H h t key heap) (gap : ∀ q ∈ setParts h t.list,
-      Apart (s, 4096) q) (grant : H.Grant [(s, 4096)] heap out 40 a)
+      Apart (s, l) q) (grant : H.Grant [(s, l)] heap out 40 a)
     (stores : Changes [(a + 32#64, 8)] out mid)
-    (linked : Changes ((s, 4096) :: (a :: h :: t.list).map links) mid fin) :
+    (linked : Changes ((s, l) :: (a :: h :: t.list).map links) mid fin) :
     Copy heap fin (h + 32#64) (h + 32#64) 8 := by
   have fresh := unused_grant grant
   have ownNode := granted_own grant
-  have step : Since H [] [(s, 4096)] 1 heap out := .grant grant
+  have step : Since H [] [(s, l)] 1 heap out := .grant grant
   have away (q : Word × Nat) (mem : q ∈ setParts h t.list) : Apart (a, 40) q :=
     fresh.apart (nodes.used q mem)
   have slice : Part (a + 32#64, 8) (a, 40) := by region
@@ -91,20 +91,20 @@ theorem tip_number (nodes : NodesAt p H h t key heap) (gap : ∀ q ∈ setParts 
 
 /-- The set has the new entry `k`. -/
 theorem tip_joined (first : Since H [] S 0 m heap) (nodes : NodesAt p H h t key heap)
-    (gap : ∀ q ∈ setParts h t.list, Apart (s, 4096) q) (taken : H.Owned heap s 4096)
+    (gap : ∀ q ∈ setParts h t.list, Apart (s, l) q) (taken : H.Owned heap s l)
     (sorted : t.list.Pairwise fun x y => R.Less (key x) (key y))
     (spot : TipSpot R t h key k y b xs ys heap)
-    (grant : H.Grant [(s, 4096)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
+    (grant : H.Grant [(s, l)] heap out 40 a) (stores : Changes [(a + 32#64, 8)] out mid)
     (value : readLE mid (a + 32#64) 8 = k)
-    (linked : Changes ((s, 4096) :: (a :: h :: t.list).map links) mid fin)
+    (linked : Changes ((s, l) :: (a :: h :: t.list).map links) mid fin)
     (counted : Changes [(h + 32#64, 8)] fin e) (tree : SetHeader fin h t')
     (order' : t'.list = xs ++ a :: ys)
     (count : readLE e (h + 32#64) 8 = BitVec.ofNat 64 (t.list.length + 1))
-    (inside : ∀ q ∈ (s, 4096) :: setParts h t.list, ∃ r ∈ S, Part q r) :
-    TipAdded p H h t key R k S m e ∧ Since H [] ((s, 4096) :: setParts h t.list) 1 heap e := by
+    (inside : ∀ q ∈ (s, l) :: setParts h t.list, ∃ r ∈ S, Part q r) (wide : 40 < l := by decide) :
+    TipAdded p H h t key R k S m e ∧ Since H [] ((s, l) :: setParts h t.list) 1 heap e := by
   obtain ⟨order, before, after, _⟩ := spot
   obtain ⟨joined, total, perm, other⟩ := nodes.grown order grant stores value linked counted tree
-    order' taken gap
+    order' taken gap wide
   refine ⟨⟨t', _, .inr ⟨fun mem => ?_, perm.since first⟩, joined, ?_, ?_, ?_⟩, total⟩
   · obtain ⟨x, mem, same⟩ := List.mem_map.mp mem
     rw [order] at mem

@@ -55,7 +55,7 @@ private theorem insert_exit (host : Host p lib fs) (site : JoinSite p lib H h k 
   exact handed_back (by x_fact) (by x_fact) (by x_keeps) (by x_fact) since.keeps ⟨joined, since⟩
 
 /-- A grant may change fewer bytes than stated. -/
-private theorem grant_wider {R S : List (Word × Nat)} {out : Memory} {n : Nat} {a : Word}
+theorem grant_wider {R S : List (Word × Nat)} {out : Memory} {n : Nat} {a : Word}
     (grant : H.Grant R heap out n a) (wide : ∀ q ∈ R, ∃ s ∈ S, Part q s) :
     H.Grant S heap out n a :=
   { grant with kept := fun x taken off => grant.kept x taken (outside_iff.mpr fun q mem hit => by
