@@ -250,12 +250,16 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCheckpoints
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdContextErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdContextVersion
+import BtcLean.Impl.ISA.X86.Chain.BtcdFlushEnds
+import BtcLean.Impl.ISA.X86.Chain.BtcdFlushState
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdHashToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.X86.Chain.BtcdHeaderSanity
 import BtcLean.Impl.ISA.X86.Chain.BtcdIndexAdd
+import BtcLean.Impl.ISA.X86.Chain.BtcdIndexFlush
 import BtcLean.Impl.ISA.X86.Chain.BtcdIndexRead
+import BtcLean.Impl.ISA.X86.Chain.BtcdIndexScan
 import BtcLean.Impl.ISA.X86.Chain.BtcdInitNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdLock
