@@ -474,6 +474,7 @@ import BtcLean.Impl.ISA.X86.Chain.Model.Near
 import BtcLean.Impl.ISA.X86.Chain.Model.Prepared
 import BtcLean.Impl.ISA.X86.Chain.Model.Program
 import BtcLean.Impl.ISA.X86.Chain.Model.RunsHeaderChoice
+import BtcLean.Impl.ISA.X86.Chain.Model.RunsSliceMap
 import BtcLean.Impl.ISA.X86.Chain.Model.Runtime
 import BtcLean.Impl.ISA.X86.Chain.Model.Saving
 import BtcLean.Impl.ISA.X86.Chain.Model.SliceCopy
