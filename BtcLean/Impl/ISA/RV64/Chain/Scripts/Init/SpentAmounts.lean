@@ -2,7 +2,6 @@ import BtcLean.Impl.ISA.BlockImages.CoreInitRV64
 import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.Words
-import BtcLean.Impl.ISA.RV64.Chain.Objects.Steady
 import BtcLean.Impl.ISA.RV64.WideServices
 
 /-!
@@ -95,7 +94,7 @@ private theorem amountsLoop (cover : lib.Covers (CoreSha.library p))
     (gap : Apart (sp - 4096#64, 4288) (a, 40 * (v :: vs).length))
     (values : ∀ j, ∀ lt : j < (v :: vs).length,
       readLE heap (a + BitVec.ofNat 64 (40 * j)) 8 = (v :: vs)[j].toBitVec)
-    (room : a.toNat + 40 * (v :: vs).length < 2 ^ 63) (prior : Buffered heap (sp + 16#64) pre)
+    (room : 40 * (v :: vs).length < 2 ^ 64) (prior : Buffered heap (sp + 16#64) pre)
     (small : pre.length + 8 * (v :: vs).length < 2 ^ 64) (u2 : u 2 = sp) (u8 : u 8 = a)
     (u9 : u 9 = sp + 16#64) (u18 : u 18 = a + BitVec.ofNat 64 (40 * (v :: vs).length))
     (u19 : u 19 = sp + 8#64) :
@@ -143,7 +142,8 @@ private theorem amountsLoop (cover : lib.Covers (CoreSha.library p))
       u2 u8 u9 u18 u19).bind ?_
     rintro ⟨_, q, h⟩ ⟨at_, hashed, changes, q8, keeps⟩
     dsimp only at at_ hashed changes q8 keeps
-    rw [ite_eq_right fun eq => more_rows (by decide) (length ▸ room) (length ▸ eq)] at at_
+    rw [ite_eq_right (offsets_apart (a := a) (i := 40 * (v :: w :: ws).length) (j := 40)
+      (by rw [length]; omega) room (by decide))] at at_
     subst at_
     have frozen := roundFrozen stack changes
     have rest : ∀ j, ∀ lt : j < (w :: ws).length,
@@ -161,7 +161,8 @@ private theorem amountsLoop (cover : lib.Covers (CoreSha.library p))
       exact values (j + 1) (Nat.succ_lt_succ lt)
     refine (ih (v := w) (a := a + 40#64) (u := q) (codes := codes.frozen frozen)
       (hasher := hasher.frozen frozen) (own := tail) (gap := far) (values := rest)
-      (room := next_room room) (prior := hashed) (small := ?_) (u2 := ?_) (u8 := q8) (u9 := ?_)
+      (room := by rw [length']; rw [length] at room; omega) (prior := hashed)
+      (small := ?_) (u2 := ?_) (u8 := q8) (u9 := ?_)
       (u18 := ?_) (u19 := ?_)).mono fun t h => ?_
     · have width : (Codec.encode v).length = 8 := encodeBitVecLE_length 8 _
       rw [length] at small
@@ -190,7 +191,7 @@ theorem leads_spentAmountsHash (host : Host p lib cell m)
     (records : Owned p.readable p.writable 8 (b, 40 * vs.length))
     (values : ∀ j, ∀ lt : j < vs.length,
       readLE m (b + BitVec.ofNat 64 (40 * j)) 8 = vs[j].toBitVec)
-    (count : vs.length < 2 ^ 31) (room : b.toNat + 40 * vs.length < 2 ^ 63)
+    (count : vs.length < 2 ^ 31)
     (dst : Owned p.readable p.writable 8 (r 10, 32))
     (gap : Apart (r 2 - 4288#64, 4288) (r 10, 32))
     (headerGap : Apart (r 2 - 4288#64, 4288) (r 11, 16))
@@ -229,7 +230,9 @@ theorem leads_spentAmountsHash (host : Host p lib cell m)
       all_goals rv_fact
     | cons v vs =>
       refine leads_branch (fun yes => ?_) fun _ => ?_
-      · have far := some_rows (step := 40) (n := vs.length) (by decide) room
+      · have far := offsets_apart (a := b) (i := 40 * (v :: vs).length) (j := 0)
+          (by rw [List.length_cons]; omega) (by omega) (by decide)
+        rw [BitVec.add_zero] at far
         exact (far yes).elim
       have rounds : ∀ u : Nat → Word, u 2 = r 2 - 192#64 → u 8 = b →
           u 9 = r 2 - 192#64 + 16#64 →
@@ -247,7 +250,7 @@ theorem leads_spentAmountsHash (host : Host p lib cell m)
           exact prior
         have room192 : Owned p.readable p.writable 16 (r 2 - 192#64 - 4096#64, 4288) := by region
         have far : Apart (r 2 - 192#64 - 4096#64, 4288) (b, 40 * (v :: vs).length) := by region
-        refine (amountsLoop cover keep codes hasher room192 records far values1 room start
+        refine (amountsLoop cover keep codes hasher room192 records far values1 (by omega) start
           (by simp only [List.length_nil]; omega) u2 u8 u9 u18 u19).mono fun t h => ?_
         obtain ⟨at_, hashed, changes, keeps⟩ := h
         refine ⟨at_, ?_, changes, (keeps 2 (by decide)).trans u2, ?_,

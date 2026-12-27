@@ -124,18 +124,6 @@ private theorem roundWrite (cover : lib.Covers (CoreSha.library p))
   have : Keeps loopKept q u := by rv_keeps
   exact this j mem
 
-/-- The two shifts keep the low half of a register. -/
-private theorem low_half {v : Word} {n : Nat} (h : v.setWidth 32 = BitVec.ofNat 32 n)
-    (small : n < 2 ^ 32) : (v <<< 32) >>> 32 = BitVec.ofNat 64 n := by
-  have low : v.toNat % 2 ^ 32 = n := by
-    have := congrArg BitVec.toNat h
-    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this
-    omega
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat,
-    Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
-  omega
-
 set_option maxRecDepth 65536 in
 /-- The length of the script and the script go to the hasher. -/
 private theorem roundScript (cover : lib.Covers (CoreSha.library p))

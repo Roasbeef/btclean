@@ -94,4 +94,26 @@ theorem size_field {n : Nat} (small : n < 2 ^ 31) :
   · have back (x : BitVec 32) : (x.signExtend 64).setWidth 32 = x := by bv_decide
     rw [back, BitVec.ofNat_add, BitVec.add_sub_cancel]
 
+/-- The two shifts keep the low half of a register. -/
+theorem low_half {v : Word} {n : Nat} (h : v.setWidth 32 = BitVec.ofNat 32 n)
+    (small : n < 2 ^ 32) : (v <<< 32) >>> 32 = BitVec.ofNat 64 n := by
+  have low : v.toNat % 2 ^ 32 = n := by
+    have := congrArg BitVec.toNat h
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at this
+    omega
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat,
+    Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+  omega
+
+/-- Two different offsets of less than a word give different addresses. -/
+theorem offsets_apart {i j : Nat} (ne : i ≠ j) (hi : i < 2 ^ 64) (hj : j < 2 ^ 64) :
+    a + BitVec.ofNat 64 i ≠ a + BitVec.ofNat 64 j := by
+  intro same
+  have h : a + BitVec.ofNat 64 i - a = a + BitVec.ofNat 64 j - a := by rw [same]
+  rw [BitVec.add_comm a, BitVec.add_sub_cancel, BitVec.add_comm a, BitVec.add_sub_cancel] at h
+  have := congrArg BitVec.toNat h
+  rw [toNat_small hi, toNat_small hj] at this
+  exact ne this
+
 end BtcLean.Impl.ISA.RV64.Chain
