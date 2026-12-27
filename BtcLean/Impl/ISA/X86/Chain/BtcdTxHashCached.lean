@@ -15,7 +15,8 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Narrow
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given BoxAt Caches Cached covered_front separate_of flag_word flagBytes)
+open BtcLean.Impl.ISA.RV64.Go (Given BoxAt Caches Cached covered_front separate_of flag_word
+  flagBytes)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 

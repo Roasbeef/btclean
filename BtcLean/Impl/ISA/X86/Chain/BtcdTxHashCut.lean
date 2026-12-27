@@ -245,8 +245,8 @@ theorem leads_txHash_cut (rt : Runtime G) (msg : MessageLibrary G) (types : Merk
     · rw [la, BitVec.add_assoc, ← BitVec.ofNat_add, e_at]
       refine (t3.bytes fun _ _ => rfl).copy lt.le (copy_four ?_)
       simp only [readMemory, BitVec.ushiftRight_zero, readLE_half]
-  refine leads_txHash_end (S := S) rt msg (n := q 0) (size := mid.length + 8) (k := G.fee) ?_ whole_room
-    ?_ cells le_rfl (by omega) (by xtx_fact) (by xtx_fact) mine.toShown (by region) size
+  refine leads_txHash_end (S := S) rt msg (n := q 0) (size := mid.length + 8) (k := G.fee) ?_
+    whole_room ?_ cells le_rfl (by omega) (by xtx_fact) (by xtx_fact) mine.toShown (by region) size
     (value.same size (by region)) result
   · refine ⟨?_, code, by xgo_midway, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩
     exact (now.stores (by region)).less (by region) (by region) (fun _ mem => ⟨_, mem, .refl⟩)
