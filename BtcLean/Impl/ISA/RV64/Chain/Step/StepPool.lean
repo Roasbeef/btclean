@@ -20,6 +20,18 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {W : NodeRest H} 
   {r : Nat → Word} {m : Memory} {V : ChainView} {R ts : List (Word × Nat)}
   {post : State → Prop}
 
+/-- The variables of the program: the addresses of the pointers to the block and of the flag for a
+failed block, and whether the program has disconnected a block. -/
+def StepVars (r : Nat → Word) (z : Word) (heap : Memory) : Prop :=
+  readLE heap (r 2 - 400#64) 8 = r 13 ∧ readLE heap (r 2 - 360#64) 8 = r 14 ∧
+    readLE heap (r 2 - 408#64) 8 = z
+
+/-- They survive a step that keeps the frame. -/
+theorem StepVars.copied {z : Word} {mid heap : Memory} (h : StepVars r z mid)
+    (copy : Copy mid heap (r 2 - 432#64) (r 2 - 432#64) 128) : StepVars r z heap := by
+  obtain ⟨one, two, three⟩ := h
+  exact ⟨by rv_fact, by rv_fact, by rv_fact⟩
+
 /-- The registers that keep their values during the step. The old tip is `t`. -/
 def StepRegs (K : ChainPlace) (A : StepPlace) (r : Nat → Word) (t : Word) (u : Nat → Word) : Prop :=
   u 2 = r 2 - 432#64 ∧ u 9 = K.state ∧ u 21 = A.verdict ∧ u 22 = A.most ∧ u 23 = A.pool ∧
@@ -160,9 +172,9 @@ private theorem key_back {R' : List (Word × Nat)} {V' : ChainView} {heap : Memo
 private theorem key_call {w : Nat → Word} {fin : Memory}
     (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y) (regs : OpenRegs K A r t w)
     (w1 : w 1 = coreRV64ActivateStepBase + 120#64) (w10 : w 10 = r 2 - 264#64)
-    (w18 : w 18 = r 2 - 288#64) (room : ∃ j, H.room m (j + c))
+    (room : ∃ j, H.room m (j + c))
     (here : Keyed p lib H W K A cell 0 r m k V R ts x y V R fin)
-    (next : ∀ q out V' R', OpenRegs K A r t q → q 8 = w 8 → q 18 = r 2 - 288#64 →
+    (next : ∀ q out V' R', OpenRegs K A r t q → q 8 = w 8 →
       Keyed p lib H W K A cell c r m k V R ts x y V' R' out →
         Leads p lib ⟨coreRV64ActivateStepBase + 120#64, q, out⟩ post) :
     Leads p lib ⟨6399108#64, w, fin⟩ post := by
@@ -192,7 +204,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
   obtain ⟨usage, limit, first, last, size⟩ := front
   rw [w1]
   refine next q out V' R' ⟨q2.trans w2, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_keeps⟩ (by rv_fact) (by rv_fact) ⟨saved.copied same' (copy_part (q := (r 2 - 120#64, 120))
+    by rv_keeps⟩ (by rv_fact) ⟨saved.copied same' (copy_part (q := (r 2 - 120#64, 120))
       (s := highPart r) high (by region)), run, calm, reason.moved step.moved
         (lent.own (A.verdict, 72) (.head _)).1 fun q mem s other => ?_, ⟨by rv_fact, by rv_fact⟩,
           ⟨by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩
@@ -203,7 +215,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
 private theorem open_key {u : Nat → Word} {heap : Memory}
     (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y) (regs : OpenRegs K A r t u)
     (opened : Opened p lib cell r m heap) (room : ∃ j, H.room m (j + c))
-    (next : ∀ q out V' R', OpenRegs K A r t q → q 8 = u 10 → q 18 = r 2 - 288#64 →
+    (next : ∀ q out V' R', OpenRegs K A r t q → q 8 = u 10 →
       Keyed p lib H W K A cell c r m k V R ts x y V' R' out →
         Leads p lib ⟨coreRV64ActivateStepBase + 120#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 86#64, u, heap⟩ post := by
@@ -263,7 +275,7 @@ private theorem open_key {u : Nat → Word} {heap : Memory}
       pairs.1 _ (by simp)⟩)
   obtain ⟨pair, pair'⟩ := entry.pair
   exact key_call entry ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_keeps⟩ (by rv_fact; rfl) (by rv_fact) (by rv_fact) room
+    by rv_keeps⟩ (by rv_fact; rfl) (by rv_fact) room
       ⟨saved.copied same (changes_copy step (List.forall_mem_singleton.mpr (by region))), run,
         ⟨rfl, .refl⟩, reason, ⟨by rv_fact, by rv_fact⟩, slots, usage, limit, first, last, size⟩
           fun q out V' R' regs q8 => next q out V' R' regs (q8.trans (by rv_fact))
@@ -271,13 +283,12 @@ private theorem open_key {u : Nat → Word} {heap : Memory}
 /-- The rest of the pool. -/
 private theorem open_rest {u : Nat → Word} {heap : Memory} {V' : ChainView}
     {R' : List (Word × Nat)} (entry : StepEntry p lib H W K A fits cell c r m k V R ts x y)
-    (regs : OpenRegs K A r t u) (u18 : u 18 = r 2 - 288#64)
+    (regs : OpenRegs K A r t u)
     (here : Keyed p lib H W K A cell c r m k V R ts x y V' R' heap)
     (next : ∀ q out, StepRegs K A r t q → q 8 = u 8 →
       StepHere p lib H W K A cell r m V R ts x y
         ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c⟩ out →
-      readLE out (r 2 - 400#64) 8 = r 13 → readLE out (r 2 - 360#64) 8 = r 14 →
-      readLE out (r 2 - 408#64) 8 = 0#64 →
+      StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 120#64, u, heap⟩ post := by
   obtain ⟨u2, u9, u21, u22, u24, u25, kept⟩ := regs
@@ -302,7 +313,7 @@ private theorem open_rest {u : Nat → Word} {heap : Memory} {V' : ChainView}
           by rv_fact, by rv_fact, by rv_fact, by rv_fact; rfl, by rv_fact, by rv_fact⟩, by rv_fact,
             by rv_fact, by rv_fact⟩ fun out ⟨step, fresh, slot20, slot48, zero⟩ => ?_
   refine next _ out ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, ?_, by rv_fact, by rv_fact,
-    by rv_keeps⟩ (by rv_fact) ?_ slot20 slot48 zero
+    by rv_keeps⟩ (by rv_fact) ?_ ⟨slot20, slot48, zero⟩
   · rw [entry.pool]
     rv_fact
   have write : Span p.writable (r 2 - 248#64) 56 := by region
@@ -354,12 +365,11 @@ theorem leads_stepPool {u : Nat → Word} {heap : Memory}
     (next : ∀ q out V' R', StepRegs K A r t q → q 8 = u 10 → Calm K V V' →
       StepHere p lib H W K A cell r m V R ts x y
         ⟨⟨k, true⟩, V', (A.pool, 112) :: R', 0#64, 0#64, ts, [], c⟩ out →
-      readLE out (r 2 - 400#64) 8 = r 13 → readLE out (r 2 - 360#64) 8 = r 14 →
-      readLE out (r 2 - 408#64) 8 = 0#64 →
+      StepVars r 0#64 out →
         Leads p lib ⟨coreRV64ActivateStepBase + 154#64, q, out⟩ post) :
     Leads p lib ⟨coreRV64ActivateStepBase + 86#64, u, heap⟩ post :=
-  open_key entry regs opened room fun _ _ V' R' regs q8 q18 here =>
-    open_rest entry regs q18 here fun q out regs same => next q out V' R' regs (same.trans q8)
+  open_key entry regs opened room fun _ _ V' R' regs q8 here =>
+    open_rest entry regs here fun q out regs same => next q out V' R' regs (same.trans q8)
       here.calm
 
 end BtcLean.Impl.ISA.RV64.Chain

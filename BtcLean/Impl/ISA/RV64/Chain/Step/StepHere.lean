@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Step.StepPoint
 
   Checked claims:
   * `StepHere.aside`: the description survives a step of the program in its own ranges.
+  * `StepHere.stored`: so it survives new values of the variables.
   * `StepHere.quiet`: it survives a function that does not touch the verdict.
   * `StepHere.told`: it survives a function that gets the verdict.
   * `StepHere.ready`, `StepHere.bare`: the program can call such functions.
@@ -97,6 +98,18 @@ theorem StepHere.aside (h : StepHere p lib H W K A cell r m V R ts x y S mid)
   · exact .inr ⟨slotPart r, by simp, part, .inl ⟨_, .head _, by region⟩⟩
   · exact .inr ⟨highPart r, by simp, part.trans (.head (by decide)), .inl ⟨_, .head _, by region⟩⟩
   · exact .inr ⟨b, List.mem_append_left _ mem, part, .inr mem⟩
+
+/-- The program has changed its variables. -/
+theorem StepHere.stored (h : StepHere p lib H W K A cell r m V R ts x y S mid)
+    (stack : Owned p.readable p.writable 16 (stepWhole r)) (step : Changes rs mid heap)
+    (inside : ∀ q ∈ rs, Part q (slotPart r)) :
+    StepHere p lib H W K A cell r m V R ts x y S heap := by
+  have whole : Changes [slotPart r] mid heap :=
+    step.parts fun q mem => ⟨_, .head _, inside q mem⟩
+  have write : Span p.writable (r 2 - 432#64) 128 := by region
+  exact h.aside (.changes whole (List.forall_mem_singleton.mpr (h.run.own (slotPart r) (by simp)).1))
+    (changes_frozen whole (List.forall_mem_singleton.mpr write))
+      (List.forall_mem_singleton.mpr (.inr (.inl .refl)))
 
 /-- What a call keeps. -/
 private theorem StepHere.kept (h : StepHere p lib H W K A cell r m V R ts x y S mid)
