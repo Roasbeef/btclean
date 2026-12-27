@@ -41,7 +41,8 @@ theorem leads_unsealed (h : Leads (p.sealed S) (lib.sealed p S) s post) : Leads 
     fun _ ready some => .call ready.1 some
 
 /-- Bytes that the run does not write are bytes that a sealed run does not write. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Frozen.unsealed (h : Frozen (p.sealed S) m heap) : Frozen p m heap :=
+theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Frozen.unsealed (h : Frozen (p.sealed S) m heap) :
+    Frozen p m heap :=
   fun x no => h x fun yes => no yes.1
 
 /-- A part of the library that keeps the sealed bytes is available in a sealed run. -/

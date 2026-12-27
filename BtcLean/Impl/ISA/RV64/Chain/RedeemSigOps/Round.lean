@@ -91,7 +91,7 @@ set_option maxRecDepth 65536 in
 /-- One round of the loop. -/
 theorem redeemRound {stop s : Word} (cover : lib.Covers (heapLibrary H))
     (site : RedeemSite p H r lock sig m)
-    (place : Placed (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length)
+    (place : ScriptPlaced (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length)
     (more : rest ≠ []) {t : State} (now : RedeemWalk p lib H cell r sig m stop rest t) :
     Leads p lib t fun t => RedeemFailed p lib H cell r sig m t ∨ ∃ tail,
       tail.length < rest.length ∧ RedeemWalk p lib H cell r sig m stop tail t := by
@@ -159,7 +159,7 @@ theorem redeemRound {stop s : Word} (cover : lib.Covers (heapLibrary H))
 /-- The loop goes to the end of the script or to a token that is not a push. -/
 theorem redeemLoop {stop s : Word} (cover : lib.Covers (heapLibrary H))
     (site : RedeemSite p H r lock sig m)
-    (place : Placed (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length)
+    (place : ScriptPlaced (r 11) s sig.length m) (stop_ : stop = s + BitVec.ofNat 64 sig.length)
     {t : State} (now : RedeemWalk p lib H cell r sig m stop rest t) :
     Leads p lib t fun t => RedeemFailed p lib H cell r sig m t ∨
       RedeemWalk p lib H cell r sig m stop [] t := by

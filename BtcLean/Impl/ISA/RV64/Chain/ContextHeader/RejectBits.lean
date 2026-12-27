@@ -28,11 +28,11 @@ private theorem dropReason {x : Text} {c : Nat} {w : Nat → Word} (cover : Cove
     (host : Host p lib cell heap) (code : HeaderCode p heap)
     (desk : Desk p H (places r) (r 2 - 864#64) (r 11) (r 2 - 568#64) (r 2 - 480#64) m)
     (now : Recorded p H (places r) (r 11) 4#64 c [x] m heap) (x1 : x.at_ = r 2 - 568#64)
-    (rest : Rest cell r w) :
+    (short : ShortState (r 11) heap) (rest : Rest cell r w) :
     Leads p lib ⟨coreRV64ContextualCheckBlockHeaderBase + 514#64, w, heap⟩
       (Reached (coreRV64ContextualCheckBlockHeaderBase + 536#64) fun v out => v 8 = 0#64 ∧
         Rest cell r v ∧ Host p lib cell out ∧ HeaderCode p out ∧
-          Recorded p H (places r) (r 11) 4#64 c [] m out) := by
+          Recorded p H (places r) (r 11) 4#64 c [] m out ∧ ShortState (r 11) out) := by
   obtain ⟨w2, w23, kept⟩ := rest
   have stack := desk.stack
   have slot := desk.one
@@ -44,7 +44,7 @@ private theorem dropReason {x : Text} {c : Nat} {w : Nat → Word} (cover : Cove
     rv_run code' 536
     rv_run code' 536
     refine reached ⟨by rv_fact, ⟨by rv_fact, by rv_fact, by rv_keeps⟩, host, code,
-      now.pop (us := []) (vs := []) desk (by rw [none]; exact .refl) (by simp)⟩
+      now.pop (us := []) (vs := []) desk (by rw [none]; exact .refl) (by simp), short⟩
   · rw [x1] at ptr ne size
     have some : d ≠ r 2 - 552#64 := fun eq => ne (by rw [eq]; bv_omega)
     simp only [subLiteral] at some
@@ -63,7 +63,8 @@ private theorem dropReason {x : Text} {c : Nat} {w : Nat → Word} (cover : Cove
     have code' := code.header .contextualCheckBlockHeader
     rv_run code' 536
     refine reached ⟨by rv_fact, ⟨by rv_fact, by rv_fact, by rv_keeps⟩, host, code,
-      now.pop (us := []) (vs := []) desk step (by simp)⟩
+      now.pop (us := []) (vs := []) desk step (by simp),
+      now.short (us := []) (vs := []) desk step short⟩
 
 set_option maxRecDepth 65536 in
 /-- The block of the message goes back. -/
@@ -71,12 +72,11 @@ private theorem dropMessage {x y : Text} {c : Nat} {w : Nat → Word} (cover : C
     (host : Host p lib cell heap) (code : HeaderCode p heap)
     (desk : Desk p H (places r) (r 2 - 864#64) (r 11) (r 2 - 568#64) (r 2 - 480#64) m)
     (now : Recorded p H (places r) (r 11) 4#64 c [y, x] m heap) (x1 : x.at_ = r 2 - 568#64)
-    (y1 : y.at_ = r 2 - 480#64)
-    (rest : Rest cell r w) :
+    (y1 : y.at_ = r 2 - 480#64) (short : ShortState (r 11) heap) (rest : Rest cell r w) :
     Leads p lib ⟨coreRV64ContextualCheckBlockHeaderBase + 494#64, w, heap⟩
       (Reached (coreRV64ContextualCheckBlockHeaderBase + 536#64) fun v out => v 8 = 0#64 ∧
         Rest cell r v ∧ Host p lib cell out ∧ HeaderCode p out ∧
-          Recorded p H (places r) (r 11) 4#64 c [] m out) := by
+          Recorded p H (places r) (r 11) 4#64 c [] m out ∧ ShortState (r 11) out) := by
   obtain ⟨w2, w23, kept⟩ := rest
   have stack := desk.stack
   have slot := desk.two
@@ -89,7 +89,7 @@ private theorem dropMessage {x y : Text} {c : Nat} {w : Nat → Word} (cover : C
   · rw [y1] at ptr
     rv_run code' 514
     exact dropReason cover host code desk (now.pop (us := []) (vs := [x]) desk
-      (by rw [none]; exact .refl) off) x1 ⟨by rv_fact, by rv_fact, by rv_keeps⟩
+      (by rw [none]; exact .refl) off) x1 short ⟨by rv_fact, by rv_fact, by rv_keeps⟩
   · rw [y1] at ptr ne size
     have some : d ≠ r 2 - 464#64 := fun eq => ne (by rw [eq]; bv_omega)
     simp only [subLiteral] at some
@@ -106,6 +106,7 @@ private theorem dropMessage {x y : Text} {c : Nat} {w : Nat → Word} (cover : C
       simp only [List.mem_singleton, exists_eq_left, forall_eq]
       region
     exact dropReason cover host code desk (now.pop (us := []) (vs := [x]) desk step off) x1
+      (now.short (us := []) (vs := [x]) desk step short)
       ⟨by rv_fact, by rv_fact, by rv_keeps⟩
 
 set_option maxRecDepth 65536 in
@@ -143,22 +144,23 @@ theorem leads_rejectBits (cover : Cover p lib H shows) (site : Site p H P a x la
     desk.stored now x1 y1 fresh (stores (r 11 + 4#64)) (stored _ (v := 4#64) (by decide))
   have before := fresh.message
   have taken := (now.texts.step.owned desk.stateTaken).field 40 8 (by decide)
-  rv_heap (desk.copyReason (cell := cell) now x1 y1 (by omega) reason host code.text cover.heaps
-    (now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, now⟩
+  rv_heap (desk.reasonCopied (cell := cell) now x1 y1 (by omega) reason host code.text cover.heaps
+    (now.texts.room room 1 (by decide))) with q out same keeps ⟨step, u, u1, us, now⟩
   have kept := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
   have message : readLE out (r 11 + 40#64) 8 = r 11 + 56#64 := by rv_fact
   have code' := code.header .contextualCheckBlockHeader
   rv_run code'
-  rv_heap (desk.copyMessage (cell := cell) now x1 y1 u1 (by omega) message host code.text
-    cover.heaps (now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, now⟩
+  rv_heap (desk.messageCopied (cell := cell) now x1 y1 u1 (by omega) message host code.text
+    cover.heaps (now.texts.room room 1 (by decide))) with q out same keeps ⟨step, v, v1, vs, now⟩
   have mode := now.mode
   have code' := code.header .contextualCheckBlockHeader
   rv_run code' 494
   rv_run code' 494
+  have short := now.short u1 v1 (by omega) (stores (r 11) (v := 1#64))
   have now := desk.recorded now x1 y1 u1 v1 (stores (r 11)) (stored _ (v := 1#64) (by decide))
   refine (dropMessage (r := r) (cell := cell) (m := m) cover host code desk now x1 y1
-    ⟨by rv_fact, by rv_fact, by rv_keeps⟩).frozen keep |>.mono ?_
-  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done⟩, same⟩
-  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code⟩
+    short ⟨by rv_fact, by rv_fact, by rv_keeps⟩).frozen keep |>.mono ?_
+  rintro ⟨_, w, fin⟩ ⟨⟨rfl, w8, now, host, code, done, short⟩, same⟩
+  exact ⟨rfl, refused site frame (later.frozen same) done (by decide) w8 now host code short⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.ContextHeader

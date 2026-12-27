@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.Chain.SkipHeight
   Checked claims:
   * `leads_getAncestor`: the function returns the entry of the branch at the
     wanted height.
+  * `leads_ancestorAbove`: it returns null for a height above the entry.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -396,5 +397,36 @@ theorem leads_getAncestor (host : Host p lib fs) (code : Linked p CoreHeaderAMD6
       refine front (onward host link df stack top (e := e) (by omega)) ?_ (by omega) ?_ (.inl rfl)
       · constructor <;> x_fact
       · x_fact
+
+set_option maxRecDepth 65536 in
+/-- An entry has no ancestor above it. -/
+theorem leads_ancestorAbove (host : Host p lib fs) (code : Linked p CoreHeaderAMD64.image m)
+    (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
+    (stack : Owned (reads p) (writes p) 16 (r 4 - 24#64, 24)) (top : Shown (reads p) 8 (r 4, 8))
+    (chain : BranchAt (user p) es m) (some : es ≠ []) (tip : r 7 = es.tip)
+    (target : (r 6).setWidth 32 = BitVec.ofNat 32 h) (above : es.length ≤ h) (low : h < 2 ^ 31) :
+    Leads p lib ⟨coreAMD64GetAncestorBase, r, f, m, fs⟩
+      (Returned saved ⟨coreAMD64GetAncestorBase, r, f, m, fs⟩ [(r 4 - 24#64, 24)] fun q _ =>
+        q 0 = 0#64) := by
+  cases es with
+  | nil => exact absurd rfl some
+  | cons e rest =>
+    have small := chain.1.small
+    obtain ⟨shown, fixed⟩ := chain.1.links.user
+    have height := chain.1.height
+    obtain ⟨guard, guardFixed, keep, _, _⟩ := id host
+    have code' := code .getAncestor
+    rw [Branch.tip] at tip
+    rw [List.length_cons] at above
+    x_run code' 256 200
+    simp only [narrow_ofNat, wide_small (show rest.length < 2 ^ 32 by omega), target,
+      toInt_small32 low]
+    refine leads_branch (fun negative => by omega) fun _ => ?_
+    x_run code' 256 200
+    simp only [target, narrow_ofNat, wide_small (show h < 2 ^ 32 by omega),
+      toInt_small32 low, toInt_small32 small]
+    refine leads_branch (fun _ => ?_) fun lower => by omega
+    x_run code' 200
+    refine finish host link df stack top code ?_ ?_ ?_ ?_ ?_ <;> x_fact
 
 end BtcLean.Impl.ISA.X86.Chain

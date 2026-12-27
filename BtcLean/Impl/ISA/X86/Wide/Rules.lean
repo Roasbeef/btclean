@@ -46,6 +46,13 @@ theorem after_if {q : Prop} [Decidable q] {x : Option α} {k : α → Prop} :
   · simp only [*, true_and]
   · simp only [*, after_none, false_and]
 
+/-- An effect that an exception prevents under a condition. -/
+theorem after_unless {q : Prop} [Decidable q] {x : Option α} {k : α → Prop} :
+    After (if q then none else x) k = (¬q ∧ After x k) := by
+  split
+  · simp only [*, not_true_eq_false, after_none, false_and]
+  · simp only [*, not_false_eq_true, true_and]
+
 /-- Rewriting looks at the effect first. -/
 @[congr] theorem after_congr {x y : Option α} {k : α → Prop} (h : x = y) : After x k = After y k :=
   h ▸ rfl

@@ -69,8 +69,8 @@ private theorem desk (site : Site p H params x r m)
 
 set_option maxRecDepth 65536 in
 /-- `CheckBlockHeader` checks the proof of work of the header A0 if A3 is not
-zero. -/
-theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m)
+zero. After a rejection the reason and the message are short. -/
+theorem leads_headerChecked (host : Host p lib cell m) (code : HeaderCode p m)
     (cover : HeaderCover p lib H) (site : Site p H params x r m)
     (room : ∃ k, H.room m (k + 4)) :
     Leads p lib ⟨coreRV64CheckBlockHeaderBase, r, m⟩
@@ -78,7 +78,7 @@ theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m
         fun q heap => Since H [] [(r 11, 72), (r 2 - 4720#64, 4720)] 4 m heap ∧
           if r 13 = 0#64 ∨ params.checkProofOfWork x.hash x.bits = true then
             q 10 = 1#64 ∧ FreshState p H (r 11) heap
-          else q 10 = 0#64 ∧ RejectedState p H (r 11) 4#64 m heap) := by
+          else q 10 = 0#64 ∧ RejectedState p H (r 11) 4#64 m heap ∧ ShortState (r 11) heap) := by
   have ⟨link, stack, stackTaken, header, pow, state, stateGap, texts⟩ := site
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have ⟨⟨shown, fixed⟩, _, _, _, _, bits, _⟩ := header
@@ -97,7 +97,7 @@ theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m
           fun q heap => Since H [] [(r 11, 72), (r 2 - 4720#64, 4720)] 4 m heap ∧
             if r 13 = 0#64 ∨ params.checkProofOfWork x.hash x.bits = true then
               q 10 = 1#64 ∧ FreshState p H (r 11) heap
-            else q 10 = 0#64 ∧ RejectedState p H (r 11) 4#64 m heap) := by
+            else q 10 = 0#64 ∧ RejectedState p H (r 11) 4#64 m heap ∧ ShortState (r 11) heap) := by
     obtain ⟨since, fresh⟩ := quiet heap changes
     refine leave frame stack u8 fun q q10 top kept => ?_
     refine handed_back link rfl top kept since.keeps ⟨since, ?_⟩
@@ -140,7 +140,7 @@ theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m
         rfl
       · rv_fact
       · region
-      rintro ⟨_, v, out⟩ ⟨rfl, frame, v8, since, rejected⟩
+      rintro ⟨_, v, out⟩ ⟨rfl, frame, v8, since, rejected, short⟩
       have all : Since H [] [(r 11, 72), (r 2 - 4720#64, 4720)] 4 m out := by
         refine (step.parts (by simpa using .inr .refl)).trans since (by simp) ?_ |>.less (by decide)
         simp only [List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left,
@@ -150,7 +150,7 @@ theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m
       refine leave frame stack v8 fun q q10 top kept => ?_
       refine handed_back link rfl top kept all.keeps ⟨all, ?_⟩
       rw [ite_eq_right (by simp [on, work])]
-      exact ⟨q10, rejected.before step⟩
+      exact ⟨q10, rejected.before step, short⟩
     · rw [work] at result
       rv_run code' 34 116
       rv_run code' 34
@@ -158,5 +158,24 @@ theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m
       · constructor <;> rv_fact
       · rv_fact
       · region
+
+/-- `CheckBlockHeader` checks the proof of work of the header A0 if A3 is not
+zero. -/
+theorem leads_checkBlockHeader (host : Host p lib cell m) (code : HeaderCode p m)
+    (cover : HeaderCover p lib H) (site : Site p H params x r m)
+    (room : ∃ k, H.room m (k + 4)) :
+    Leads p lib ⟨coreRV64CheckBlockHeaderBase, r, m⟩
+      (Handed H ⟨coreRV64CheckBlockHeaderBase, r, m⟩ [(r 11, 72), (r 2 - 4720#64, 4720)]
+        fun q heap => Since H [] [(r 11, 72), (r 2 - 4720#64, 4720)] 4 m heap ∧
+          if r 13 = 0#64 ∨ params.checkProofOfWork x.hash x.bits = true then
+            q 10 = 1#64 ∧ FreshState p H (r 11) heap
+          else q 10 = 0#64 ∧ RejectedState p H (r 11) 4#64 m heap) := by
+  refine (leads_headerChecked host code cover site room).mono fun t ⟨back, keeps, step, judged⟩ =>
+    ⟨back, keeps, step, ?_⟩
+  split at judged <;> rename_i known
+  · rw [ite_eq_left known]
+    exact judged
+  · rw [ite_eq_right known]
+    exact ⟨judged.1, judged.2.1⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

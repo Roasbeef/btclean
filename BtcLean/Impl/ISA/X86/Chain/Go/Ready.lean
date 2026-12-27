@@ -78,17 +78,20 @@ theorem Ready.top (h : Ready G S r m rs l depth cost) : Shown (reads G.p) 8 (r 4
   have use := link_hits h.high (hits_offset (a := r 4) lt)
   exact (G.base.stack _ ((Nat.le_add_right _ _).trans (low.trans use.1)) use.2).1
 
-/-- The same state in the form of the module for the heap and the stack. -/
+/-- The same state in the form of the module for the heap and the stack. All
+ranges count as ranges to read. -/
 private theorem Ready.plain (h : Ready G S r m rs l depth cost) :
-    RV64.Go.Ready G.base S (fun j => if j = 2 then r 4 else if j = 27 then r 14 else 0) m rs
-      ((r 4, 8) :: l) depth cost where
+    RV64.Go.Ready G.base S (fun j => if j = 2 then r 4 else if j = 27 then r 14 else 0) m []
+      (rs ++ (r 4, 8) :: l) depth cost where
   link := rfl
   thread := h.thread
   world := h.world
   stack := h.stack
-  able := h.able
-  held := h.held
-  shown := List.forall_mem_cons.mpr ⟨h.linked, h.shown⟩
+  able := fun _ mem => (nomatch mem)
+  held := fun _ mem => (nomatch mem)
+  shown := fun s mem => (List.mem_append.mp mem).elim (h.held s) fun mem =>
+    List.forall_mem_cons.mpr ⟨h.linked, h.shown⟩ s mem
+  separate := trivial
   room := h.room
 
 /-- A frame meets no range that calls leave alone. -/
@@ -100,7 +103,14 @@ the return address of the next callee. -/
 theorem Ready.enter (h : Ready G S r m rs l depth cost) (split : d + n ≤ depth)
     (even : n % 8 = 0) (at_ : sp = r 4 - BitVec.ofNat 64 n) :
     Now G.base S ⟨r 4, rs, cost, m⟩ sp d ((sp, n) :: rs) ((sp, n) :: (rs ++ (r 4, 8) :: l)) []
-      cost m := h.plain.enter split even at_
+      cost m :=
+  have now := h.plain.enter split even at_
+  { now with
+    able := List.forall_mem_cons.mpr ⟨now.able _ (.head _), h.able⟩
+    mine := List.forall_mem_cons.mpr ⟨fun x hit safe _ =>
+      now.mine _ (.head _) x hit safe (outside_iff.mpr fun _ mem => (nomatch mem)),
+      fun s mem _ hit _ off => outside_iff.mp off s mem hit⟩
+    kept := fun _ _ _ => rfl }
 
 /-- The return address of the next callee is on the stack. -/
 theorem Ready.below (h : Ready G S r m rs l depth cost) (fit : n ≤ depth) (some_ : 8 ≤ n) :

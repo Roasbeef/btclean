@@ -41,15 +41,20 @@ theorem copy_four {a b : Word} {n : Nat} (copy : Copy m heap a b n)
       Nat.add_sub_cancel' (Nat.not_lt.mp less)] at one
     exact one.symm
 
-/-- A stored word that was read with a sign extension. -/
-theorem low_signed (m : Memory) (a : Word) : (((((readLE m a 4).setWidth 32).signExtend 64) >>>
-    0).setWidth 32).setWidth 64 = readLE m a 4 := by
-  have same (v : BitVec 32) : (v.signExtend 64).setWidth 32 = v := by
+/-- The low half of a word that was sign extended. -/
+theorem low_extended (v : BitVec 32) :
+    (((v.signExtend 64) >>> 0).setWidth 32).setWidth 64 = v.setWidth 64 := by
+  have same : (v.signExtend 64).setWidth 32 = v := by
     refine BitVec.eq_of_toNat_eq ?_
     rw [BitVec.toNat_setWidth, BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by decide)]
     have := v.isLt
     split <;> omega
-  rw [BitVec.ushiftRight_zero, same, clip_four]
+  rw [BitVec.ushiftRight_zero, same]
+
+/-- A stored word that was read with a sign extension. -/
+theorem low_signed (m : Memory) (a : Word) : (((((readLE m a 4).setWidth 32).signExtend 64) >>>
+    0).setWidth 32).setWidth 64 = readLE m a 4 := by
+  rw [low_extended, clip_four]
 
 /-- The outpoints with the new one. -/
 abbrev withKey (key : Word → OutPoint) (x : Word) (k : OutPoint) : Word → OutPoint :=
