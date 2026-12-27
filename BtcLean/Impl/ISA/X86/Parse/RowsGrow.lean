@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.X86.Parse.RowSpot
   # A larger block for a vector that a reader fills on x86-64
 
   Checked claims:
-  * `RowBlock.granted`: a new block of the allocator is a block for records.
+  * `grant_after`: a request behind stores to the stack is a request at the
+    memory before them.
   * `RowsLoop.grow`: the facts of the loop hold for the new block after the
     records have moved, the old block was returned and the header was set.
 -/
@@ -24,6 +25,17 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {fs kind v l 
   {size low deep full n k w c u cap big : Nat} {bs rest : List UInt8}
   {m heap m1 m2 m3 out : Memory} {S T gone : List (Word × Nat)}
   {r : Nat → Word} {α : Type} [Codec α] {L : RowLayout α} {xs : List α}
+
+/-- The spills and the return address in front of a request belong to the ranges
+that the request may change. -/
+theorem grant_after {n : Nat} (changes : Changes T m heap) (own : ∀ q ∈ T, H.Owned m q.1 q.2)
+    (g : H.Grant S heap out n e) (inside : ∀ q ∈ S, ∃ t ∈ T, Part q t) :
+    H.Grant T m out n e := by
+  obtain ⟨taken, block, room⟩ := Heap.same changes own
+  exact ⟨taken ▸ g.fresh, g.aligned, g.nonzero, g.fits, fun x old gap =>
+    (g.keeps.parts inside x (taken ▸ old) gap).1.trans (changes x gap),
+    fun x old => g.taken x (taken ▸ old), g.live, fun b k live => g.blocks b k (block ▸ live),
+    fun k more => g.room k (room ▸ more)⟩
 
 /-- The vector gets a block for `big` records. The steps are the request, the
 move of the records, the return of the old block, if there was one, and the
