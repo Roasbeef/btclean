@@ -51,6 +51,13 @@ theorem leads_handed (h : Leads p lib ⟨pc, r, m⟩ (Handed H ⟨pc, r, m⟩ rs
   subst at_
   exact k q heap top kept changes out same
 
+/-- Fill in the values that unification has found in the type of a fact. -/
+elab "rv_settle " h:ident : tactic => Lean.Elab.Tactic.withMainContext do
+  let fact ← Lean.Elab.Tactic.getFVarId h
+  let type ← Lean.instantiateMVars (← fact.getType)
+  Lean.Elab.Tactic.replaceMainGoal
+    [← (← Lean.Elab.Tactic.getMainGoal).replaceLocalDeclDefEq fact type]
+
 /-- Call a function that may use the allocator. The names are those of the new
 registers and the new memory, then of the fact that only writable bytes
 changed, of the kept bytes and of the result. -/
@@ -61,6 +68,7 @@ macro_rules
     (refine leads_handed (by apply $spec <;> rv_side) (by assumption) ?_
      intro $q $heap top kept $keeps out frozen
      have $same := frozen
+     rv_settle kept
      try simp only [↓readPut] at top $keeps:ident out
      rv_transport frozen
      simp only [↓readPut, readKnown]

@@ -119,6 +119,12 @@ theorem Fresh.owned (h : Fresh p H S c n m heap) (own : H.Owned m a k) (gap : Ap
   subst mem
   exact gap _ hit (hits_offset lt)
 
+/-- Replace the registers by variables of which only the listed facts are
+known. -/
+theorem leads_forget {pc : Word} {u : Nat → Word} {post : State → Prop}
+    {known : (Nat → Word) → Prop} (now : known u)
+    (k : ∀ q, known q → Leads p lib ⟨pc, q, m⟩ post) : Leads p lib ⟨pc, u, m⟩ post := k u now
+
 /-- A vector on the stack with the block meets the duties of
 `ComputeMerkleRoot`. -/
 theorem Fresh.site {v R F : Word} (h : Fresh p H S c n m heap) (at_ : Places p H S R F m)
@@ -143,6 +149,33 @@ theorem Fresh.row {v : Word} (h : Fresh p H S c n m heap) (size : xs.length = n)
     (full : readLE heap (v + 16#64) 8 = c + BitVec.ofNat 64 (32 * n)) :
     Row p H v c n xs heap :=
   ⟨first, by rw [size]; exact last, full, h.own, h.wrap, h.live, size.le, row⟩
+
+/-- `ComputeMerkleRoot` keeps the frame of its caller. -/
+theorem Fresh.frame {v : Word} (h : Fresh p H S c n m heap)
+    (at_ : Places p H S (q 10) (q 12) m) (keeps : H.Keeps (rootRanges v c n q) heap out)
+    (part : Part (a, k) S) (one : Apart (q 2 - 4320#64, 4320) (a, k))
+    (two : Apart (v, 24) (a, k)) : Copy heap out a a k := by
+  refine keeps_copy keeps (taken_part h.stack part) ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  refine ⟨two, (h.apart at_.stack).mono_right part, ?_, (at_.gap.mono part).symm, one⟩
+  by_cases null : q 12 = 0#64
+  · rw [flagSize, ite_eq_left null]
+    exact fun x hit => absurd hit (Nat.not_lt_zero _)
+  · obtain ⟨_, _, gap, _⟩ := at_.flag.resolve_left null
+    rw [flagSize, ite_eq_right null]
+    exact (gap.mono part).symm
+
+/-- The stack is in use after `ComputeMerkleRoot`, apart from the block that the
+vector then holds. -/
+theorem Fresh.held {v : Word} (h : Fresh p H S c n m heap) (own : H.Owned m S.1 S.2)
+    (done : Rooted p H v c n n q heap xs d size out) (part : Part (a, k) S) :
+    H.Owned out a k ∧ Apart (d, 32 * size) (a, k) := by
+  have gap := h.apart own
+  refine ⟨fun i lt => ?_, fun x hit other => ?_⟩
+  · have mine := part _ (hits_offset lt)
+    exact done.used _ (h.stack.hit mine) fun hit => gap _ hit mine
+  · have mine := part x other
+    exact gap x (done.from_ x hit (h.stack.hit mine)) mine
 
 /-- What the caller of the whole computation learns. The old blocks are live, and
 nothing else in use has changed. -/
