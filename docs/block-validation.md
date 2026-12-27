@@ -370,6 +370,7 @@ state the same as on RV64.
 | `blockIndex.SetStatusFlags` | btcd x86-64 | [`leads_indexSetStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdSetStatus.lean) |
 | `BlockChain.getReorganizeNodes` | btcd x86-64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/X86/Chain/BtcdNodes.lean) |
 | `BlockChain.verifyReorganizationValidity` | btcd x86-64 | [`leads_verify`](../BtcLean/Impl/ISA/X86/Chain/BtcdVerifyWhole.lean) |
+| `BlockChain.reorganizeChain` | btcd x86-64 | [`leads_reorganize`](../BtcLean/Impl/ISA/X86/Chain/BtcdSwitchWhole.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd x86-64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd x86-64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd x86-64 | [`leads_txSize`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxSize.lean) |
@@ -624,6 +625,15 @@ refused block and the blocks behind it, and it returns an error. The functions f
 coins and scripts are contracts here
 ([`CoinLibrary`](../BtcLean/Impl/ISA/X86/Chain/CoinLibrary.lean),
 [`UndoLibrary`](../BtcLean/Impl/ISA/X86/Chain/UndoLibrary.lean)).
+
+`reorganizeChain` is proved on x86-64 as well
+([`leads_reorganize`](../BtcLean/Impl/ISA/X86/Chain/BtcdSwitchWhole.lean)). It runs the
+check above first. Then it removes the blocks above the fork and connects those of the
+new branch. The theorem has three results. All blocks of the branch are connected and the
+last one is the tip. Or the check refused a block, and the function returns an error. Or
+the coin cache misses a coin for a block of the branch, and the function returns an error
+when it has connected only the blocks before that one. The function is also proved for two
+empty lists ([`leads_reorganizeNone`](../BtcLean/Impl/ISA/X86/Chain/BtcdSwitchNone.lean)).
 
 ### Parsing (M5)
 
