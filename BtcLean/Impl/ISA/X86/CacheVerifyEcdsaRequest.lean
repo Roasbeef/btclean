@@ -15,7 +15,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SignatureCache hasKeyLength)
-open CacheVerify (block Texts Held)
+open CacheVerify (block Texts Refers)
 open Core (CacheSeat)
 open Hasher (user)
 open ShaReply (argument)
@@ -49,7 +49,7 @@ structure Request (p : Permissions) (sp : Word) (s : State) (seat : CacheSeat)
   /-- The stack guard is a caller range. -/
   guard : Foreign (user p) (block 88) sp (s.fsBase + 40#64) 8
   /-- The checker and its cache. -/
-  held : Held p (block 88) sp (s.fsBase + 40#64) this seat cache s.mem
+  held : Refers p (block 88) sp (s.fsBase + 40#64) this seat cache s.mem
   /-- The signature hash is a caller range. -/
   hashArea : Foreign (user p) (block 88) sp hash 32
   /-- Its bytes. -/

@@ -21,7 +21,8 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.SlotHeap (slotHeap)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.X86.CheckSig (checkSigLibrary checkSigLibrary_covers)
+open BtcLean.Impl.ISA.X86.CheckSig (checkSigLibrary checkSigLibrary_confined
+  checkSigLibrary_covers)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {encode : Point → Vector UInt8 64}
@@ -85,6 +86,15 @@ theorem spendLibrary_covers
   · exact Library.join_right (.refl fun _ _ => compareLibrary_replies)
       fun s one two => two.elim (fun two => other two (one.1 ▸ by decide))
         fun two => (ripemd two).2 one.1
+
+/-- Each call has a reply that changes only writable bytes, if the storage
+functions have such replies. -/
+theorem spendLibrary_confined (heap : (heapLibrary H).Confined (OwnWrites p)) :
+    (spendLibrary p H encode pair).Confined (OwnWrites p) :=
+  ((checkSigLibrary_confined heap).join short_confined fun _ _ one two =>
+    absurd (ripemd two).1 (other one)).join compare_confined fun _ _ one two =>
+      absurd one fun one => one.elim (fun one => other one (two.1 ▸ by decide))
+        fun one => (ripemd one).2 two.1
 
 /-- With the slot allocator one library covers all contracts. -/
 theorem slotSpendLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word} {w : Nat}

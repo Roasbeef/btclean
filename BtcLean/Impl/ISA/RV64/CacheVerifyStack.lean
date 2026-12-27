@@ -25,12 +25,12 @@ open CoreSha (Service)
 open Hasher (Routine Env)
 open StackBlock (Nested Within spots)
 
-/-- The stack block of a verifier up to its call of the base class. It holds
-the frame of 112 bytes, the frame of the function that computes the entry and
-4 KiB below it. -/
-abbrev block : Word × Nat := (18446744073709547360#64, 4368)
+/-- The stack block of a verifier without its call of the base class. It holds
+the frame of 112 bytes and the stack of the calls that compute the entry, look
+it up and store it. The last one needs 4576 bytes. -/
+abbrev block : Word × Nat := (18446744073709547040#64, 4688)
 
-/-- The stack that a verifier needs up to its call of the base class. -/
+/-- The stack that a verifier needs without its call of the base class. -/
 structure Stack (p : Permissions) (sp : Word) : Prop where
   /-- The stack pointer has the alignment of the calling convention. -/
   aligned : sp.toNat % 16 = 0

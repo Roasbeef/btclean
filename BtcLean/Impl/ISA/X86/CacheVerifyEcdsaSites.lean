@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.SignatureCacheImages
+import BtcLean.Impl.ISA.X86.CacheVerifyRefers
 import BtcLean.Impl.ISA.X86.CacheVerifyStack
 import BtcLean.Impl.ISA.X86.Calling
 import BtcLean.Impl.ISA.X86.CoreTapSeed
@@ -21,7 +23,7 @@ import BtcLean.Impl.ISA.X86.WalkTactic
   * An entry in the cache is a valid signature. Otherwise the arguments are
     passed to the base class.
   * Without the permission to add entries, the verdict of the base class is
-    returned.
+    returned. Otherwise the entry of a valid signature is added first.
 -/
 
 namespace BtcLean.Impl.ISA.X86.CacheVerifyEcdsa
@@ -98,13 +100,13 @@ theorem enter (text : Text p m) (room : StackRoom p 4264 88 8 sp) (top : r 4 = s
 /-- The entry is passed to the lookup, which may mark it. -/
 theorem lookupSite (h : Point routine sp fs m rs g 81#64 t) (env : Env routine p sp t.mem)
     (this_ : g 3 = this) (entry : g 13 = sp)
-    (object : UserSpan p.readable (this + 40#64) 16) (store : readLE t.mem (this + 40#64) 1 = 0)
+    (object : UserSpan p.readable (this + 40#64) 16)
     (cache : readLE t.mem (this + 48#64) 8 = place) :
     CheckedArrives p t (fun u =>
       Calling sp fs g t.mem coreAMD64SignatureCacheGetBase (here + 103#64) u ∧
-      u.regs 7 = place ∧ u.regs 6 = sp ∧ u.regs 2 = 1) := by
+      u.regs 7 = place ∧ u.regs 6 = sp ∧
+      u.regs 2 = readLE t.mem (this + 40#64) 1 ^^^ 1) := by
   tap_open h env t here coreAMD64CachingVerifyECDSASignature as r f mem top kept df change code ex
-  replace store : readLE mem (this + 40#64) 1 = 0 := store
   replace cache : readLE mem (this + 48#64) 8 = place := cache
   have r3 : r 3 = this := (kept 3 (by decide)).trans this_
   have r13 : r 13 = sp := (kept 13 (by decide)).trans entry
@@ -112,10 +114,11 @@ theorem lookupSite (h : Point routine sp fs m rs g 81#64 t) (env : Env routine p
     have := object.field 8 8 (by decide)
     rwa [BitVec.add_assoc] at this
   x86_block code
-  x86_norm [r3, r13, store, cache]
+  x86_norm [r3, r13, cache]
   rw [top, ← Eval.WitnessHash.link_eq]
   exact ⟨by simpa using object.field 0 1 (by decide), second, env.push, by dsimp only; decide, _,
-    .refl, ⟨rfl, rfl, rfl, rfl, by x86_kept kept with []⟩, rfl, rfl, rfl⟩
+    .refl, ⟨rfl, rfl, rfl, rfl, by x86_kept kept with []⟩, rfl, rfl,
+    CacheVerify.erase_flag mem (this + 40#64)⟩
 
 /-- Without an entry the arguments are passed to the base class. -/
 theorem missSite (h : Point routine sp fs m rs g 103#64 t) (env : Env routine p sp t.mem)
@@ -149,15 +152,17 @@ theorem hitSite (h : Point routine sp fs m rs g 103#64 t) (env : Env routine p s
     rfl, rfl⟩
 
 /-- The verdict of the base class is returned. A checker without the
-permission to add entries does not add one. -/
+permission to add entries does not add one, and no checker adds an invalid
+signature. -/
 theorem baseSite {ok : Bool} (h : Point routine sp fs m rs g 161#64 t)
     (env : Env routine p sp t.mem) (this_ : g 3 = this)
-    (object : UserSpan p.readable (this + 40#64) 1) (store : readLE t.mem (this + 40#64) 1 = 0)
+    (object : UserSpan p.readable (this + 40#64) 1)
+    (store : ok = true → readLE t.mem (this + 40#64) 1 = 0)
     (bit : (t.regs 0).truncate 8 = if ok then 1#8 else 0#8) :
     CheckedArrives p t (fun u => Point routine sp fs m rs g 112#64 u ∧ u.mem = t.mem ∧
       (u.regs 0).truncate 8 = if ok then 1#8 else 0#8) := by
   tap_open h env t here coreAMD64CachingVerifyECDSASignature as r f mem top kept df change code ex
-  replace store : readLE mem (this + 40#64) 1 = 0 := store
+  replace store : ok = true → readLE mem (this + 40#64) 1 = 0 := store
   replace bit : (r 0).truncate 8 = if ok then 1#8 else 0#8 := bit
   have r3 : r 3 = this := (kept 3 (by decide)).trans this_
   x86_block code 112
@@ -167,12 +172,54 @@ theorem baseSite {ok : Bool} (h : Point routine sp fs m rs g 161#64 t)
     exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, top, kept, rfl, df, change⟩, rfl, bit⟩
   · simp (config := { decide := true }) only [↓reduceIte]
     x86_block code 112
-    x86_norm [r3, store]
+    x86_norm [r3, store rfl]
     refine ⟨object, ?_⟩
     simp (config := { decide := true }) only [↓reduceIte]
     x86_block code 112
     exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, top, by x86_kept kept with [], rfl, df,
       change⟩, rfl, rfl⟩
+
+/-- With the permission to add entries, the entry of a valid signature is passed
+to `SignatureCache::Set`. -/
+theorem saveSite (h : Point routine sp fs m rs g 161#64 t) (env : Env routine p sp t.mem)
+    (this_ : g 3 = this) (entry : g 13 = sp)
+    (object : UserSpan p.readable (this + 40#64) 16) (store : readLE t.mem (this + 40#64) 1 ≠ 0)
+    (cache : readLE t.mem (this + 48#64) 8 = place) (bit : (t.regs 0).truncate 8 = 1#8) :
+    CheckedArrives p t (fun u =>
+      Calling sp fs g t.mem coreAMD64SignatureCacheSetBase (here + 183#64) u ∧
+      u.regs 7 = place ∧ u.regs 6 = sp) := by
+  tap_open h env t here coreAMD64CachingVerifyECDSASignature as r f mem top kept df change code ex
+  replace store : readLE mem (this + 40#64) 1 ≠ 0 := store
+  replace cache : readLE mem (this + 48#64) 8 = place := cache
+  replace bit : (r 0).truncate 8 = 1#8 := bit
+  have r3 : r 3 = this := (kept 3 (by decide)).trans this_
+  have r13 : r 13 = sp := (kept 13 (by decide)).trans entry
+  have second : UserSpan p.readable (this + 48#64) 8 := by
+    have := object.field 8 8 (by decide)
+    rwa [BitVec.add_assoc] at this
+  x86_block code
+  rw [bit]
+  simp (config := { decide := true }) only [↓reduceIte]
+  x86_block code
+  x86_norm [r3]
+  refine ⟨by simpa using object.field 0 1 (by decide), ?_⟩
+  rw [CacheVerify.store_flag mem _ store]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  x86_block code
+  x86_norm [r3, r13, cache]
+  rw [top, ← Eval.WitnessHash.link_eq]
+  exact ⟨second, env.push, by dsimp only; decide, _, .refl,
+    ⟨rfl, rfl, rfl, rfl, by x86_kept kept with []⟩, rfl, rfl⟩
+
+/-- The function returns true when the entry has been added. -/
+theorem savedSite (h : Point routine sp fs m rs g 183#64 t) (env : Env routine p sp t.mem) :
+    CheckedArrives p t (fun u => Point routine sp fs m rs g 112#64 u ∧ u.mem = t.mem ∧
+      u.regs 0 = 1) := by
+  tap_open h env t here coreAMD64CachingVerifyECDSASignature as r f mem top kept df change code ex
+  x86_block code 112
+  x86_block code 112
+  exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, top, by x86_kept kept with [], rfl, df, change⟩,
+    rfl, rfl⟩
 
 /-- With the guard intact the function returns to the caller. -/
 theorem finish (h : Point routine sp fs m rs g 112#64 t) (env : Env routine p sp t.mem)

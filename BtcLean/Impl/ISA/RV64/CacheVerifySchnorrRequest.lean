@@ -14,7 +14,7 @@ open BtcLean.Impl.Btcd.RiscV (Word State readLE)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SignatureCache)
-open CacheVerify (block Stack Texts Held)
+open CacheVerify (block Stack Texts Refers)
 open Core (CacheSeat)
 open Hasher
 open ShaReply (argument)
@@ -53,7 +53,7 @@ structure Request (p : Permissions) (sp cell : Word) (s : State) (seat : CacheSe
   /-- It is aligned. -/
   round : cell.toNat % 8 = 0
   /-- The checker and its cache. -/
-  held : Held p block sp cell this seat cache s.mem
+  held : Refers p block sp cell this seat cache s.mem
   /-- The signature hash is a caller range. -/
   hashArea : Foreign p.readable block sp hash 32
   /-- Its bytes. -/

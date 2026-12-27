@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LibraryJoin
 import BtcLean.Impl.ISA.X86.CheckSigLinkedHelper
+import BtcLean.Impl.ISA.X86.OutsideConfined
 import BtcLean.Impl.ISA.X86.SlotLibrary
 
 /-!
@@ -65,6 +66,13 @@ theorem checkSigLibrary_covers
       fun _ one two => heap_sha two one) fun _ => sha_secp,
     Library.join_right (.refl fun _ => secpLibrary_replies) fun _ one two =>
       two.elim (fun heap => heap_secp heap one) fun sha => sha_secp sha one⟩
+
+/-- Each call has a reply that changes only writable bytes, if the storage
+functions have such replies. -/
+theorem checkSigLibrary_confined (heap : (heapLibrary H).Confined (OwnWrites p)) :
+    (checkSigLibrary p H encode pair).Confined (OwnWrites p) :=
+  (heap.join sha_confined fun _ _ one two => absurd two (heap_sha one)).join secp_confined
+    fun _ _ one two => absurd two (one.elim heap_secp sha_secp)
 
 /-- With the slot allocator the library covers all three contracts. The
 conditions on the outside functions can be met together. -/
