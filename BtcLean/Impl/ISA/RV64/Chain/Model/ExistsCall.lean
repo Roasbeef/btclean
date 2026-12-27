@@ -35,8 +35,11 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     fun k => if k = 1 then 0#64 else if k = 2 then 0x28000000#64 else if k = 27 then
       0x0f000000#64 else r k, first (parts l.toArray), fun k one two thread => ?_,
     jumps_linked small', work_linked small', header_linked small', sizes_linked small',
-    time_linked small', context_linked small', checkpoint_linked small', types_loaded small',
-    logTypes_loaded small', logger rfl small', tables_loaded small', globals_loaded small',
+    time_linked small', context_linked small', checkpoint_linked small', accept_linked small',
+    index_linked small', view_linked small', lock_linked small', types_loaded small',
+    logTypes_loaded small', logger rfl small', infoLogger rfl small', fourValuesType_loaded small',
+    nodePointerType_loaded small', flushClosureType_loaded small', updateMethod_loaded small',
+    tables_loaded small', globals_loaded small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨stack, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
       (by simp) (List.pairwise_singleton _ _) room,

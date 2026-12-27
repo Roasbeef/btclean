@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptFirst
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptGrow
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptRest
-import BtcLean.Impl.ISA.RV64.Chain.HeaderCode
+import BtcLean.Impl.ISA.RV64.Chain.AcceptCode
 import BtcLean.Impl.ISA.RV64.Chain.HeaderGiven
 import BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome
 import BtcLean.Impl.ISA.RV64.Chain.HeadersKeep
@@ -49,7 +49,7 @@ set_option maxRecDepth 65536 in
 /-- The part of the run that starts with the known or new node. -/
 private theorem settle {rs : List (Word × Nat)} {cost' e : Nat} {t : State}
     (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLibrary G) (copy : SliceCopy G)
-    (lib : IndexLibrary G V) (code : HeaderCode G t.mem)
+    (lib : IndexLibrary G V) (code : AcceptCode G t.mem)
     (given : HeaderGiven G V P S (u 10) i v w₁ w₂ times good last)
     (head : HeaderAt G S (u 11) h) (world : World G S m) (high : (u 2).toNat ≤ G.top)
     (able : ∀ r ∈ s.ranges, Able G S r) (first : HeadersAt G V P S m i v s T H)
@@ -179,7 +179,7 @@ private theorem resume {S' : Given} {a : Word} {e : Nat} {q : Nat → Word} {hea
 /-- The function decides about one block header. -/
 theorem leads_acceptHeader (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
     (sort : SortLibrary G) (hashes : HashLibrary G) (blocks : BlockLibrary G) (copy : SliceCopy G)
-    (lib : IndexLibrary G V) (code : HeaderCode G m)
+    (lib : IndexLibrary G V) (code : AcceptCode G m)
     (ready : Ready G S u m (acceptRanges u i v s.array s.room) (s.map ++ s.marks)
       (G.deep + 808 + 248) cost)
     (able : ∀ r ∈ s.map ++ s.marks, Able G S r)

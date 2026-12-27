@@ -46,7 +46,7 @@ theorem leads_findNode (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexRV64
     Leads G.p G.lib ⟨btcdRV64IndexLookupBase, r, m⟩
       (Returned G ⟨btcdRV64IndexLookupBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 40#64, 4)] 0
         fun q heap => q 10 = f (hashKey H) ∧ readLE heap (r 10 + 40#64) 4 = 0#64) := by
-  rw [← bytes_key bytes]
+  rw [← hashKey_at bytes]
   exact leads_indexLookup lib code ready spill lock free index key
 
 set_option maxRecDepth 65536 in

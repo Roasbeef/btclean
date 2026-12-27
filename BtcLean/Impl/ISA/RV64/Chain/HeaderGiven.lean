@@ -1,5 +1,6 @@
 import BtcLean.Consensus.HeaderChain.Params
 import BtcLean.Impl.ISA.BlockImages.BtcdIndexRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdViewRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptLogs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckpoints
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals

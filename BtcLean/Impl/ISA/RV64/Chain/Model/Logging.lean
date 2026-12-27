@@ -6,11 +6,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
   # A logger in the simple program
 
   The logger of the binary is an object of the package `btclog`. The simple
-  library has a function at the address of its method `Debugf` that prints
-  nothing.
+  library has functions at the addresses of its methods `Debugf` and `Infof` that
+  print nothing.
 
   Checked claims:
-  * `logger`: the memory has this logger, and it meets the contract.
+  * `logger` and `infoLogger`: the memory has this logger, and it meets the
+    contracts.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -19,23 +20,39 @@ open BtcLean.Impl.Btcd.RiscV (Word State)
 open BtcLean.Impl.ISA.BlockImages
 open Go Wide
 
-variable {serve : Word → State → State} {bytes : Array (BitVec 8)}
+variable {serve : Word → State → State} {bytes : Array (BitVec 8)} {k f : Word}
 
-/-- The variable `log` has a logger. -/
-theorem logger (at_ : serve 0x2bb4a0#64 = silent) (small : bytes.size ≤ 0x100000) :
-    Logger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64 where
+private theorem logMethod_at (at_ : serve f = silent) (small : bytes.size ≤ 0x100000)
+    (even : f.toNat % 2 = 0) (loaded : Constant (given (parts bytes)) (0x5de560#64 + k)
+      (Pinned.words [f])) (aligned : (0x5de560#64 + k).toNat % 8 = 0)
+    (fits : (0x5de560#64 + k).toNat + 8 ≤ 2 ^ 64) :
+    LogMethod (program serve) (given (parts bytes)) 0xa77560#64 k 0x5de560#64 logObject f where
   shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   own := (logVar_loaded small).own
   table := Pinned.read_words (l := [0x5de560#64, logObject]) (logVar_loaded small).mapped (i := 0)
     (by decide)
   object := Pinned.read_words (l := [0x5de560#64, logObject]) (logVar_loaded small).mapped (i := 1)
     (by decide)
-  shown' := ⟨by decide, by decide, fun _ _ => trivial⟩
-  own' := (logMethod_loaded small).own
-  method := Pinned.read_words (l := [0x2bb4a0#64]) (logMethod_loaded small).mapped (i := 0)
-    (by decide)
-  even := by decide
+  shown' := ⟨aligned, fits, fun _ _ => trivial⟩
+  own' := by
+    have := loaded.own
+    rwa [Pinned.words_size] at this
+  method := by
+    have := Pinned.read_words (l := [f]) loaded.mapped (i := 0) (Nat.lt_succ_self 0)
+    rwa [BitVec.add_zero] at this
+  even := even
   call S r m l k _ _ _ _ _ _ _ _ :=
     leads_serve at_ .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl trivial)
+
+/-- The variable `log` has a logger. -/
+theorem logger (at_ : serve 0x2bb4a0#64 = silent) (small : bytes.size ≤ 0x100000) :
+    Logger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64 :=
+  logMethod_at at_ small (by decide) (logMethod_loaded small) (by decide) (by decide)
+
+/-- It has the method `Infof`, too. -/
+theorem infoLogger (at_ : serve 0x2bb590#64 = silent) (small : bytes.size ≤ 0x100000) :
+    InfoLogger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject
+      0x2bb590#64 :=
+  logMethod_at at_ small (by decide) (infoMethod_loaded small) (by decide) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

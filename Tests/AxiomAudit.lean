@@ -20090,6 +20090,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.genesis_headers
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_headerChoice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptFirst
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptGrow
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptRest

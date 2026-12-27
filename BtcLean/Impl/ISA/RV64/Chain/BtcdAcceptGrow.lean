@@ -195,7 +195,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   case refine_19 => exact lock.same (by region)
   case refine_21 =>
     simp only [↓readPut]
-    exact (key_same (by region)).trans (bytes_key hash)
+    exact (key_same (by region)).trans (hashKey_at hash)
   case refine_22 =>
     clear pool nodes marks
     go_next q₃ heap ⟨lock, ms', hs', pool, news, nodes, marks, apart'⟩

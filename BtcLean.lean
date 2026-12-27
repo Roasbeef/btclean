@@ -12985,6 +12985,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptFirst
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptGrow
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptHash
+import BtcLean.Impl.ISA.RV64.Chain.AcceptCode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptHeader
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptLogs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptNode
@@ -13004,7 +13005,6 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.TreeAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.TreeGrow
 import BtcLean.Impl.ISA.RV64.Chain.Go.TreeView
 import BtcLean.Impl.ISA.RV64.Chain.HeaderChoice
-import BtcLean.Impl.ISA.RV64.Chain.HeaderCode
 import BtcLean.Impl.ISA.RV64.Chain.HeaderGiven
 import BtcLean.Impl.ISA.RV64.Chain.HeaderGrown
 import BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome
@@ -13015,6 +13015,15 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTree
 import BtcLean.Impl.ISA.RV64.Chain.HeadersAt
 import BtcLean.Impl.ISA.RV64.Chain.HeadersKeep
 import BtcLean.Impl.ISA.RV64.Chain.HeadersMore
+import BtcLean.Impl.ISA.RV64.Chain.Model.Prepared
+import BtcLean.Impl.ISA.RV64.Chain.Model.Links
+import BtcLean.Impl.ISA.RV64.Chain.Model.IndexMaps
+import BtcLean.Impl.ISA.RV64.Chain.Model.SliceCopy
+import BtcLean.Impl.ISA.RV64.Chain.Model.Saving
+import BtcLean.Impl.ISA.RV64.Chain.Model.ChainFields
+import BtcLean.Impl.ISA.RV64.Chain.Model.HeaderPage
+import BtcLean.Impl.ISA.RV64.Chain.Model.GenesisState
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsHeaderChoice
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime

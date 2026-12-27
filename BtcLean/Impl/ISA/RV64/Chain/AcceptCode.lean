@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.RV64.WideLoaded
   that it calls.
 
   Checked claims:
-  * `HeaderCode.frozen`: the code stays in memory during a run.
+  * `AcceptCode.frozen`: the code stays in memory during a run.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.BlockImages
 open Wide Go
 
 /-- The machine code is in memory. -/
-structure HeaderCode (G : Program) (m : Memory) : Prop where
+structure AcceptCode (G : Program) (m : Memory) : Prop where
   /-- The branches between the parts. -/
   jumps : Linked G.p BtcdJumpsRV64.image m
   /-- The package `workmath`. -/
@@ -51,8 +51,8 @@ structure HeaderCode (G : Program) (m : Memory) : Prop where
   lock : Linked G.p BtcdLockRV64.image m
 
 /-- The code stays in memory during a run. -/
-theorem HeaderCode.frozen {G : Program} {m heap : Memory} (h : HeaderCode G m)
-    (keep : Frozen G.p m heap) : HeaderCode G heap :=
+theorem AcceptCode.frozen {G : Program} {m heap : Memory} (h : AcceptCode G m)
+    (keep : Frozen G.p m heap) : AcceptCode G heap :=
   ⟨h.jumps.frozen keep, h.work.frozen keep, h.header.frozen keep, h.context.frozen keep,
     h.points.frozen keep, h.time.frozen keep, h.accept.frozen keep, h.index.frozen keep,
     h.view.frozen keep, h.lock.frozen keep⟩

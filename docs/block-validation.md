@@ -296,6 +296,10 @@ The theorem has these conditions:
   [`Database`](../BtcLean/Impl/ISA/RV64/Chain/Go/Database.lean),
   [`Logger`](../BtcLean/Impl/ISA/RV64/Chain/Go/Logger.lean)).
 
+[`runs_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean)
+shows that these conditions can hold at once. It starts with a chain that only has
+the genesis block, for any network such as the main one, and takes any other header.
+
 ### Parsing (M5)
 
 `MsgBlock.BtcDecode` (1004, 1584), `MsgTx.btcDecode` (3916, 5855),
@@ -441,7 +445,9 @@ directory has one simple program that meets all contracts at once:
 Go's maps are contracts, too. [`SetView`](../BtcLean/Impl/ISA/RV64/Chain/Go/SetView.lean)
 hides how the runtime stores a set, and `leads_find` and `leads_insert` in
 [`Pool`](../BtcLean/Impl/ISA/RV64/Chain/Go/Pool.lean) are the rules for a function
-that owns one. The model stores a set as a linked list.
+that owns one. The model stores a set as a linked list. The maps of the block
+index are linked lists, too
+([`IndexMaps`](../BtcLean/Impl/ISA/RV64/Chain/Model/IndexMaps.lean)).
 
 `exists_start` in
 [`Exists`](../BtcLean/Impl/ISA/RV64/Chain/Model/Exists.lean) puts the code of
@@ -455,6 +461,15 @@ is an example with a chain of up to 4000 blocks and the parameters of a network.
 If a function also writes fields of an input object, put these fields right behind
 the input and use the fields `behind` and `zero` of `Called`, as
 [`RunsContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsContext.lean) does.
+
+If some of its objects are inputs and others are not, write their values into the
+page behind the inputs and use `Ready.prepared` in
+[`Prepared`](../BtcLean/Impl/ISA/RV64/Chain/Model/Prepared.lean), as
+[`RunsHeaderChoice`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean) does.
+
+Such a corollary also finds mistakes that Lean does not report. If a module does not
+import the name of a constant, then Lean takes this name as a new variable. In a field
+of a structure, the field then speaks about every value, and no program satisfies it.
 
 For a function that writes the caches of the transactions of a block, use
 `boxed_ready` and `boxes_rows` in

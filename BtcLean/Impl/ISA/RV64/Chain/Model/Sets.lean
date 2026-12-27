@@ -124,6 +124,13 @@ theorem keySize_eq {g : Nat} (type : (t, k, g) ∈ setTypes) : keySize t = k ∧
   · exact ⟨rfl, by decide⟩
   · cases type
 
+/-- No set has the type of the map of the block index. -/
+theorem setType_ne {g : Nat} (type : (t, k, g) ∈ setTypes) : t ≠ 0x4db9e0#64 := by
+  rcases type with _ | ⟨_, _ | ⟨_, type⟩⟩
+  · decide
+  · decide
+  · cases type
+
 /-- A set in memory has one meaning. -/
 theorem has_iff {s : State} (map : sets.holds (s.regs 10) s.mem (s.regs 11) ms K c) :
     Has s ↔ keyAt s.mem (s.regs 12) (keySize (s.regs 10)) ∈ K := by
@@ -160,8 +167,10 @@ theorem link_bytes {key : Word} (room : 8 * ((16 + k + 7) / 8) ≤ heap.room m)
     exact (take_grows (sp := x) (rs := []) room).kept x ⟨live, plain, .inr le_rfl⟩ fun _ mem =>
       by cases mem
 
-/-- The simple library meets the contracts for sets. -/
-theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 = addKey) :
+/-- The simple library meets the contracts for sets. The same address also serves
+the map of the block index, which has another type. -/
+theorem setLibrary (find : serve 0x1d390#64 = findKey)
+    (add : ∀ s : State, s.regs 10 ≠ 0x4db9e0#64 → serve 0x1d610#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
   bound := by
@@ -194,6 +203,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
     simp only [ite_true, this]
   insert S r m k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
+    have add := add ⟨0x1d610#64, r, m⟩ (setType_ne type)
     have known := has_iff (s := ⟨0x1d610#64, r, m⟩) map
     dsimp only at known
     rw [size] at known
@@ -203,7 +213,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
     have shown : Shown access.readable 1 (r 11, 1) :=
       ⟨Nat.mod_one _, (r 11).isLt, fun _ _ => trivial⟩
     by_cases has : Has ⟨0x1d610#64, r, m⟩
-    · refine leads_serve add ?_ ?_
+    · refine leads_served add ?_ ?_
       · simp only [addKey, ite_eq_left has]
         exact .refl
       · simp only [addKey, ite_eq_left has]
@@ -253,7 +263,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey) (add : serve 0x1d610#64 =
         rw [BitVec.add_assoc, ← BitVec.ofNat_add, own _ (by omega), node, ite_eq_right (by omega),
           ite_eq_right (by omega), Nat.add_sub_cancel_left]
     have missing : keyAt m (r 12) k ∉ l := fun mem => has (known.mpr (List.mem_toFinset.mpr mem))
-    refine leads_serve add ?_ ?_
+    refine leads_served add ?_ ?_
     · simp only [addKey, ite_eq_right has, size]
       exact grows.frozen
     · simp only [addKey, ite_eq_right has, size]

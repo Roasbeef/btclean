@@ -15,8 +15,8 @@ import BtcLean.Impl.ISA.Symbolic.Spares
   states to states.
 
   Checked claims:
-  * `leads_serve`: a call of the library leads to every property of the state
-    that its function returns.
+  * `leads_serve` and `leads_served`: a call of the library leads to every property
+    of the state that its function returns.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -98,11 +98,16 @@ def program (serve : Word → State → State) : Program where
 variable {serve : Word → State → State} {f : State → State} {post : State → Prop}
   {pc : Word} {r : Nat → Word} {m : Memory}
 
+/-- A call leads to the state that the library gives for its arguments. -/
+theorem leads_served {t : State} (at_ : serve pc ⟨pc, r, m⟩ = t) (frozen : Frozen access m t.mem)
+    (out : post t) : Leads (program serve).p (program serve).lib ⟨pc, r, m⟩ post := by
+  subst at_
+  exact .call frozen ⟨_, rfl⟩ fun t eq => .done (eq ▸ out)
+
 /-- A call leads to the state that the function returns. -/
 theorem leads_serve (at_ : serve pc = f) (frozen : Frozen access m (f ⟨pc, r, m⟩).mem)
     (out : post (f ⟨pc, r, m⟩)) :
-    Leads (program serve).p (program serve).lib ⟨pc, r, m⟩ post := by
-  subst at_
-  exact .call frozen ⟨_, rfl⟩ fun t eq => .done (eq ▸ out)
+    Leads (program serve).p (program serve).lib ⟨pc, r, m⟩ post :=
+  leads_served (congrFun at_ _) frozen out
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

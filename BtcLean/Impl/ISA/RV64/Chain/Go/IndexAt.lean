@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.Compare
+import BtcLean.Impl.ISA.RV64.Chain.Go.HashKey
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexLibrary
 
 /-!
@@ -11,8 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.IndexLibrary
   Checked claims:
   * `IndexLibrary.look`: `mapaccess1` reads the map of an index that no function
     changes.
-  * `bytes_key` and `key_same`: the key of a hash in memory.
-  * `hashKey_injective`: two hashes have different keys.
+  * `key_same`: the same bytes at the same place give the same key.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -20,9 +20,6 @@ namespace BtcLean.Impl.ISA.RV64.Go
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
-
-/-- The key of a block in the map. -/
-def hashKey (h : Hash256) : List (BitVec 8) := h.bytes.map UInt8.toBitVec
 
 /-- The index at `i` gives the address `f k` for the key `k`. No function changes
 its map. -/
@@ -36,7 +33,7 @@ structure IndexAt (G : Program) (V : IndexView) (S : Given) (i : Word)
   map : ∃ ms, V.nodes S.start (readLE S.start (i + 48#64) 8) ms f n ∧ ∀ s ∈ ms, Within S.I s
 
 variable {G : Program} {S : Given} {V : IndexView} {r : Nat → Word} {m : Memory}
-  {f : List (BitVec 8) → Word} {n : Nat} {a : Word} {h : Hash256}
+  {f : List (BitVec 8) → Word} {n : Nat} {a : Word}
 
 /-- `mapaccess1` reads the map of the index. -/
 theorem IndexLibrary.look (lib : IndexLibrary G V) (index : IndexAt G V S a f n)
@@ -57,19 +54,8 @@ theorem IndexLibrary.look (lib : IndexLibrary G V) (index : IndexAt G V S a f n)
     · exact ready.separate.1 _ (.head _)
     · exact more.separate.1 s mem
 
-/-- The bytes of a hash in memory are its key. -/
-theorem bytes_key (bytes : Symbolic.Bytes m a h.bytes) : keyAt m a 32 = hashKey h := by
-  refine List.ext_getElem (by simp [keyAt, hashKey, h.2]) fun j one two => ?_
-  have lt : j < 32 := by simpa [keyAt] using one
-  simp only [keyAt, hashKey, List.getElem_map, List.getElem_range]
-  exact bytes j (by rw [h.2]; exact lt)
-
 /-- The same number of bytes at the same place gives the same key. -/
 theorem key_same {m' : Memory} (same : Same (a, n) m m') : keyAt m' a n = keyAt m a n :=
   List.map_congr_left fun _ mem => same _ (hits_offset (List.mem_range.mp mem))
-
-/-- Different hashes have different keys. -/
-theorem hashKey_injective : Function.Injective hashKey := fun _ _ eq =>
-  Subtype.ext (List.map_injective_iff.mpr (fun _ _ => UInt8.toBitVec_inj.mp) eq)
 
 end BtcLean.Impl.ISA.RV64.Go

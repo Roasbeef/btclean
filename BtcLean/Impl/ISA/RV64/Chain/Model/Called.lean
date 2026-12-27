@@ -1,7 +1,11 @@
+import BtcLean.Impl.ISA.BlockImages.BtcdAcceptRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdIndexRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdLockRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdViewRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
@@ -40,12 +44,30 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   context : Linked simple.p BtcdContextRV64.image m
   /-- The checkpoint functions. -/
   checkpoint : Linked simple.p BtcdCheckpointRV64.image m
+  /-- `maybeAcceptBlockHeader`. -/
+  accept : Linked simple.p BtcdAcceptRV64.image m
+  /-- The block index. -/
+  index : Linked simple.p BtcdIndexRV64.image m
+  /-- The views of chains. -/
+  view : Linked simple.p BtcdViewRV64.image m
+  /-- The locks. -/
+  lock : Linked simple.p BtcdLockRV64.image m
   /-- The type descriptors. -/
   types : BtcdTypes S
   /-- The types of the arguments of a log line. -/
   logTypes : LogTypes S
   /-- The logger. -/
   logger : Logger simple S 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64
+  /-- Its method `Infof`. -/
+  info : InfoLogger simple S 0xa77560#64 0x5de560#64 logObject 0x2bb590#64
+  /-- The type of four arguments of a log line. -/
+  four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType
+  /-- The type of a pointer to a node. -/
+  pointer : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType
+  /-- The type of the closure in `flushToDB`. -/
+  closure : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType
+  /-- The entry for the method `Update` of a database. -/
+  update : Constant S updateMethod.1 updateMethod.2
   /-- The tables of methods. -/
   tables : BtcdTables simple S
   /-- The global variables. -/

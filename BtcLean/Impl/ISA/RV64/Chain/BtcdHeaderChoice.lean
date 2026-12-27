@@ -41,7 +41,7 @@ private theorem two_flags (x : Word) (none : x &&& 3#64 = 0#64) :
 function keeps it so. -/
 theorem leads_headerChoice (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
     (sort : SortLibrary G) (hashes : HashLibrary G) (blocks : BlockLibrary G) (copy : SliceCopy G)
-    (lib : IndexLibrary G V) (code : HeaderCode G m)
+    (lib : IndexLibrary G V) (code : AcceptCode G m)
     (ready : Ready G S u m (acceptRanges u i v s.array s.room) (s.map ++ s.marks)
       (G.deep + 808 + 248) cost)
     (able : ∀ r ∈ s.map ++ s.marks, Able G S r)
