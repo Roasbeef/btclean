@@ -107,14 +107,14 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     Leads G.p G.lib ⟨0x2f0a58#64, r, m⟩
       (Returned G ⟨0x2f0a58#64, r, m⟩ ([(r 2 + 8#64, 24), (r 12, 24)] ++ cs)
         (C.cost (c.count + B.size)) fun q heap =>
-          (CoinsExist (C.after c.chain) B → q 10 = 0#64 ∧
+          (C.exist (C.after c.chain) B → q 10 = 0#64 ∧
             Coins G C S b cs (c.count + B.size) m heap { c with
               ahead := some B
               view := none
               inputs := none
               spent := fun x B' => c.spent x B' ∨
                 x = (readLE heap (r 12) 8, readLE heap (r 12 + 8#64) 8) ∧ B' = B }) ∧
-          (¬CoinsExist (C.after c.chain) B → q 10 ≠ 0#64 ∧ q 10 ≠ ruleErrorTable))
+          (¬C.exist (C.after c.chain) B → q 10 ≠ 0#64 ∧ q 10 ≠ ruleErrorTable))
   /-- `connectBlock` saves the block index, appends the block to the best chain and saves
   the new state. The slice with the spent coins has its three words in X13, X14 and
   X15. -/
@@ -130,7 +130,7 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     Owned G.p.readable G.p.writable 8 (p, 8 * cap) → l = (C.after c.chain).headers →
     ChainAt G S (r 11) (B.header :: l) → C.holds S m b cs c → c.ahead = some B →
     c.blocks (r 12) B (c.chain.length + 1) → c.spent (r 13, r 14) B →
-    BlockPasses C.pow C.params (C.after c.chain) B → CoinsExist (C.after c.chain) B →
+    BlockPasses C.pow C.params (C.after c.chain) B → C.exist (C.after c.chain) B →
     Linked G.p C.code m →
     Leads G.p G.lib ⟨0x2dcaf8#64, r, m⟩
       (Returned G ⟨0x2dcaf8#64, r, m⟩
