@@ -20274,5 +20274,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.blockPasses_iff
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.of_answers
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.answers
+#assert_axioms BtcLean.Impl.ISA.BlockRules.block_cut
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listStore
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listStep
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countWidth
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_newTransactions
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.NewTxList.block
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_firstSanity
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_firstSanity
 
 end Tests.AxiomAudit
