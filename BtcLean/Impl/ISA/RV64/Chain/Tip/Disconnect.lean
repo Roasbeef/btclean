@@ -23,9 +23,20 @@ coins, saves the transactions of the block, and makes the entry before the tip t
 theorem leads_disconnectTip (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e) :
     Performs p lib H C.idle K (undoRoom c most) 1048576 V R (verdictParts T.verdict ts)
       coreRV64DisconnectTipBase r m (Undone p H K T.verdict i V (xs ++ [d])) := by
+  have total : undoRoom c most = units 168 + 24 * c + most * c := rfl
   refine leads_undoOpen entry fun u heap s regs u10 block live state => ?_
-  refine leads_undoBlank entry state block regs u10 fun u heap regs u1 u10 u11 u12 blank state => ?_
-  trace_state
-  sorry
+  have ⟨⟨host, _⟩, _⟩ := state.base entry.ready.later
+  have nonzero : s ≠ 0#64 := host.live (by region)
+  refine leads_undoBlank entry state block live nonzero regs u10
+    fun u heap regs u1 u10 u11 u12 blank state live => ?_
+  refine leads_undoRead entry state regs u1 u10 u11 u12 blank live fun u heap regs u9 state => ?_
+  refine leads_undoCheck entry state regs u9 (by omega) fun u heap regs u9 state => ?_
+  refine leads_undoMerge entry state regs u9 (by omega) fun u heap cs regs shell state => ?_
+  refine leads_undoShell entry state regs shell fun u heap regs state => ?_
+  refine leads_undoFlush entry state regs (by omega) rfl fun u heap g us regs good state => ?_
+  refine leads_undoPool entry state regs (by omega) rfl rfl fun u heap w k regs le state => ?_
+  refine leads_undoTip entry state regs (by omega) rfl fun u heap W regs active alike state => ?_
+  refine leads_undoTell entry state regs (by omega) nonzero fun u heap regs state => ?_
+  exact leads_undoDone entry state regs (by omega) good active alike
 
 end BtcLean.Impl.ISA.RV64.Chain
