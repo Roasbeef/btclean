@@ -472,6 +472,10 @@ import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.TotalHash
 import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.LoopRegs
 import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.CostRound
 import BtcLean.Impl.ISA.RV64.Chain.SigOpCost
+import BtcLean.Impl.ISA.RV64.Chain.NameRegs
+import BtcLean.Impl.ISA.RV64.Chain.Coins.FetchCoin
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Watching
+import BtcLean.Impl.ISA.RV64.Chain.Coins.AccessProof
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame

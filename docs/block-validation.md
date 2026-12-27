@@ -41,6 +41,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CountWitnessSigOps` | Core RV64 | [`leads_countWitnessSigOps`](../BtcLean/Impl/ISA/RV64/Chain/InputSigOps.lean) |
 | `GetP2SHSigOpCount`, given the coin lookup | Core RV64 | [`leads_getP2SHSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost/Hash.lean) |
 | `GetTransactionSigOpCost`, given the coin lookup | Core RV64 | [`leads_getTransactionSigOpCost`](../BtcLean/Impl/ISA/RV64/Chain/SigOpCost.lean) |
+| `CCoinsViewCache::AccessCoin`, given `FetchCoin` | Core RV64 | [`accessesCoins`](../BtcLean/Impl/ISA/RV64/Chain/Coins/AccessProof.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |

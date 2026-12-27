@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
 
 set_option maxRecDepth 65536 in
 /-- One round of the loop. -/
-theorem costRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+theorem costRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (total : TotalSite V lib r flags tx utxos coins F m) (plain : ¬tx.Coinbase)
     (lt : i < tx.body.inputs.val.length) (start : readLE m (r 10) 8 = b) {t : State}
     (now : CostLoop V lib cell r b flags tx utxos coins F m i t) :
@@ -68,7 +68,7 @@ theorem costRound (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
   clear regs' u11 u14
   have below : w 2 - 65536#64 = r 2 - 65648#64 := by rw [w2, BitVec.sub_sub]; rfl
   have low : Part (r 2 - 65648#64, 65536) (r 2 - 65760#64, 65760) := by region
-  refine leads_access access (now.site (o := tx.body.inputs.val[i].prevout)
+  refine leads_access access now.same (now.site (o := tx.body.inputs.val[i].prevout)
     (stack := by rw [below]; region) (part := by rw [below]; exact low)
     (link := by rw [w1]; decide) (w10 := w10) (point := by rw [w11]; exact row.point)
     (fixed := by rw [w11]; exact fun x hit => fixed x (Part.head (by decide) x hit)) total.room (by

@@ -24,8 +24,8 @@ theorem totalScan (code : Linked p CoreConnectRV64.image heap) (shown : Shown p.
     (i : Nat) (lt : i < 8) (w : Nat → Word) (end_ : w 13 = b + 32#64)
     (at_ : w 15 = b + BitVec.ofNat 64 (4 * i)) :
     Leads p lib ⟨coreRV64GetTransactionSigOpCostBase + 284#64, w, heap⟩
-      (ScanRound (coreRV64GetTransactionSigOpCostBase + 284#64) (coreRV64GetTransactionSigOpCostBase
-      + 74#64)
+      (ScanRound (coreRV64GetTransactionSigOpCostBase + 284#64)
+        (fun t => t.pc = coreRV64GetTransactionSigOpCostBase + 74#64)
         (coreRV64GetTransactionSigOpCostBase + 294#64) b 15
         [2, 3, 4, 8, 9, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap) := by
   have code' := code .getTransactionSigOpCost
@@ -43,7 +43,7 @@ theorem totalScan (code : Linked p CoreConnectRV64.image heap) (shown : Shown p.
       [2, 3, 4, 8, 9, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] q w)
       (other : readLE heap (b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j)) 1 ≠ 0#64) :
       ScanRound (coreRV64GetTransactionSigOpCostBase + 284#64)
-        (coreRV64GetTransactionSigOpCostBase + 74#64)
+        (fun t => t.pc = coreRV64GetTransactionSigOpCostBase + 74#64)
         (coreRV64GetTransactionSigOpCostBase + 294#64) b 15
         [2, 3, 4, 8, 9, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap
         ⟨coreRV64GetTransactionSigOpCostBase + 74#64, q, heap⟩ :=

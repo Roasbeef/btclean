@@ -24,7 +24,8 @@ theorem hashScan (code : Linked p CoreConnectRV64.image heap) (shown : Shown p.r
     (i : Nat) (lt : i < 8) (w : Nat → Word) (end_ : w 12 = b + 32#64)
     (at_ : w 15 = b + BitVec.ofNat 64 (4 * i)) :
     Leads p lib ⟨coreRV64GetP2SHSigOpCountBase + 202#64, w, heap⟩
-      (ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64) (coreRV64GetP2SHSigOpCountBase + 60#64)
+      (ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64) (fun t => t.pc =
+      coreRV64GetP2SHSigOpCountBase + 60#64)
         (coreRV64GetP2SHSigOpCountBase + 212#64) b 15
         [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap) := by
   have code' := code .getP2SHSigOpCount
@@ -41,7 +42,8 @@ theorem hashScan (code : Linked p CoreConnectRV64.image heap) (shown : Shown p.r
   have found (j : Nat) (small : j < 4) (q : Nat → Word) (same : Keeps
       [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] q w)
       (other : readLE heap (b + (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j)) 1 ≠ 0#64) :
-      ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64) (coreRV64GetP2SHSigOpCountBase + 60#64)
+      ScanRound (coreRV64GetP2SHSigOpCountBase + 202#64)
+        (fun t => t.pc = coreRV64GetP2SHSigOpCountBase + 60#64)
         (coreRV64GetP2SHSigOpCountBase + 212#64) b 15
         [2, 3, 4, 8, 9, 12, 13, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] i w heap
         ⟨coreRV64GetP2SHSigOpCountBase + 60#64, q, heap⟩ :=

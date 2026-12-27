@@ -31,7 +31,7 @@ def fixedCost (flags : Flags) (coins : List Coin) (tx : Tx) : Nat :=
 
 set_option maxRecDepth 65536 in
 /-- The function adds the count of the script hash inputs when the rule is active. -/
-theorem totalHash (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+theorem totalHash (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (total : TotalSite V lib r flags tx utxos coins F m) (start : readLE m (r 10) 8 = b) {t : State}
     (now : TotalAt V lib cell r b tx utxos F m 74#64 (4 * tx.legacySigOpCount) 0 t) :
     Leads p lib t (TotalAt V lib cell r b tx utxos F m 80#64 (fixedCost flags coins tx)
@@ -67,7 +67,7 @@ theorem totalHash (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V
     have low : Part (r 2 - 65760#64, 65648) (r 2 - 65760#64, 65760) := by region
     obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := id now.saved.host
     refine leads_handed (leads_getP2SHSigOpCount (tx := tx) (utxos := utxos) (coins := coins)
-      (F := F') now.saved.host now.saved.code now.saved.callees cover access
+      (F := F') now.saved.host now.saved.code now.saved.callees cover (access.frozen now.same)
       ⟨by rw [w1]; decide, by rw [below]; region, by rw [below]; exact taken_part now.mine low,
         by rw [below]; exact fun f mem => (now.away f mem).mono_right low,
         by rw [w10]; exact site.object.frozen now.same, site.inverses.frozen now.same,

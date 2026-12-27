@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {F F' : List (Word × Nat)} {i n spent cost : Nat} {m heap : Memory} {flags : Flags}
 
 /-- The loop returns the cost of the transaction. -/
-theorem costAll (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+theorem costAll (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (total : TotalSite V lib r flags tx utxos coins F m) (plain : ¬tx.Coinbase)
     (start : readLE m (r 10) 8 = b) {t : State} {k : Nat}
     (rest : i + k = tx.body.inputs.val.length) (lt : i < tx.body.inputs.val.length)
@@ -46,7 +46,7 @@ set_option maxRecDepth 65536 in
 /-- `GetTransactionSigOpCost` returns the cost of the Lean rule. -/
 theorem leads_getTransactionSigOpCost (host : Host p lib cell m)
     (code : Linked p CoreConnectRV64.image m) (callees : Linked p CoreBlockRV64.image m)
-    (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+    (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (total : TotalSite V lib r flags tx utxos coins F m) :
     Leads p lib ⟨coreRV64GetTransactionSigOpCostBase, r, m⟩
       (TotalBack V r utxos F (totalRoom V coins tx) (tx.sigOpCost flags coins) m) := by

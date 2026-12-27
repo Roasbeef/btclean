@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {F F' : List (Word × Nat)} {i n spent cost : Nat} {m heap : Memory}
 
 /-- The loop returns the count of all inputs. -/
-theorem hashAll (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+theorem hashAll (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (site : CostSite V r (r 2 - 65648#64, 65648) tx utxos coins F m) (plain : ¬tx.Coinbase)
     (start : readLE m (r 10) 8 = b)
     (room : ∃ k, H.room m (k + tx.sumOverInputs (hashRoom V) coins)) {t : State} {k : Nat}
@@ -48,7 +48,7 @@ set_option maxRecDepth 65536 in
 /-- `GetP2SHSigOpCount` counts the signature operations of the script hash inputs. -/
 theorem leads_getP2SHSigOpCount (host : Host p lib cell m)
     (code : Linked p CoreConnectRV64.image m) (callees : Linked p CoreBlockRV64.image m)
-    (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib)
+    (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (site : CostSite V r (r 2 - 65648#64, 65648) tx utxos coins F m)
     (room : ∃ k, H.room m (k + tx.sumOverInputs (hashRoom V) coins)) :
     Leads p lib ⟨coreRV64GetP2SHSigOpCountBase, r, m⟩

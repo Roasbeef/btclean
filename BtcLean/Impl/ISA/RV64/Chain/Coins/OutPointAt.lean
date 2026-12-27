@@ -32,4 +32,12 @@ theorem InputAt.point {x : TxIn} (h : InputAt p a x m) : OutPointAt p a x.prevou
   have shown := h.record.shown
   exact ⟨by region, h.txid, h.vout⟩
 
+/-- It survives a step that keeps its bytes. -/
+theorem OutPointAt.copied (h : OutPointAt p a o m) (copy : Copy m heap a a 36) :
+    OutPointAt p a o heap := by
+  obtain ⟨shown, txid, vout⟩ := h
+  refine ⟨shown, fun i lt => ?_, by rv_fact⟩
+  rw [copy i (by rw [Hash256.bytes, Hash256.length_val] at lt; omega)]
+  exact txid i lt
+
 end BtcLean.Impl.ISA.RV64.Chain

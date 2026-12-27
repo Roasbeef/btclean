@@ -22,7 +22,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
-  {r : Nat → Word} {coins : UtxoSet} {F : List (Word × Nat)} {o : OutPoint} {m : Memory}
+  {r : Nat → Word} {coins : UtxoSet} {F : List (Word × Nat)} {o : OutPoint} {m m₀ : Memory}
   {post : State → Prop}
 
 /-- The result of `AccessCoin`: the view stands for the same set, and the object at
@@ -33,19 +33,25 @@ def AccessBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : List
     Through H F [(r 2 - 65536#64, 65536)] V.cost m heap ∧ ∃ F', Grown H m F F' ∧
       V.holds (r 10) coins F' heap ∧ CoinShown p H F' (q 10) (coins.lookup o) heap
 
-/-- The machine code of `AccessCoin` gives the coin that the view stands for. -/
-def AccessesCoins (V : CoinView p H) (lib : Library) : Prop :=
-  ∀ {r coins F o m}, CoinSite V r coins F o m →
+/-- From the memory `m₀` on, the machine code of `AccessCoin` gives the coin that the view
+stands for. -/
+def AccessesCoins (V : CoinView p H) (lib : Library) (m₀ : Memory) : Prop :=
+  ∀ {r coins F o m}, Frozen p m₀ m → CoinSite V 65536 r coins F o m →
     Leads p lib ⟨coreRV64AccessCoinBase, r, m⟩ (AccessBack V r coins F o m)
 
+/-- It does so from any later memory on. -/
+theorem AccessesCoins.frozen (h : AccessesCoins V lib m₀) (same : Frozen p m₀ m) :
+    AccessesCoins V lib m := fun later => h (same.trans later)
+
 /-- A call of `AccessCoin` and the rest of its caller. -/
-theorem leads_access (access : AccessesCoins V lib) (site : CoinSite V r coins F o m)
+theorem leads_access (access : AccessesCoins V lib m₀) (later : Frozen p m₀ m)
+    (site : CoinSite V 65536 r coins F o m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (k : ∀ q heap F', q 2 = r 2 → Keeps CoreSha.saved q r → Frozen p m heap →
       Through H F [(r 2 - 65536#64, 65536)] V.cost m heap → Grown H m F F' →
       V.holds (r 10) coins F' heap → CoinShown p H F' (q 10) (coins.lookup o) heap →
       Leads p lib ⟨r 1, q, heap⟩ post) : Leads p lib ⟨coreRV64AccessCoinBase, r, m⟩ post := by
-  refine leads_handed (access site) keep fun q heap top kept _ back same => ?_
+  refine leads_handed (access later site) keep fun q heap top kept _ back same => ?_
   obtain ⟨step, F', new, view, shown⟩ := back
   exact k q heap F' top kept same step new view shown
 

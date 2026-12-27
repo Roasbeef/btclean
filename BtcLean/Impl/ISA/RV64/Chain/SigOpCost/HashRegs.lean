@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 import BtcLean.Impl.ISA.RV64.Chain.SigOpCost.HashStart
 
 /-!
@@ -9,7 +10,6 @@ adds up.
 Checked claims:
 
 * `add_counts`: the sum of two counts in 32 bit registers is the count of the sum.
-* `name_regs`: a proof can use a name for the registers.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -25,10 +25,6 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
   {r u : Nat → Word} {cell b : Word} {tx : Tx} {utxos : UtxoSet} {coins : List Coin}
   {F F' : List (Word × Nat)} {i n spent cost : Nat} {m heap : Memory}
-
-/-- A name for the registers. -/
-theorem name_regs {pc : Word} {post : State → Prop}
-    (k : ∀ w, w = r → Leads p lib ⟨pc, w, m⟩ post) : Leads p lib ⟨pc, r, m⟩ post := k r rfl
 
 /-- The sum of two counts as 32 bit numbers. -/
 theorem add_counts (n k : Nat) : BitVec.signExtend 64 (BitVec.setWidth 32

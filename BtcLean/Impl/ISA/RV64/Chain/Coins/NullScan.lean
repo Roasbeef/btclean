@@ -1,3 +1,4 @@
+import BtcLean.Consensus.CoinbaseStateless
 import BtcLean.Impl.ISA.RV64.Chain.NullPoint
 import BtcLean.Impl.ISA.RV64.Chain.Reached
 
@@ -20,7 +21,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
-variable {p : Permissions} {lib : Library} {a b next out stop : Word} {m : Memory}
+variable {p : Permissions} {lib : Library} {a b next stop : Word} {out : State → Prop} {m : Memory}
   {u : Nat → Word} {cur : Nat} {kept : List Nat}
 
 /-- The coinbase test on the records in memory. -/
@@ -38,11 +39,13 @@ theorem coinbase_iff {tx : Tx} (rows : Rows p (InputAt p) 104 b tx.body.inputs.v
     obtain ⟨x, eq⟩ := List.length_eq_one_iff.mp one
     exact absurd eq (no x)
 
-/-- The state after the round `i` of the search at `b`. -/
-def ScanRound (next out stop b : Word) (cur : Nat) (kept : List Nat) (i : Nat) (u : Nat → Word)
+/-- The state after the round `i` of the search at `b`. After a nonzero byte the state has
+the property `out`. -/
+def ScanRound (next : Word) (out : State → Prop) (stop b : Word) (cur : Nat) (kept : List Nat)
+  (i : Nat) (u : Nat → Word)
     (m : Memory) (t : State) : Prop :=
   t.mem = m ∧ Keeps kept t.regs u ∧
-    ((t.pc = out ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
+    ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
       (∀ j < 4, readLE m (b + BitVec.ofNat 64 (4 * i + j)) 1 = 0#64) ∧
         t.regs cur = b + BitVec.ofNat 64 (4 * (i + 1)) ∧ t.pc = if i = 7 then stop else next)
 
@@ -50,12 +53,12 @@ def ScanRound (next out stop b : Word) (cur : Nat) (kept : List Nat) (i : Nat) (
 theorem leads_scan (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       Leads p lib ⟨next, w, m⟩ (ScanRound next out stop b cur kept i w m))
     (start : u cur = b) : Leads p lib ⟨next, u, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
-      ((t.pc = out ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
+      ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
         t.pc = stop ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) := by
   suffices claim : ∀ k i, i + k = 7 → ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       (∀ j < 4 * i, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) →
       Leads p lib ⟨next, w, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
-        ((t.pc = out ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
+        ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
           t.pc = stop ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) by
     exact claim 7 0 rfl u (fun _ _ => rfl) (by rw [start]; exact (BitVec.add_zero b).symm)
       fun j no => absurd no (Nat.not_lt_zero j)
