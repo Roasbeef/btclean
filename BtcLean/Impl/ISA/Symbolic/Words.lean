@@ -135,6 +135,51 @@ theorem step_up (k i : Nat) :
     BitVec.ofNat 64 (k * i) + BitVec.ofNat 64 k = BitVec.ofNat 64 (k * (i + 1)) := by
   rw [← BitVec.ofNat_add, Nat.mul_succ]
 
+/-- Counting up in 32 bits. -/
+theorem count_up (h : a + b < 2 ^ 31) :
+    ((BitVec.ofNat 64 a + BitVec.ofNat 64 b).setWidth 32).signExtend 64 =
+      BitVec.ofNat 64 (a + b) := by
+  rw [← BitVec.ofNat_add]
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- The amount of a shift of 32-bit words. -/
+theorem shift_amount (h : a < 32) : (BitVec.ofNat 64 a &&& 31#64).toNat = a := by
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  exact (Nat.and_two_pow_sub_one_eq_mod _ 5).trans (by omega)
+
+/-- The number of whole words in a number of bits. -/
+theorem word_index (x : BitVec 64) : (x.setWidth 32 >>> 5).signExtend 64 =
+    BitVec.ofNat 64 ((x.setWidth 32).toNat / 32) := by
+  have := (x.setWidth 32).isLt
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- The number of remaining bits. -/
+theorem bit_index (x : BitVec 64) :
+    x &&& 31#64 = BitVec.ofNat 64 ((x.setWidth 32).toNat % 32) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_setWidth]
+  refine (Nat.and_two_pow_sub_one_eq_mod _ 5).trans ?_
+  omega
+
+/-- The number of bits that a shift moves to the next word. -/
+theorem bits_left (h : a ≤ b) (small : b < 2 ^ 31) :
+    ((BitVec.ofNat 64 b - BitVec.ofNat 64 a).setWidth 32).signExtend 64 =
+      BitVec.ofNat 64 (b - a) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_setWidth, BitVec.toNat_sub, BitVec.toNat_ofNat,
+    BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- A number times four. -/
+theorem shift_two (a : Nat) : BitVec.ofNat 64 a <<< 2 = BitVec.ofNat 64 (4 * a) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
+
 /-- The value of a small number. -/
 theorem toNat_small (h : a < 2 ^ 64) : (BitVec.ofNat 64 a).toNat = a := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]

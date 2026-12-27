@@ -42,6 +42,11 @@ theorem clear_cons (h : Apart r (a, n)) (k : Clear rs a n) : Clear (r :: rs) a n
   · exact h.reads
   · exact k q mem
 
+/-- The same read at an equal distance. -/
+theorem read_equal (ha : At x o a) (hb : At x o' b) (same : o = o') (h : readLE m b n = v) :
+    readLE m a n = v := by
+  rw [show a = x + o from ha, same, ← show b = x + o' from hb, h]
+
 /-- The same read at an address that is written in another way. -/
 theorem read_same (ha : At x o a) (hb : At x o' b) (same : Nat.beq o.toNat o'.toNat = true)
     (h : readLE m b n = v) : readLE m a n = v := by

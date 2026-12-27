@@ -425,13 +425,17 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
     let some w' := range.lit | return none
     if w' < n' && n' ≤ 8 then return ← gatherBytes facts m a n n'
     let (some o, some o') := (target.start.lit, range.start.lit)
-      | if a == b && n' = w' && w' ≤ 8 then
-          let t := mkNatLit (8 * w')
-          let shifted ← mkAppM ``HShiftRight.hShiftRight #[v, mkNatLit 0]
-          return some (mkApp3 (mkConst ``BitVec.setWidth) t (mkNatLit 64)
-              (mkApp3 (mkConst ``BitVec.setWidth) (mkNatLit 64) t shifted),
-            mkAppN (mkConst ``read_own) #[n, t, older, a, v, truth, truth])
-        else return none
+      | unless n' = w' && w' ≤ 8 do return none
+        let t := mkNatLit (8 * w')
+        let value := mkApp3 (mkConst ``BitVec.setWidth) t (mkNatLit 64)
+          (mkApp3 (mkConst ``BitVec.setWidth) (mkNatLit 64) t
+            (← mkAppM ``HShiftRight.hShiftRight #[v, mkNatLit 0]))
+        let own := mkAppN (mkConst ``read_own) #[n, t, older, b, v, truth, truth]
+        if a == b then return some (value, own)
+        let some eq ← side (← mkEq target.start.off range.start.off) | return none
+        return some (value, mkAppN (mkConst ``read_equal) #[m, target.start.base,
+          target.start.off, range.start.off, a, b, value, n, target.start.proof,
+          range.start.proof, eq, own])
     unless dist o o' + n' ≤ w' && w' ≤ 8 do return none
     if a == b && n' = w' then
       if w' = 8 then return some (v, mkApp3 (mkConst ``read_eight) older a v)
@@ -483,6 +487,11 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
           if ← sameBase b target.start then
             return some (v, mkAppN (mkConst ``read_same) #[m, b.base, target.start.off, b.off, a,
               b.whole, v, n, target.start.proof, b.proof, truth, h])
+        if b.lit.isNone && target.start.lit.isNone then
+          if ← sameBase b target.start then
+            if let some eq ← side (← mkEq target.start.off b.off) then
+              return some (v, mkAppN (mkConst ``read_equal) #[m, b.base, target.start.off, b.off,
+                a, b.whole, v, n, target.start.proof, b.proof, eq, h])
     return none
 
 end

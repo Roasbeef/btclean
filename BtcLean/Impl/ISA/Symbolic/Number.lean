@@ -132,6 +132,26 @@ theorem total_order (small : ∀ i < k, w i < 2 ^ 32) (lt : j < k) (less : w j <
       rw [Nat.add_mul] at this
       omega
 
+/-- A sum is at least each of its terms. -/
+theorem total_ge (lt : j < k) : w j * 2 ^ (32 * j) ≤ total w k := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [total]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp lt with lt | rfl
+    · exact Nat.le_add_right_of_le (ih lt)
+    · exact Nat.le_add_left _ _
+
+/-- Zeros at the top do not count. -/
+theorem total_zeros (le : j ≤ k) (h : ∀ i, j ≤ i → i < k → w i = 0) : total w k = total w j := by
+  induction k with
+  | zero => rw [Nat.le_zero.mp le]
+  | succ k ih =>
+    rcases Nat.lt_or_eq_of_le le with lt | rfl
+    · rw [total, h k (by omega) (by omega), Nat.zero_mul, Nat.add_zero,
+        ih (by omega) fun i one two => h i one (by omega)]
+    · rfl
+
 /-- Changes elsewhere keep a number. -/
 theorem number_changes (c : Changes rs m heap) (h : Clear rs a n) :
     number heap a n = number m a n := by
