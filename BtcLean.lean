@@ -265,6 +265,17 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTxSize
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockWeight
 import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsBlock
+import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckPow
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
+import BtcLean.Impl.ISA.RV64.Chain.PowVerdict
+import BtcLean.Impl.ISA.RV64.Chain.Go.BigAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.OrderWord
+import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
+import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
+import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsCall
+import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsHeader
 import BtcLean.Impl.ISA.RV64.WitnessArithmetic
 import BtcLean.Impl.ISA.RV64.WitnessHeader
 import BtcLean.Impl.ISA.RV64.WitnessInline

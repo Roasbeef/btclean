@@ -19,6 +19,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `UintToArith256` | Core RV64 | [`leads_uintToArith`](../BtcLean/Impl/ISA/RV64/Chain/UintToArith.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd RV64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCompactToBig.lean) |
+| `checkProofOfWork` | btcd RV64 | [`leads_checkPow`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckPow.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 

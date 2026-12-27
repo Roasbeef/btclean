@@ -20014,6 +20014,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_start
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_hashToBig
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_compactToBig
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkPow
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.powVerdict_eq_none_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_checkPow
 
 /-! ## Block structure in btcd on RV64 -/
 

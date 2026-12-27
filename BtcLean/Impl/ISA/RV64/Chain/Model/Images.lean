@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
 /-!
@@ -14,8 +15,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   Checked claims:
   * `images_fit`: these ranges do not overlap.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
-    `bigIntType_constant` and `wordType_constant`: the memory has the code and
-    the constants.
+    `bigIntType_constant`, `wordType_constant` and `types_loaded`: the memory
+    has the code and the constants.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -57,6 +58,8 @@ def codes : List CodeImage :=
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
   codes.map (fun i => (i.base, i.bytes)) ++
     [(btcdRV64BigIntTypeBase, btcdRV64BigIntType), (btcdRV64WordTypeBase, btcdRV64WordType),
+      (btcdRV64RuleErrorTypeBase, btcdRV64RuleErrorType), (btcdRV64HashTypeBase, btcdRV64HashType),
+      (btcdRV64TimeTypeBase, btcdRV64TimeType), (btcdRV64BlockNodeTypeBase, btcdRV64BlockNodeType),
       guard, (input, bytes)]
 
 variable {bytes : Array (BitVec 8)}
@@ -127,14 +130,29 @@ theorem wordType_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) btcdRV64WordTypeBase btcdRV64WordType :=
   start_constant (images_fit small) (List.mem_append_right _ (.tail _ (.head _)))
 
+private theorem constant (small : bytes.size ≤ 0x100000) {t : Word × Array (BitVec 8)}
+    (mem : t ∈ parts bytes) : Constant (given (parts bytes)) t.1 t.2 :=
+  start_constant (images_fit small) mem
+
+/-- The type descriptors are loaded. -/
+theorem types_loaded (small : bytes.size ≤ 0x100000) : BtcdTypes (given (parts bytes)) where
+  bigInt := constant small (List.mem_append_right _ (.head _))
+  word := constant small (List.mem_append_right _ (.tail _ (.head _)))
+  ruleError := constant small (List.mem_append_right _ (.tail _ (.tail _ (.head _))))
+  hash := constant small (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  time := constant small (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+  blockNode :=
+    constant small (List.mem_append_right _
+      (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes :=
-  List.mem_append_right _ (.tail _ (.tail _ (.head _)))
+  List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
 
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  start_constant (images_fit small)
-    (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  constant small (List.mem_append_right _
+    (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

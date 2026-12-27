@@ -51,16 +51,21 @@ theorem number_bytes (byte : ∀ i < n, m (a + BitVec.ofNat 64 i) =
     rw [number, ih fun i lt => byte i (by omega), byte n (Nat.lt_succ_self n), BitVec.toNat_ofNat,
       Nat.pow_succ 256, Nat.mod_mul (a := 256 ^ n), Nat.mul_comm (256 ^ n)]
 
-/-- The slice has the number. -/
-theorem give_limbs (small : digits v < 2 ^ 32) (room : 8 * digits v ≤ heap.room m) :
-    Limbs (give m v) (next m) (digits v) (digits v) v where
+/-- A range with the bytes of a number is a slice without leading zeros. -/
+theorem digits_limbs (small : digits v < 2 ^ 32) (byte : ∀ i < 8 * digits v,
+    m (a + BitVec.ofNat 64 i) = BitVec.ofNat 8 (v / 256 ^ i)) :
+    Limbs m a (digits v) (digits v) v where
   fit := le_rfl
   small := small
-  value := by
-    rw [give, number_bytes fun i lt => take_byte (by omega) lt, Nat.mod_eq_of_lt (lt_digits v)]
+  value := by rw [number_bytes byte, Nat.mod_eq_of_lt (lt_digits v)]
   high some := by
     refine Nat.lt_size.mp ?_
     unfold digits at some ⊢
     omega
+
+/-- The slice has the number. -/
+theorem give_limbs (small : digits v < 2 ^ 32) (room : 8 * digits v ≤ heap.room m) :
+    Limbs (give m v) (next m) (digits v) (digits v) v :=
+  digits_limbs small fun i lt => take_byte (by omega) lt
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
