@@ -21,7 +21,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go
-  (CoinState CoinView Given IndexView cursor leads_note mem_elements triple_owned triple_part word_owned word_part)
+  (CoinState CoinView Given IndexView cursor mem_elements triple_owned triple_part
+  word_owned word_part)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain
 open Wide Go
@@ -42,7 +43,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (own₄ : Owned (reads G.p) (writes G.p) 8 (x, 8))
     (own₅ : Owned (reads G.p) (writes G.p) 8 (z, 16))
     (own₆ : Owned (reads G.p) (writes G.p) 8 (u, 24))
-    (place₆ : readLE m (H.sp + 368#64) 8 = u) (data : readLE m u 8! = a)
+    (place₆ : readLE m (H.sp + 368#64) 8 = u) (data : readLE m u 8 = a)
     (size : readLE m (u + 8#64) 8 = b)
     (run : HoldRun G V C S H ((u, 24) :: (z, 16) :: (x, 8) :: verifyFrame H.sp J) n s t l W c depth
       e q m)
@@ -50,7 +51,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (settled : c.ahead = none) (view : c.view = some (p, B :: vs)) (inputs : c.inputs = some B)
     (passes : BlockPasses C.pow C.params (C.after vs) B)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2de166#64, q, o, m, fs⟩ fun out => out.pc = 0x7a67c7#64 ∧ out.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a6a59#64, q, o, m, fs⟩ fun out => out.pc = 0x7a67c7#64 ∧ out.fsBase = fs ∧
       DetachHead J (k + 1) out.regs ∧
       ∃ cs j, j ≤ c.count + B.size ∧ HoldRun G V C S H (verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with view := some (p, vs), inputs := none, count := j }
@@ -65,7 +66,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     kept⟩ := id site
   obtain ⟨room₁, size₁, one, room₂, size₂, two⟩ := loop
   obtain ⟨element, node, cell, error, pointer⟩ := cells
-  obtain ⟨shown₁, input₁, shown₂, input₂, method, even⟩ := id store
+  obtain ⟨shown₁, input₁, shown₂, input₂, method, low⟩ := id store
   have lt : k < J.vs.length := (List.getElem?_eq_some_iff.mp here).1
   have flag := rt.flag
   hold_facts
@@ -84,9 +85,14 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   obtain ⟨d₂, place₂⟩ : ∃ d, J.two + BitVec.ofNat 64 (24 * k) = d := ⟨_, rfl⟩
   rw [place₁] at part₁ item₁ ⊢
   rw [place₂] at part₂ item₂ ⊢
-  have slot₁ : BitVec.ofNat 64 k <<< 3 + J.one = d₁ := by bv_omega
-  have slot₂ : 24#64 * (BitVec.ofNat 64 k + 1#64) + (18446744073709551592#64 + J.two) = d₂ := by
+  have slot₁ : J.one + ((BitVec.ofNat 64 k + 1#64) <<< 3 + 18446744073709551608#64) = d₁ := by
     bv_omega
+  have slot₂ : J.two + ((BitVec.ofNat 64 k + (1#64 + (BitVec.ofNat 64 k + 1#64) <<< 1)) <<< 3 +
+      18446744073709551600#64) = d₂ + 8#64 := by bv_omega
+  have slot₃ : J.two + ((BitVec.ofNat 64 k + (1#64 + (BitVec.ofNat 64 k + 1#64) <<< 1)) <<< 3 +
+      18446744073709551608#64) = d₂ + 16#64 := by bv_omega
+  have slot₄ : J.two + ((BitVec.ofNat 64 k + (1#64 + (BitVec.ofNat 64 k + 1#64) <<< 1)) <<< 3 +
+      18446744073709551592#64) = d₂ := by bv_omega
   have away₁ : Away (d₁, 8) [(J.two, 24 * J.vs.length), (d₂, 24), (u, 24), (z, 16), (x, 8),
       (H.sp, 408), (H.sp + 408#64, 48)] :=
     away_cons ((far₁ _ (.head _)).mono part₁) (away_cons (((far₁ _ (.head _)).mono
@@ -106,42 +112,37 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   xgo_run
   rw [ite_eq_right small]
   xgo_run
-  rw [slot₁, more]
-  hold_meet 0x2de1b8 [6, 8, 9, 10, 11, 17] with q₁ heap
-  xgo_run 92
+  hold_meet 0x7a6ac7 [0, 2, 3, 10, 11] with q₁ heap
+  xgo_run
+  rw [slot₁] at parts code ⊢
   refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧ readLE h d₁ 8 = w)
     ⟨.store (.of_same (by region)) .refl (.head _) _, by simp only [readMemory]⟩ fun kept₁ => ?_
-  xgo_run
   rw [ite_eq_right small]
-  xgo_run 160
-  rw [slot₂]
-  simp only [more] at jumps parts code kept₁ ⊢
-  xgo_run 182
+  xgo_run
+  rw [slot₂, slot₃] at parts code ⊢
   refine leads_note (fun h => Spares [(J.two, 24 * J.vs.length)] [(d₂, 24)] m h ∧
       readLE h (d₂ + 8#64) 8 = b)
     ⟨.store (.store (.of_same (by region)) (by region) (.head _) _) (by region) (.head _) _,
       by simp only [readMemory]⟩ fun kept₂ => ?_
-  hold_meet 0x2de238 [9 ↦ x, 17 ↦ d₂, 18 ↦ u, 21 ↦ a] with q₂ heap
-  xgo_run 214
-  have same₂ := kept₂.1.same (heap := heap) (by region)
+  hold_meet 0x7a6b8c [6, 9 ↦ a, 10 ↦ x, 13, 15 ↦ u] with q₂ heap
+  xgo_run 320
+  rw [slot₄] at parts code ⊢
   have last₂ : readLE heap (d₂ + 8#64) 8 = b := by
     refine Eq.trans (Same.read (r := (J.two, 24 * J.vs.length)) ?_ (.trans ?_ part₂)) kept₂.2 <;>
       region
   refine leads_note (fun h => Spares [(J.two, 24 * J.vs.length)] [(d₂, 24)] m h ∧
       readLE h d₂ 8 = a ∧ readLE h (d₂ + 8#64) 8 = b)
-    ⟨.store same₂ (by region) (.head _) _, by simp only [readMemory], by simp only [readMemory]⟩
-    fun kept₃ => ?_
-  replace kept₁ : Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m
-      (Btcd.RiscV.storeLE 8 heap d₂ a) ∧ readLE (Btcd.RiscV.storeLE 8 heap d₂ a) d₁ 8 = w := by
-    refine ⟨kept₁.1.same (by region), Eq.trans (Same.read (r := (J.one, 8 * J.vs.length)) ?_
-      part₁) kept₁.2⟩
-    region
+    ⟨.store (kept₂.1.same (by region)) (by region) (.head _) _, by simp only [readMemory],
+      by simp only [readMemory]⟩ fun kept₃ => ?_
+  refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧
+      readLE h d₁ 8 = w) ⟨kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2⟩ fun kept₁ => ?_
+  case one => region
   xgo_run
   hold_call (run.enter lib coins ?_ ?_ ?_).undo (B := B) (p := p) (vs := vs) (T := T) lib coins
-    undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_ ?_
+    undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_
     with [cs, j, q₃, g₃, heap] ⟨le, ok⟩
   xgo_run
-  hold_meet 0x2de27c [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
+  hold_meet 0x7a6bec [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here
   rw [at_] at element
@@ -155,19 +156,20 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       (List.sublist_cons_self _ _)
   rcases next with ⟨link, stop⟩ | ⟨link, other⟩
   · xgo_run
-    xgo_run 14
+    xgo_run 44
     refine .done ⟨rfl, rfl, ⟨stop.symm, ?_, ?_, ?_, ?_, ?_, ?_⟩, cs, j, le,
-      (run.scratch lib coins ?_ ?_
-      ?_).less less (fun r mem => ⟨r, mem, .refl⟩) ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      (run.stores lib coins ?_ ?_).less less (fun r mem => ⟨r, mem, .refl⟩) ?_,
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2, kept₃.1.same ?two,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.1,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.2⟩
     all_goals hold_side
   · xgo_run
     rw [ite_eq_right other.symm]
-    xgo_run 14
-    refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, cs, j, le, (run.scratch lib coins ?_ ?_
-      ?_).less less (fun r mem => ⟨r, mem, .refl⟩) ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    xgo_run 44
+    refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, cs, j, le,
+      (run.stores lib coins ?_ ?_).less less (fun r mem => ⟨r, mem, .refl⟩) ?_,
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2, kept₃.1.same ?two,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.1,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.2⟩
