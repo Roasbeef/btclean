@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Frame
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Fault
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.RejectCover
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Refusing
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.FaultKnown
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Frame
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Refusing
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.RejectCover
 
 /-!
   # The rejections of CheckWitnessMalleation of Core on RV64

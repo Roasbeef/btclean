@@ -1,11 +1,11 @@
-import BtcLean.Impl.ISA.RV64.Chain.StringAssign
-import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidCopy
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.FreshState
-import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.RejectedState
-import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidSaved
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidCopy
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidRegs
-import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidStored
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidSaved
 import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidSite
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.InvalidStored
+import BtcLean.Impl.ISA.RV64.Chain.StateInvalid.RejectedState
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign
 
 /-!
   # Recording a rejection in Core on RV64

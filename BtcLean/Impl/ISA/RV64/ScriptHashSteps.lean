@@ -81,7 +81,7 @@ theorem hashStep (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (elem : SliceAt step.mem (StackPush.slot main d) value (word item.length) vcap)
     (input : Span I value item.length ∧ Span p.readable value item.length)
     (contents : ∀ i (hi : i < item.length), m (value + word i) = item[i].toBitVec)
-    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63)
+    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63) (short : item.length < 2 ^ 61)
     (room : H.charge 20 + fee ≤ H.room m)
     (next : ∀ u ptr, Advanced p H I m step.mem old g vm pair main ra data index bytes depth
         (pos + 1) cap.toNat (d + 1) ordinal (count + 1) (H.charge 20 + fee) d u →
@@ -133,7 +133,7 @@ theorem hashStep (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     ⟨show 136 ≤ depth - 288 by omega, show e ≤ depth - 288 by omega⟩ (show 160 ≤ 680 by decide)
     code1.hash code1.nip code1.newJump code1.new code1.digest code1.array code1.barrier
     (sp ▸ call) bound at_.header elem1 input
-    (fun i hi => (frame1.same _ (input.1.2 i hi)).trans (contents i hi)) fits
+    (fun i hi => (frame1.same _ (input.1.2 i hi)).trans (contents i hi)) fits short
     (by have := grown1.room; dsimp only at this ⊢; omega) fun t ptr tpc top tg nil done => ?_
   have place : (StackArea.callee ⟨base old, depth, 392⟩ 288 (depth - 288) 680).sp.toNat ≤
       (dispatchBase old).toNat := handler_base_le (j := 112) rfl (by omega)

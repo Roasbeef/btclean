@@ -115,7 +115,7 @@ private theorem budget (control : List UInt8) :
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
 script path of Taproot that ends before its script runs and that fits in the example. The
-witness can have an annex and up to 2,000 items. No assumption about the machine is left. -/
+witness can have an annex and up to 4,000,000 items. No assumption about the machine is left. -/
 theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -124,13 +124,13 @@ theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (paired : flags.p2sh = true) (active : flags.witness = true ∧ flags.taproot = true)
     (split : (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script ≠ none)
-    (few : (tx.inputWitness i).length ≤ 2000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
+    (few : (tx.inputWitness i).length ≤ 4000000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
     TapChecks tx.body i input (versionOneScript key) (tx.inputWitness i) (coins.map Coin.output)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   obtain ⟨ok, early⟩ := Option.ne_none_iff_exists'.mp early
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 2000 ∧
+  have small : (tx.inputWitness i).length ≤ 4000000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by omega
   have short : script.length < 2 ^ 31 := by
     have mem := List.mem_of_getElem? (split_items split).2.2.2

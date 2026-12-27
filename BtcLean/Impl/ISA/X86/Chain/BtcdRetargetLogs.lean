@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkAMD64
+import BtcLean.Impl.ISA.RV64.Chain.CompactWord
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdNetwork
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
-import BtcLean.Impl.ISA.RV64.Chain.CompactWord
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Logger
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
 import BtcLean.Impl.ISA.X86.Chain.LogTypes

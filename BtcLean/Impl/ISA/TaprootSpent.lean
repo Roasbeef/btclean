@@ -36,8 +36,9 @@ structure SpentAt (P : Word → Prop) (m : Memory) (at_ : Word) (out : TxOut) (m
   script : Span P (readLE m (at_ + 8) 8) (TxRead.count m (at_ + 8))
   /-- The script is not too long. -/
   short : 400 + TxRead.count m (at_ + 8) ≤ most
-  /-- The capacity of the slice covers it. -/
-  room : TxRead.count m (at_ + 8) ≤ (readLE m (at_ + 24) 8).toNat
+  /-- The capacity of the slice covers it and is legal. -/
+  room : TxRead.count m (at_ + 8) ≤ (readLE m (at_ + 24) 8).toNat ∧
+    (readLE m (at_ + 24) 8).toNat < 2 ^ 63
   /-- The record holds the output. -/
   held : TxRead.output m at_ = out
 

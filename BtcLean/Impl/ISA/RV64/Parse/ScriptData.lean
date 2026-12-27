@@ -2,8 +2,8 @@ import BtcLean.Impl.ISA.RV64.Parse.PairAt
 import BtcLean.Impl.ISA.RV64.Parse.ParseHost
 import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
 import BtcLean.Impl.ISA.RV64.Parse.ReaderFrame
-import BtcLean.Impl.ISA.RV64.Parse.ScriptLayout
 import BtcLean.Impl.ISA.RV64.Parse.ReaderSite
+import BtcLean.Impl.ISA.RV64.Parse.ScriptLayout
 
 /-!
   # The bytes of a script in Core on RV64

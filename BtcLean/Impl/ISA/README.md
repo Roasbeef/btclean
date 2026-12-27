@@ -6078,9 +6078,10 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
 * [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
   [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
   in one concrete memory with the program image, the transaction, both scripts
-  and the witness. Each script may have up to 10,000 bytes, which is the limit
-  of the rules. [witness_fits](Core/WitnessValid.lean) shows that the witness of
-  every valid P2WPKH and P2WSH spend has room as well.
+  and the witness. The output script may have up to 10,000 bytes, which is the
+  limit of the rules, and the input script up to one MiB, because VerifyScript
+  has to refuse the longer ones. [witness_fits](Core/WitnessValid.lean) shows
+  that the witness of every valid P2WPKH and P2WSH spend has room as well.
   `served_beforeTaproot_every` adds the code, the text and the tables of the
   exception.
 * [exists_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) shows on RV64 that the
@@ -6133,7 +6134,24 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state.
+verdict of `scriptCheck`, with no condition on the machine state. On RV64 the
+hash functions are the linked ones.
+`judge_every_four` in the same file states this for every input of every
+transaction in a block within the weight limit. The one bound on a script is
+that each spent script has at most 10,000 bytes. Both nodes drop an output with
+a longer script, so it is never a coin. The script of an input can have any
+size. All four binaries refuse one with more than 10,000 bytes, and so does
+`scriptCheck`. `accept_every_four` needs no limit on a spent script either: if
+`scriptCheck` accepts all inputs of the transaction, then all four binaries
+accept each of them.
+[validate_every_four](Spend/EveryCaller.lean) says the same for the caller in
+btcd's block validation. This caller passes the cached hashes of a transaction
+with witness data and nil for every other transaction. No two inputs may spend
+the same outpoint, which is a consensus rule.
+[judge_every_cached](Spend/EveryCached.lean) also takes the caller in Core's
+block validation. There the code of Core's signature cache runs on a table with
+entries from valid signatures. One premise is about SHA-256: no input that the
+run hashes for the cache has the digest of another one or the digest zero.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6147,7 +6165,8 @@ the transaction hashes that the caller must have prepared.
   [EngineRefusesParse](RV64/EngineRefusesParse.lean) reject the longer scripts
   and the ones that do not parse. A Taproot spend needs a source of the spent
   outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
-  meets all premises.
+  meets all premises. [distant_refuses](RV64/ModelFar.lean) is one for an input
+  script with more than 10,000 bytes, which btcd refuses.
 * [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
   statement on x86-64 for every pair of scripts, with any number of witness
   items. The caller can also pass no cached transaction hashes. NewEngine then
@@ -6155,7 +6174,12 @@ the transaction hashes that the caller must have prepared.
   [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
   a caller with cached hashes.
   [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
-  them, for a transaction with one input.
+  them, for a transaction with one input. As on RV64, the witness is any one
+  that fits in a block.
+  [engine_agrees_hashing](X86/ModelEngineHashing.lean) takes any number of
+  inputs. There a Taproot spend has no witness, as in a transaction without
+  witness data. [engine_refuses_far](X86/ModelFar.lean) is the state for an
+  input script with more than 10,000 bytes.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.
@@ -6166,7 +6190,7 @@ the transaction hashes that the caller must have prepared.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
   premises. The state has room for each spend in a block within the weight limit
-  if no script has more than 10,000 bytes, as
+  if the output script has at most 10,000 bytes, as
   [LoadedBlock](Core/LoadedBlock.lean) shows.
 * `agree_every_linked` on [RV64](RV64/CoreEverySpendLinked.lean) and on
   [x86-64](X86/EverySpendLinked.lean) gives the verdict of the consensus rule
@@ -6208,6 +6232,13 @@ RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
   [CoreSha1/Transform](RV64/CoreSha1/Transform.lean).
 * `Assumed.hashed` in [CoreHashedRun](RV64/CoreHashedRun.lean) replaces the
   contracts by the code in every proof about a run.
+* `exists_linked_hashed` in
+  [CoreEverySpendLinkedHashed](RV64/CoreEverySpendLinkedHashed.lean) runs the
+  linked code of the signature cache and of the hash functions together, on one
+  concrete state for each spend and each honest table.
+  [CacheHashed](RV64/CacheHashed.lean) puts the hash functions into the run on
+  the full memory. The premise about SHA-256 only speaks about states that the
+  real run reaches.
 
 The code calls `memcpy` of the C library and the two byte swaps of libgcc.
 These are not part of the executable. Their contracts are in
@@ -6219,9 +6250,19 @@ tables of the padding and this pointer with the pinned executable.
 
 ## btcd's hash functions on RV64
 
-The theorems about btcd assume contracts for its hash functions. These modules
-prove what the linked code does. The final theorems still use the contracts.
+The theorems about btcd assume contracts for its hash functions. On RV64 the
+linked code of btcd now meets these contracts.
 
+* `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
+  theorem. It covers every spend in range, for a caller with cached hashes and
+  for one without them. Its memory holds the code of the hash functions, and its
+  library is only the Go runtime with the functions for keys and signatures.
+* `AgreesLate.implements` in [EngineImplemented](RV64/EngineImplemented.lean)
+  replaces the contracts by the code in every such theorem about NewEngine and
+  Execute, and `implement` in [HashImplemented](RV64/HashImplemented.lean) does so
+  for a single run.
+* `leads_hash160` in [GoHash160/Hash](RV64/GoHash160/Hash.lean) covers
+  `scriptcrypto.Hash160`, the function that hashes a public key.
 * `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
   `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
   `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers

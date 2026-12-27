@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdMerkleLoop
-import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessHashCached
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTxHashCached
+import BtcLean.Impl.ISA.RV64.Chain.BtcdWitnessHashCached
 import BtcLean.Impl.ISA.RV64.Chain.RootCall
 
 /-!

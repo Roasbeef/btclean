@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.TextLength
 import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
+import BtcLean.Impl.ISA.RV64.Chain.TextLength
 import BtcLean.Impl.ISA.RV64.CoreShaLibrary
 
 /-!

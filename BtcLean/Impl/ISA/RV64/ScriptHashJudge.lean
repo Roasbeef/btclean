@@ -39,7 +39,7 @@ theorem judgeRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (elem : SliceAt step.mem (StackPush.slot main d) value (word item.length) vcap)
     (input : Span I value item.length ∧ Span p.readable value item.length)
     (contents : ∀ i (hi : i < item.length), m (value + word i) = item[i].toBitVec)
-    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63)
+    (fits : item.length ≤ vcap.toNat ∧ vcap.toNat < 2 ^ 63) (short : item.length < 2 ^ 61)
     (room : H.charge 20 + fee + H.charge 1 ≤ H.room m)
     (next : ∀ u ptr bit, bit = decide (Hash160.hash160 item = digest) →
       Advanced p H I m step.mem old g vm pair main ra data 1 ([0xa9, 0x14] ++ digest ++ [0x87])
@@ -57,7 +57,7 @@ theorem judgeRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
   refine commitRun (pos := 0) make hash w ⟨deep.1, deep.2.1⟩ code aligned apart size script
     (rest := [0x87]) (by simp) (by simp) (by simpa using script.valid) ready valid (by omega)
     (by decide) bound elem input contents
-    fits (by omega) fun t heap left at_ => ?_
+    fits short (by omega) fun t heap left at_ => ?_
   have code1 := code.after at_.frame (J := fun x => I x ∨ Inner left 20 x) fun _ => .inl
   refine equalStep makes at_.world ⟨deep.1, deep.2.2⟩ code1 aligned apart at_.script at_.ready valid
     (by omega) (by decide) (by omega) (by omega) byte at_.second at_.first at_.lefts at_.rights

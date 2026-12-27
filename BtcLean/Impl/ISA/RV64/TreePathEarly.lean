@@ -182,8 +182,8 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m
   have fits := second'.room
   rw [ptr2] at span
   rw [cap2] at fits
-  refine leafRuns codeJ leafJ steady hu fw fine kind (by omega) even span contents size fits limit'
-    engine align flags' object h.place.1 ⟨gap, fun i hi =>
+  refine leafRuns codeJ leafJ steady hu fw fine kind (by omega) even span contents size fits.1
+    limit' engine align flags' object h.place.1 ⟨gap, fun i hi =>
       wideApart (fun _ => h.new.apart _) h.place.2.2 (code.2.1.2 i hi)⟩ h.held
     (by omega) (fun v win done => ?_) fun v tap miss rest hv => ?_
   · obtain ⟨v1, v2, v27, v10, heap, rest, mem⟩ := done
@@ -199,7 +199,7 @@ theorem earlyRuns (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m
       exact .store (off := 64) (List.mem_singleton_self _) (by decide) rfl _ _
     · rw [mem]
       simp [readLE, storeLE]
-  refine checkedRuns codeJ leafJ steady hv rest (by omega) even span contents size fits limit'
+  refine checkedRuns codeJ leafJ steady hv rest (by omega) even span contents size fits.1 limit'
     engine align version' (by omega) (fun w bad w1 w2 w27 w10 rest => ?_) fun w good rest hw => ?_
   · refine ended w false ?_ (passedOf h f own rest .refl w1 w2 w27 (by simpa using w10)
       fun nil => absurd nil w10)

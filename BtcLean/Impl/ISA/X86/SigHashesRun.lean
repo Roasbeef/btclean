@@ -33,11 +33,12 @@ open BtcLean.Impl.ISA.X86.Taproot
 open BtcLean.Script.Sighash BtcLean.Script.Sighash.Taproot BtcLean.Serialize
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S g link tx ptr len cap : Word}
-  {D most e fee : Nat} {I : Word → Prop} {s : State} {outs : List TxOut}
+  {D most e fee dear bulk : Nat} {I : Word → Prop} {s : State} {outs : List TxOut}
 
-/-- The heap that the function may take: its result and all hash functions. -/
-def fullCost (H : GoHeap) (fee ins outs : Nat) : Nat :=
-  H.charge 256 + baseCost H fee ins outs + extraCost H fee ins
+/-- The heap that the function may take: its result and all hash functions. A call for a spent
+script costs `dear`. -/
+def fullCost (H : GoHeap) (fee dear ins outs : Nat) : Nat :=
+  H.charge 256 + baseCost H fee ins outs + extraCost H fee dear ins
 
 /-- The return of newTxSigHashes to the caller with the stack pointer `S`. The
 transaction is `tx`, and it spends `outs`. -/
@@ -64,13 +65,15 @@ structure Computed (p : Permissions) (H : GoHeap) (S g link : Word) (D : Nat) (I
       ISA.Taproot.Hashed (fun x => p.readable x) t.mem (t.regs 0) tx outs
 
 /-- The function returns the hashes that the inputs need. -/
-theorem hashesRun (tools : BodyTools p lib H I s.mem e fee most) (call : Calls body link S g s)
-    (frame : GoFrame p H ⟨S, D, 32⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
+theorem hashesRun (tools : BodyTools p lib H I s.mem e fee most dear bulk)
+    (call : Calls body link S g s) (frame : GoFrame p H ⟨S, D, 32⟩ g I s.mem s.mem)
+    (cached : writerAssert.Cached p H s.mem)
     (deep : 8 + e + 184 + 288 ≤ D ∧ 48 ≤ e) (r0 : s.regs 0 = tx) (r3 : s.regs 3 = ptr)
     (r1 : s.regs 1 = len) (r7 : s.regs 7 = cap) (given : Inputs p I s.mem tx ptr len outs most)
-    (room : fullCost H fee outs.length (TxRead.count s.mem (tx + 32)) ≤ H.room s.mem) :
+    (scripts : (encodeElems (outs.map TxOut.scriptPubKey)).length ≤ bulk)
+    (room : fullCost H fee dear outs.length (TxRead.count s.mem (tx + 32)) ≤ H.room s.mem) :
     Served p lib (Computed p H S g link D I (TxRead.body s.mem tx) outs
-      (fullCost H fee outs.length (TxRead.count s.mem (tx + 32))) s) s := by
+      (fullCost H fee dear outs.length (TxRead.count s.mem (tx + 32))) s) s := by
   have user := tools.tools.user
   have code := tools.code
   have size := given.size
@@ -94,13 +97,13 @@ theorem hashesRun (tools : BodyTools p lib H I s.mem e fee most) (call : Calls b
   refine (baseRun tools given (by omega) h r0 (by rw [← size]; omega)).bind
     fun t ⟨w1, w2, w3, d1, d2, d3, h, r0, r3⟩ => ?_
   refine (oldRun tools (by omega) d1 d2 d3 h r0 r3).bind fun t ⟨known, sub, clear, old, h, r0⟩ => ?_
-  refine (newRun tools given (by omega) h r0 clear (by rw [← size]; omega)).bind
+  refine (newRun tools given scripts (by omega) h r0 clear (by rw [← size]; omega)).bind
     fun t ⟨known', sub', new, h, r0⟩ => ?_
   refine Served.block (bodyReturn user code h r0 call.canonical) fun u ⟨run, u0, seat⟩ => .done ?_
   rw [BitVec.sub_add_cancel] at run
   -- The caller's view of the result.
   have effect : GoEffect p writerAssert H S [(S, 32)] (H.charge 256 +
-      baseCost H fee outs.length (TxRead.count s.mem (tx + 32)) + extraCost H fee outs.length)
+      baseCost H fee outs.length (TxRead.count s.mem (tx + 32)) + extraCost H fee dear outs.length)
       s.mem u.mem := by
     have done := closed (k := 288) (area := [(0, 32)]) seat.locals frame (by omega)
     rw [← size] at done

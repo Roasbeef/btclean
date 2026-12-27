@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.LegacySigOps
-import BtcLean.Impl.ISA.X86.Chain.SigOps
+import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Called
+import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Counting
 
 /-!
   # The legacy signature-operation count of a transaction in Core on x86-64
@@ -24,31 +24,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Core.Count (zx)
 open BtcLean.Script
 open Wide
+open LegacySigOps (Called Counting)
 
 variable {p : Permissions} {lib : Library} {fs a b : Word} {m heap : Memory} {r u : Nat → Word}
   {f g : Flags} {acc : Nat}
-
-/-- The frame of the function while it counts. The registers `u` and the
-memory `heap` are the current ones, and `r` and `m` those of the entry. -/
-private structure Counting (p : Permissions) (fs : Word) (r : Nat → Word) (m : Memory) (acc : Nat)
-    (u : Nat → Word) (heap : Memory) : Prop where
-  code : Linked p CoreBlockAMD64.image heap
-  u4 : u 4 = r 4 - 56#64
-  u5 : u 5 = zx (word acc)
-  kept : Keeps [14, 15] u r
-  df : Forward u
-  s13 : readLE heap (r 4 - 8#64) 8 = r 13
-  s12 : readLE heap (r 4 - 16#64) 8 = r 12
-  s5 : readLE heap (r 4 - 24#64) 8 = r 5
-  s3 : readLE heap (r 4 - 32#64) 8 = r 3
-  sg : readLE heap (r 4 - 48#64) 8 = readLE m (fs + 40#64) 8
-  changes : Changes [(r 4 - 232#64, 232)] m heap
-
-/-- What the caller provides. -/
-private structure Called (p : Permissions) (r : Nat → Word) (m : Memory) : Prop where
-  link : Canonical (readLE m (r 4) 8)
-  stack : Owned (reads p) (writes p) 16 (r 4 - 232#64, 232)
-  top : Shown (reads p) 8 (r 4, 8)
 
 /-- The function has returned the low half of `n`. -/
 private abbrev Counted (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n : Nat) :

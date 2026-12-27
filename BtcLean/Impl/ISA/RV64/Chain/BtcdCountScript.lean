@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdTokenNext
 import BtcLean.Impl.ISA.BlockRules.SigOpTests
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTokenNext
 import BtcLean.Impl.ISA.RV64.Chain.CountState
 import BtcLean.Impl.ISA.RV64.Chain.Go.OpcodeByte
 import BtcLean.Script.SigOps.Count

@@ -96,7 +96,7 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     ((tools.base.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
       (by simp [constants])).now frame)
     (by rw [t3]; exact (ht.run.buffer frame reach (by decide) buffer).held) ?_ t1
-    (t6.trans script.size) (by rw [t8]; exact script.room)
+    (t6.trans script.size) (by rw [t8]; exact script.room.1)
     (by rw [t7]; exact ht.run.source frame reach (by decide) source)
     ?_ ?_ (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
     fun u ⟨ret, _, reply, effect⟩ => ?_

@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
-import BtcLean.Impl.ISA.X86.Chain.Go.Returned
-import BtcLean.Impl.ISA.X86.Chain.Go.Ready
 import BtcLean.Impl.ISA.Symbolic.Number
+import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Ready
+import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 
 /-!
   # The hash functions of btcd on x86-64

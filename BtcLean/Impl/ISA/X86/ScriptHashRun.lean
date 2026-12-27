@@ -102,7 +102,7 @@ private theorem flagsWord (spend : VerifySpend p H lib S base R table tx cache c
   rw [spend.flagsArg, Eval.Consensus.move, Eval.Consensus.move]
 
 /-- The call of EvalScript with the state of VerifyScript around it. -/
-theorem runScript (services : Services p H lib S base encode pair)
+theorem runScript {limit : Nat} (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap'
@@ -114,8 +114,9 @@ theorem runScript (services : Services p H lib S base encode pair)
       (18446744073709551592#64, 8, ret)]) (user : ret.toNat < 2 ^ 47)
     (place : x = 304#64 ∨ x = 432#64 ∨ x = 560#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (runs : Runnable (Throws p H lib S base) .base flags ctx need code
-      (stackItems rows)) (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
+      x).ranges obj data code limit)
+    (runs : Runnable (Throws p H lib S base) .base flags ctx need code (stackItems rows))
+    (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
@@ -129,7 +130,8 @@ theorem runScript (services : Services p H lib S base encode pair)
         (stackItems rows) = .ok stack → stackItems rows1 = stack) →
       H.Keeps (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals new cap1 rows1 out' cap' rows' temp →
-      Served p lib post v) : Served p lib post u := by
+      Served p lib post v)
+    (bounded : limit + 29 < 2 ^ 31 := by decide) : Served p lib post u := by
   obtain ⟨p1, p2, p3⟩ : (x + 68560#64).toNat + 40 ≤ 69328 ∧
       SlotsApart (18446744073709483984#64, 67616) (x, 40) ∧ SlotsApart (x, 40) (112#64, 24) := by
     rcases place with rfl | rfl | rfl <;> decide
@@ -178,7 +180,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide) }
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt bounded }
     (spend.eval rfl rfl rfl)
     { pc := pc
       top := top.trans at1848.symm

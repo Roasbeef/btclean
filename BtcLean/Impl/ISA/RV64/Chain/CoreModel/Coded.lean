@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Holds
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Images
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Written
 import BtcLean.Impl.ISA.RV64.Chain.Objects.VectorAt
 import BtcLean.Impl.ISA.Symbolic.Number
-import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Holds
-import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Written
 
 /-!
   # Values as bytes in the memory of the model

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.HeightPush
 import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Expected
+import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.HeightPush
 
 /-!
   # The copy of the height in ContextualCheckBlock of Core on RV64

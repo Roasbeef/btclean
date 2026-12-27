@@ -34,7 +34,7 @@ structure PushEnv (p : Permissions) (sp cell guard obj data : Word) (code : List
   /-- The guard has its value. -/
   seen : GuardSeen p m (sp - BitVec.ofNat 64 4000) (4000 + 96) cell guard
   /-- The script. -/
-  script : ScriptAt p m obj data code
+  script : ScriptAt p m obj data code 1048576
   /-- The script object is not on the stack. -/
   object : Apart (sp - BitVec.ofNat 64 4000, 4000 + 96) (obj, 32)
   /-- The script bytes are not on the stack. -/

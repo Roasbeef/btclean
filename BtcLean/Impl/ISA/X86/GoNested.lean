@@ -108,7 +108,7 @@ theorem Shortened.capacity {src : Word} {code result : List UInt8} {cap : Nat} {
 /-- The length register does not exceed the capacity register. -/
 theorem Shortened.enough {src : Word} {code result : List UInt8} {cap : Nat} {r : Nat → Word}
     (h : Shortened p H src code result cap r m heap) (fits : code.length ≤ cap)
-    (limit : cap < 2 ^ 63) : (r 3).toNat ≤ (r 1).toNat := by
+    (limit : cap < 2 ^ 63) : (r 3).toNat ≤ (r 1).toNat ∧ (r 1).toNat < 2 ^ 63 := by
   obtain ⟨n, room, le, small⟩ := h.capacity fits limit
   rw [h.len, room, word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega

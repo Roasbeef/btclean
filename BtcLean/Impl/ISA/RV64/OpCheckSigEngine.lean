@@ -130,7 +130,7 @@ theorem engine_served
     (clear : NewEngine.Clear old vm 440) (free : StackClear live old)
     (frame : DispatchStack p live old vm main)
     (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
-    (images : Images p live old S V E a (r 27) m) (depths : Depths p H S V E a)
+    (images : Images p H live old S V E a (r 27) m) (depths : Depths p H S V E a)
     (size : r 11 = word pk.length)
     (set : (r 15).truncate 32 = Spend.btcdFlagWord flags)
     (cache : SigCache.Allowed p V.allows (Far p live old) m (r 16))

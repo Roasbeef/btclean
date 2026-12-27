@@ -36,7 +36,7 @@ variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
 private theorem compareStart (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
     (hold : Regs (R.nested x y z) r) (obj : r 10 = R.sp + 184#64)
     (read : DataAccess p.readable (R.sig + 28#64) 4) (head : DataAccess p.readable R.sig 8)
-    (small : n ≤ 10000) (short : l ≤ 10000)
+    (small : n ≤ 1048576) (short : l ≤ 10000)
     (sig : Core.Storage m R.sig a n) (push : Core.Storage m (R.sp + 184#64) d l) :
     CheckedArrives p ⟨verifyEntry + 1772, r, m⟩ fun t =>
       Regs (R.nested x y z) t.regs ∧ t.regs 25 = r 25 ∧ t.mem = m ∧
@@ -44,9 +44,9 @@ private theorem compareStart (linked : Linked p m) (room : Room p 68496 720 0 R.
         t.regs 15 = d
       else t.pc = verifyEntry + 1824 := by
   obtain ⟨-, -, -, -, -, -, r19, -⟩ := nestedRegs hold
-  have value (i : Nat) (le : i ≤ 20000) : (word i).toNat = i := X86.Counts.value (by omega)
-  have signed (i : Nat) (le : i ≤ 20000) := X86.Counts.signed (n := i) (by omega)
-  have same (i j : Nat) (le : i ≤ 20000) (le' : j ≤ 20000) :
+  have value (i : Nat) (le : i ≤ 2097152) : (word i).toNat = i := X86.Counts.value (by omega)
+  have signed (i : Nat) (le : i ≤ 2097152) := X86.Counts.signed (n := i) (by omega)
+  have same (i j : Nat) (le : i ≤ 2097152) (le' : j ≤ 2097152) :
       (word i == word j) = decide (i = j) := X86.Counts.same (by omega) (by omega)
   have order (q : Word) : word n + q = q + word n := BitVec.add_comm ..
   refine enterNested 118 linked (by decide) fun code ex => ?_
@@ -218,7 +218,7 @@ private theorem compareLeave (linked : Linked p m) (hold : Regs (R.nested x y z)
 /-- The two scripts are compared, and the vector goes back. -/
 theorem comparePush (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
     (hold : Regs (R.nested x y z) r) (vec : r 25 = q) (obj : r 10 = R.sp + 184#64)
-    (sig : ScriptAt p m R.sig a given) (push : ScriptAt p m (R.sp + 184#64) d bytes) :
+    (sig : ScriptAt p m R.sig a given 1048576) (push : ScriptAt p m (R.sp + 184#64) d bytes) :
     CheckedArrives p ⟨verifyEntry + 1772, r, m⟩ fun t => t.pc = CoreWitness.releaseEntry ∧
       t.regs 1 = (if given = bytes then verifyEntry + 1952 else verifyEntry + 1834) ∧
       Regs (R.nested x y z) t.regs ∧ t.regs 10 = q ∧ t.mem = m := by

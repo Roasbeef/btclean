@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Kept
+import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Part
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Shared
 import BtcLean.Impl.ISA.RV64.Chain.CoreModel.TreeLive
-import BtcLean.Impl.ISA.RV64.Chain.CoreModel.Part
 
 /-!
   # One library with all outside functions of Core's block validation

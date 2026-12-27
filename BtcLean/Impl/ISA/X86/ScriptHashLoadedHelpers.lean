@@ -102,12 +102,12 @@ private theorem partsMiss (small : pk.length ≤ 10000) : (parts pk).all misses 
   rw [show (0x10000 : Word).toNat = 0x10000 from rfl]
   omega
 
-/-- Every part lies between the external data and the end of user space. -/
+/-- Every part lies between the external data and the unlocking script. -/
 private theorem partsPlace : ∀ h ∈ helperParts,
-    0x20000 ≤ h.start.toNat ∧ h.start.toNat + h.size ≤ 2 ^ 63 := by decide +kernel
+    0x20000 ≤ h.start.toNat ∧ h.start.toNat + h.size ≤ 0x3500000 := by decide +kernel
 
 /-- The memory at the entry. The page at 0x2000 holds the object of the
-unlocking script and 0x13000 its bytes. -/
+unlocking script and 0x3500000 its bytes. -/
 def memory (m : Memory) (empty : Bool) (sig pk : List UInt8) : Memory :=
   Core.LongUnlock.install (Verify.SequencePool.KeyHash.flagMemory m empty [] pk) sig
 

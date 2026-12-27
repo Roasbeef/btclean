@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Globals
 import BtcLean.Impl.ISA.RV64.Chain.Go.Leaf
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
-import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.SanityState
 
 /-!

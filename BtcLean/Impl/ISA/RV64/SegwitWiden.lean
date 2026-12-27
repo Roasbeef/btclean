@@ -93,7 +93,7 @@ theorem Env.widen (env : Env p lib H depth I start e fee v raw i)
     size := env.size
     bytes := (frame.argument (by
       have fits : (word raw.length).toNat = raw.length :=
-        Nat.mod_eq_of_lt (by have := env.size.2.2; omega)
+        Nat.mod_eq_of_lt (by have := env.size.2.2.2; omega)
       rw [fits]
       exact env.script.2)).trans env.bytes }
 

@@ -18,7 +18,6 @@ open BtcLean.Impl.Btcd.RiscV (Memory)
 open BtcLean.Impl.ISA.Loop (Job)
 open BtcLean.Impl.ISA.Multisig (Call Item)
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Script (SpendContext)
 
 variable {scene : Scene} {b : Board} {m : Memory} {script sig : List UInt8}
@@ -143,7 +142,7 @@ theorem extra_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
 /-- The signature opcodes have what they need. -/
 theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index) :
-    SignatureNeeds ((b.job ctx fee 0x2000).core.plain inner) (library arena) b.scene.hashes signing
+    SignatureNeeds ((b.job ctx fee 0x2000).core.plain inner) goLibrary b.scene.hashes signing
       silent ctx b.scene.index 0x1000 32 where
   checker := rfl
   known _ _ h := (extra_given l body index h).checks
@@ -155,7 +154,7 @@ theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     rw [one, two, three]
     decide
   hash := by change 296 ≤ 0x1000 + 624; decide
-  calls := Runtime.calls usable le_rfl signs
+  calls := Runtime.calls usable (by decide) performs le_rfl signs
   covers := hash_covers
   single I m a c code sig h vm long short := by
     have given := (extra_given l body index h).checks
@@ -179,10 +178,10 @@ theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
 theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index)
     (parses : Spend.Parses b.scene.sig ∧ Spend.Parses b.scene.pk) :
-    LoopNeeds (b.job ctx fee 0x2000) (library arena) b.scene.hashes signing silent ctx b.scene.index
+    LoopNeeds (b.job ctx fee 0x2000) goLibrary b.scene.hashes signing silent ctx b.scene.index
       b.pair (bif b.mark then 1 else 0) 0x1000 32 inner 0x1000 32 where
   given _ _ h := extra_given l body index h
-  calls := loop_library
+  calls := loop_library (by decide)
   signatures := signature_needs l body index
   engine := engine_span
   data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩

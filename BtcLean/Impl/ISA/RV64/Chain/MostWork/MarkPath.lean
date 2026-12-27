@@ -1,7 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.DropTip
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.KnownBlocks
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.NoteEntry
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.PathDown
 
 /-!
   # The marks on the path down to a failed block in Core on RV64

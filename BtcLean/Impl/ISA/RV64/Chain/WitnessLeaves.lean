@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves
-import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves.WitnessSaved
 import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves.WitnessRegs
+import BtcLean.Impl.ISA.RV64.Chain.WitnessLeaves.WitnessSaved
 
 /-!
   # Core's `BlockWitnessMerkleRoot` on RV64

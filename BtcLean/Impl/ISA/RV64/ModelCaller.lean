@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word OutsideTables)
 set_option maxRecDepth 65536
 
 variable {c : Scene} {flags : Script.Flags} {amount link purse object cache a b v : Word}
-  {n k : Nat} {t : Word × Array (BitVec 8)} {bytes : List UInt8} {P : Word → Prop}
+  {n k : Nat} {t : Word × Array (BitVec 8)} {bytes : List UInt8} {P : Word → Prop} {m : Memory}
 
 /-- The registers of NewEngine's caller. The caller gives the output script, the transaction,
 the index of the input, the flags, the pointer `cache` to the hashes and the amount. It gives
@@ -60,17 +60,43 @@ theorem Low.apart (low : Low a n) (high : 0x4000000 ≤ b.toNat) (fits : b.toNat
 theorem Low.read (low : Low a n) (lined : a.toNat % n = 0) : DataAccess permissions.readable a n :=
   ⟨lined, low.held.mono fun _ => given_readable⟩
 
+/-- A range that the caller gives and that all frames miss. -/
+def Aside (a : Word) (n : Nat) : Prop :=
+  Span given a n ∧ ∀ (b : Word) (k : Nat), 0x4000000 ≤ b.toNat → b.toNat + k ≤ 0xe0000000000000 →
+    DisjointRead b k a n
+
+/-- A range below the arena is one of these. -/
+theorem Low.aside (low : Low a n) : Aside a n :=
+  ⟨low.held, fun _ _ high fits => low.apart high (by omega)⟩
+
+/-- So it can stand for one. -/
+instance : Coe (Low a n) (Aside a n) := ⟨Low.aside⟩
+
+/-- The caller relies on the stack bound of the goroutine. -/
+theorem guard_live : Span live (thread + 16) 8 := guard_held.mono fun _ => given_live
+
+/-- The stack bound can be read. -/
+theorem guard_read : DataAccess permissions.readable (thread + 16) 8 :=
+  ⟨by decide, guard_held.mono fun _ => given_readable⟩
+
+/-- It lies below the stack. -/
+theorem guard_apart (high : 0x80000000000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+    DisjointRead b k (thread + 16) 8 := by
+  intro j lt
+  rw [BitVec.toNat_sub, BitVec.toNat_add, thread_at, BitVec.toNat_ofNat]
+  omega
+
 /-- Linked code, as the theorems on NewEngine state it. -/
-theorem coded (l : c.Fits) (mem : t ∈ code) :
-    Loaded live root c.start t.1 t.2 (TextAccess permissions t.1 t.2.size) :=
+theorem coded (h : Based m) (mem : t ∈ code) :
+    Loaded live root m t.1 t.2 (TextAccess permissions t.1 t.2.size) :=
   have low := symbol_low (List.mem_append_left data mem)
-  ⟨(linked l mem).2.2, (linked l mem).1, low.live, low.apart (by decide) (by decide)⟩
+  ⟨(linked h mem).2.2, (linked h mem).1, low.live, low.apart (by decide) (by decide)⟩
 
 /-- Linked constants, as the theorems on NewEngine state them. -/
-theorem described (l : c.Fits) (mem : t ∈ data) :
-    Loaded live root c.start t.1 t.2 (Span permissions.readable t.1 t.2.size) :=
+theorem described (h : Based m) (mem : t ∈ data) :
+    Loaded live root m t.1 t.2 (Span permissions.readable t.1 t.2.size) :=
   have low := symbol_low (List.mem_append_right code mem)
-  ⟨(constant l mem).2.2, (constant l mem).1, low.live, low.apart (by decide) (by decide)⟩
+  ⟨(constant h mem).2.2, (constant h mem).1, low.live, low.apart (by decide) (by decide)⟩
 
 /-- A range of the stack. -/
 theorem stacked (all : ∀ x : Word, 0x4000000 ≤ x.toNat → P x) (low : 0x4000000 ≤ a.toNat)
@@ -93,15 +119,17 @@ theorem opcode_low (op : UInt8) (j : Nat) (few : n + j ≤ 32) :
   rw [pos]
   omega
 
-/-- The tokenizer can read a script of the example, and all frames miss it. -/
-theorem readable_at (low : Low a bytes.length) :
+/-- The tokenizer can read a script that the caller gives, and all frames miss it. -/
+theorem readable_at (aside : Aside a bytes.length) :
     Parse.Readable permissions (child root) thread a bytes ∧
       OutsideTables root 296 a bytes.length btcdRV64Slot btcdRV64OpcodesBase
         btcdRV64SuccessBase := by
-  have tables {b : Word} {k : Nat} (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+  have tables {b : Word} {k : Nat} (high : 0x4000000 ≤ b.toNat)
+      (fits : b.toNat + k ≤ 0xe0000000000000) :
       OutsideTables b k a bytes.length btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase :=
-    ⟨low.apart high fits, Low.apart (by unfold Low; decide) high fits,
-      Low.apart (by unfold Low; decide) high fits, Low.apart (by unfold Low; decide) high fits⟩
+    have wide : b.toNat + k ≤ 2 ^ 64 := by omega
+    ⟨aside.2 b k high fits, Low.apart (by unfold Low; decide) high wide,
+      Low.apart (by unfold Low; decide) high wide, Low.apart (by unfold Low; decide) high wide⟩
   have parser : (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses) ∈ code := by
     simp [code]
   have next : (btcdRV64NextBase, btcdRV64Next) ∈ code := by simp [code]
@@ -122,9 +150,9 @@ theorem readable_at (low : Low a bytes.length) :
       away := (symbol_low (List.mem_append_left data next)).apart (by decide) (by decide)
       spill := ⟨by decide, stacked (fun _ h => h) (by decide) (by decide)⟩
       reload := ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ }
-    guard := Low.read (by unfold Low; decide) (by decide)
-    guardFrame := Low.apart (by unfold Low; decide) (by decide) (by decide)
-    guardSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
+    guard := guard_read
+    guardFrame := guard_apart (by decide) (by decide)
+    guardSpill := guard_apart (by decide) (by decide)
     tables := tables (by decide) (by decide)
     spill := tables (by decide) (by decide)
     separate := (symbol_low (List.mem_append_left data next)).apart (by decide) (by decide)
@@ -132,7 +160,7 @@ theorem readable_at (low : Low a bytes.length) :
     flag := Low.apart (by unfold Low; decide) (by decide) (by decide)
     flagSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
     lookup := fun j lt => ⟨Low.read (by unfold Low; decide) (by decide),
-      Low.read (by unfold Low; decide) (by decide), low.held.mono fun _ => given_readable,
+      Low.read (by unfold Low; decide) (by decide), aside.1.mono fun _ => given_readable,
       (opcode_low (n := 8) bytes[j] 24 (by decide)).1.read (opcode_low (n := 8) _ 24 le_rfl).2⟩ },
     tables (by decide) (by decide)⟩
 
@@ -167,26 +195,26 @@ theorem script_text (l : c.Fits) :
       (Spend.SplitFixture.lockingWith (loader l).front j lt)⟩
 
 /-- A script of the example is an input of the parser. -/
-theorem parse_input (low : Low a bytes.length) (small : bytes.length ≤ 10000)
-    (contents : ∀ j (lt : j < bytes.length), c.start (a + word j) = bytes[j].toBitVec)
-    (parses : Spend.Parses bytes) :
-    ParseInput permissions live c.start root thread a (word bytes.length) bytes := by
+theorem parse_input {most : Nat} (aside : Aside a bytes.length) (small : bytes.length ≤ most)
+    (contents : ∀ j (lt : j < bytes.length), m (a + word j) = bytes[j].toBitVec)
+    (parses : Spend.Parses bytes) (bound : most ≤ 2 ^ 30 := by decide) :
+    ParseInput permissions live m root thread a (word bytes.length) bytes := by
   have size : (word bytes.length).toNat = bytes.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  obtain ⟨access, outside⟩ := readable_at low
-  exact ⟨access, outside, low.live, contents, size.ge, by omega, parses⟩
+  obtain ⟨access, outside⟩ := readable_at aside
+  exact ⟨access, outside, aside.1.mono fun _ => given_live, contents, size.ge, by omega, parses⟩
 
 /-- So is a script that ends inside a push. -/
-theorem invalid_input (low : Low a bytes.length) (small : bytes.length ≤ 10000)
-    (contents : ∀ j (lt : j < bytes.length), c.start (a + word j) = bytes[j].toBitVec)
-    (invalid : ¬Spend.Parses bytes) :
-    InvalidInput permissions live c.start root thread a (word bytes.length) bytes := by
+theorem invalid_input {most : Nat} (aside : Aside a bytes.length) (small : bytes.length ≤ most)
+    (contents : ∀ j (lt : j < bytes.length), m (a + word j) = bytes[j].toBitVec)
+    (invalid : ¬Spend.Parses bytes) (bound : most ≤ 2 ^ 30 := by decide) :
+    InvalidInput permissions live m root thread a (word bytes.length) bytes := by
   have size : (word bytes.length).toNat = bytes.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  obtain ⟨access, outside⟩ := readable_at low
-  exact ⟨access, outside, low.live, contents, size.ge, by omega, invalid⟩
+  obtain ⟨access, outside⟩ := readable_at aside
+  exact ⟨access, outside, aside.1.mono fun _ => given_live, contents, size.ge, by omega, invalid⟩
 
 /-- A word below the arena is a field of the caller. -/
 private theorem field (low : Low a 8) (lined : a.toNat % 8 = 0) (eq : readLE c.start a 8 = v) :

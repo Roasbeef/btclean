@@ -1,10 +1,10 @@
 import BtcLean.Consensus.BlockWitness
 import BtcLean.Impl.ISA.RV64.Chain.CheckMerkleRoot
-import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Site
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Saved
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Regs
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Saved
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Site
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Stage
+import BtcLean.Impl.ISA.RV64.Chain.PrintedTexts
 
 /-!
   # The frame of CheckWitnessMalleation of Core on RV64

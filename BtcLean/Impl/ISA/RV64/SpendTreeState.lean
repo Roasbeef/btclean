@@ -81,7 +81,9 @@ private theorem item (wit : Wit) (outs : List TxOut) {j : Nat}
       from rfl]
     omega
   refine ⟨⟨len, ?_, ?_, ?_⟩, ?_⟩
-  · exact (number.symm.trans (congrArg BitVec.toNat cap).symm).le
+  · rw [show readLE (keyMem key outs wit) (0x40000400 + word (24 * j) + 16) 8 = _ from cap,
+      number]
+    exact ⟨le_rfl, by omega⟩
   · rw [ptr]
     exact seen (by omega) (by omega)
   · rw [ptr]

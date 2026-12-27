@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Consensus.Pow.CheckProofOfWork
+import BtcLean.Impl.ISA.Symbolic.Reads
 
 /-!
   # Long numbers in memory

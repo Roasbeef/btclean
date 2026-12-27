@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Frame
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Fault
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.FaultRegs
-import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Refusing
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.FaultKnown
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.FaultRegs
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Frame
+import BtcLean.Impl.ISA.RV64.Chain.CheckBlock.Refusing
 
 /-!
   # The rejections of CheckBlock in Core on RV64

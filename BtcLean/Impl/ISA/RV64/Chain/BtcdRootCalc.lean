@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdRootSize
 import BtcLean.Impl.ISA.RV64.Chain.BtcdRootCreate
+import BtcLean.Impl.ISA.RV64.Chain.BtcdRootSize
 
 /-!
   # The function CalcMerkleRoot of btcd on RV64

@@ -35,11 +35,12 @@ theorem varBytes_run (line : Line p H S 56 msg s.mem) (asks : Asks S here s)
     (enough : input.length ≤ (s.regs 15).toNat)
     (read : Span p.readable src input.length) (fixed : Span S.I src input.length)
     (bytes : ShaReply.argument S.start src (word input.length) = input)
-    (small : input.length < 2 ^ 64)
+    (legal : (s.regs 15).toNat < 2 ^ 63)
     (short : S.kind.Fits (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input).length)
     (room : H.charge 8 + 3 * S.kind.fee ≤ H.room s.mem) :
     Served p lib (Sent p H S 48 (H.charge 8 + 3 * S.kind.fee)
       (msg ++ CompactSize.encode (UInt64.ofNat input.length) ++ input) s) s := by
+  have small : input.length < 2 ^ 64 := by omega
   have code := needs.writers (btcdRV64WriteVarBytesBase, btcdRV64WriteVarBytes)
     (by simp [writerTexts])
   have back := needs.writers (btcdRV64WriteVarBytesDeferBase, btcdRV64WriteVarBytesDefer)
@@ -69,7 +70,7 @@ theorem varBytes_run (line : Line p H S 56 msg s.mem) (asks : Asks S here s)
     (by rw [at_.mem]; exact (lent.desk bound).pen.less (by decide))
     ⟨at_.run.pc, by rw [at_.link]; decide, at_.run.stack, at_.run.thread, w10, w11⟩ serves
     (by change d + 104 ≤ S.depth - 176; omega) needs.code w13 w14 (w15 ▸ enough) w16 w17 w8 read
-    fixed bytes small short (by rw [at_.mem]; change 3 * S.kind.fee ≤ _; omega)).bind
+    fixed bytes (w15.symm ▸ legal) short (by rw [at_.mem]; change 3 * S.kind.fee ≤ _; omega)).bind
     fun x wrote => ?_
   have lent := lent.nest bound wrote at_.mem (of_decide_eq_true rfl) (by decide)
   have run : Runs (here + 206) (S.push 176).sp S.g x :=

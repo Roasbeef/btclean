@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockRegs
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSaved
+import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSite
 import BtcLean.Impl.ISA.RV64.Chain.Leaves
 import BtcLean.Impl.ISA.RV64.Chain.Objects
-import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSite
-import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockSaved
-import BtcLean.Impl.ISA.RV64.Chain.BlockLeaves.BlockRegs
 
 /-!
   # Core's `BlockMerkleRoot` on RV64

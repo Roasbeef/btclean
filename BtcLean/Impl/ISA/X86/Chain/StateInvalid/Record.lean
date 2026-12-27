@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Reject
-import BtcLean.Impl.ISA.X86.Chain.StringAssign
 import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Frame
+import BtcLean.Impl.ISA.X86.Chain.StringAssign
 
 /-!
   # The state while `ValidationState::Invalid` writes its strings on x86-64

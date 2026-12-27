@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop
 import BtcLean.Impl.ISA.RV64.Chain.HeightTable
 import BtcLean.Impl.ISA.RV64.Chain.LengthWitness
+import BtcLean.Impl.ISA.RV64.Chain.SequenceLoop
 
 /-!
   # The relative lock times of a transaction in Core on RV64

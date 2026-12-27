@@ -45,7 +45,7 @@ def costs : Loop.Fees := ⟨680, 32, 0, 32, 0, 0, 32⟩
 
 /-- The heap that one call takes at most if no message has more than `most` bytes. A linked
 writer can make its buffer larger four times. -/
-def fare (most : Nat) : Nat := 16 * most + 32804
+def fare (most : Nat) : Nat := 8 * most + 32804
 
 /-- The bound for the heap of one opcode with its error. -/
 def dues : Nat := 2 ^ 30 + 128

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.MerkleScan
 import BtcLean.Impl.ISA.RV64.Chain.MerkleRound.Padded
+import BtcLean.Impl.ISA.RV64.Chain.MerkleScan
 
 /-!
   # One level of Core's merkle computation on RV64

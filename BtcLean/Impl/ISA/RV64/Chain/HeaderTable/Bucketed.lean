@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Chained
 import Mathlib.Data.List.Nodup
 import Mathlib.Tactic.Tauto
-import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.Chained
 
 /-!
   # The groups of nodes in a hash table

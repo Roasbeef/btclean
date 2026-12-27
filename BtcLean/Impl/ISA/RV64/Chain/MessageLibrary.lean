@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.FormatLibrary
-import BtcLean.Impl.ISA.RV64.Chain.Texts
 import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary.Maker
+import BtcLean.Impl.ISA.RV64.Chain.Texts
 
 /-!
   # The messages that Core prints on RV64

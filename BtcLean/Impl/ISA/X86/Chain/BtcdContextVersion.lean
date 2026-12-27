@@ -1,10 +1,10 @@
 import BtcLean.Consensus.Header.Version
 import BtcLean.Impl.ISA.RV64.Chain.BtcdContextVersion
-import BtcLean.Impl.ISA.X86.Chain.BtcdNode
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
-import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.VersionsAt
+import BtcLean.Impl.ISA.X86.Chain.BtcdNode
+import BtcLean.Impl.ISA.X86.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 
 /-!
   # The version rule of CheckBlockHeaderContext in btcd on x86-64

@@ -286,7 +286,8 @@ theorem Bench.write (h : Bench p H S k n os link first cost msg m) {e cap : Nat}
     (pc : u.pc = S.entry) (even : u.regs 1 &&& ~~~1 = u.regs 1)
     (stack : u.regs 2 = S.sp) (thread : u.regs 27 = S.g) (object : u.regs 10 = S.d)
     (ptr : u.regs 11 = src) (len : u.regs 12 = word input.length)
-    (room : (u.regs 13).toNat = cap) (enough : input.length ≤ cap) (mem : u.mem = m)
+    (room : (u.regs 13).toNat = cap) (enough : input.length ≤ cap) (legal : cap < 2 ^ 63)
+    (mem : u.mem = m)
     (source : Source p H (S.area (k + 8 + n)) m src input.length)
     (apart : Clear (S.port.parts m) src input.length)
     (bytes : ShaReply.argument m src (word input.length) = input)
@@ -311,7 +312,7 @@ theorem Bench.write (h : Bench p H S k n os link first cost msg m) {e cap : Nat}
       dsimp only at stack object
       have answers := calls.write I start msg input u
         ⟨pc, sha.now enter, even, by rw [stack, thread]; exact enter⟩
-        (by rw [stack, object]; exact sink) short len (by omega)
+        (by rw [stack, object]; exact sink) short len (by omega) (by omega)
         (by rw [stack, ptr]; exact read) (by rw [object, ptr]; exact apart)
         (by rw [ptr, len]; exact bytes)
       refine .call answers.1 answers.2.1 fun t reply => .done ?_

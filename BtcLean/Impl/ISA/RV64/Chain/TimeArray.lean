@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Host
 import BtcLean.Consensus.Header.MedianTimePast
+import BtcLean.Impl.ISA.RV64.Chain.Host
 
 /-!
   # Insertion sort on an array of block times

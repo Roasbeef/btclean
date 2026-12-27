@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Chosen
+import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Ends
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Outputs
 import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Rule
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Ends
-import BtcLean.Impl.ISA.RV64.Chain.CheckWitness.Chosen
 
 /-!
   # The start of CheckWitnessMalleation of Core on RV64

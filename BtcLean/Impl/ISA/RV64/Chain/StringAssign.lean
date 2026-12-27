@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Chain.RowWords
-import BtcLean.Impl.ISA.RV64.Chain.StringStore
-import BtcLean.Impl.ISA.RV64.Chain.StringAssign.Source
-import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignSaved
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignRegs
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignSaved
 import BtcLean.Impl.ISA.RV64.Chain.StringAssign.AssignStored
+import BtcLean.Impl.ISA.RV64.Chain.StringAssign.Source
+import BtcLean.Impl.ISA.RV64.Chain.StringStore
 
 /-!
   # Assigning a string in Core on RV64

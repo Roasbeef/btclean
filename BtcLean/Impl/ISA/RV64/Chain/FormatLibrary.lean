@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
-import BtcLean.Impl.ISA.RV64.Chain.TextLength
 import BtcLean.Impl.ISA.RV64.Chain.StringAt
+import BtcLean.Impl.ISA.RV64.Chain.TextLength
 
 /-!
   # The printed version number in Core on RV64

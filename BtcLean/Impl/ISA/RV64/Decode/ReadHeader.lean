@@ -33,7 +33,8 @@ def HeaderOut (G : Program) (S : Given) (b a : Word) (x : Option (BlockHeader ×
 
 set_option hygiene false in
 /-- Read `n` bytes. Too few bytes end the function with an error. -/
-local macro "field " bs:term " size " n:num cap:num " as " heap:ident part:ident : tactic => `(tactic| (
+local macro "field " bs:term " size " n:num cap:num " as " heap:ident part:ident :
+    tactic => `(tactic| (
   go_call leads_readAtLeast (n := $n) (bs := $bs) (cap := $cap) rt gl tables code with q $heap got
   try exact buffer.same (by region)
   by_cases enough : $n ≤ ($bs).length
@@ -58,7 +59,8 @@ set_option maxRecDepth 65536 in
 /-- The function fills the header at X13 from the buffer at X11. X14 has a scratch
 buffer of eight bytes. -/
 theorem leads_readHeader (rt : Runtime G) (gl : ReadGlobals G S) (tables : DecodeTables G S)
-    (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdDecodeRV64.image m) {bs : List UInt8}
+    (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdDecodeRV64.image m)
+    {bs : List UInt8}
     (ready : Ready G S r m [(r 2 + 8#64, 56), (r 11, 40), (r 13, 104), (r 14, 8)] []
       (G.deep + 48 + 64 + 56) 0)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 56))

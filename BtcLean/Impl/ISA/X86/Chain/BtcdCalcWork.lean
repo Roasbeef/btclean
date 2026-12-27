@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkAMD64
+import BtcLean.Impl.ISA.RV64.Chain.CompactWork
 import BtcLean.Impl.ISA.X86.Chain.BtcdCompactToBig
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
-import BtcLean.Impl.ISA.RV64.Chain.CompactWork
 import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Go.BigZero
 import BtcLean.Impl.ISA.X86.Chain.Go.Leaf

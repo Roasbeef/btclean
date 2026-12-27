@@ -35,6 +35,9 @@ structure GoHeap where
   /-- The view depends only on the records. -/
   view : ∀ m heap : Memory, (∀ x, records x → heap x = m x) →
     live heap = live m ∧ room heap = room m
+  /-- The hash functions of the program set a byte of the current goroutine. The
+  view of a program whose hash functions are assumed can leave this out. -/
+  marks : Prop := False
 
 namespace GoHeap
 

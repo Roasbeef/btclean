@@ -16,7 +16,6 @@ import BtcLean.Impl.ISA.RV64.TreeTools
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.RV64.Taproot (TreeTools treeTexts treeConstants)
 open BtcLean.Impl.ISA.RV64.WitnessTree (LeafCode)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -48,7 +47,7 @@ private theorem tag_constants (k : Taproot.TapTag) : k.rv64.1 ∈ data ∧ k.rv6
 
 /-- The runtime and the code of the commitment check. -/
 theorem tree_tools (l : c.Fits) (price : Runtime.fare most ≤ fee) (fits : most ≤ 2 ^ 40) :
-    TreeTools permissions (library arena) arena.strict given c.start 0x1000 fee most where
+    TreeTools permissions goLibrary arena.strict given c.start 0x1000 fee most where
   base := taproot_hash l le_rfl price fits
   texts t at_ := linked l (tree_texts t at_)
   constants t at_ := constant l (tree_constants t at_)
@@ -61,13 +60,13 @@ theorem tree_tools (l : c.Fits) (price : Runtime.fare most ≤ fee) (fits : most
 
 /-- The code and the tables that decide on a tapscript before it runs. -/
 theorem leaf_code (l : c.Fits) (enough : 160 ≤ fee) :
-    LeafCode permissions (library arena) arena.strict thread given c.start fee where
+    LeafCode permissions goLibrary arena.strict thread given c.start fee where
   code J m vm main sub same :=
-    ((loop_image l).steady fun x own => ⟨sub x own, same x own⟩).redeem
-      (loop_library (depth := 0))
+    ((loop_image l.based).steady fun x own => ⟨sub x own, same x own⟩).redeem
+      (loop_library (depth := 840) le_rfl)
       ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   scan := linked l (by find_symbol code)
-  flags := (loop_image l).hits.mono fun _ => given_readable
+  flags := (loop_image l.based).hits.mono fun _ => given_readable
   pay n few := by
     change 8 * ((n + 7) / 8) + 8 * ((24 + 7) / 8) ≤ fee
     omega

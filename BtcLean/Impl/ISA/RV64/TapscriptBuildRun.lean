@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.TapscriptBuild
 import BtcLean.Impl.ISA.RV64.TaprootBuildRun
+import BtcLean.Impl.ISA.RV64.TapscriptBuild
 import BtcLean.Impl.ISA.RV64.TreeSteps
 
 /-!
@@ -131,7 +131,7 @@ theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
       fun u ⟨hu, u5, ku⟩ => ?_
     have k (n : Nat) (mem : n ∈ [10, 11, 12, 13, 14, 15, 16] := by decide) :
         u.regs n = s.regs n := (ku n mem).trans (keep n mem)
-    have length : key.length < 2 ^ 64 := lt_of_le_of_lt keys.room (s.regs 12).isLt
+    have length : key.length < 2 ^ 64 := lt_of_le_of_lt keys.room.1 (s.regs 12).isLt
     refine RV64.Served.block (makerTest (n := key.length) code hu u5 ((k 11).trans keys.size)
       length) fun v ⟨hv, kv⟩ => ?_
     have k (n : Nat) (mem : n ∈ [10, 11, 12, 13, 14, 15, 16] := by decide) :

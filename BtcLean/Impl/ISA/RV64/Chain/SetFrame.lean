@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.BlockImages.CoreBlockRV64
 import BtcLean.Impl.ISA.RV64.Chain.KeySet
-import BtcLean.Impl.ISA.RV64.Chain.SetFrame.SetCover
-import BtcLean.Impl.ISA.RV64.Chain.SetFrame.InsertSite
 import BtcLean.Impl.ISA.RV64.Chain.SetFrame.InsertSaved
+import BtcLean.Impl.ISA.RV64.Chain.SetFrame.InsertSite
+import BtcLean.Impl.ISA.RV64.Chain.SetFrame.SetCover
 
 /-!
   # The frame of the insertion into a set in Core on RV64

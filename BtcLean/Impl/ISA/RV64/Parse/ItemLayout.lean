@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Parse.ShortWords
 import BtcLean.Impl.ISA.RV64.Parse.MadeRows
 import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
+import BtcLean.Impl.ISA.RV64.Parse.ShortWords
 
 /-!
   # Witness items that a reader has built on RV64

@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.MerkleStore
 import BtcLean.Impl.ISA.RV64.Chain.Leaves.Fresh
 import BtcLean.Impl.ISA.RV64.Chain.Leaves.Places
+import BtcLean.Impl.ISA.RV64.Chain.MerkleStore
 
 /-!
   # A new vector with the leaves of a merkle tree on RV64

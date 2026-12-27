@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.TxStart
 import BtcLean.Impl.ISA.RV64.Chain.TxRejected
+import BtcLean.Impl.ISA.RV64.Chain.TxStart
 
 /-!
   # The amounts in CheckTransaction in Core on RV64

@@ -61,8 +61,8 @@ private theorem copy_reply (call : CopyCall permissions b g fs src n s) :
   rw [pc, ite_eq_left rfl, from', count]
 
 /-- A new array of the arena, for a stack area above the arena. -/
-private theorem room (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
-    (busy : ∀ x, Q x → Busy k x) (high : 2 ^ 46 ≤ b.toNat ∧ b.toNat + 104 ≤ 2 ^ 64)
+private theorem room (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 0xf1fff800000)
+    (busy : ∀ x, Q x → Busy k x) (high : 0x7a0000000000 ≤ b.toNat ∧ b.toNat + 104 ≤ 2 ^ 64)
     (c : Nat → BitVec 8) :
     Room permissions Q b (arena.top m) n ∧ arena.used (arena.take m n c) = k + (n + 7) / 8 ∧
       Tokenizer.Keeps Q m (arena.take m n c) ∧
@@ -71,8 +71,9 @@ private theorem room (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42
   exact ⟨⟨storage, write, apart (by omega) (by omega) (.inr (by omega))⟩, after, keeps, bytes⟩
 
 /-- The runtime answers the three requests for a push of at most 75 bytes. -/
-theorem push_answers (used : arena.used start.mem = k) (enough : k + 11 ≤ 2 ^ 42) (few : n ≤ 75)
-    (busy : ∀ x, framed Q b x → Busy k x) (high : 2 ^ 46 ≤ b.toNat ∧ b.toNat + 104 ≤ 2 ^ 64) :
+theorem push_answers (used : arena.used start.mem = k) (enough : k + 11 ≤ 0xf1fff800000)
+    (few : n ≤ 75) (busy : ∀ x, framed Q b x → Busy k x)
+    (high : 0x7a0000000000 ≤ b.toNat ∧ b.toNat + 104 ≤ 2 ^ 64) :
     CanonicalPush.Runtime permissions Q respond b g fs src n start := by
   intro u run call
   have now := (frozen_used run).trans used
@@ -121,16 +122,17 @@ private theorem same_used {heap : Memory} (same : ∀ x : Word, x.toNat < 0x4000
 
 /-- After the three answers at most 11 more words are in use, and the caches are valid. -/
 theorem push_place (via : CanonicalPush.Via permissions respond b g fs src n start stop)
-    (used : arena.used start.mem = k) (enough : k + 11 ≤ 2 ^ 42) (few : n ≤ 75) :
+    (used : arena.used start.mem = k) (enough : k + 11 ≤ 0xf1fff800000) (few : n ≤ 75) :
     (k ≤ arena.used stop.mem ∧ arena.used stop.mem ≤ k + 11) ∧
       writerAssert.Cached permissions arena.heap stop.mem := by
   obtain ⟨u₁, v₁, u₂, v₂, u₃, v₃, run₁, call₁, eq₁, run₂, call₂, eq₂, run₃, call₃, eq₃, last⟩ := via
   obtain rfl := Option.some.inj eq₁
   obtain rfl := Option.some.inj eq₂
   obtain rfl := Option.some.inj eq₃
-  have small (n k : Nat) (few : k + (n + 7) / 8 ≤ 2 ^ 42) {m : Memory} (used : arena.used m = k) :
+  have small (n k : Nat) (few : k + (n + 7) / 8 ≤ 0xf1fff800000) {m : Memory}
+      (used : arena.used m = k) :
       arena.heap.charge n ≤ arena.heap.room m := by
-    change 8 * ((n + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used m)
+    change 8 * ((n + 7) / 8) ≤ 8 * (0xf1fff800000 - arena.used m)
     omega
   have now := (frozen_used run₁).trans used
   have one := arena.take_used (small 1 k (by omega) now) fun _ => 0
@@ -161,7 +163,7 @@ theorem push_runtime (used : arena.used m = 0) (few : n ≤ 75)
   have roots : ∀ x, roots alive (spot 0) (spot 55) x → Busy 6070 x := fun x mine => by
     have := busy_objects idle x mine
     exact ⟨by have := this.1; omega, this.2⟩
-  have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 2 ^ 42 ≤ a.toNat)
+  have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ a.toNat)
       (fits : a.toNat + n ≤ 2 ^ 64)
       (x : Word) (mine : ∃ i, i < n ∧ x = a + BitVec.ofNat 64 i) : Busy 6070 x := by
     have place : a.toNat ≤ x.toNat := by

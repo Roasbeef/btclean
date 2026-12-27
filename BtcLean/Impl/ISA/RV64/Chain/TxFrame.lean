@@ -1,11 +1,11 @@
 import BtcLean.Consensus.CheckTransaction
 import BtcLean.Impl.ISA.RV64.Chain.Reject
 import BtcLean.Impl.ISA.RV64.Chain.SetErase
-import BtcLean.Impl.ISA.RV64.Chain.ValueOut
-import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxSite
-import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxSaved
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxRegs
+import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxSaved
+import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxSite
 import BtcLean.Impl.ISA.RV64.Chain.TxFrame.TxStage
+import BtcLean.Impl.ISA.RV64.Chain.ValueOut
 
 /-!
   # The frame of CheckTransaction in Core on RV64

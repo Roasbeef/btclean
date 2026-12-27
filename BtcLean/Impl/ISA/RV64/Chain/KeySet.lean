@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.KeyOrder
+import BtcLean.Impl.ISA.RV64.Chain.KeySet.Holds
 import BtcLean.Impl.ISA.RV64.Chain.Since
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
-import BtcLean.Impl.ISA.RV64.Chain.KeySet.Holds
 
 /-!
   # A set of outpoints in memory
