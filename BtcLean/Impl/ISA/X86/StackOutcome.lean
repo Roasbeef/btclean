@@ -50,13 +50,14 @@ private theorem count_slot (a : Word) : a + 288 + 8 = a + 296 := by bv_decide
 
 /-- Such a function meets the contract of the loop. -/
 theorem StackOutcome.after
-    (done : StackOutcome j.p j.H (j.pl.vm + 288) j.pl.main 1003 xs m heap err a) (g : Given j v m)
+    (done : StackOutcome j.p j.H (j.pl.vm + 288) j.pl.main j.pl.rows xs m heap err a) (g : Given j v
+      m)
     (st : Items (ground j v m) xs m) (fits : n ≤ 40) (fee : cost ≤ j.fee)
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)]) cost m
-      heap) : StackAfter j v m a err heap := by
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ [(v.a.sp + 8, n)])
+      cost m heap) : StackAfter j v m a err heap := by
   have top := g.area.2
-  have cells : ∀ q ∈ ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)],
-      ∃ r ∈ Handler.spots j.pl.vm j.pl.main (v.a.sp + 8) n, Inside q r := fun q mem => by
+  have cells : ∀ q ∈ ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ [(v.a.sp + 8, n)],
+      ∃ r ∈ Handler.spots j.pl.vm j.pl.main j.pl.rows (v.a.sp + 8) n, Inside q r := fun q mem => by
     rw [ranges, count_slot] at mem
     refine ⟨q, ?_, .refl q⟩
     simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,

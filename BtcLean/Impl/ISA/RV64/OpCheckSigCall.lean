@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.BaseVerifyCall
-import BtcLean.Impl.ISA.RV64.RecordCursor
 import BtcLean.Impl.ISA.RV64.ParserArgs
+import BtcLean.Impl.ISA.RV64.RecordCursor
 import BtcLean.Impl.ISA.SignatureImages
 
 /-!
@@ -35,6 +35,8 @@ structure Call where
   index : Nat
   /-- The script belongs to a witness program of version zero. -/
   witness : Bool := false
+  /-- The rows of the main stack. -/
+  rows : Nat := 1003
 
 /-- The linked code of the opcode, of its error path and of the signature
 check. -/

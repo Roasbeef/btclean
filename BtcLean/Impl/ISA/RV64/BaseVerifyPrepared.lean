@@ -57,19 +57,20 @@ structure Record (sp keyAt keyLen keyCap derAt derLen derCap msgAt msgLen msgCap
   /-- The signature without its hash type. -/
   der : readLE m (sp + 88) 8 = derAt ∧ readLE m (sp + 96) 8 = derLen ∧
     readLE m (sp + 104) 8 = derCap
+  /-- The same slice as the signature for the cache. -/
+  again : readLE m (sp + 112) 8 = derAt ∧ readLE m (sp + 120) 8 = derLen ∧
+    readLE m (sp + 128) 8 = derCap
   /-- The digest. -/
   msg : readLE m (sp + 136) 8 = msgAt ∧ readLE m (sp + 144) 8 = msgLen ∧
     readLE m (sp + 152) 8 = msgCap
 
 /-- One copied slice. -/
-private theorem copy_words (second : Bool) {src : Word} :
-    let off : Word := if second then 88 else 64
-    let heap := proofCopy m sp off src
-    readLE heap (sp + off) 8 = readLE m src 8 ∧
-      readLE heap (sp + (off + 8)) 8 = readLE m (src + 8) 8 ∧
-      readLE heap (sp + (off + 16)) 8 = readLE m (src + 16) 8 := by
-  cases second <;>
-    simp only [Bool.false_eq_true, ↓reduceIte, proofCopy, BitVec.reduceAdd] <;>
+private theorem copy_words {off src : Word} (place : off = 64 ∨ off = 88 ∨ off = 112) :
+    readLE (proofCopy m sp off src) (sp + off) 8 = readLE m src 8 ∧
+      readLE (proofCopy m sp off src) (sp + (off + 8)) 8 = readLE m (src + 8) 8 ∧
+      readLE (proofCopy m sp off src) (sp + (off + 16)) 8 = readLE m (src + 16) 8 := by
+  rcases place with rfl | rfl | rfl <;>
+    simp only [proofCopy, BitVec.reduceAdd] <;>
     refine ⟨Scan.read_eight _ _ _, ?_, ?_⟩ <;>
     repeat rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
   all_goals exact Scan.read_eight _ _ _
@@ -133,15 +134,24 @@ theorem prepared_record (apart : DisjointRead (sp + 56) 104 ptr 112) :
       readLE (proofCopy (proofBlank m sp) sp 64 (ptr + 56)) (ptr + BitVec.ofNat 64 off) 8 =
         readLE m (ptr + BitVec.ofNat 64 off) 8 :=
     (proofCopy_frame (by decide) (by decide) _ _ (apart.field off 8 fits)).trans (blank off fits)
-  obtain ⟨k0, k1, k2⟩ := copy_words (m := proofBlank m sp) (sp := sp) (src := ptr + 56) false
+  have twice (off : Nat) (fits : off + 8 ≤ 112) :
+      readLE (proofCopy (proofCopy (proofBlank m sp) sp 64 (ptr + 56)) sp 88 (ptr + 32))
+        (ptr + BitVec.ofNat 64 off) 8 = readLE m (ptr + BitVec.ofNat 64 off) 8 :=
+    (proofCopy_frame (by decide) (by decide) _ _ (apart.field off 8 fits)).trans (copied off fits)
+  obtain ⟨k0, k1, k2⟩ := copy_words (m := proofBlank m sp) (sp := sp) (src := ptr + 56) (.inl rfl)
   obtain ⟨d0, d1, d2⟩ := copy_words (m := proofCopy (proofBlank m sp) sp 64 (ptr + 56)) (sp := sp)
-    (src := ptr + 32) true
-  simp only [Bool.false_eq_true, ↓reduceIte, BitVec.add_assoc, BitVec.reduceAdd] at k0 k1 k2
-  simp only [↓reduceIte, BitVec.add_assoc, BitVec.reduceAdd] at d0 d1 d2
-  refine ⟨prepared_tag, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, hash_words⟩
+    (src := ptr + 32) (.inr (.inl rfl))
+  obtain ⟨e0, e1, e2⟩ := copy_words (m := proofCopy (proofCopy (proofBlank m sp) sp 64 (ptr + 56))
+    sp 88 (ptr + 32)) (sp := sp) (src := ptr + 32) (.inr (.inr rfl))
+  simp only [BitVec.add_assoc, BitVec.reduceAdd] at k0 k1 k2 d0 d1 d2 e0 e1 e2
+  refine ⟨prepared_tag, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, hash_words⟩
   all_goals unfold prepared
-  all_goals rw [hash_skip _ (by decide) (by decide) (by decide),
-    copy_skip _ _ (by decide) (by decide) (by decide)]
+  all_goals rw [hash_skip _ (by decide) (by decide) (by decide)]
+  rotate_left 6
+  · exact e0.trans (twice 32 (by decide))
+  · exact e1.trans (twice 40 (by decide))
+  · exact e2.trans (twice 48 (by decide))
+  all_goals rw [copy_skip _ _ (by decide) (by decide) (by decide)]
   rotate_left 3
   · exact d0.trans (copied 32 (by decide))
   · exact d1.trans (copied 40 (by decide))

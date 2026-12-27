@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.CheckSchnorrFrame
 import BtcLean.Impl.ISA.RV64.Served
 import BtcLean.Impl.ISA.RV64.WitnessHashPair
 import BtcLean.Impl.ISA.RV64.XOnlyCtorFrame
+import BtcLean.Impl.ISA.SignatureCacheImages
 import BtcLean.Impl.ISA.RV64.XOnlyVerifyFrame
 
 /-!
@@ -194,6 +195,48 @@ theorem verifySite {table : Word} (h : Point routine sp m rs g 198#64 t)
   refine ⟨area, entry, ?_⟩
   rv_window code ex
   exact ⟨_, .refl, by dsimp only; decide, rfl, rfl, top, by rv_saved kept, r22, r23, r20, rfl⟩
+
+/-- A class with its own verifier is called through the virtual table. -/
+theorem cachedSite {table data : Word} (h : Point routine sp m rs g 198#64 t)
+    (env : Env routine p sp t.mem) (one : t.regs 10 = 1) (thisAt : g 8 = this)
+    (keyAt : g 22 = sp + 56#64) (hash : g 23 = sp + 88#64)
+    (own : readLE t.mem (sp + 16#64) 8 = data)
+    (even : this.toNat % 8 = 0) (area : Span p.readable this 8)
+    (first : readLE t.mem this 8 = table) (entry : DataAccess p.readable (table + 56#64) 8)
+    (method : readLE t.mem (table + 56#64) 8 = coreRV64CachingVerifySchnorrSignatureBase) :
+    CheckedArrives p t (fun u => u.pc = coreRV64CachingVerifySchnorrSignatureBase ∧
+      u.mem = t.mem ∧ u.regs 1 = here + 358#64 ∧ u.regs 2 = sp ∧
+      (∀ j ∈ saved, u.regs j = g j) ∧ u.regs 10 = this ∧ u.regs 11 = data ∧ u.regs 12 = 64 ∧
+      u.regs 13 = sp + 56#64 ∧ u.regs 14 = sp + 88#64) := by
+  check_open h env t as r mem top kept change code ex
+  replace one : r 10 = 1 := one
+  replace first : readLE mem this 8 = table := first
+  replace method : readLE mem (table + 56) 8 = coreRV64CachingVerifySchnorrSignatureBase := method
+  replace own : readLE mem (sp + 16) 8 = data := own
+  have r8 : r 8 = this := (kept 8 (by decide)).trans thisAt
+  have r22 : r 22 = sp + 56#64 := (kept 22 (by decide)).trans keyAt
+  have r23 : r 23 = sp + 88#64 := (kept 23 (by decide)).trans hash
+  rv_window code ex
+  simp (config := { decide := true }) only [one, ↓reduceIte]
+  rv_window code ex
+  simp only [r8, first, method]
+  have differ : (coreRV64CachingVerifySchnorrSignatureBase !=
+      here + (202#64 + (-8192 + 1868))) = true := by decide
+  simp only [differ, ↓reduceIte]
+  replace area : DataAccess p.readable this 8 := ⟨even, area⟩
+  refine ⟨area, entry, ?_⟩
+  rv_window code ex
+  simp only [top, own]
+  exact ⟨env.get (by decide), _, .refl, by dsimp only; decide, rfl, rfl, top, by rv_saved kept,
+    r8, rfl, rfl, r22, r23⟩
+
+/-- Its answer goes to the same place as the one of the method of the key. -/
+theorem joinSite (h : Point routine sp m rs g 358#64 t) (env : Env routine p sp t.mem) :
+    CheckedArrives p t (fun u => Point routine sp m rs g 230#64 u ∧ u.mem = t.mem ∧
+      u.regs 10 = t.regs 10) := by
+  check_open h env t as r mem top kept change code ex
+  rv_window code ex
+  exact ⟨_, .refl, ⟨rfl, top, by rv_saved kept, change⟩, rfl, rfl⟩
 
 /-- An undefined hash leads to the error block. -/
 theorem hashFailed (h : Point routine sp m rs g 198#64 t) (env : Env routine p sp t.mem)

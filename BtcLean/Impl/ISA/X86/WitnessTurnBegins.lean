@@ -99,7 +99,8 @@ theorem begins (N : TurnCode j lib d)
       (.initial (rest.map Item.bytes) weight) s.mem ver)
     (more : extra (fun x => w.I x ∨ J x) s.mem)
     (top : 64 ≤ w.a.top) (hold : Holding link j.pl.vm w.a.sp m)
-    (rich : cost + (script.length * j.fee + spare) ≤ j.H.room m) :
+    (rich : cost + (script.length * j.fee +
+      (j.last ver c extra steady new text room script).hoard weight w.room + spare) ≤ j.H.room m) :
     Served j.p lib (fun t => GoSpent j.H w.a.sp (v.setup.rows ++ turnWords j.pl) cost m t.mem ∧
       GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) s.mem t.mem ∧
       Goes j (j.last ver c extra steady new text room script) w
@@ -137,8 +138,10 @@ theorem begins (N : TurnCode j lib d)
     T.spent.frame frame fun y mem r one =>
       (owned_apart (switch_own (j := j.under 256) h r one) M.spent.grown
         fun y new => switch_clear rfl clear y new r one).apart y mem
-  have stack : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 rest :=
-    items rest ⟨E.holds (296, 8, word rest.length) (by simp), by omega, rows, items_⟩
+  have stack : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main j.pl.rows rest :=
+    items rest ⟨E.holds (296, 8, word rest.length) (by simp), by
+      have : 1003 ≤ j.pl.rows := h.holds.engine.wide.1
+      omega, rows, items_⟩
   have scripts : readLE t.mem (j.pl.vm + 128) 8 = new ∧
       readLE t.mem (j.pl.vm + 136) 8 = word (j.pl.count + 1) :=
     ⟨list.1.trans (E.holds (128, 8, new) (by simp)),
@@ -147,20 +150,24 @@ theorem begins (N : TurnCode j lib d)
   · rw [show nextIndex (fun _ => (script, text, room)) j.pl.count (j.pl.count + 1) =
       j.pl.count + 1 from ite_eq_left ⟨Nat.lt_succ_self _, none⟩] at T
     exact .done ⟨total, frame1, .inl ⟨none, T.run,
-      ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h, M.free,
-      ⟨_, total⟩, ⟨_, _, T.index, scripts.2, le_rfl, by omega⟩, stack, few⟩⟩
+      ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.holding hold, h.toPrimed,
+      M.free,
+      ⟨_, total⟩, ⟨_, _, T.index, scripts.2, le_rfl, by omega⟩, stack⟩⟩
   rw [show nextIndex (fun _ => (script, text, room)) j.pl.count (j.pl.count + 1) = j.pl.count from
     ite_eq_right fun yes => none yes.2] at T
   have ready : Ready ((j.last ver c extra steady new text room script).under 256)
       (w.start J (rest.map Item.bytes) weight spare) t.mem := by
-    have left := total.grown.room
-    refine Ready.last (j := j.under 256) h M.free total frame1.rebase clear closed stack few scripts
-      (entry.kept fun y mem => ⟨mem, later y mem⟩) T.index T.zeros (T.token (Nat.lt_succ_self _))
-      parsed (fun q mem => ⟨(own q mem).1.after T.spent.grown, (own q mem).2⟩)
+    have grown := total.grown.room
+    have left : script.length * j.fee +
+        (j.last ver c extra steady new text room script).hoard weight w.room + spare ≤
+          j.H.room t.mem := by omega
+    exact ⟨Primed.last (j := j.under 256) h.toPrimed M.free total frame1.rebase clear closed stack
+      scripts (entry.kept fun y mem => ⟨mem, later y mem⟩) T.index T.zeros
+      (T.token (Nat.lt_succ_self _)) parsed
+      (fun q mem => ⟨(own q mem).1.after T.spent.grown, (own q mem).2⟩)
       (record_kept T.spent own later record) mode
-      (steady _ _ _ _ more fun y mem => ⟨mem, later y mem⟩) ?_
-    change script.length * j.fee + spare ≤ j.H.room t.mem
-    omega
+      (steady _ _ _ _ more fun y mem => ⟨mem, later y mem⟩) left,
+      by simpa [Turn.start, Script.ExecState.initial] using few⟩
   refine Served.block (enters (j := j.last ver c extra steady new text room script)
     (N.loop _ _ (weaker _ _ ready.extra)) user ready (by change 48 ≤ w.a.top; omega)
     (T.holding hold) T.stays T.run (T.reply.1.trans (ite_eq_left (Nat.lt_succ_self _))) T.reply.2)

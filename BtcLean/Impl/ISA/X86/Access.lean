@@ -67,7 +67,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx | .sbb .. | .notReg _ => True
   | .sbb32 .. | .shr32 .. | .shl32 .. | .not32 _ | .cmov32 .. => True
-  | .movdqaReg .. | .shufpdOne .. => True
+  | .movdqaReg .. | .shufpdOne .. | .rolCl _ | .shl32Cl _ | .btReg32 .. => True
   | .repMovsq => UserSpan p.readable (s.regs 6) (8 * (s.regs 1).toNat) ∧
       UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
@@ -76,6 +76,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .jmpMem a => a.permitted p.readable fall 8
   | .storeWord d _ | .storeImmWord d _ => d.permitted p.writable fall 2
   | .cmpWord a _ => a.permitted p.readable fall 2
+  | .lockByte _ d _ | .addImmByte d _ => d.modify p fall 1
+  | .borStore w d _ => d.modify p fall (width w)
   | .setcc _ d | .storeByte d _ | .storeImmByte d _ => d.permitted p.writable fall 1
   | .movdqu _ a => a.permitted p.readable fall 16
   | .movdqaStack _ disp =>
@@ -203,6 +205,10 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     exact UserSpan.store allowed out _ _
+  case lockByte _ d _ | addImmByte d _ | borStore _ d _ =>
+    cases d <;> simp only [execute, Option.some.injEq] at done
+    all_goals first | contradiction | subst t
+    exact UserSpan.store allowed.2 out _ _
   case movups d _ | movaps d _ =>
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t | (split at done <;> cases done)

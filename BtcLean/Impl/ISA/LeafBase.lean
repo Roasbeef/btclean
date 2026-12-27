@@ -27,8 +27,6 @@ structure LeafBase (p : Permissions) (I : Word → Prop) (m : Memory) (vm : Word
   /-- The fields of the engine from the index of the input to the slice of the
   spent outputs. -/
   fields : Span (Seen p I) (vm + 72) 56
-  /-- There is no signature cache. -/
-  cache : readLE m (vm + 88) 8 = 0
   /-- The memory holds the transaction of the spend. -/
   body : spend.tx.body = TxRead.body m (vm + 8)
   /-- The arguments of the signature hash, for every hash type. -/
@@ -56,7 +54,6 @@ theorem LeafBase.steady (h : LeafBase p I m vm spend most)
     rfl
   exact {
     fields := h.fields.mono fun x s => ⟨s.1, (same x s.2).1⟩
-    cache := (read 16 (by decide)).trans h.cache
     body := h.body.trans ((h.hash 0).tx.body kept).symm
     hash := fun kind => by
       rw [args]

@@ -92,7 +92,8 @@ private def escape (rex : Nat) : Parser Instruction := do
     return .cmov 4 r (.reg src)
   | 0x42 | 0x43 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4d | 0x4f =>
     -- EvalScript selects 32-bit registers by inequality and by signed order.
-    if rex == 0 && (code == 0x45 || code == 0x4d) then
+    -- The signature cache takes the larger of two unsigned counts.
+    if rex == 0 && (code == 0x42 || code == 0x45 || code == 0x4d) then
       let .reg src := operand | failure
       return .cmov32 (code % 16) r src
     if rex == 0 && code == 0x47 then
@@ -105,8 +106,9 @@ private def escape (rex : Nat) : Parser Instruction := do
     let .reg src := operand | failure
     return .imul r src
   | 0xa3 =>
-    guard (rex.testBit 3)
     let .reg base := operand | failure
+    if rex == 0 then return .btReg32 base r
+    guard (rex.testBit 3)
     return .btReg base r
   | 0xba =>
     guard (group == 4)
@@ -124,8 +126,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard (rex != 0 || (d < 4 && r < 4))
     return .orByte d r
   | 0x09 =>
-    let .reg d := operand | failure
-    return .bor wide d r
+    match operand with
+    | .reg d => return .bor wide d r
+    | .mem .. => return .borStore wide operand r
+    | _ => failure
   | 0x88 =>
     -- Without REX, encodings 4 through 7 denote the legacy high bytes.
     guard (rex != 0 || r < 4)
@@ -166,6 +170,9 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard wide
     return .imulImm true r operand (← signed 1)
   | 0x21 => return .band wide operand (.reg r)
+  | 0x23 =>
+    let .mem .. := operand | failure
+    return .band wide (.reg r) operand
   | 0x29 => return .sub wide operand (.reg r)
   | 0x19 =>
     let .reg d := operand | failure
@@ -180,6 +187,9 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   | 0x03 => return .add wide (.reg r) operand
   | 0x2b => return .sub wide (.reg r) operand
   | 0x80 =>
+    if group == 0 then
+      let .mem .. := operand | failure
+      return .addImmByte operand (BitVec.ofNat 8 (← byte))
     guard (group == 7)
     if let .reg i := operand then guard (rex != 0 || i < 4)
     return .cmpByte operand (BitVec.ofNat 8 (← byte))
@@ -195,9 +205,17 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 6 => return .xor wide operand imm
     | 7 => return .cmp wide operand imm
     | _ => failure
-  | 0xd3 =>
-    guard (rex == 0x48 && (group == 4 || group == 5))
+  | 0xd2 =>
+    guard (group == 0)
     let .reg d := operand | failure
+    guard (rex != 0 || d < 4)
+    return .rolCl d
+  | 0xd3 =>
+    let .reg d := operand | failure
+    if !wide then
+      guard (group == 4)
+      return .shl32Cl d
+    guard (group == 4 || (rex == 0x48 && group == 5))
     return if group == 4 then .shlCl d else .shrCl d
   | 0xd1 =>
     guard (group == 5)
@@ -210,9 +228,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     let n ← byte
     if !wide then
       -- EvalScript extracts bits 14 and 31. The number encoder shifts a byte to its sign.
-      guard (rex == 0)
+      -- The signature cache finds the byte that holds a mark.
       let .reg d := operand | failure
-      if group == 5 && (n == 14 || n == 31) then return .shr32 d n
+      if group == 5 && n == 3 then return .shr32 d n
+      guard (rex == 0)
+      if group == 5 && (n == 4 || n == 14 || n == 31) then return .shr32 d n
       guard (group == 4 && n == 7)
       return .shl32 d n
     let n := n % 64
@@ -238,8 +258,9 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     if group == 2 then
       let .reg d := operand | failure
       if wide then return .notReg d
-      -- The 32-bit form complements the index of an element from the top.
-      guard (rex == 0 && d == 6)
+      -- The 32-bit form complements the index of an element from the top. The
+      -- signature cache complements a mask in EAX.
+      guard (rex == 0 && (d == 0 || d == 6))
       return .not32 d
     guard (group == 3)
     return .neg wide operand
@@ -331,6 +352,17 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
     match a with
     | .mem .. | .rip .. => return .movdqu (extend group (rex.testBit 2)) a
     | _ => failure
+  if first == 0xf0 then
+    -- The signature cache sets and clears one mark with a locked byte operation.
+    let b ← byte
+    let rex := if b / 16 == 4 then b else 0
+    let code ← if rex == 0 then pure b else byte
+    guard (code == 0x08 || code == 0x20)
+    let (group, a) ← modRM false rex
+    let .mem .. := a | failure
+    let r := extend group (rex.testBit 2)
+    guard (rex != 0 || r < 4)
+    return .lockByte (code == 0x20) a r
   let fs := first == 0x64
   let b ← if fs then byte else pure first
   let rex := if b / 16 == 4 then b else 0
@@ -445,6 +477,10 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .callReg 12
+  -- Core's signature checkers call an overriding verifier through RAX.
+  if first == 0xff && (← get).head? == some 0xd0 then
+    let _ ← byte
+    return .callReg 0
   -- DoubleHashRaw calls the loaded closure entry in RCX.
   if first == 0xff && (← get).head? == some 0xd1 then
     let _ ← byte
@@ -535,6 +571,29 @@ example : decodeExact [0x66, 0xc7, 0x40, 0x01, 0xa9, 0x14] =
     decodeExact [0x66, 0xc7, 0xc0, 0xa9, 0x14] = none ∧
     decodeExact [0x66, 0xc7, 0x48, 0x01, 0xa9, 0x14] = none ∧
     decodeExact [0x66, 0xc7, 0x40, 0x01, 0xa9] = none := by decide +kernel
+
+-- A locked byte operation needs a memory destination and a low byte register.
+example : decodeExact [0xf0, 0x08, 0x14, 0x06] =
+      some (.lockByte false (.mem false (some 6) (some 0) 0 0) 2) ∧
+    decodeExact [0xf0, 0x44, 0x08, 0x1c, 0x02] =
+      some (.lockByte false (.mem false (some 2) (some 0) 0 0) 11) ∧
+    decodeExact [0xf0, 0x42, 0x20, 0x04, 0x06] =
+      some (.lockByte true (.mem false (some 6) (some 8) 0 0) 0) ∧
+    decodeExact [0xf0, 0x08, 0xd0] = none ∧ decodeExact [0xf0, 0x08, 0x24, 0x06] = none ∧
+    decodeExact [0xf0, 0x09, 0x14, 0x06] = none := by decide +kernel
+
+-- The byte forms of the signature cache and their 32-bit shifts by CL.
+example : decodeExact [0xd2, 0xc2] = some (.rolCl 2) ∧ decodeExact [0xd2, 0xc4] = none ∧
+    decodeExact [0x41, 0xd3, 0xe3] = some (.shl32Cl 11) ∧
+    decodeExact [0x49, 0xd3, 0xe1] = some (.shlCl 9) ∧
+    decodeExact [0xd3, 0xe8] = none ∧ decodeExact [0x49, 0xd3, 0xe8] = none ∧
+    decodeExact [0x80, 0x44, 0x24, 0x0f, 1] =
+      some (.addImmByte (.mem false (some 4) none 0 15) 1) ∧
+    decodeExact [0x80, 0xc1, 1] = none ∧
+    decodeExact [0x48, 0x09, 0x04, 0xea] =
+      some (.borStore true (.mem false (some 2) (some 5) 3 0) 0) ∧
+    decodeExact [0x0f, 0xa3, 0xcd] = some (.btReg32 5 1) ∧
+    decodeExact [0x41, 0x0f, 0xa3, 0xcd] = none := by decide +kernel
 
 -- BT wraps its index to the operand width. The accumulator immediate is signed.
 example : decodeExact [0x0f, 0xba, 0xe2, 37] = some (.bt 2 5) ∧

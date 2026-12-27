@@ -22,14 +22,14 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (CheckContext)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out out' table tx cache obj data ret x : Word} {R : VerifyCall}
   {mine temp : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
-  {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8}
 
@@ -97,14 +97,14 @@ private theorem range_eq {g : Nat → Word} {blocks : List (Word × Nat)} :
 private theorem zeroVersion : ((0 : Word).truncate 32).zeroExtend 64 = 0 := by decide
 
 /-- The flags are a 32-bit word. -/
-private theorem flagsWord (spend : VerifySpend p H S base R table tx cache ctx flags) :
+private theorem flagsWord (spend : VerifySpend p H lib S base R table tx cache ctx flags) :
     (((R.flags.truncate 32).zeroExtend 64).truncate 32).zeroExtend 64 = R.flags := by
   rw [spend.flagsArg, Eval.Consensus.move, Eval.Consensus.move]
 
 /-- The call of EvalScript with the state of VerifyScript around it. -/
 theorem runScript (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap'
       rows' temp)
     (pc : u.pc = evalEntry) (top : u.regs 4 = R.sp + 18446744073709551592#64) (tls : u.fsBase = fs)
@@ -120,11 +120,12 @@ theorem runScript (services : Services p H lib S base encode pair)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
       (v.regs 0).truncate 8 = (verdictWord (Script.eval flags .base
-        (ctx.signatureChecker none none) 0
+        (ctx.spendChecker.signatureChecker none none) 0
         code (stackItems rows))).truncate 8 →
-      readLE v.mem R.err 4 = statusOf (Script.eval flags .base (ctx.signatureChecker none none) 0
+      readLE v.mem R.err 4 = statusOf (Script.eval flags .base
+        (ctx.spendChecker.signatureChecker none none) 0
         code (stackItems rows)) →
-      (∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
+      (∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 code
         (stackItems rows) = .ok stack → stackItems rows1 = stack) →
       H.Keeps (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals new cap1 rows1 out' cap' rows' temp →

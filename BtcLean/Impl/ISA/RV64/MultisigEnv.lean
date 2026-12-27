@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.MultisigMode
 import BtcLean.Impl.ISA.RV64.HashService
 import BtcLean.Impl.ISA.RV64.MultisigBase
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
+import BtcLean.Impl.ISA.RV64.SigCacheAllowed
 
 /-!
   # The inputs of btcd's RV64 opcodeCheckMultiSig
@@ -25,8 +26,7 @@ open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word LiveTables)
 
-/-- The inputs of the opcode, with their values at its first instruction. The
-signature cache is off. -/
+/-- The inputs of the opcode, with their values at its first instruction. -/
 structure Env (p : Permissions) (S V : Service) (I : Word → Prop) (c : Call)
     (cur : SigParse.Cursor) (index : Nat) (flags : Script.Flags) (script : List UInt8)
     (start : Memory) : Prop extends Base p I c start where
@@ -35,8 +35,8 @@ structure Env (p : Permissions) (S V : Service) (I : Word → Prop) (c : Call)
   /-- The script is a legacy script or belongs to a version-zero witness
   program. -/
   mode : Mode c start
-  /-- The signature cache is nil. -/
-  cache : readLE start (c.vm + 88) 8 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : SigCache.Allowed p V.allows I start (readLE start (c.vm + 88) 8)
   /-- The signed input. -/
   index : readLE start (c.vm + 72) 8 = word index
   /-- The scripts of the engine. -/

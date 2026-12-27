@@ -27,7 +27,6 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.OpTapscript (Placed TapReturned)
-open BtcLean.Impl.ISA.X86.Taproot (checkCost)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Interpreter (checkSig encodeBool)
 
@@ -37,14 +36,16 @@ variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
 
 /-- The memory after the opcode has answered `bit`. -/
 theorem answered (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx annex leaf)
-    (loaded : Handler.Items (Handler.ground j v m) (front ++ rest) m) (few : rest.length < 1000)
+    (loaded : Handler.Items (Handler.ground j v m) (front ++ rest) m) (few : rest.length <
+      j.pl.rows)
     {bit : Bool} (answer : tapAnswer ctx annex leaf v.st sig.bytes key.bytes = some bit)
     (nil : t.regs 0 = 0) (depth : readLE t.mem (j.pl.vm + 296) 8 = word (rest.length + 1))
     (placed : Placed j.p j.H bit (j.pl.main + word (24 * rest.length)) m t.mem)
     (left : readLE t.mem (j.pl.tap + 60) 4 =
       (BitVec.ofInt 32 (tapWeight v.st sig.bytes)).zeroExtend 64)
     (eff : GoEffect j.p writerAssert j.H v.a.sp
-      (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)]) cost m t.mem) (le : cost ≤ j.fee) :
+      (tapChanged j.pl rest.length ++ [(v.a.sp + 8, 40)]) cost m t.mem)
+    (le : cost ≤ j.fee + if sig.bytes = [] then 0 else j.signing) :
     After j v m (.ok { v.st with stack := encodeBool bit :: rest.map Item.bytes
                                  validationWeight := tapWeight v.st sig.bytes })
       (t.regs 0) t.mem := by
@@ -60,8 +61,10 @@ theorem answered (given : Given j v m) (needs : TapNeeds j lib d e fee most ctx 
       rw [show ptr + word 0 = ptr from BitVec.add_zero _] at one free live
       exact ⟨new.read, one, free, live⟩
   have size : (encodeBool bit).length = bit.toNat := by cases bit <;> rfl
+  have pays : j.hoard (tapWeight v.st sig.bytes) v.room + _ = _ :=
+    j.hoard_check (OpTapscript.answered_enough answer)
   exact given.tap_pushed needs.tap loaded few nil depth (by dsimp only; rw [size]; exact header)
-    fresh seen left (weight_range range answer) eff le
+    fresh seen left (weight_range range answer) eff (by omega)
 
 /-- btcd's opcodeCheckSig follows the Script rule for OP_CHECKSIG in a tapscript. -/
 theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
@@ -83,13 +86,10 @@ theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
     rw [eq]
     have engine : UserSpan j.p.readable j.pl.vm 1 := by
       simpa using (entered.user.read given.holds.engine.read).field 0 1 (by decide)
-    have short : j.H.charge 24 ≤ j.fee := by
-      have := (needs.price 0).1
-      unfold checkCost at this
-      omega
+    have short : j.H.charge 24 ≤ j.fee := (Nat.le_add_right _ _).trans needs.empty.1
     refine (OpCheckSig.short_run o.enter code (needs.pop _ _ given.extra).stack
       ⟨by omega, by omega⟩ self engine o.owned
-      o.holds few (short.trans o.room)).mono fun t ⟨back, bad, eff⟩ => ⟨back, ?_, bad⟩
+      o.holds few (short.trans o.room)).mono fun t ⟨back, bad, eff⟩ => ⟨back, .fails ?_ bad⟩
     rw [stack] at eff
     refine counted_spent (changed_spent eff fun r one => ⟨r, ?_, .refl _⟩) short
     rw [ScriptStack.ranges, BitVec.add_assoc] at one
@@ -99,7 +99,7 @@ theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
   | [], o => exact refuse (by decide) (checkSig_short o.bytes (by decide))
   | [_], o => exact refuse (by simp) (checkSig_short o.bytes (by simp))
   | key :: sig :: rest, o =>
-  have few : rest.length + 2 ≤ 1000 := o.few
+  have few : rest.length + 2 ≤ j.pl.rows := le_trans (Nat.le_add_right _ _) o.few
   have rule := checkSig_tapscript needs.tap needs.checker (s := v.st) o.bytes
   refine (visit_run given needs stack entered.run.thread self o).mono
     fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
@@ -108,11 +108,13 @@ theorem tapCheck_follows (needs : TapNeeds j lib d e fee most ctx annex leaf) :
   | none =>
     obtain ⟨err, eq⟩ := failed_of rule
     rw [eq]
-    exact ⟨charged_spent needs.tap (tapChanged_spent (by omega) eff) (needs.price _).1, done⟩
+    exact ⟨_, charged_spent needs.tap (tapChanged_spent (by omega)
+      given.holds.engine.short eff) le_rfl, done, (needs.pays _ _).1.trans
+        (Nat.add_le_add_left (j.signing_hoard (weight := v.st.validationWeight) (n := v.room)) _)⟩
   | some bit =>
     rw [passed_of rule]
     obtain ⟨nil, count, placed, left⟩ := done
     exact answered (front := [key, sig]) given needs o.stack (by omega) answer nil count placed
-      left eff (needs.price _).1
+      left eff (needs.pays _ _).1
 
 end BtcLean.Impl.ISA.X86.TapCheck

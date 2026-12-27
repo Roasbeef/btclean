@@ -27,11 +27,11 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g r c link o w d n : Word} {depth cost : Nat}
   {I : Word → Prop} {start first m : Memory} {s : State} {v : Args} {l : Fields}
-  {key sig : List UInt8} {annex : Option (List UInt8)}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {sc : Word}
 
 /-- A word of the Taproot record inside the record at `r`. -/
 theorem inner_field (f : GoFrame p H ⟨sp, depth, 280⟩ g I start m) (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
     (off k : Nat) (fits : off + k ≤ 160) (even : k = 4 ∨ k = 8) (line : off % k = 0) :
     DataAccess p.readable (r + word (120 + off)) k ∧
       readLE m (r + word (120 + off)) k = readLE start (c + word off) k := by
@@ -50,7 +50,7 @@ private theorem low_type (v : Args) : (typeWord v).truncate 32 = v.hashType.toBi
 theorem scriptCall (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (script + 262) l cost s)
     (a : s.regs 5 = r ∧ s.regs 6 = n ∧ s.regs 17 = sp + 128) (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first here l cost u ∧ u.regs 1 = script + 298 ∧
         Passes v (sp + 128) n u.regs := by
@@ -99,7 +99,7 @@ abbrev keyed (start : Memory) (c : Word) : Fields :=
 theorem scriptKey (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (script + 298) (holding link r) cost s)
     (error : s.regs 13 = 0) (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (script + 398) (keyed start c ++ holding link r) cost
         u ∧ u.regs 10 = s.regs 10 ∧ u.regs 11 = s.regs 11 ∧ u.regs 12 = s.regs 12 ∧
@@ -178,17 +178,18 @@ theorem scriptKey (code : Linked p I start scriptText)
     (fun _ => Scan.read_eight _ _ _) fun _ seat text => ?_
   exact ⟨_, .refl, ⟨by dsimp only; decide, h.stack, h.thread, seat⟩, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The method describes the check in its frame. -/
+/-- The method describes the check in its frame and passes the signature cache
+of the verifier. -/
 theorem scriptRecord (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (script + 398) (keyed start c ++ holding link r)
       cost s)
     (a : s.regs 10 = d ∧ s.regs 11 = 32 ∧ s.regs 12 = 32 ∧ s.regs 5 = sp + 160 ∧ s.regs 6 = r)
     (base : r + 120 = c)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first btcdRV64CheckSignatureBase
         (describing start c d ++ holding link r) cost u ∧ u.regs 1 = script + 450 ∧
-        u.regs 10 = 0 ∧ u.regs 11 = sp + word 160 := by
+        u.regs 10 = sc ∧ u.regs 11 = sp + word 160 := by
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
   have ex := code.1
@@ -247,7 +248,7 @@ theorem scriptRecord (code : Linked p I start scriptText)
   refine put seat code 240 8 (of_decide_eq_true rfl) (by decide) (by decide)
     (fun _ => Scan.read_eight _ _ _) fun m3 seat text => ?_
   rv_window text ex
-  simp only [a, show readLE m3 (r + 200) 8 = 0 from
+  simp only [a, show readLE m3 (r + 200) 8 = sc from
     (f seat.frame 80 (by decide) rfl).2.trans record.cache]
   exact ⟨(f seat.frame 80 (by decide) rfl).1, _, .refl,
     ⟨by dsimp only; decide, h.stack, h.thread, seat⟩, by change _ + _ = _; decide, rfl, rfl⟩

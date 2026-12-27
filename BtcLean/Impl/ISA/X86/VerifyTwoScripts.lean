@@ -26,14 +26,14 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript eval_simple_length)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext verifyScript)
+open BtcLean.Script (CheckContext verifyScriptBy)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out out' table tx cache : Word} {R : VerifyCall}
   {mine : List (Word × Nat)} {k n l need cost first cap cap' : Nat} {rows rows' : List StackRow}
-  {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
+  {u : State} {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The slots of the variables of the first call. -/
@@ -58,14 +58,14 @@ private theorem pushFlag (flags : Script.Flags) :
 /-- The second script has left a true top element. The function goes on with
 the test for a witness program. -/
 structure TopReached (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
-    (fs : Word) (R : VerifyCall) (flags : Script.Flags) (ctx : SpendContext)
+    (fs : Word) (R : VerifyCall) (flags : Script.Flags) (ctx : CheckContext)
     (mine : List (Word × Nat)) (k : Nat) (out : Word) (cap : Nat) (rows : List StackRow)
     (out' : Word) (cap' : Nat) (rows' : List StackRow) (v : State) : Prop where
   /-- The stack of the unlocking script. -/
-  first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+  first : Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 R.sigCode [] =
     .ok (stackItems rows')
   /-- The stack of the locking script. -/
-  second : Script.eval flags .base (ctx.signatureChecker none none) 0 R.lockCode
+  second : Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 R.lockCode
     (stackItems rows') = .ok (stackItems rows)
   /-- Its top element is true. -/
   top : topTrue (stackItems rows) = true
@@ -91,10 +91,11 @@ def scriptRequests (need l n : Nat) : Nat := runRequests need (23 * l) n (23 * n
 the flags. -/
 theorem runFirst (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (entry : VerifyEntry p H S base fs R mine (k + need + first) u)
     (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
-    (passed : ∀ v out cap rows, Script.eval flags .base (ctx.signatureChecker none none) 0
+    (passed : ∀ v out cap rows, Script.eval flags .base
+      (ctx.spendChecker.signatureChecker none none) 0
         R.sigCode [] = .ok (stackItems rows) →
       v.pc = verifyEntry + 324 → v.fsBase = fs → v.directionFlag = false →
       v.regs 4 = R.sp + 18446744073709551600#64 → v.regs 5 = R.sp + 752#64 →
@@ -102,8 +103,8 @@ theorem runFirst (services : Services p H lib S base encode pair)
       VerifyStage H S base u.mem R mine (k + need) v.mem (startCells R) out cap rows 0 0 [] [] →
       Served p lib post v)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
   obtain ⟨-, -, -, plain⟩ := flagMasks flags
@@ -117,7 +118,8 @@ theorem runFirst (services : Services p H lib S base encode pair)
   obtain ⟨pcV, v4, keptV, tlsV, dfV⟩ := back
   rw [calleeSaved_all] at keptV
   obtain ⟨-, v5, -, -, -, v15⟩ := keptV
-  generalize ran : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
+  generalize ran : Script.eval flags .base (ctx.spendChecker.signatureChecker Option.none
+    Option.none) 0
     R.sigCode (stackItems []) = result at *
   change Script.eval _ _ _ _ _ [] = _ at ran
   cases result with
@@ -143,19 +145,21 @@ theorem runFirst (services : Services p H lib S base encode pair)
 copy of the stack. -/
 theorem runBoth (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests need cost n first) u)
     (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
-    (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (bound : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
-    (locks : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+    (locks : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0
+      R.sigCode [] =
       .ok stack → Runnable (Throws p H lib S base) .base flags ctx cost R.lockCode stack)
     (reached : ∀ v out cap rows out' cap' rows', rows'.length ≤ n →
       TopReached p H S base u.mem fs R flags ctx mine (k + need) out cap rows out' cap' rows' v →
       Served p lib post v)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨on, -⟩ := flagMasks flags
   rw [← spend.flagsArg, p2sh, ite_eq_left rfl] at on
@@ -188,15 +192,15 @@ theorem runBoth (services : Services p H lib S base encode pair)
 /-- The same for two scripts of the single-key templates. -/
 theorem runBothSimple (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + scriptRequests need l n) u)
     (simple : SimpleScript n R.sigCode) (few : n ≤ 1000) (lock : SimpleScript l R.lockCode)
     (reached : ∀ v out cap rows out' cap' rows', rows'.length ≤ n →
       TopReached p H S base u.mem fs R flags ctx mine (k + need) out cap rows out' cap' rows' v →
       Served p lib post v)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
-        (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
-        (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
+        (spendValue (verifyScriptBy flags ctx R.sigCode R.lockCode R.items))
+        (spendStatus (verifyScriptBy flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   runBoth services fixed spend p2sh entry (runnable_simple simple)
     (fun _ done => by simpa using eval_simple_length simple (by simpa using few) done) few

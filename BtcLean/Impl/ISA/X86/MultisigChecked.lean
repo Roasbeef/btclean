@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.X86.MultisigDigest
+import BtcLean.Impl.ISA.X86.SigCacheChecks
+import BtcLean.Impl.ISA.X86.SigCacheKeys
 
 /-!
   # The verdict on a pair in btcd's opcodeCheckMultiSig on x86-64
@@ -8,7 +10,8 @@ import BtcLean.Impl.ISA.X86.MultisigDigest
 
   Checked claims:
   * The walk counts the signature as matched exactly when the Script rule for
-    one ECDSA check accepts the pair.
+    one ECDSA check accepts the pair, for any contract of CheckSignature with
+    the signature caches that it allows, and so with no cache.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Multisig
@@ -23,16 +26,24 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp rec : Word}
   {depth i j index cost fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script msg : List UInt8} {start first m : Memory}
   {t : Taken} {key sig : Item} {s u : State} {method : UInt8} {kind : BitVec 32}
 
-/-- The library checks the signature with the record in the frame. -/
-theorem checked
+/-- The library checks the signature with the record in the frame, for a
+contract of CheckSignature with the signature caches that `C` allows. The cache
+of the engine is one of them, and with a cache the key does not have 32
+bytes. -/
+theorem checkedBy {d : Nat}
     (h : Walked p H I sp depth c flags start first t cost (holdWords c t i j key sig kind) s.mem)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
+    (check : SigCache.Checks p lib H d checkFee I start C) (fits : 8 + d ≤ depth)
+    (dispatch : Linked p I start (btcdAMD64CheckSignatureBase, btcdAMD64CheckSignature))
+    (allowed : C (readLE start (c.vm + 88) 8))
+    (parsed : readLE start (c.vm + 88) 8 ≠ 0 → key.bytes.length ≠ 32)
     (turn : Turn c t.recs i j rec key sig) (run : Runs (here + 3217) sp c.thread s)
     (size : s.regs 3 = 32 ∧ s.regs 1 = 32) (hash : Digested p H sp depth (s.regs 0) msg s.mem)
     (len : msg.length = 32) (room : cost + checkFee ≤ H.room first) :
@@ -44,30 +55,36 @@ theorem checked
   have code := needs.code
   have f := h.paused.frame
   refine .block (clearRecord h.paused.begin code user run) fun u ⟨⟨run, same, u2⟩, k1⟩ => ?_
-  refine Served.block (fillRecord k1 code user needs.deep run
-    ((same 3 (by simp)).trans size.1) ((same 1 (by simp)).trans size.2) u2 fun m l k => ?_)
+  refine Served.block (fillRecord (sc := readLE start (c.vm + 88) 8) k1 code user needs.deep run
+    ((same 3 (by simp)).trans size.1) ((same 1 (by simp)).trans size.2) u2 fun m l k =>
+      env.load user k.frame (off := 88) (k := 8) (by decide))
     fun v ⟨m, k, enters, v0, v3⟩ => ?_
-  · have at_ := env.load user k.frame (off := 88) (k := 8) (by decide)
-    exact ⟨at_.1, at_.2.trans env.cache⟩
   rw [same 0 (by simp)] at k
-  obtain ⟨d, fits, check⟩ := needs.check
   have k0 := k.entered enters needs.deep
   have used := h.paused.grown.room
   have left := k0.effect.grown.room
   have short := (env.sig_at turn).2.2.1
-  refine (Ecdsa.checkSignature_run (key := key.bytes) (der := sig.bytes.dropLast) (msg := msg)
-    (enters.enter k.frame check.dispatch fits (by decide) (by decide)) check le_rfl v0 v3
+  have at_off (off : Nat) : sp + word 400 + word off = sp + word (400 + off) := by
+    rw [BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+  have field (off : Nat) (x : Word)
+      (mem : (400 + off, 8, x) ∈ recordWords key sig (s.regs 0) ++ (passWords c t i j ++
+        buffers (saved s.mem sp))) : readLE v.mem (sp + word 400 + word off) 8 = x :=
+    (congrArg (readLE v.mem · _) (at_off _)).trans (k0.holds (_, _, _) mem)
+  refine (check v (sp + word 400) key.bytes sig.bytes.dropLast msg
+    (enters.enter k.frame dispatch fits (by decide) (by decide)) (v0 ▸ allowed) v3
     { source := k0.lot enters fits (off := 400) (n := 104) (by decide) (by decide)
       slices := ⟨key.ptr, word key.bytes.length, word key.cap, sig.ptr,
         word (sig.bytes.length - 1), word sig.cap, s.regs 0, 32, 32, ?_,
         k0.slice_in enters fits (by decide) (item_slice f (env.key_at turn)),
         k0.slice_in enters fits (by decide) (item_dropped f (env.sig_at turn)),
         k0.slice_in enters fits (by decide) ?_⟩ }
+    (fun nonzero => ⟨⟨(field 56 _ (by field_mem)).trans (field 32 _ (by field_mem)).symm,
+      (field 64 _ (by field_mem)).trans (field 40 _ (by field_mem)).symm,
+      (field 72 _ (by field_mem)).trans (field 48 _ (by field_mem)).symm⟩,
+      parsed (v0 ▸ nonzero)⟩)
     len (env.key_at turn).2.2.1 (by rw [List.length_dropLast]; omega) (by omega)).bind
     fun w ⟨back, bit, effect⟩ => ?_
   · intro f mem
-    have at_off (off : Nat) : sp + word 400 + word off = sp + word (400 + off) := by
-      rw [BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact (congrArg (readLE v.mem · _) (at_off _)).trans (k0.holds (_, _, _) (by field_mem))
@@ -77,11 +94,30 @@ theorem checked
     (l' := passWords c t i j ++ buffers (saved s.mem sp)) fun _ mem => List.mem_append_right _ mem
   exact .done ⟨⟨enters.back back, bit⟩, h.finish k2⟩
 
+/-- The library checks the signature with the record in the frame, for a key
+that parses and a signature cache that the needs allow. -/
+theorem checked
+    (h : Walked p H I sp depth c flags start first t cost (holdWords c t i j key sig kind) s.mem)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
+    (keyed : Spend.keyParses key.bytes = true)
+    (turn : Turn c t.recs i j rec key sig) (run : Runs (here + 3217) sp c.thread s)
+    (size : s.regs 3 = 32 ∧ s.regs 1 = 32) (hash : Digested p H sp depth (s.regs 0) msg s.mem)
+    (len : msg.length = 32) (room : cost + checkFee ≤ H.room first) :
+    Served p lib (fun v => (Runs (here + 3423) sp c.thread v ∧
+        (v.regs 0).truncate 8 = Ecdsa.verdict key.bytes sig.bytes.dropLast msg) ∧
+      Walked p H I sp depth c flags start first t (cost + checkFee) (passWords c t i j) v.mem)
+      s :=
+  let ⟨_, _, ecdsa⟩ := needs.check
+  let ⟨_, fits, check⟩ := needs.cacheCheck
+  checkedBy h env needs check fits ecdsa.dispatch env.cache
+    (fun _ => Spend.keyParses_length keyed) turn run size hash len room
+
 /-- From the encoding check of the key to the head of the walk. -/
 theorem Asking.judge
     (at_ : Asking p H I sp depth c flags start first t cost i j key sig method s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (turn : Turn c t.recs i j rec key sig) (last : sig.bytes.getLast? = some method)
     (fine : Spend.derFault flags sig.bytes = none) (signs : Signs ctx c index start)
     (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
@@ -117,7 +153,7 @@ theorem Asking.judge
   refine (h.digest env needs signs segwit parses cached run bit (by omega)).bind
     fun z ⟨⟨run, size⟩, hash, h⟩ => ?_
   -- The check.
-  refine (checked h env needs turn run size hash (Spend.ecdsaMessage _ _ _ _).2 (by omega)).bind
+  refine (checked h env needs ok turn run size hash (Spend.ecdsaMessage _ _ _ _).2 (by omega)).bind
     fun a ⟨⟨run, bit⟩, h⟩ => ?_
   have check := Spend.checkEcdsa_message (ctx := ctx) (code := t.code) (key := key.bytes)
     c.ecdsa last

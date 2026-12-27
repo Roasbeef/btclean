@@ -21,7 +21,7 @@ variable {j : Job} {v : Visit} {m heap : Memory} {err : Word}
 
 /-- The two cells of the main stack. -/
 private theorem listed (pl : Place) (conds : Word) (room : Nat) (version : SigVersion) :
-    ∀ r ∈ [(pl.vm + 296, 8), (pl.main, 24 * 1003)],
+    ∀ r ∈ [(pl.vm + 296, 8), (pl.main, 24 * pl.rows)],
       ∃ k ∈ [1, 5], (cells pl conds room version)[k]? = some r := by
   intro r mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -31,7 +31,7 @@ private theorem listed (pl : Place) (conds : Word) (room : Nat) (version : SigVe
 
 /-- The two cells of the main stack are cells of the loop. -/
 theorem stack_cell {pl : Place} {conds : Word} {room : Nat} {version : SigVersion}
-    {r : Word × Nat} (mem : r ∈ [(pl.vm + 296, 8), (pl.main, 24 * 1003)]) :
+    {r : Word × Nat} (mem : r ∈ [(pl.vm + 296, 8), (pl.main, 24 * pl.rows)]) :
     r ∈ cells pl conds room version := by
   obtain ⟨k, _, eq⟩ := listed pl conds room version r mem
   exact List.mem_of_getElem? eq
@@ -50,7 +50,7 @@ theorem stack_wide {j : Job} {v : Visit} {cost : Nat}
 theorem Given.restacked {J : Word → Prop} {items : List Item} {cost : Nat} (g : Given j v m)
     (spent : GoSpent j.H v.a.sp (stackCells j.pl v.a.sp) cost m heap)
     (fresh : ∀ x, J x → ¬j.H.live m x)
-    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items) :
+    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items) :
     Holds j.p j.H v.a (fun x => v.I x ∨ J x) j.ctx j.pl v.conds v.room
       { v.st with stack := items.map Item.bytes } heap := by
   have top : 48 ≤ v.a.top := g.area.2.ge
@@ -66,12 +66,11 @@ opcode. -/
 theorem StackAfter.after (g : Given j v m) (h : StackAfter j v m out err heap) :
     After j v m (out.map fun s => { v.st with stack := s }) err heap := by
   obtain ⟨spent, result⟩ := h
-  refine ⟨stack_wide spent, ?_⟩
   cases out with
-  | error e => exact result
+  | error e => exact .fails (stack_wide spent) result
   | ok s =>
     obtain ⟨nil, J, items, fresh, rfl, stack⟩ := result
-    exact ⟨nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩,
-      g.restacked spent (fun x new => (fresh x new).2) stack⟩
+    exact .fine (stack_wide spent) nil fresh rfl
+      (g.restacked spent (fun x new => (fresh x new).2) stack)
 
 end BtcLean.Impl.ISA.Loop

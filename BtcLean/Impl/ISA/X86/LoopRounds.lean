@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LoopStretch
 import BtcLean.Impl.ISA.SameStore
+import BtcLean.Impl.ISA.X86.LoopApproach
 import BtcLean.Impl.ISA.X86.LoopRoundsCode
 import BtcLean.Impl.ISA.X86.LoopStep
 import BtcLean.Script.Interpreter.RunStep
@@ -28,11 +29,6 @@ open BtcLean.Script.Interpreter (RunStep run)
 
 set_option maxRecDepth 65536
 
-/-- The words that the loop keeps in its frame: the link, and the engine in the
-argument slot of its caller. The offsets start at the entry of Step. -/
-def Holding (link vm sp : Word) (m : Memory) : Prop :=
-  readLE m (sp + word 32) 8 = link ∧ readLE m (sp + word 40) 8 = vm
-
 /-- The loop calls Step at the place `w`. The word `link` is the return address of
 the loop. -/
 structure Round (j : Job) (w : Turn) (link : Word) (s : State) : Prop where
@@ -42,6 +38,12 @@ structure Round (j : Job) (w : Turn) (link : Word) (s : State) : Prop where
   back : readLE s.mem w.a.sp 8 = btcdAMD64ExecuteLoopBase + word 31
   /-- The frame of the loop. -/
   kept : Holding link j.pl.vm w.a.sp s.mem
+
+/-- Within the limit of the rule there is room for every opcode. -/
+theorem Round.approach {j : Job} {w : Turn} {link : Word} {s : State} (h : Round j w link s) :
+    Approach j w link s :=
+  ⟨h.step.call, h.back, h.kept, fun _ _ _ _ =>
+    .of_small _ h.step.ready.holds.engine.wide.1 h.step.ready.small⟩
 
 /-- The loop returned an error to its caller. -/
 def Broke (j : Job) (w : Turn) (link : Word) (s t : State) : Prop :=
@@ -58,13 +60,6 @@ def Reached (j : Job) (w w' : Turn) (link : Word) (s t : State) : Prop :=
 variable {j : Job} {lib : Library} {w w' : Turn} {link : Word} {s : State} {m heap : Memory}
   {cost d : Nat}
 
-/-- The frame of the loop survives a stretch. -/
-theorem Holding.stretch (k : Holding link j.pl.vm w.a.sp m) (h : Ready (j.under 256) w m)
-    (top : 48 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) :
-    Holding link j.pl.vm w.a.sp heap :=
-  ⟨(h.stretch_word (off := 32) (n := 8) spent (.inr (by decide)) (by omega)).trans k.1,
-    (h.stretch_word (off := 40) (n := 8) spent (.inr (by decide)) (by omega)).trans k.2⟩
-
 private theorem up (sp : Word) (k : Nat) : sp + 8 + word k = sp + word (8 + k) := by
   rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc]
   rfl
@@ -73,7 +68,7 @@ private theorem up (sp : Word) (k : Nat) : sp + 8 + word k = sp + word (8 + k) :
 theorem rounds (N : StepNeeds j lib d)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop))
     (top : 48 ≤ w.a.top) (spare : j.H.charge 24 ≤ w.spare) (canonical : link.toNat < 2 ^ 47)
-    (lt : w.pos < j.ctx.script.length) (h : Round j w link s) :
+    (lt : w.pos < j.ctx.script.length) (h : Approach j w link s) :
     Served j.p lib (fun t =>
       (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e ∧ Broke j w link s t) ∨
       ∃ w', Relation.ReflTransGen (RunStep j.ctx) (j.ctx.script.drop w.pos, w.st) ([], w'.st) ∧
@@ -82,8 +77,8 @@ theorem rounds (N : StepNeeds j lib d)
     generalizing w s with
   | _ n ih =>
   subst left
-  obtain ⟨at_, back, kept⟩ := h
-  have ready := at_.ready
+  obtain ⟨at_, back, kept, roomy⟩ := h
+  have ready := at_.primed
   have user := at_.user
   obtain ⟨t, rest, read, parses⟩ := ready.token_read lt
   change Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest) at read
@@ -93,9 +88,9 @@ theorem rounds (N : StepNeeds j lib d)
     have := ready.area.1
     change j.need + 256 ≤ _ at this
     omega
-  refine (step_opcode N at_ spare lt read parses).bind fun s1 out => ?_
+  refine (step_opcode N at_ (roomy lt t rest read) spare lt read parses).bind fun s1 out => ?_
   rcases out with ⟨e, bad, ⟨run1, err⟩, cost, spent⟩ |
-    ⟨w1, good, pos1, run1, zero, keeps, ready1, went⟩
+    ⟨w1, good, pos1, run1, zero, keeps, ready1, _, went⟩
   · replace spent := loop_stretch spent
     rw [back] at run1
     obtain ⟨same, frame1⟩ := ready.stretch spent
@@ -164,10 +159,10 @@ theorem rounds (N : StepNeeds j lib d)
       have run4 := enters.1
       rw [hole] at run4
       refine (ih (j.ctx.script.length - w1.pos) (by omega) (w := w1) (by rw [sameA]; exact top)
-        (by rw [sameS]; exact spare) lt1 ⟨⟨by rw [sameA, sameG]; exact run4, by
+        (by rw [sameS]; exact spare) lt1 (Round.approach ⟨⟨by rw [sameA, sameG]; exact run4, by
           rw [sameA, mem4, there]
           decide, user, self4, by rw [mem4]; exact ready1⟩, by rw [sameA, mem4]; exact there,
-          by rw [sameA, mem4]; exact hold1⟩ rfl).mono fun u out => ?_
+          by rw [sameA, mem4]; exact hold1⟩) rfl).mono fun u out => ?_
       rcases out with ⟨e, bad, run6, err, cost, spent⟩ | ⟨w2, path, there⟩
       · rw [sameA, sameG] at run6
         rw [mem4] at spent

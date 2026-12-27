@@ -62,7 +62,7 @@ structure Pops (G : Ground) (d : Nat) (first : State) (key sig : Item) (rest : L
 /-- The opcode removes its operands or returns an error. -/
 theorem pops (text : Linked G.p G.I G.start addText) (code : PopCode G lib)
     (c : Calls G d sigAdd s) (deep : 1200 ≤ d) (st : Items G items s.mem)
-    (few : items.length ≤ 1000) (self : s.regs 14 = G.vm)
+    (few : items.length ≤ G.rows) (self : s.regs 14 = G.vm)
     (some : ∀ x y, readLE (puts s.mem (s.regs 2 - word 1016) [(0, 8, x), (0, 8, y)])
       (G.vm + 424) 8 ≠ 0)
     (room : G.H.charge 24 + G.H.charge 24 ≤ G.H.room s.mem)
@@ -155,7 +155,7 @@ theorem pops (text : Linked G.p G.I G.start addText) (code : PopCode G lib)
       (b0.step (o := 8) (n := 16) (spent.wider (by simp) le_rfl) rfl (by decide) (by decide))
       rfl (by omega)
   | key :: more, st0, few =>
-  have few1 : more.length + 1 ≤ 1000 := few
+  have few1 : more.length + 1 ≤ G.rows := few
   refine .block (nipSome code.nip call0 (by omega) st0 few1 ten0 zero0)
     fun ⟨_, r2, m2⟩ ⟨⟨pc2, sp2, g2⟩, ptr2, len2, cap2, fine2, spent2, count2⟩ => ?_
   dsimp only at pc2 sp2 g2 ptr2 len2 cap2 fine2 spent2 count2

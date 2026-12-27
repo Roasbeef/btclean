@@ -42,7 +42,7 @@ structure LoopNeeds (j : Job) (lib : Library) (S V E : Service) (spend : SpendCo
   /-- The scripts run under the legacy rules. -/
   rules : j.ctx.sigVersion = .base ∧ j.pl.tap = 0
   /-- The heap budget for one opcode. -/
-  fees : LoopFees j.H 10000 cost inner j.fee
+  fees : LoopFees j.H 10000 0 cost inner j.fee
   /-- The stack for Step and its callees. -/
   deep : 1240 ≤ j.need ∧ 480 + depth ≤ j.need
   /-- The list of scripts. -/

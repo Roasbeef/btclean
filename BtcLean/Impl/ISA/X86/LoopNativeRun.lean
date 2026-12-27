@@ -27,23 +27,30 @@ open BtcLean.Script
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {base F need c : Nat} {w : Turn} {link : Word}
   {s : State} {i room : Nat} {prog wit mark : Word} {program : List UInt8} {items : List Item}
+  {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- btcd's Execute agrees with the Script rule on every spend of an output with a
-version-zero witness program. -/
+version-zero witness program. The engine holds the signature cache `sc`, and CheckSignature meets
+its contract for the caches that `C` allows. Without a cache that contract comes from the
+runtime. -/
 theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003) (P : ProgramPrices p H flags ctx
+      pl S base need f (sc := sc) (C := C))
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (none : (S 0).1 = [])
     (found : witnessProgram? (S 1).1 = some (0, program)) (active : flags.witness = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ w.spare)
-    (A : ProgramGiven ((programJob p H flags ctx pl S F (need + 248)).script S 1) lib w i prog
-      program wit items room 2 f.stack c s.mem)
-    (h : Called ((programJob p H flags ctx pl S F (need + 248)).script S 1) w link s) :
-    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248)) w link
+    (A : ProgramGiven ((programJob p H flags ctx pl S F (need + 248) (sc := sc) (C := C)).script S
+      1) lib w i prog program wit items room 2 f.stack c s.mem)
+    (h : Called ((programJob p H flags ctx pl S F (need + 248) (sc := sc) (C := C)).script S 1) w
+      link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
+    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) (sc := sc) (C := C)) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
-  have facts : ProgramInputs p ctx pl S w.I s.mem :=
+  have facts : ProgramInputs p ctx pl S w.I s.mem 0 True sc C :=
     ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
@@ -61,10 +68,11 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
       · cases left
       · rename_i run
         exact Spend.parses_of_run run
-  refine (execute_native (j := programJob p H flags ctx pl S F (need + 248)) (d := f.stack)
-    (k := f.stack) two (program_steps r wires sums user P more nofun nofun rfl ?_ ⟨?_, ?_⟩)
-    (program_turns r two tap deep parsed)
-    (program_needs r calls wires sums user P trivial more copy rfl (.inl ⟨rfl, two, rfl⟩))
+  refine (execute_native (j := programJob p H flags ctx pl S F (need + 248) 0 True sc C)
+    (d := f.stack) (k := f.stack) two
+    (program_stepsBy r wires sums user P more nofun nofun rfl ?_ ⟨?_, ?_⟩ checks)
+    (program_turns r two tap rows deep parsed)
+    (program_needsBy r calls wires sums user P trivial more copy rfl (.inl ⟨rfl, two, rfl⟩) checks)
     (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) found A program_headless fresh
     top rich h).mono fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · rw [shape, List.length_cons, List.length_cons]
@@ -79,12 +87,13 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
   simp [programJob]
 
 /-- btcd's Execute agrees with the consensus rule on the input `i` of the transaction, which
-spends the coin `coin`. -/
+spends the coin `coin`, with the signature cache `sc` as in `execute_native_spend`. -/
 theorem execute_native_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : TxIn} {coin : Coin}
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f)
+    (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
+    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f (sc := sc)
+      (C := C))
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -96,13 +105,16 @@ theorem execute_native_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : 
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ w.spare)
     (A : ProgramGiven ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)).script S 1) lib w i prog program wit items room 2 f.stack c s.mem)
+      (need + 248) (sc := sc) (C := C)).script S 1) lib w i prog program wit items room 2 f.stack c
+      s.mem)
     (h : Called ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)).script S 1) w link s) :
+      (need + 248) (sc := sc) (C := C)).script S 1) w link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)) w link (scriptCheck flags coins k tx = true) s) s := by
-  have done := execute_native_spend r calls wires sums two tap P more copy none found active fresh
-    top rich A h
+      (need + 248) (sc := sc) (C := C)) w link (scriptCheck flags coins k tx = true) s) s := by
+  have done := execute_native_spend r calls wires sums two tap rows P more copy none found active
+    fresh top rich A h checks
   have same : scriptCheck flags coins k tx = true ↔
       verifyScript flags ⟨coins.map Coin.output, k, tx⟩ (S 0).1 (S 1).1
         (items.map Item.bytes).reverse = .ok () := by

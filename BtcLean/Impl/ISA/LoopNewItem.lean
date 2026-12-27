@@ -26,10 +26,10 @@ theorem Given.renewed {out : List (List UInt8)} (g : Given j v m)
     (st : Items (ground j v m) items m) (nil : err = 0)
     (same : out = x.bytes :: rest.map Item.bytes) (sub : ∀ y ∈ rest, y ∈ items)
     (new : ∃ J : Word → Prop, (∀ y, J y → j.H.live heap y ∧ ¬j.H.live m y) ∧ x.At j.p J heap)
-    (holds : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main 1003 (x :: rest)) (fits : n ≤ 40)
+    (holds : ScriptStack.Holds heap (j.pl.vm + 288) j.pl.main j.pl.rows (x :: rest)) (fits : n ≤ 40)
     (fee : cost ≤ j.fee)
-    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)]) cost
-      m heap) : StackAfter j v m (.ok out) err heap := by
+    (spent : GoSpent j.H v.a.sp (ranges (j.pl.vm + 288) j.pl.main j.pl.rows ++ [(v.a.sp + 8, n)])
+      cost m heap) : StackAfter j v m (.ok out) err heap := by
   have top := g.area.2
   obtain ⟨J, fresh, at_⟩ := new
   have still : ∀ y, v.I y → heap y = m y := by

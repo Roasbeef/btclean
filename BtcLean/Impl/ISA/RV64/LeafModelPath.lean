@@ -60,7 +60,7 @@ def tap : Word := spot 6079
 
 /-- The address of the table of spent outputs. It has room for every input, and
 btcd fills only the entry of the checked one. -/
-def table : Word := 0x300000000000
+def table : Word := 0x72000000000000
 
 /-- The word `k` of the engine. The engine is at the start of its third script. -/
 def word (P : Path) (k : Nat) : Word :=

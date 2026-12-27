@@ -30,11 +30,12 @@ open BtcLean.Script
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {base F i need tall price room : Nat} {w : Turn}
   {link : Word} {s : State} {prog wit : Word} {key : List UInt8} {items : List Item} {V : Prop}
+  {sc : Word} {C : (Word → Prop) → Memory → Word → Prop}
 
 /-- btcd's Execute agrees with the Script rule on every spend of a Taproot output that
 verifyWitnessProgram decides. -/
-theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : Prices ((tapJob p H flags ctx pl S base need).script S 1) f)
+theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows :
+    pl.rows = 1003) (P : Prices ((tapJob p H flags ctx pl S base need sc C).script S 1) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (native : flags.witness = true) (active : flags.taproot = true) (empty : (S 0).1 = [])
     (found : (S 1).1 = versionOneScript key) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
@@ -42,18 +43,22 @@ theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
     (rich : tapBudget H base price ≤ w.spare)
     (G : TapGiven p lib H pl.vm i prog wit key items tall room base price V w.I s.mem)
     (rule : verifyTaproot flags ctx (items.map Item.bytes).reverse key = .ok () ↔ V)
-    (h : Called ((tapJob p H flags ctx pl S F (need + 248)).script S 1) w link s) :
-    Served p lib (Returned (tapJob p H flags ctx pl S F (need + 248)) w link
+    (h : Called ((tapJob p H flags ctx pl S F (need + 248) sc C).script S 1) w link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
+    Served p lib (Returned (tapJob p H flags ctx pl S F (need + 248) sc C) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
-  have facts : TapInputs p ctx pl S w.I s.mem := h.ready.extra
+  have facts : TapInputs p ctx pl S w.I s.mem sc C := h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have least : 2200 + f.stack ≤ need := P.deep
-  refine execute_tap (j := tapJob p H flags ctx pl S F (need + 248)) (d := f.stack) (k := f.stack)
+  refine execute_tap (j := tapJob p H flags ctx pl S F (need + 248) sc C) (d := f.stack)
+    (k := f.stack)
     (low := base) two
-    (steps_need (j := (tapJob p H flags ctx pl S base need).script S 1)
+    (steps_needBy (j := (tapJob p H flags ctx pl S base need sc C).script S 1)
       (fun _ _ h => h.inputs.image) (fun _ _ h => h.inputs.spend) r user P nofun nofun rfl
-      ⟨?_, ?_⟩ more) {
+      ⟨?_, ?_⟩ more (fun _ _ h => h.inputs.allowed)
+      fun K heap h => checks K heap h.inputs.allowed) {
       code := fun _ _ h => h.inputs.image.step
       loop := fun _ _ h => h.inputs.image.text (by simp [loopTexts])
       clear := fun _ _ h => h.inputs.image.clear r
@@ -63,7 +68,8 @@ theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
       version := fun _ _ h => h.inputs.spend.version
       entry := fun _ _ h => h.inputs.entry
       parsed := ?_
-      base := ⟨rfl, tap⟩ }
+      base := ⟨rfl, tap⟩
+      rows := rows }
     (fun _ _ h => h.inputs.image.final r) (fun _ _ h => h.code)
     (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) (fun _ _ h => h.inputs.spend.mark)
     native active ⟨rfl, rfl⟩ empty found G rule fresh top
@@ -91,8 +97,9 @@ theorem execute_tap_spend (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl
 /-- btcd's Execute agrees with the consensus rule on the input `i` of the transaction, which
 spends the Taproot coin `coin`. -/
 theorem execute_tap_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
-    (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : Prices ((tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S base need).script S 1) f)
+    (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0) (rows : pl.rows = 1003)
+    (P : Prices
+      ((tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S base need sc C).script S 1) f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (native : flags.witness = true) (active : flags.taproot = true)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -106,12 +113,16 @@ theorem execute_tap_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {coin :
     (G : TapGiven p lib H pl.vm i prog wit key items tall room base price V w.I s.mem)
     (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (items.map Item.bytes).reverse
       key = .ok () ↔ V)
-    (h : Called ((tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F (need + 248)).script S 1)
-      w link s) :
-    Served p lib (Returned (tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F (need + 248)) w
-      link (scriptCheck flags coins i tx = true) s) s := by
-  have done := execute_tap_spend r two tap P more native active empty found fresh top deep rich G
-    rule h
+    (h : Called
+      ((tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F (need + 248) sc C).script S 1) w
+      link s)
+    (checks : ∀ K heap, C K heap sc → Ecdsa.Needs p lib H f.stack f.check K heap →
+      SigCache.Checks p lib H (120 + f.stack) f.check K heap (C K heap)) :
+    Served p lib (Returned
+      (tapJob p H flags ⟨coins.map Coin.output, i, tx⟩ pl S F (need + 248) sc C) w link
+      (scriptCheck flags coins i tx = true) s) s := by
+  have done := execute_tap_spend r two tap rows P more native active empty found fresh top deep rich
+    G rule h checks
   have same := check_iff_verify (flags := flags) ordered selected spent
   rw [← left, ← right, witness] at same
   rw [propext same]

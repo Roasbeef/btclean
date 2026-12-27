@@ -39,14 +39,15 @@ theorem served_beforeTaproot (functions : Outside permissions H lib encode pair)
     (room : H.room (witnessCaller flags i tx input coin).mem
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
-    (spent : LoadedInput coins i tx input coin) (covered : EarlySpend flags coins i tx input coin) :
+    (spent : LoadedInput coins i tx input coin)
+    (covered : EarlySpend none flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags i tx input coin) :=
   agree_beforeTaproot (services functions faithful held spent.small)
     (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
     (witnessSpend spent held) ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (witnessEntry held room) covered
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- The same if a number may be too long. The outside functions then include a
 C++ exception runtime. -/
@@ -65,7 +66,7 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
     (witnessFixed functions spent held) (witnessCode spent.small) (witnessMain spent held)
     (witnessSpend spent held) needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry held room) early
-    fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun _ done => .done (.of_none ⟨done.site.pc, done.site.top, done.value, done.status⟩)
 
 /-- For every spend before Taproot there are outside functions that meet their
 contracts, and with them the call returns the judgment. -/
@@ -81,13 +82,12 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
     (by decide) pointBytes pairBytes
   refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
     faithful_example (arenaReserved _) ?_ spent needs early⟩
-  refine SlotHeap.room_blank ?_
-  rw [show SlotHeap.slots 42 = 2 ^ 25 from rfl]
+  refine SlotHeap.room_blank (le_trans ?_ (by decide : 1700000000 ≤ SlotHeap.slots 0x6E0000000000))
   have := spent.small
   have := spent.short
   have := spent.witness.count
   have := spent.witness.units
-  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by
+  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 4000000 := by
     unfold CoreWitness.scriptLength
     cases last : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _

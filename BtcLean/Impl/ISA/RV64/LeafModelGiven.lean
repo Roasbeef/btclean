@@ -21,7 +21,7 @@ variable {P : Path} {spend : SpendContext} {k most : Nat}
 
 /-- An item of the witness has an address above the stack. -/
 private theorem item_high (l : P.Fits) :
-    0x800000020000 ≤ (scriptPtr Scene.store P.items k).toNat := by
+    0xe0000010010000 ≤ (scriptPtr Scene.store P.items k).toNat := by
   have size := l.scene.size
   rw [l.items] at size
   have part : (P.items.take k).flatten.length ≤ P.items.flatten.length := by
@@ -29,7 +29,7 @@ private theorem item_high (l : P.Fits) :
     rw [List.flatten_append, List.length_append]
     omega
   rw [scriptPtr, BitVec.toNat_add, word, BitVec.toNat_ofNat,
-    show Scene.store.toNat = 0x800000020000 from rfl]
+    show Scene.store.toNat = 0xe0000010010000 from rfl]
   omega
 
 /-- The slice of the annex in the record of the script path. -/
@@ -71,7 +71,6 @@ theorem leaf_given (l : P.Fits)
     (short : ∀ a ∈ P.annex, a.length + 9 ≤ most) :
     LeafGiven permissions leafGranted P.memory (spot 0) Path.tap spend P.annex P.leaf most where
   fields := base.fields
-  cache := base.cache
   body := base.body
   hash := base.hash
   fits := by decide

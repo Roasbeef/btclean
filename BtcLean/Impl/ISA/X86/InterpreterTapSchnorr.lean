@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig (stackRange span_part)
 open BtcLean.Impl.ISA.X86.CoreTaproot (Caller moves codeLater)
-open BtcLean.Script (Context ExecState SpendContext)
+open BtcLean.Script (Context ExecState CheckContext)
 open BtcLean.Script.Interpreter (codeSeparatorPosition)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Secp256k1 (Point)
@@ -43,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {t : State} {o back : Word} {i j : Nat}
-  {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s : ExecState}
   {encode : Point → Vector UInt8 64}
 
@@ -75,7 +75,7 @@ def tailRanges (E : EvalCall) (o : Word) : List (Word × Nat) :=
 /-- The stack block of the Schnorr check. -/
 theorem schnorrBlock :
     (schnorrSp E + CheckSchnorr.block.1, CheckSchnorr.block.2) =
-      (E.sp + 18446744073709502152#64, 49448) := by
+      (E.sp + 18446744073709502040#64, 49560) := by
   rw [schnorrSp, BitVec.add_assoc]
   rfl
 
@@ -227,7 +227,7 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
     (sigArg : t.regs 6 = second.ptr) (lenArg : t.regs 2 = word second.bytes.length)
     (keyArg : t.regs 1 = row.ptr) (keyLen : t.regs 8 = 32)
     (version : (t.regs 9).truncate 32 = 3) (size : row.bytes.length = 32) :
-    CheckSchnorr.Request p (schnorrSp E) t (tapPlaces E P second row) ctx input output annex
+    CheckSchnorr.Request p lib (schnorrSp E) t (tapPlaces E P second row) ctx input output annex
       (some (tapExtension leaf s)) := by
   have room' := fixed.frame.room fixed.ses (by decide)
   have sizeE : E.execSize = 121 := ite_eq_left tap
@@ -241,16 +241,9 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
   have writeS : ∀ r ∈ [S], UserSpan p.writable r.1 r.2 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]
     exact fixed.ses.write
-  have go0 := moves (p := p) h.work blockS
-  have go : Moves (CheckSig.Held p H base) (0#64, S.2) S.1 base (Hasher.user p)
-      CheckSchnorr.block (schnorrSp E) t.mem := by
-    refine ⟨go0.range, fun a own => ?_⟩
-    have same : readLE t.mem a 1 = readLE m a 1 :=
-      keepS.read (Clear.single (Caller.apart own).reads)
-    have := go0.byte a own
-    simp only [readLE] at same
-    rw [← this]
-    bv_decide
+  have work := h.work.changes keepS fun r mem =>
+    ⟨S, List.mem_cons_self, List.mem_singleton.mp mem ▸ .refl⟩
+  have go := moves (p := p) work blockS
   have spend := objects.spend
   have thisP := objects.this
   have at152 : schnorrSp E + 152#64 = helperSp E + 184#64 := by
@@ -265,13 +258,19 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
     Part.at_ (s := (E.exec, 121)) o i fit
   have linkT : readLE t.mem (helperSp E + 184#64) 8 = back :=
     (tail_link fixed exec tap place keep).trans link
-  have cacheClear {a : Word} {i : Nat} (away : Apart S (a, i)) :
-      Clear (outputCache E.exec) a i := by
-    refine Clear.apart (r := (a, i)) fun q mem => away.mono ?_
+  have output : ∀ r ∈ outputCache E.exec, Part r S := fun q mem => by
     simp only [outputCache, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact (field 88#64 32 (by decide)).trans execIn
     · exact (field 120#64 1 (by decide)).trans execIn
+  have cacheClear {a : Word} {i : Nat} (away : Apart S (a, i)) :
+      Clear (outputCache E.exec) a i :=
+    Clear.apart (r := (a, i)) fun q mem => away.mono (output q mem)
+  have use {a : Word} {i : Nat} (own : Caller p H S base a i) : H.Owned m a i :=
+    fun j lt => h.work.old (Caller.owned own j lt)
+  have both {a : Word} {i : Nat} (away : Apart S (a, i)) (own : H.Owned m a i) :
+      Clear (tapPlaces E P second row).spare a i := fun q mem =>
+    (List.mem_append.mp mem).elim (cacheClear away q) (spend.idleMiss own q)
   have op1 := h.operand fixed hi (Part.refl (r := S))
   rw [si] at op1
   have op2 := h.operand fixed hj (Part.refl (r := S))
@@ -346,7 +345,6 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
       present := spend.present
       entry := go.range _ _ spend.verifyEntry
       entryEven := spend.verifyEven
-      method := (go.read spend.verifyEntry).trans spend.verify
       signature := by
         change StackBlock.Foreign _ _ _ second.ptr (word second.bytes.length).toNat
         rw [lenNat]
@@ -363,15 +361,23 @@ theorem schnorrRequest (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
       cacheSignature := by
         change Clear _ second.ptr (word second.bytes.length).toNat
         rw [lenNat]
-        exact cacheClear op1.awayData }
+        exact both op1.awayData op1.ownData }
+    kind := by
+      rw [tls]
+      exact spend.classAt fixed.ses.write work blockS fixed.ses.guard rfl rfl rfl output
     tagArea := go.range _ _ spend.tagArea
     tag := spend.tag.moved (go.argument spend.tagArea)
     cacheWrite := by
       change UserSpan p.writable (E.exec + 88#64) 33
       exact span_part fixed.ses.write ((field 88#64 33 (by decide)).trans execIn)
         (by decide : 33 < 2 ^ 47)
-    cacheGuard := by rw [tls]; exact cacheClear fixed.ses.away
-    cacheContext := ⟨cacheClear (Caller.apart spend.slot), cacheClear (Caller.apart spend.context)⟩
+    idle := spend.idleAt work blockS
+    idleExec := spend.idleMiss (h.work.owned ⟨S, List.mem_cons_self, execIn⟩)
+    cacheGuard := by
+      rw [tls]
+      exact both fixed.ses.away fun i lt => h.work.old (fixed.ses.guard i lt)
+    cacheContext := ⟨both (Caller.apart spend.slot) (use spend.slot),
+      both (Caller.apart spend.context) (use spend.context)⟩
     errArea := fun _ => by
       change UserSpan p.writable E.err 4 ∧
         StackBlock.Away CheckSchnorr.block (schnorrSp E) E.err 4 ∧ _ ∧ _

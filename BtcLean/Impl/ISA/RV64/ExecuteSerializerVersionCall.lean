@@ -30,18 +30,19 @@ theorem versionBytes_read (m : Memory) (ptr : Word) (v : BitVec 32) :
 
 /-- The code reads the live writer method and calls it with the
 receiver, the first four bytes of the slice and its original capacity. -/
-theorem serializerVersionCall
+theorem serializerVersionCall {entry : Word}
     (mapped : Mapped btcdRV64TxEncodeBodyBase btcdRV64TxEncodeBody m)
     (ex : TextAccess p btcdRV64TxEncodeBodyBase btcdRV64TxEncodeBody.size)
     (read : DataAccess p.readable (r 11 + 24) 8)
-    (method : readLE m (r 11 + 24) 8 = btcdRV64ShaWriteBase) :
+    (method : readLE m (r 11 + 24) 8 = entry)
+    (site : entry &&& ~~~1 = entry := by decide) :
     CheckedArrives p ⟨btcdRV64TxEncodeBodyBase + 120, r, m⟩ (fun t =>
-      t.pc = btcdRV64ShaWriteBase ∧ t.regs 1 = btcdRV64TxEncodeBodyBase + 136 ∧
-      t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 5 = btcdRV64ShaWriteBase ∧
+      t.pc = entry ∧ t.regs 1 = btcdRV64TxEncodeBodyBase + 136 ∧
+      t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 5 = entry ∧
       t.regs 10 = r 12 ∧ t.regs 11 = r 15 ∧ t.regs 12 = 4 ∧
       t.regs 13 = r 17 ∧ t.mem = m) := by
   rv_block mapped
-  simp only [method, BitVec.reduceAdd]
+  simp only [method, BitVec.reduceAdd, site]
   exact ⟨read, _, .refl, by repeat' constructor⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

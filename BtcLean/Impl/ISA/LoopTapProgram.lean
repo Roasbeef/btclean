@@ -31,9 +31,33 @@ structure TapAt (j : Job) (w : Turn) (i : Nat) (prog : Word) (key : List UInt8)
 variable {j : Job} {w w' : Turn} {m heap : Memory} {cost i room cap need : Nat}
   {prog wit : Word} {key : List UInt8} {items : List Item}
 
+/-- The free row survives the run of a script. -/
+theorem Spare.went (S : Spare j w cap m) (h : Primed (j.under need) w m)
+    (went : Went (j.under need) w w' cost m heap) : Spare j w' cap heap where
+  header := (went.rest_read h (o := 128) (k := 32) 144 8 (by simp [restWords, word])
+    (by decide)).trans S.header
+  table := S.table
+  records := S.records.mono fun x s => ⟨s.1, (went.inputs x).mpr (.inl s.2)⟩
+  space := S.space
+  extra := Extra.went (j := j.under need) S.extra went
+
+/-- A full list survives stores to the stack area. -/
+theorem Spare.off (S : Spare j w 2 m) (two : j.pl.count = 2) (h : Primed (j.under need) w m)
+    (away : ∀ x, w.a.Off x → heap x = m x) : Spare j w 2 heap := by
+  have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
+  have first := read_part (area_still h.holds away (j.pl.vm + 128, 40) (.head _))
+    (e.read.field 128 40 (by decide)).1 (off := 16) (k := 8) (by decide)
+  rw [BitVec.add_assoc] at first
+  exact {
+    header := first.trans S.header
+    table := S.table
+    records := S.records
+    space := S.space
+    extra := by rw [spareRows_full two]; exact .none }
+
 /-- The facts survive the run of a script. -/
 theorem TapAt.went (A : TapAt j w i prog key wit items room cap m)
-    (h : Ready (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
+    (h : Primed (j.under need) w m) (went : Went (j.under need) w w' cost m heap) :
     TapAt j w' i prog key wit items room cap heap := by
   have same : ∀ x, w.I x → w'.I x ∧ heap x = m x := fun x mem =>
     ⟨(went.inputs x).mpr (.inl mem), (h.stretch (loop_stretch went.spent)).1 x mem⟩
@@ -43,17 +67,11 @@ theorem TapAt.went (A : TapAt j w i prog key wit items room cap m)
   exact {
     input := A.input.steady same
     fields := ⟨(last 392 (by decide)).trans A.fields.1, (last 384 (by decide)).trans A.fields.2⟩
-    free := {
-      header := (went.rest_read h (o := 128) (k := 32) 144 8 (by simp [restWords, word])
-        (by decide)).trans A.free.header
-      table := A.free.table
-      records := A.free.records.mono fun x s => ⟨s.1, (same x s.2).1⟩
-      space := A.free.space
-      extra := Extra.went (j := j.under need) A.free.extra went } }
+    free := A.free.went h went }
 
 /-- Stores to the stack area keep them too. -/
 theorem TapAt.off (A : TapAt j w i prog key wit items room 2 m) (two : j.pl.count = 2)
-    (h : Ready (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
+    (h : Primed (j.under need) w m) (away : ∀ x, w.a.Off x → heap x = m x) :
     TapAt j w i prog key wit items room 2 heap := by
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   have still (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm) := area_still h.holds away q mem
@@ -62,17 +80,9 @@ theorem TapAt.off (A : TapAt j w i prog key wit items room 2 m) (two : j.pl.coun
     rw [← BitVec.add_assoc]
     exact read_part (still (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _))))
       (e.read.field 384 32 (by decide)).1 inner
-  have first := read_part (still (j.pl.vm + 128, 40) (.head _))
-    (e.read.field 128 40 (by decide)).1 (off := 16) (k := 8) (by decide)
-  rw [BitVec.add_assoc] at first
   exact {
     input := A.input.steady fun x mem => ⟨mem, away x (h.frame.off x mem)⟩
     fields := ⟨(last 8 (by decide)).trans A.fields.1, (last 0 (by decide)).trans A.fields.2⟩
-    free := {
-      header := first.trans A.free.header
-      table := A.free.table
-      records := A.free.records
-      space := A.free.space
-      extra := by rw [spareRows_full two]; exact .none } }
+    free := A.free.off two h away }
 
 end BtcLean.Impl.ISA.Loop

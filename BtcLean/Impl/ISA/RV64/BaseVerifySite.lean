@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.BaseVerifyReceiver
+import BtcLean.Impl.ISA.RV64.SigCacheAllowed
 
 /-!
   # The surroundings of one RV64 base signature check
@@ -25,8 +26,7 @@ open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized)
 
-/-- The memory facts that hold during the whole call. The signature cache is
-off. -/
+/-- The memory facts that hold during the whole call. -/
 structure Env (p : Permissions) (H : GoHeap) (S V : Service) (c : Call)
     (code sig key : List UInt8) (method : UInt8) (m : Memory) : Prop where
   /-- The runtime's view of the stack. -/
@@ -61,8 +61,11 @@ structure Env (p : Permissions) (H : GoHeap) (S V : Service) (c : Call)
   sized : Sized m (c.vm + 8)
   /-- The signed input. -/
   index : Span ((c.area S V).Input p H m) (c.vm + 72) 8 ∧ readLE m (c.vm + 72) 8 = word c.index
-  /-- The signature cache is nil. -/
-  cache : Span ((c.area S V).Input p H m) (c.vm + 88) 8 ∧ readLE m (c.vm + 88) 8 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : Span ((c.area S V).Input p H m) (c.vm + 88) 8 ∧
+    SigCache.Allowed p V.allows ((c.area S V).Input p H m) m (readLE m (c.vm + 88) 8)
+  /-- An ECDSA key does not have the length of a BIP340 key. -/
+  parsed : key.length ≠ 32
   /-- The pointer to the opcode table. -/
   slot : Span ((c.area S V).Input p H m) btcdRV64Slot 8
   /-- The opcode table. -/
@@ -138,7 +141,10 @@ theorem Env.after (env : Env p H S V c code sig key method m)
     lined := Legacy.aligned_after (fun _ => step.byte) env.tx env.lined
     sized := env.sized.kept (fun _ => step.byte) env.tx
     index := ⟨wide env.index.1, (step.read env.index.1).trans env.index.2⟩
-    cache := ⟨wide env.cache.1, (step.read env.cache.1).trans env.cache.2⟩
+    cache := ⟨wide env.cache.1, by
+      rw [step.read env.cache.1]
+      exact env.cache.2.now (fun _ h => h.after step) fun _ => step.byte⟩
+    parsed := env.parsed
     slot := wide env.slot
     records := wide env.records
     hits := wide env.hits

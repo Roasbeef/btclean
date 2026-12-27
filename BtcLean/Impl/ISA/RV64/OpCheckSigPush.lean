@@ -1,14 +1,14 @@
+import BtcLean.Impl.ISA.RV64.ExecuteEmptyStore
+import BtcLean.Impl.ISA.RV64.ExecuteProofObject
+import BtcLean.Impl.ISA.RV64.ExecuteSigLeave
+import BtcLean.Impl.ISA.RV64.ExecuteSigStore
+import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.RV64.GoType
+import BtcLean.Impl.ISA.RV64.OpCheckSigPops
 import BtcLean.Impl.ISA.RV64.OpCheckSigPushed
 import BtcLean.Impl.ISA.RV64.OpCheckSigRoom
-import BtcLean.Impl.ISA.RV64.OpCheckSigVerdict
 import BtcLean.Impl.ISA.RV64.OpCheckSigTest
-import BtcLean.Impl.ISA.RV64.OpCheckSigPops
-import BtcLean.Impl.ISA.RV64.ExecuteEmptyStore
-import BtcLean.Impl.ISA.RV64.ExecuteSigStore
-import BtcLean.Impl.ISA.RV64.ExecuteSigLeave
-import BtcLean.Impl.ISA.RV64.ExecuteProofObject
-import BtcLean.Impl.ISA.RV64.GoType
-import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.RV64.OpCheckSigVerdict
 
 /-!
   # The RV64 CHECKSIG opcode pushes its verdict
@@ -24,7 +24,6 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
 
@@ -89,8 +88,9 @@ theorem publish (frame : Frame p H S V E a c script sig key)
   have image := (env.code _ opcode).2
   have top := frame.top
   obtain ⟨⟨_, r1, m1⟩, path1, pc1, sp1, g1, vm1, len1, main1, depth1, ptr1, mem1⟩ :=
-    from_pc pc (sigRoom (r := s.regs) (slots := 1003) image ex engine
-      (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space (by decide))
+    from_pc pc (sigRoom (r := s.regs) (slots := c.rows) image ex engine
+      (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space
+      (by have := room.wide; omega))
   dsimp only at pc1 sp1 g1 vm1 len1 main1 depth1 ptr1 mem1
   subst pc1 mem1
   obtain ⟨⟨_, r2, m2⟩, path2, pc2, sp2, g2, mem2⟩ := storeSig (r := r1) (d := d) image ex
@@ -133,7 +133,7 @@ theorem publishEmpty (frame : Frame p H S V E a c script sig key)
     omega
   obtain ⟨⟨_, r1, m1⟩, path1, pc1, sp1, g1, vm1, main1, depth1, mem1⟩ :=
     from_pc pc (emptySlot (r := s.regs) image ex stack ⟨align, read 1096 (by decide)⟩
-      slots.engine (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space)
+      slots.engine (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space room.wide)
   dsimp only at pc1 sp1 g1 vm1 main1 depth1 mem1
   subst pc1 mem1
   obtain ⟨⟨_, r2, m2⟩, path2, pc2, sp2, g2, mem2⟩ := storeEmptyResult (r := r1) (d := d) image ex

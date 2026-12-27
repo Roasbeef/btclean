@@ -115,6 +115,14 @@ inductive Instruction where
   | sbb32 (dst src : Nat)
   -- btcd's payToPubKeyHashScript stores two opcodes at once.
   | storeImmWord (dst : Operand) (value : BitVec 16)
+  -- Core's signature cache keeps one mark for each entry in a bit array. It
+  -- changes a mark with a locked byte operation.
+  | lockByte (conj : Bool) (dst : Operand) (src : Nat)
+  | borStore (wide : Bool) (dst : Operand) (src : Nat)
+  | addImmByte (dst : Operand) (value : BitVec 8)
+  | rolCl (dst : Nat)
+  | shl32Cl (dst : Nat)
+  | btReg32 (base index : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

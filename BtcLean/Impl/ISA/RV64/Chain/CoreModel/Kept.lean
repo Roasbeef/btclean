@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.GrowthLibrary
 import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.MoveLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Narrow
+import BtcLean.Impl.ISA.RV64.Chain.StreamLibrary
 import BtcLean.Impl.ISA.RV64.Chain.TextLength
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
 import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
@@ -17,8 +18,8 @@ import BtcLean.Impl.ISA.RV64.CoreShaLibrary
 
   Checked claims:
   * `move_frozen`, `compare_frozen`, `heap_frozen`, `text_frozen`, `tree_frozen`,
-    `sha_frozen`, `pair_frozen`, `maker_frozen`, `clock_frozen`, `format_frozen` and
-    `growth_frozen`: the other bytes keep their values.
+    `sha_frozen`, `pair_frozen`, `maker_frozen`, `clock_frozen`, `format_frozen`,
+    `growth_frozen` and `stream_frozen`: the other bytes keep their values.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.CoreModel
@@ -167,5 +168,29 @@ theorem growth_frozen (ready : (growthLibrary p).ready s) (reply : (growthLibrar
     bv_omega
   · have := own.2 (8 + i) (by omega)
     rwa [BitVec.ofNat_add, ← BitVec.add_assoc] at this
+
+/-- The string streams. A stream may return its blocks, and these are writable. -/
+theorem stream_frozen {M : StreamModel p} (blocks : ∀ m a n, H.block m a n → Span p.writable a n)
+    (ready : (streamLibrary H M).ready s) (reply : (streamLibrary H M).reply s t) :
+    Frozen p s.mem t.mem := by
+  obtain ⟨c, at_, entry, _, args⟩ := ready
+  have effect := reply.2 c at_
+  have stack : Span p.writable (s.regs 2 - 16384#64) 16384 := entry.scratch.2
+  cases c with
+  | create =>
+    exact frozen_taken (List.forall_mem_cons.mpr
+      ⟨args.1.write, List.forall_mem_singleton.mpr stack⟩)
+      fun x mine out => (effect.1.keeps x mine out).1
+  | print =>
+    exact frozen_taken (List.forall_mem_cons.mpr
+      ⟨args.1.object.write, List.forall_mem_singleton.mpr stack⟩)
+      fun x mine out => (effect.1.keeps x mine out).1
+  | text => exact string_frozen args.2.1 stack effect.1
+  | destroy =>
+    obtain ⟨⟨bs, stream⟩, _⟩ := args
+    refine frozen_taken (rs := bs ++ [(s.regs 10, 376), streamStack s.regs]) ?_
+      fun x mine out => ((effect bs stream).keeps x mine out).1
+    refine List.forall_mem_append.mpr ⟨fun q mem => blocks _ _ _ (stream.live q mem).2.2,
+      List.forall_mem_cons.mpr ⟨stream.object.write, List.forall_mem_singleton.mpr stack⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel

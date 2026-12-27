@@ -49,6 +49,7 @@ def Part.library (H : Heap (Data p)) (shows : Nat → Prop) : Part → Library
   | .clock => clockLibrary p shows
   | .format => formatLibrary H
   | .growth => growthLibrary p
+  | .streams => streamLibrary H (plainStream p)
 
 /-- The entries of each part. -/
 def Part.entries : Part → List Word
@@ -65,6 +66,7 @@ def Part.entries : Part → List Word
   | .clock => [coreRV64ClockBase]
   | .format => [coreRV64FormatBase]
   | .growth => [coreRV64GrowthBase]
+  | .streams => [.create, .print, .text, .destroy].map StreamCall.base
 
 /-- The entries of more than one part. -/
 def shared : List Word :=
@@ -102,6 +104,10 @@ theorem Part.entry (k : Part) (h : (k.library H shows).ready s) : s.pc ∈ k.ent
   | clock => exact List.mem_singleton.mpr h.1
   | format => exact List.mem_singleton.mpr h.1
   | growth => exact List.mem_singleton.mpr h.1
+  | streams =>
+    obtain ⟨j, at_, _⟩ := h
+    exact at_ ▸ List.mem_map_of_mem (f := StreamCall.base) (l := [.create, .print, .text, .destroy])
+      (by cases j <;> simp)
 
 private theorem Part.distinct (k j : Part) : k = j ∨
     k.entries.all (fun x => decide (x ∈ shared) || decide (x ∉ j.entries)) = true := by
@@ -132,6 +138,7 @@ private theorem part_live {now : Nat} (good : Allocator p H) (some : shows now)
   | clock => exact clockLibrary_live some small s
   | format => exact formatLibrary_live H s h
   | growth => exact growthLibrary_live p s
+  | streams => exact streamLibrary_live H s h
 
 private theorem copied_reply (back : Back s t) (copied : Copied s t)
     (at_ : s.pc = coreRV64MemcpyPLTBase ∨ s.pc = coreRV64MemmovePLTBase) (k : Part)
@@ -235,5 +242,6 @@ theorem coreLibrary_frozen (good : Allocator p H) (ready : (coreLibrary H shows)
   | clock => exact clock_frozen ready reply
   | format => exact format_frozen ready reply
   | growth => exact growth_frozen ready reply
+  | streams => exact stream_frozen good.blocks ready reply
 
 end BtcLean.Impl.ISA.RV64.Chain.CoreModel

@@ -33,7 +33,7 @@ variable {G : Ground} {lib : Library} {out : State → Prop} {s : State} {x : It
 /-- nipN takes the top item off the main stack. -/
 theorem nipSome (code : Linked G.p G.I G.start (btcdRV64NipNBase, btcdRV64NipN))
     (c : Calls G d btcdRV64NipNBase s) (deep : 136 ≤ d) (st : Items G (x :: rest) s.mem)
-    (few : rest.length + 1 ≤ 1000) (self : s.regs 10 = G.vm + 288) (zero : s.regs 11 = 0) :
+    (few : rest.length + 1 ≤ G.rows) (self : s.regs 10 = G.vm + 288) (zero : s.regs 11 = 0) :
     CheckedArrives G.p s (fun t => Back s t ∧ t.regs 10 = x.ptr ∧
       t.regs 11 = word x.bytes.length ∧ t.regs 12 = word x.cap ∧ t.regs 13 = 0 ∧
       GoSpent G.H (s.regs 2) [(G.vm + 296, 8)] 0 s.mem t.mem ∧
@@ -50,7 +50,7 @@ theorem nipSome (code : Linked G.p G.I G.start (btcdRV64NipNBase, btcdRV64NipN))
   have read' : Span G.p.readable f 8 := by simpa using read.field 0 8 (by decide)
   have base : G.vm + 288 + 8 = G.vm + 296 := by rw [BitVec.add_assoc]; rfl
   have limit : G.vm + 288 + 16 = G.vm + 304 := by rw [BitVec.add_assoc]; rfl
-  have main0 : G.main.toNat + 24 * 1003 ≤ 2 ^ 64 := e.rows.write.1
+  have main0 : G.main.toNat + 24 * G.rows ≤ 2 ^ 64 := e.rows.write.1
   have place := e.slot_in rest.length (by omega)
   have engine := e.read.1
   have low : (f + word 136).toNat = f.toNat + 136 := by
@@ -62,13 +62,14 @@ theorem nipSome (code : Linked G.p G.I G.start (btcdRV64NipNBase, btcdRV64NipN))
       DisjointRead f 136 b n := by
     have := fr.held.apart_low (k := 136) (n := 136) away deep (by dsimp only; omega)
     rwa [back] at this
-  have row : Part (StackPush.slot G.main rest.length, 24) (G.main, 24 * 1003) := by
-    refine Part.at_ (s := (G.main, 24 * 1003)) (word (24 * rest.length)) 24 ?_
+  have row : Part (StackPush.slot G.main rest.length, 24) (G.main, 24 * G.rows) := by
+    refine Part.at_ (s := (G.main, 24 * G.rows)) (word (24 * rest.length)) 24 ?_
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     dsimp only
     omega
   have done := OpCheckSig.returns_arrive (Execute.nipTop (r := r) (m := m) (sp := f)
-    (vm := G.vm + 288) (main := G.main) (d := rest.length) few (code.now fr) code.1
+    (vm := G.vm + 288) (main := G.main) (d := rest.length) (by have := e.wide.2; omega)
+    (code.now fr) code.1
     (Deletion.codeApart write' code.1.2) write' align ⟨align, read'⟩ eq
     (by rw [thread]; exact ⟨fr.guard.1, fr.guard.2.1⟩)
     (by
@@ -184,7 +185,7 @@ open NumberPop
 
 /-- PopInt takes a number off the main stack. -/
 theorem popInt (code : PopCode G lib) (c : Calls G d btcdRV64StackPopIntBase s) (deep : 184 ≤ d)
-    (st : Items G items s.mem) (few : items.length ≤ 1000) (self : s.regs 10 = G.vm + 288)
+    (st : Items G items s.mem) (few : items.length ≤ G.rows) (self : s.regs 10 = G.vm + 288)
     (room : G.H.charge 24 ≤ G.H.room s.mem)
     (k : ∀ t, Back s t → GoSpent G.H (s.regs 2) [(s.regs 2 + word 8, 8), (G.vm + 296, 8)]
         (G.H.charge 24) s.mem t.mem → Popped G items (t.regs 10) (t.regs 11) t.mem →

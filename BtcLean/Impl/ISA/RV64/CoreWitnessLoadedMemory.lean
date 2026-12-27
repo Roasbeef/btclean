@@ -28,15 +28,20 @@ open BtcLean.Impl.ISA.Tokenizer (Keeps word)
 set_option maxRecDepth 65536
 
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {body : TxBody} {i : Nat}
-  {coin : Coin} {items : List (List UInt8)} {x : Word}
+  {coin : Coin} {items : List (List UInt8)} {table x : Word}
 
 /-- The method table of the checker. -/
 def methods : Word := coreRV64TransactionCheckerVTableBase + 16
 
 /-- The caller's memory with the transaction, the witness and the parts of an
-exception. -/
+exception. The method table of the checker is at `table`. -/
+def witnessedBy (table : Word) (body : TxBody) (i : Nat) (coin : Coin)
+    (items : List (List UInt8)) : Memory :=
+  thrown (Segment.loadWith (Core.Legacy.image body i coin) (dataParts table body i coin items))
+
+/-- The same with the checker of the generic class. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  thrown (Segment.loadWith (Core.Legacy.image body i coin) (dataParts methods body i coin items))
+  witnessedBy methods body i coin items
 
 /-- The segment ends before the data of the witness. -/
 private def below (s : Segment) : Bool := decide (s.start.toNat + s.size ≤ 0x3500000)
@@ -75,7 +80,7 @@ theorem free (small : pk.length ≤ 10000) (low : 0x3500000 ≤ x.toNat) :
 /-- The caller's data above the transaction are there after the loader has
 run. -/
 theorem suppliedData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000) :
+    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
     Installed (memory m empty sig pk) ls := by
   intro s mem j lt
   have := place s mem
@@ -92,7 +97,7 @@ theorem suppliedKeeps (small : pk.length ≤ 10000)
 
 /-- The data of the checker and of the witness are in the caller's memory. -/
 theorem witnessedData (limits : WitnessLimits items) :
-    Installed (witnessed body i coin items) (dataParts methods body i coin items) := by
+    Installed (witnessedBy table body i coin items) (dataParts table body i coin items) := by
   intro s mem j lt
   have := dataPlace limits s mem
   refine (thrown_kept (.inr ?_)).trans (Segment.installedWith (dataOrdered limits) mem j lt)
@@ -101,7 +106,8 @@ theorem witnessedData (limits : WitnessLimits items) :
 
 /-- So is the transaction. -/
 theorem witnessedTx (limits : WitnessLimits items) :
-    Keeps Core.Legacy.region (Core.Legacy.image body i coin) (witnessed body i coin items) := by
+    Keeps Core.Legacy.region (Core.Legacy.image body i coin)
+      (witnessedBy table body i coin items) := by
   intro a inside
   unfold Core.Legacy.region at inside
   refine (thrown_kept (by omega)).trans (Segment.outsideWith fun s mem => ?_)

@@ -92,12 +92,14 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
     (sp : r 2 = v.a.sp - word 88) (g : r 27 = v.g) (self : r 14 = j.pl.vm)
     (new : r 5 = condWord c v.st.conditions) (even : ra &&& ~~~1 = ra)
     (link : base + BitVec.ofNat 64 148 &&& ~~~1 = base + BitVec.ofNat 64 148)
-    (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024, cost + j.H.charge (8 * k) ≤ j.fee) :
+    (cheap : cost ≤ j.H.charge 24) (error : j.H.charge 24 ≤ j.fee)
+    (fee : PaysGrowth j.H j.ctx.script.length j.growth j.fee) :
     Served j.p lib (fun t => t.pc = ra ∧ t.regs 2 = v.a.sp ∧ t.regs 27 = v.g ∧
         After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions })
           (t.regs 10) t.mem)
       ⟨base + BitVec.ofNat 64 112, r, mid⟩ := by
-  have cheap : cost ≤ j.fee := le_trans (Nat.le_add_right _ _) (fee 0 (by omega))
+  have least := cheap
+  have cheap : cost ≤ j.fee := cheap.trans error
   have top := h.area.2
   have few : v.st.conditions.length ≤ j.ctx.script.length := by
     have := h.nested
@@ -174,7 +176,8 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
   have fr1 := b1.stage.frame
   have low7 := own7'.callee (k := 88) (d := d) (top := 136) full1' deep (by omega)
   have sp2 : r2 2 = v.a.sp - word 88 := (regs2 2 (by decide)).trans sp1
-  have room1 : j.fee ≤ j.H.room m2 + cost := le_trans h.enough b1.spent.grown.room
+  have room1 : j.fee + j.hoard v.st.validationWeight v.room ≤ j.H.room m2 + cost :=
+    le_trans h.rich b1.spent.grown.room
   have call : WordsCall j.p j.H v.st.conditions.length ⟨btcdRV64GrowSliceBase, r2, m2⟩ := by
     refine ⟨rfl, known.body.now fr1, ?_, ⟨(regs2 11 (by decide)).trans more1,
       (regs2 12 (by decide)).trans full1, (regs2 13 (by decide)).trans one1, by omega⟩,
@@ -192,8 +195,11 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
     · dsimp only
       rw [regs2 10 (by decide), old1, sp2]
       exact low7.frame fr1 (off := 8) (l := 40) (by change 8 + 40 ≤ 136; omega)
-  refine known.grow.enter call (fun k le => ?_) fun ⟨_, r3, m3⟩ reply => ?_
-  · have := fee k (by omega)
+  refine known.grow.enter call (fun k more wide le => ?_) fun ⟨_, r3, m3⟩ reply => ?_
+  · have := fee _ k few more wide le
+    have := j.hoard_grow (weight := v.st.validationWeight) (n := v.room) (k := k) (by omega)
+      (by omega)
+    rw [all] at this room1
     dsimp only
     change j.H.charge (8 * k) ≤ j.H.room m2
     omega
@@ -207,7 +213,7 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
   have spent3 : GoSpent j.H (v.a.sp - word 88) [(v.a.sp - word 88 + word 8, 40)]
       (j.H.charge (8 * cap)) m2 m3 :=
     ⟨new3.grown, fun x safe off => kept3 x safe (off _ (.head _))⟩
-  have pay := fee cap (by have := new3.size.2; omega)
+  have pay := fee _ cap few new3.size.1 new3.wide new3.size.2
   have b2 := b1.step (o := 8) (n := 40) (spent3.wider (by simp) le_rfl) rfl (by decide)
     (by decide)
   have stack2 : Items (ground j v m) items m3 :=
@@ -215,9 +221,11 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
   have fr2 := b2.stage.frame
   have own : GoOwned j.p j.H v.a v.I (r3 10) (8 * cap) m3 :=
     .fresh full1' new3.read new3.write new3.free new3.live
-  have pay' : cost + j.H.charge (8 * cap) ≤ j.fee := pay
+  have pay' : cost + j.H.charge (8 * cap) ≤ j.fee + j.growth * (cap - v.room) := by
+    rw [all]
+    omega
   have full3 : GoFrame j.p j.H v.a v.g v.I m m3 :=
-    (b2.changed pay').frame h.frame fun x mem r one =>
+    b2.outside.frame h.frame fun x mem r one =>
       h.holds.spare h.frame top.ge x mem r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at one
         rcases one with rfl | rfl <;> simp [cells, openWords])
@@ -262,7 +270,8 @@ theorem ends (h : Given j v m) (known : Known (ground j v m) lib base code)
     exact ((moved.trans (store _ 8 (by decide) _ _
       (BitVec.add_assoc j.pl.vm 352 (word 8)).symm)).read (gap3 (by decide))).trans back2
   · rw [nil, mem]
-    exact h.regrow ((b2.changed pay').wider (by simp) le_rfl) le_rfl ⟨items, same, stack2⟩ own
+    exact h.regrow (b2.outside.wider (by simp) le_rfl) pay'
+      (by have := new3.size; omega) ⟨items, same, stack2⟩ own
       (fun i lt live => new3.free i lt (b1.spent.grown.live _ live)) copied new3.lined new3.size.1
       (by have := new3.size.2; omega)
 

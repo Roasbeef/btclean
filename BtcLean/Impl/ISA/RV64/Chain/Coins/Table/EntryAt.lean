@@ -23,10 +23,10 @@ open Wide
 variable {p : Permissions} {H : Heap (Data p)} {e : Entry} {F T : List (Word × Nat)}
   {R : Memory → Nat → Prop} {k : Nat} {m heap : Memory}
 
-/-- The coin object of an entry. -/
+/-- The coin object of an entry. A lent object can have any bytes. -/
 def EntryCoin (p : Permissions) (H : Heap (Data p)) (e : Entry) (m : Memory) : Prop :=
   match e.coin with
-  | none => SpentAt (e.node + 72#64) m
+  | none => e.lent = true ∨ SpentAt (e.node + 72#64) m
   | some coin => TempCoin p H (e.node + 72#64) coin e.place m
 
 /-- The entry in memory. The pointers of the lists are not a part of this claim. -/
@@ -57,8 +57,7 @@ theorem CacheEntryAt.through (h : CacheEntryAt p H e m) (step : Through H R F T 
     exact read_copied (copy_head high (by omega))
   · unfold EntryCoin at coin ⊢
     split at coin
-    · obtain ⟨value, size⟩ := coin
-      refine ⟨?_, ?_⟩
+    · refine coin.imp id fun ⟨value, size⟩ => ⟨?_, ?_⟩
       · rv_fact
       · rv_fact
     · rename_i c some

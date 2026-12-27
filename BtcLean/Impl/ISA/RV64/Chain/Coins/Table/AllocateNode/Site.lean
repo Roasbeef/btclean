@@ -41,8 +41,8 @@ structure NodeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (P a : 
   key : readLE m (r 11) 8 = a
   /-- The outpoint. -/
   point : OutPointAt p a o m
-  /-- It is in use. -/
-  pointTaken : H.Owned m a 36
+  /-- The program never writes it, or it is in use. -/
+  pointStill : Fixed p.writable (a, 36) ∨ H.Owned m a 36
   /-- The pool. -/
   pooled : PoolAt p H P cells free rest links chunks m
   /-- The pool is not on the stack. -/

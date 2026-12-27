@@ -25,6 +25,8 @@ open BtcLean.Impl.ISA.Spend (EarlySpend TaprootLock)
 open BtcLean.Secp256k1 (Point)
 open Verify.SequencePool (permissions)
 
+set_option maxRecDepth 65536
+
 variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : Tx}
   {input : TxIn} {coin : Coin} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {H : Heap (Data permissions)} {F : Flight H}
@@ -38,15 +40,16 @@ theorem served_beforeTaproot (functions : Outside permissions H lib encode pair)
     (room : H.room (witnessCaller flags f i tx input coin).mem
       (0 + earlyRequests input.scriptSig.code.val coin.output.scriptPubKey.code.val
         (tx.inputWitness i)))
-    (spent : LoadedInput coins i tx input coin) (covered : EarlySpend flags coins i tx input coin) :
+    (spent : LoadedInput coins i tx input coin)
+    (covered : EarlySpend none flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_beforeTaproot (services functions faithful held spent.small)
     (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
     (witnessMain spent held) (witnessSpend spent held)
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    covered fun _ done => .done ⟨done.site.pc, done.site.top,
-      done.value.trans (by split_ifs <;> rfl), done.status⟩
+    covered fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 /-- The same if a number may be too long. The outside functions then include a
 C++ exception runtime. -/
@@ -65,7 +68,7 @@ theorem served_beforeTaproot_every (functions : Outside permissions H lib encode
     (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
     (witnessMain spent held) (witnessSpend spent held) needs
     ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    early fun _ done => .done ⟨done.site.pc, done.site.top,
-      done.value.trans (by split_ifs <;> rfl), done.status⟩
+    early fun _ done => .done (.of_none ⟨done.site.pc, done.site.top,
+      done.value.trans (by split_ifs <;> rfl), done.status⟩)
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

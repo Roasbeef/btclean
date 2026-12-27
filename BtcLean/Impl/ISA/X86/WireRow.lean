@@ -1,5 +1,5 @@
+import BtcLean.Impl.ISA.WirePort
 import BtcLean.Impl.ISA.X86.GoRuns
-import BtcLean.Impl.ISA.X86.WirePort
 
 /-!
   # The arguments of btcd's record writers on x86-64
@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.WirePort
 namespace BtcLean.Impl.ISA.X86.Wire
 
 open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.Wire (Port)
 
 /-- The writer, the record at `row` and the buffer. -/
 structure Row (w : Port) (b row : Word) (s : State) : Prop where

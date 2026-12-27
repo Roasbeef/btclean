@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.X86.SigAddRun
   * In every other case the opcode returns an error.
   * Apart from the runtime only the main stack and the budget of the input
     change.
+  * These claims hold with every signature cache whose contract the caller gives.
 -/
 
 namespace BtcLean.Impl.ISA.X86.SigAdd
@@ -33,11 +34,11 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Taproot (Budget TapscriptCheck accepts discourages remaining)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.SigParse (Args)
-open BtcLean.Impl.ISA.X86.Taproot (CallTools checkCost Fails)
+open BtcLean.Impl.ISA.X86.Taproot (CallTools Fails error_signCost signCost)
 open BtcLean.Script (ScriptNum.encode ScriptNum.read SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x stk ret base : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {vm main sp g link x stk ret base sc : Word}
   {D d e fee most slots cost depth : Nat} {I : Word → Prop} {start first m : Memory} {q : Args}
   {s t u : State} {ctx : SpendContext} {annex : Option (List UInt8)} {num : Word} {n : Int}
   {ext : ScriptPathExtension} {w : BitVec 32} {l : Fields} {rest : List Item} {key sig : Item}
@@ -108,9 +109,14 @@ theorem AddReturned.before {out : Option (List UInt8 × BitVec 32 × List Item)}
   obtain ⟨nil, ⟨y, same, new, holds⟩, value⟩ := h
   exact ⟨nil, ⟨y, same, new.before grown, holds⟩, value⟩
 
-/-- The heap that the opcode takes at most. -/
-def addCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8)) :
-    Nat := H.charge 24 + (checkCost H fee ext annex + H.charge 9)
+/-- The signature of the opcode is the third item. -/
+def addSig : List Item → List UInt8
+  | _ :: _ :: sig :: _ => sig.bytes
+  | _ => []
+
+/-- The heap that the opcode with the signature `sig` takes at most. -/
+def addCost (H : GoHeap) (fee : Nat) (ext : ScriptPathExtension) (annex : Option (List UInt8))
+    (sig : List UInt8) : Nat := H.charge 24 + (signCost H fee ext annex sig + H.charge 9)
 
 /-- The frame of the opcode in terms of the tapscript modules. -/
 theorem add_locals (h : Kept p H addLayout sp g D I start m l cost m)
@@ -151,17 +157,18 @@ theorem settles {key sig : List UInt8}
     (keys : SliceReg (fun x => p.readable x ∧ I x) start q.key (word key.length) q.keyCap key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start q.sig (word sig.length) q.sigCap sig)
     (full : key.length = 32 → q.key ≠ 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (tx : Spend.TxRead.Spans (fun x => p.readable x ∧ I x) start (vm + 8))
     (tally : GoOwned p H ⟨sp, D, 1064⟩ I (x + 60) 4 s.mem)
     (value : readLE s.mem (x + 60) 4 = w.zeroExtend 64) (sign : 0 ≤ w.toInt)
     (far : DisjointRead (x + 60) 4 (vm + 288) 24 ∧ DisjointRead (x + 60) 4 main (24 * slots))
     (cached : writerAssert.Cached p H s.mem) (canonical : link.toNat < 2 ^ 47)
     (deep : 128 + d ≤ D ∧ 16 ≤ e ∧ e + 600 ≤ D) (free : rest.length < slots)
-    (room : checkCost H fee ext annex + H.charge 9 ≤ H.room s.mem) :
+    (room : signCost H fee ext annex sig + H.charge 9 ≤ H.room s.mem) :
     Served p lib (fun t => ∃ l, Runs link (sp + word 1024) g t ∧
       Stage p H addLayout (addWritten vm main x slots) sp g D I start s.mem l
-        (checkCost H fee ext annex + H.charge 9) t.mem ∧
+        (signCost H fee ext annex sig + H.charge 9) t.mem ∧
       AddReturned p H vm main x slots
         ((tapscriptCheck w.toInt (discourages start vm) (accepts ctx annex key sig (some ext)) sig
           key).map fun ok => (ScriptNum.encode (n + if ok then 1 else 0), remaining w sig, rest))
@@ -174,7 +181,8 @@ theorem settles {key sig : List UInt8}
   have user := needs.user
   refine (sigAddRun ⟨run, add_locals b.stage.kept cached⟩ slice fine (tools.now frame)
     (code.later frame fun _ => id) (keys.kept both fun _ => id) (sigs.kept both fun _ => id) full
-    (check.kept tx same fun _ => id) budget canonical deep.2 (by omega)).bind
+    (check.kept tx same fun _ => id) (cache.now (fun _ => id) same) budget canonical deep.2
+    (by omega)).bind
       fun u ⟨done, next⟩ => ?_
   rw [Taproot.discourages_kept check.flags both] at done
   -- The frame and the stack after the check.
@@ -240,7 +248,8 @@ theorem add_run {xs : List Item}
     (holds : Holds s.mem (vm + 288) main slots xs) (lax : Lax p I start (vm + 288))
     (seen : ∀ x ∈ xs, x.At p I start) (zero : ¬p.readable 0)
     (check : ∀ key ∈ xs, ∀ sig ∈ xs,
-      TapscriptCheck p I start vm x ctx annex ext key.bytes sig.bytes most)
+      TapscriptCheck p I start vm x ctx annex ext key.bytes sig.bytes most sc)
+    (cache : SigCache.TapCache p lib H (e + 128) most fee I start sc)
     (tx : Spend.TxRead.Spans (fun x => p.readable x ∧ I x) start (vm + 8))
     (tally : GoOwned p H ⟨s.regs 4, depth, 48⟩ I (x + 60) 4 s.mem)
     (value : readLE s.mem (x + 60) 4 = w.zeroExtend 64) (sign : 0 ≤ w.toInt)
@@ -248,16 +257,14 @@ theorem add_run {xs : List Item}
     (cached : writerAssert.Cached p H s.mem)
     (size : 1016 + D ≤ depth)
     (deep : (208 + d ≤ D ∧ 272 ≤ D) ∧ 16 ≤ e ∧ e + 600 ≤ D)
-    (room : addCost H fee ext annex ≤ H.room s.mem) :
+    (room : addCost H fee ext annex (addSig xs) ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       AddReturned p H vm main x slots (addRule w (discourages start vm)
         (fun key sig => accepts ctx annex key sig (some ext)) xs) s t ∧
       GoEffect p writerAssert H (s.regs 4) (addWritten vm main x slots ++ [(s.regs 4 + 8, 40)])
-        (addCost H fee ext annex) s.mem t.mem) s := by
+        (addCost H fee ext annex (addSig xs)) s.mem t.mem) s := by
   have user := push.user
-  have small : H.charge 24 ≤ checkCost H fee ext annex := by
-    unfold checkCost
-    omega
+  have small : 0 + H.charge 24 ≤ signCost H fee ext annex (addSig xs) := error_signCost
   unfold addCost at room ⊢
   have link := enter.canonical
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := addLayout) (d := D)
@@ -275,10 +282,10 @@ theorem add_run {xs : List Item}
       (run : Runs (sigAdd + word k) (s.regs 4 - word 1016) (s.regs 14) t)
       (b : Stage p H addLayout (ScriptStack.ranges (vm + 288) main slots) (s.regs 4 - word 1016)
         (s.regs 14) D I start s.mem l cost t.mem)
-      (le : cost ≤ H.charge 24 + (checkCost H fee ext annex + H.charge 9)) :
+      (le : cost ≤ H.charge 24 + (signCost H fee ext annex (addSig xs) + H.charge 9)) :
       Served p lib (fun t => Back s t ∧ t.regs 0 ≠ 0 ∧
         GoEffect p writerAssert H (s.regs 4) (addWritten vm main x slots ++ [(s.regs 4 + 8, 40)])
-          (H.charge 24 + (checkCost H fee ext annex + H.charge 9)) s.mem t.mem) t :=
+          (H.charge 24 + (signCost H fee ext annex (addSig xs) + H.charge 9)) s.mem t.mem) t :=
     .block (popFails b.kept mem code user link place run) fun y ⟨run, mem, bad⟩ =>
       have ⟨back, e⟩ := close (mem ▸ b.widen fun _ => ranges_written) run
       .done ⟨back, bad, e.weaken le⟩
@@ -310,6 +317,7 @@ theorem add_run {xs : List Item}
         (by omega) (by simp [Avoid, Layout.top]) (by decide) (fun t sig rest eq run popped b6 => ?_)
         fun t eq run fault b6 => ?_
       · obtain rfl := StackMoves.nip_top eq
+        change _ + (signCost H fee ext annex sig.bytes + _) ≤ _ at room
         have few := holds.room
         simp only [List.length_cons] at few
         have grown := b6.stage.effect.grown
@@ -327,12 +335,14 @@ theorem add_run {xs : List Item}
             have byte := ((seen key (by simp)).1.2 0 (by omega)).1
             rwa [show key.ptr + BitVec.ofNat 64 0 = 0 by rw [show key.ptr = 0 from nil]; rfl]
               at byte))
-          (check key (by simp) sig (by simp)) tx (old.after grown)
+          (check key (by simp) sig (by simp)) cache tx (old.after grown)
           ((tally_kept b6.stage old far).trans value) sign far
           (b6.stage.effect.cached cached) link (by omega) (by omega) (by omega)).mono
           fun t ⟨l, run, stage, done⟩ => ?_
         have ⟨back, e⟩ := close (wide.join stage) run
-        refine ⟨back, ?_, e.weaken (by omega)⟩
+        refine ⟨back, ?_, e.weaken (by
+          change _ ≤ H.charge 24 + (signCost H fee ext annex sig.bytes + H.charge 9)
+          omega)⟩
         simp only [addRule, read, Option.bind_some]
         exact done.before grown
       obtain rfl := StackMoves.nip_empty eq

@@ -86,7 +86,7 @@ theorem Walked.fill
     (source : Source p H ⟨sp, depth, 648⟩ s.mem (s.regs 10) 32) :
     CheckedArrives p s (fun t => t.pc = btcdRV64CheckSignatureBase ∧
       t.regs 1 = btcdRV64OpCheckMultiSigBase + 2218 ∧ t.regs 2 = sp ∧ t.regs 27 = c.thread ∧
-      t.regs 10 = 0 ∧ t.regs 11 = sp + 416 ∧
+      t.regs 10 = readLE start (c.vm + 88) 8 ∧ t.regs 11 = sp + 416 ∧
       Walked p H I sp depth c flags start keys sigs recs src cap code cost
         (passWords c keys sigs src cap code.length i j) t.mem ∧
       FrameWords t.mem sp (recordWords key sig (s.regs 10)) ∧
@@ -107,9 +107,9 @@ theorem Walked.fill
     (q := passWords c keys sigs src cap code.length i j) frame mem1 rfl (by decide) rfl
   obtain ⟨stored1, source1⟩ := kept_slice h stored (by rw [hash.2]; exact source) spent1 (by decide)
   rw [hash.2] at source1
-  have nil : readLE m (c.vm + 88) 8 = 0 :=
-    (h.paused.frame.read (env.fixed.1.field 88 8 (by decide))).trans env.cache
-  refine ⟨u, path, pc1, link1, sp1, g1.trans thread, cache1.trans nil, arg1, h1, ?_, stored1,
+  have same : readLE m (c.vm + 88) 8 = readLE start (c.vm + 88) 8 :=
+    h.paused.frame.read (env.fixed.1.field 88 8 (by decide))
+  refine ⟨u, path, pc1, link1, sp1, g1.trans thread, cache1.trans same, arg1, h1, ?_, stored1,
     source1⟩
   rw [mem1]
   exact words.puts rfl
@@ -124,7 +124,8 @@ theorem Walked.verify
     (thread : s.regs 27 = c.thread) (size : s.regs 11 = 32 ∧ s.regs 12 = 32)
     {hash : BtcLean.Hash256} (stored : Deletion.Stored (s.regs 10) hash.val s.mem)
     (source : Source p H ⟨sp, depth, 648⟩ s.mem (s.regs 10) 32)
-    (room : cost + V.fee ≤ H.room start) (verifies : Ecdsa.Verifies p lib H V) :
+    (parsed : key.bytes.length ≠ 32) (room : cost + V.fee ≤ H.room start)
+    (checks : SigCache.Checks p lib H V) :
     Served p lib (Head p H I sp depth c flags start keys sigs recs src cap code
       (cost + V.fee) (if Secp256k1.Ecdsa.verifyEncoded false key.bytes sig.bytes.dropLast hash.val
         then i + 1 else i) (j + 1)) s := by
@@ -132,7 +133,7 @@ theorem Walked.verify
     fun u ⟨pc1, link1, sp1, g1, cache1, arg1, h1, record, stored1, source1⟩ => ?_
   have price := h1.paused.grown.room
   refine (check_run env frame h1.paused.frame pc1 link1 (by decide) sp1 g1 cache1 arg1 record
-    (env.key_at turn) (env.sig_at turn) hash.2 stored1 source1 (by omega) verifies).bind
+    (env.key_at turn) parsed (env.sig_at turn) hash.2 stored1 source1 (by omega) checks).bind
     fun v ⟨pc2, sp2, g2, bit, spent2⟩ => ?_
   change Served p lib _ _
   have h2 := h1.call (top := 0) frame (spent2.wider (by simp) le_rfl) rfl (by decide)

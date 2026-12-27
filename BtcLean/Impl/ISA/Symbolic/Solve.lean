@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Symbolic.Copies
 import BtcLean.Impl.ISA.Symbolic.Facts
 import BtcLean.Impl.ISA.Symbolic.Spares
 

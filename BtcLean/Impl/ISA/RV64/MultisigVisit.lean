@@ -35,7 +35,7 @@ abbrev frameArea (v : Visit) : StackArea := ⟨v.a.sp - word 600, v.a.depth - 60
 /-- The call without its operands. -/
 abbrev entryCall (j : Job) (v : Visit) (m : Memory) (link : Word) : Call :=
   ⟨v.g, link, readLE m v.a.sp 8, j.pl.vm, j.pl.main, 0, v.st.opCount,
-    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank⟩
+    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank, j.pl.rows⟩
 
 /-- The frame of the opcode is free, and the kept bytes have their values. -/
 theorem visit_frame (given : Given j v m) (deep : 600 ≤ v.a.depth) :
@@ -45,14 +45,14 @@ theorem visit_frame (given : Given j v m) (deep : 600 ≤ v.a.depth) :
 
 /-- The items of the loop are the operands. -/
 theorem visit_stock (given : Given j v m) (deep : 600 ≤ v.a.depth)
-    (loaded : Handler.Items (Handler.ground j v m) items m) (few : items.length ≤ 1000) :
+    (loaded : Handler.Items (Handler.ground j v m) items m) (few : items.length ≤ j.pl.rows) :
     Stock j.p j.H (frameArea v) v.I (kept j v m) (entryCall j v m link) m items where
   stage := given.stage.callee (k := 600) (d := v.a.depth - 600) (top := 648) (by omega)
     (by have := given.area.2; omega) rfl
   loaded := loaded
   few := few
   wide := input_kept given
-  rows := by simpa [word] using (given.holds.rows_spared).field 0 (24 * 1000) (by decide)
+  rows := by simpa [word] using (given.holds.rows_spared).field 0 (24 * j.pl.rows) (by omega)
 
 /-- The engine and the code. -/
 theorem visit_base (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
@@ -140,7 +140,9 @@ theorem visit_limits (given : Given j v m) (even : link &&& ~~~1 = link)
   small := given.holds.engine.size.2.2
   counts := ⟨Nat.zero_le _, le_rfl⟩
   ops := given.holds.count.2
-  height := (by decide : 3 ≤ 1000)
+  height := by
+    have := given.holds.engine.wide
+    exact ⟨by change 3 ≤ j.pl.rows; omega, this.1, given.holds.engine.short⟩
 
 /-- The opcode has not done anything yet. -/
 theorem visit_entry (given : Given j v m) (deep : 600 ≤ v.a.depth)

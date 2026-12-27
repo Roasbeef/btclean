@@ -18,13 +18,13 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SigVersion CheckContext)
 open CoreSpend
 
 /-- The checker at `checker` with its method table at `table` and the
 transaction at `tx`. The input index is the one of `ctx`. -/
 structure TimelockArgs (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (checker table tx : Word) (ctx : SpendContext) : Prop where
+    (checker table tx : Word) (ctx : CheckContext) : Prop where
   /-- The checker belongs to the caller. -/
   object : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 checker 40
   /-- It is aligned. -/
@@ -60,10 +60,10 @@ structure TimelockArgs (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   methods : TimelockMethods p H S base table
 
 variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory} {E : EvalCall}
-  {table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {table tx cache : Word} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
 
 /-- The arguments of a spend with an ECDSA signature. -/
-theorem EvalSpend.timelock (h : EvalSpend p H S base E table tx cache ctx flags version) :
+theorem EvalSpend.timelock (h : EvalSpend p H lib S base E table tx cache ctx flags version) :
     TimelockArgs p H S base E.checker table tx ctx := by
   have object := h.spend.object
   have body := h.spend.transaction.object

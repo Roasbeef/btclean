@@ -25,15 +25,16 @@ open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp g rec : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp g rec : Word}
   {depth i j n index cost more fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first : Memory}
   {t : Taken} {key sig : Item} {s : State}
 
 /-- One pass of the walk. -/
 theorem Head.pass (at_ : Head p H I sp depth c flags start first t cost i j s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (turn : Turn c t.recs i j rec key sig) (signs : Signs ctx c index start)
     (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
       SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)
@@ -124,7 +125,7 @@ theorem endWalk (h : Kept p H layout sp g depth I start first (walkWords c t) co
 
 /-- The walk ends at once. -/
 theorem Head.stop (at_ : Head p H I sp depth c flags start first t cost i j s)
-    (env : Env p I c cur index flags script start)
+    (env : Env p I c cur index flags script start C)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig))
     (over : c.sigs.length = i ∨ c.keys.length - j < c.sigs.length - i) :
     CheckedArrives p s (Walkout p H I sp depth c flags ctx start first t script cost i j) := by
@@ -143,8 +144,8 @@ theorem Head.stop (at_ : Head p H I sp depth c flags start first t cost i j s)
 
 /-- The walk to its end. -/
 theorem Head.walk (at_ : Head p H I sp depth c flags start first t cost i j s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) (canonical : c.back.toNat < 2 ^ 47)
     (all : t.recs.length = c.sigs.length) (signs : Signs ctx c index start)
     (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
       SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.GoNew
-import BtcLean.Impl.ISA.X86.TapscriptBuild
 import BtcLean.Impl.ISA.X86.TaprootBuildRun
+import BtcLean.Impl.ISA.X86.TapscriptBuild
 
 /-!
   # The whole constructor of a tapscript verifier in btcd on x86-64
@@ -27,15 +27,15 @@ open BtcLean.Impl.ISA.Taproot
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link vm o : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link vm o sc : Word}
   {D depth cost e fee most : Nat} {I : Word → Prop} {start first : Memory} {s : State} {l : Fields}
   {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- The conclusion for the frame of the constructor. -/
 private def Delivers (p : Permissions) (H : GoHeap) (S g link vm : Word) (D : Nat) (I : Word → Prop)
     (start first : Memory) (cost : Nat) (key sig : List UInt8) (annex : Option (List UInt8))
-    (ext : ScriptPathExtension) (t : State) : Prop :=
-  Runs link S g t ∧ Made p H ⟨S, D, 344⟩ I start S vm key sig annex ext (t.regs 0) t.mem ∧
+    (ext : ScriptPathExtension) (sc : Word) (t : State) : Prop :=
+  Runs link S g t ∧ Made p H ⟨S, D, 344⟩ I start S vm key sig annex ext (t.regs 0) t.mem sc ∧
     GoLocals writerAssert p H ⟨S - word 152, D - 152, 496⟩ g I start first makerArea [] cost t.mem
 
 /-- The constructor turns the new record into its result. -/
@@ -44,13 +44,13 @@ private theorem finishRecord (user : Canonical p) (code : Linked p I start maker
       (late link vm) cost s) (error : s.regs 3 = 0)
     (own : GoOwned p H ⟨S - word 152, D - 152, 496⟩ I (s.regs 0) 160 s.mem)
     (free : ∀ j, j < 160 → ¬H.live start (s.regs 0 + word j)) {kind : UInt8} {body : List UInt8}
-    (record : VerifierAt (fun x => p.readable x ∧ Among I [(s.regs 0, 160)] x) s.mem (s.regs 0)
-      (engineArgs start vm kind) key body annex)
+    (record : VerifierWith (fun x => p.readable x ∧ Among I [(s.regs 0, 160)] x) s.mem (s.regs 0)
+      (engineArgs start vm kind) key body annex sc)
     (engine : EngineLeaf (fun x => p.readable x ∧ I x) start vm annex ext)
     (size : key.length = 32) (result : parsed key sig = some (kind, body))
     (frame : GoFrame p H ⟨S, D, 344⟩ g I start start) (deep : 152 ≤ D)
     (canonical : link.toNat < 2 ^ 47) :
-    Served p lib (Delivers p H S g link vm D I start start cost key sig annex ext) s := by
+    Served p lib (Delivers p H S g link vm D I start start cost key sig annex ext sc) s := by
   obtain ⟨o, at_⟩ : ∃ o, o = s.regs 0 := ⟨_, rfl⟩
   rw [← at_] at own free record
   have base := h.locals.frame
@@ -109,13 +109,13 @@ kind of an unknown key. -/
 theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 0) (s.regs 3) (s.regs 1) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) s.mem (s.regs 7) (s.regs 6) (s.regs 8) sig)
-    (engine : EngineAt (fun x => p.readable x ∧ I x) s.mem (s.regs 9) annex ext)
+    (engine : EngineAt (fun x => p.readable x ∧ I x) s.mem (s.regs 9) annex ext sc)
     (short : key.length ≤ most ∧ sig.length ≤ most) (full : key.length = 32 → s.regs 0 ≠ 0)
     (call : Calls maker link S g s) (frame : GoFrame p H ⟨S, D, 344⟩ g I s.mem s.mem)
     (cached : writerAssert.Cached p H s.mem) (deep : e + 328 ≤ D)
     (room : buildCost H fee ≤ H.room s.mem) :
     Served p lib (fun t => Runs link S g t ∧
-      Made p H ⟨S, D, 344⟩ I s.mem S (s.regs 9) key sig annex ext (t.regs 0) t.mem ∧
+      Made p H ⟨S, D, 344⟩ I s.mem S (s.regs 9) key sig annex ext (t.regs 0) t.mem sc ∧
       GoEffect p writerAssert H S [(S, 344)] (buildCost H fee) s.mem t.mem) s := by
   have user := tools.build.parse.user
   have code := tools.text
@@ -123,7 +123,7 @@ theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
   have empty : GoLocals writerAssert p H ⟨S, D, 344⟩ g I s.mem s.mem [(0, 344)] [] 0 s.mem :=
     ⟨frame, .refl, List.forall_mem_nil _, List.forall_mem_nil _, cached⟩
   refine Served.mono (post := Delivers p H S g link (s.regs 9) D I s.mem s.mem (buildCost H fee)
-    key sig annex ext) ?_ fun t ⟨tr, made, locals⟩ => ⟨tr, made, ?_⟩
+    key sig annex ext sc) ?_ fun t ⟨tr, made, locals⟩ => ⟨tr, made, ?_⟩
   · refine Served.block (makerEnter user code empty (by omega) call) fun t ⟨ht, keep, t2, t12⟩ => ?_
     refine (rounds (fun t off n turn hx a b => clearEntry user code hx turn a b) ht t2 t12).bind
       fun u ⟨hu, u2, ku⟩ => ?_
@@ -144,12 +144,12 @@ theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
           n ∈ [0, 1, 3, 6, 7, 8, 9]) n mem))
       have f := ht.locals.frame
       have same : ∀ x, (p.readable x ∧ I x) → t.mem x = s.mem x := fun x h => f.same x h.2
-      refine (buildRun (D := D - 152) (key := key) (sig := sig) (annex := annex)
+      refine (buildRunWith (D := D - 152) (key := key) (sig := sig) (annex := annex)
         (w := engineWords s.mem (s.regs 9)) (tools.build.now f)
         (by rw [k 0, k 3, k 1]; exact keys.kept same fun _ => id)
         (by rw [k 7, k 6, k 8]; exact sigs.kept same fun _ => id)
         (fun f mem => ht.locals.holds f (List.mem_append_left _ mem))
-        (engine.2.2.2.2.reg.kept same) short (by rw [k 0]; exact full) t11 ht.run
+        (engine.2.2.2.2.reg.kept same) short (by rw [k 0]; exact full) ht.run
         (f.enter (d := D - 152) (top := 128) (Nat.le_refl _) (by change 128 ≤ 496; decide)).rebase
         ht.locals.cached (by omega)
         (by have := ht.locals.effect.grown.room; omega)).bind fun u ⟨back, built, effect⟩ => ?_
@@ -160,6 +160,7 @@ theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
           (of_decide_eq_true rfl) (by decide)
           (by change ∀ r ∈ [(56, 72)], r.1 + r.2 ≤ 496; decide)⟩
       rw [Nat.zero_add] at hu
+      rw [t11] at built
       unfold Built at built
       cases result : parsed key sig with
       | none =>

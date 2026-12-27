@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.TaprootVerifier
 
   Checked claims:
   * The filled record describes the check of the signature over the hash.
+  * It also holds the signature with its hash type, which only a cache reads.
 -/
 
 namespace BtcLean.Impl.ISA.Taproot
@@ -32,9 +33,9 @@ abbrev checkFields (b : Nat) (start : Memory) (c d : Word) : Fields :=
 /-- The record in the frame describes the Schnorr check. -/
 theorem checkFields_record {p : Permissions} {H : GoHeap} {sp g c d : Word} {depth top b : Nat}
     {I : Word → Prop} {start m : Memory} {v : Args} {key sig hash : List UInt8}
-    {annex : Option (List UInt8)} (frame : GoFrame p H ⟨sp, depth, top⟩ g I start m)
+    {annex : Option (List UInt8)} {sc : Word} (frame : GoFrame p H ⟨sp, depth, top⟩ g I start m)
     (holds : ∀ f ∈ checkFields b start c d, readLE m (sp + word f.1) f.2.1 = f.2.2)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
     (own : Span p.readable d 32) (bytes : ShaReply.argument m d 32 = hash)
     (size : hash.length = 32) (line : b % 8 = 0) (fits : b + 104 ≤ top) :
     SchnorrRecord (fun x => p.readable x ∧ Among I [(sp + word b, 104), (d, 32)] x) m
@@ -77,5 +78,34 @@ theorem checkFields_record {p : Permissions} {H : GoHeap} {sp g c d : Word} {dep
     exact Among.span (r := (d, 32)) own (.tail _ (.head _))
   rw [ptr, size]
   exact bytes
+
+/-- The words of the record for the signature that a cache compares. The record
+is at offset `b` of a frame, and the verifier at `c`. -/
+abbrev wholeFields (b : Nat) (start : Memory) (c : Word) : Fields :=
+  [(b + 56, 8, readLE start (c + 24) 8), (b + 64, 8, readLE start (c + 32) 8),
+    (b + 72, 8, readLE start (c + 40) 8)]
+
+/-- The record in the frame holds the signature with its hash type. -/
+theorem wholeFields_slice {p : Permissions} {H : GoHeap} {sp g c : Word} {depth top b : Nat}
+    {I : Word → Prop} {start m : Memory} {os : List (Word × Nat)} {whole : List UInt8}
+    (frame : GoFrame p H ⟨sp, depth, top⟩ g I start m)
+    (holds : ∀ f ∈ wholeFields b start c, readLE m (sp + word f.1) f.2.1 = f.2.2)
+    (slice : SliceAt (fun x => p.readable x ∧ I x) start (c + 24) whole) :
+    SliceAt (fun x => p.readable x ∧ Among I os x) m (sp + word b + 56) whole := by
+  have shift (i j : Nat) : sp + word i + word j = sp + word (i + j) := by
+    rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
+  have at_ (i j : Nat) (x : Word) (mem : (b + (i + j), 8, x) ∈ wholeFields b start c) :
+      readLE m (sp + word b + word i + word j) 8 = x := by
+    rw [shift, shift, Nat.add_assoc]
+    exact holds _ mem
+  refine slice.copy (fun x h => frame.same x h.2) (fun x h => ⟨h.1, .inl h.2⟩) ?_
+    ((at_ 56 8 (readLE start (c + 32) 8) (by simp)).trans ?_)
+    ((at_ 56 16 (readLE start (c + 40) 8) (by simp)).trans ?_)
+  · rw [show (56 : Word) = word 56 from rfl, shift]
+    exact holds _ (.head _)
+  · rw [BitVec.add_assoc]
+    rfl
+  rw [BitVec.add_assoc]
+  rfl
 
 end BtcLean.Impl.ISA.Taproot

@@ -29,7 +29,7 @@ variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {ops cost : Nat} {
 
 /-- The cells that such an opcode changes. -/
 private theorem listed (pl : Place) (conds : Word) (room : Nat) (version : SigVersion) :
-    ∀ r ∈ [(pl.vm + 296, 8), (pl.vm + 376, 8), (pl.main, 24 * 1003)],
+    ∀ r ∈ [(pl.vm + 296, 8), (pl.vm + 376, 8), (pl.main, 24 * pl.rows)],
       ∃ k ∈ [1, 4, 5], (cells pl conds room version)[k]? = some r := by
   intro r mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -41,7 +41,7 @@ private theorem listed (pl : Place) (conds : Word) (room : Nat) (version : SigVe
 /-- The change of such an opcode is within the bound of the loop. -/
 theorem counted_spent
     (spent : GoSpent j.H v.a.sp (slots v.a.sp ::
-      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * 1003)]) cost m heap)
+      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * j.pl.rows)]) cost m heap)
     (fee : cost ≤ j.fee) :
     GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m
       heap := by
@@ -54,15 +54,15 @@ theorem counted_spent
 /-- A new main stack and a new count give the new state of the rule. -/
 theorem Given.counted (g : Given j v m)
     (spent : GoSpent j.H v.a.sp (slots v.a.sp ::
-      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * 1003)]) cost m heap)
+      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * j.pl.rows)]) cost m heap)
     (fee : cost ≤ j.fee) (nil : err = 0) {J : Word → Prop} {items : List Item}
     (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
-    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items)
+    (stack : Stacked j.p (fun x => v.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (count : readLE heap (j.pl.vm + 376) 8 = word ops) (few : ops ≤ 201) :
     After j v m (.ok { v.st with stack := items.map Item.bytes, opCount := ops }) err heap := by
   have wide := counted_spent spent fee
   have top : 48 ≤ v.a.top := g.area.2.ge
-  refine ⟨wide, nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩, ?_⟩
+  refine .fine wide nil fresh rfl ?_
   exact g.holds.rebuild [1, 4, 5]
     (g.holds.calm g.frame top wide fun x new => (fresh x new).2)
     (fun i q at_ ne => (g.holds.others g.frame top spent [1, 4, 5] (listed _ _ _ _) at_ ne).1)

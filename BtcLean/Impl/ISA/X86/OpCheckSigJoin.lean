@@ -36,6 +36,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
   {depth fee hashFee checkFee askFee index cost : Nat} {I : Word → Prop} {start first : Memory}
   {q : Args} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8} {s : State}
   {ctx : SpendContext} {version : Script.SigVersion} {w : Bool}
+  {C : Word → Prop}
 
 /-- The opcode knows that the check is `bit`. Most runs reach a common test of
 the result byte. An empty signature has its own path, and there the opcode
@@ -76,8 +77,8 @@ def Failed (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word 
 private theorem empty_run
     (h : Kept p H layout sp g depth I start first
       ((352, 8, word ([] : List UInt8).length) :: popped q link key) 0 s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script [] key index)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script [] key index C)
     (run : Runs (here + 2743) sp g s) (at_ : s.regs 9 = q.vm) :
     Served p lib (Verdict p H sp g depth I start first q link [] false 0) s := by
   have user := needs.user
@@ -118,7 +119,7 @@ of the constructor. -/
 private theorem failed_run {mid : Memory} {tag value : Word} {kind : Spend.Parsed}
     (before : Kept p H layout sp g depth I start first (saved q link sig) cost mid)
     (h : Kept p H layout sp g depth I start mid (saved q link sig) 0 s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 2214) sp g s) (tagAt : s.regs 7 = tag)
     (valueAt : s.regs 6 = value) (f : GoFrame p H ⟨sp, depth, layout.top⟩ g I start first)
     (issue : Issue p H kind tag value first mid) (bad : kind ≠ .ready)
@@ -163,18 +164,20 @@ private theorem failed_run {mid : Memory} {tag value : Word} {kind : Spend.Parse
   | ready => exact absurd rfl bad
 
 /-- Every run from the end of the pops reaches the answer of the Script rule
-for one ECDSA signature check, if every run from the new verifier reaches the
-ECDSA verdict. The memory `mid` is the one at the return of the constructor. -/
+for one ECDSA signature check, if every run from the new verifier for a key
+that parses reaches the ECDSA verdict. The memory `mid` is the one at the return of
+the constructor. -/
 theorem checkSig_by (entry : Entry sp g q sig s)
     (h : Kept p H layout sp g depth I start s.mem (popped q link key) 0 s.mem)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
     (constructor : Linked p I start (SigParse.Construct.here w, SigParse.Construct.text w))
     (canonical : link.toNat < 2 ^ 47)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index C)
     (program : Source p H ⟨sp, depth, layout.top⟩ s.mem (q.vm + 392) 8 ∧
       (readLE s.mem (q.vm + 392) 8 ≠ 0 ↔ w = true))
     (engine : w = true → WitnessInputs p H ⟨sp, depth, layout.top⟩ s.mem q.vm ctx)
     (verify : ∀ {t : State} {mid : Memory} {taken : Nat} (filled : 0 < sig.length),
+      Spend.keyParses key = true →
       Kept p H layout sp g depth I start s.mem (saved q link sig) taken mid →
       Kept p H layout sp g depth I start mid (saved q link sig) 0 t.mem →
       t.mem = Execute.verifierMoves mid sp → Runs (here + 2318) sp g t →
@@ -244,7 +247,11 @@ theorem checkSig_by (entry : Entry sp g q sig s)
         exact absurd ready nofun
     rw [checkSigAnswer, rule, ite_eq_left broken]
     obtain ⟨tagAt, fields⟩ := holds ready
-    exact (verify filled h3 h4 mem4 run4 tagAt fields (by omega)).mono fun w done =>
+    have keyed : Spend.keyParses key = true := by
+      rw [Spend.parsed, broken] at ready
+      by_contra no
+      simp [no] at ready
+    exact (verify filled keyed h3 h4 mem4 run4 tagAt fields (by omega)).mono fun w done =>
       ⟨done.1, done.2.weaken (by omega)⟩
   rw [ite_eq_right fun zero => ready (issue.ready_iff.mp zero)] at run4
   refine (failed_run h3 h4 needs canonical run4 v7 v6 h.frame since ready (by omega)).mono

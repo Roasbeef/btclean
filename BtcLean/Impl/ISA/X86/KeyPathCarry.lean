@@ -29,11 +29,11 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I J : Word → Prop} {m
 
 /-- The arguments keep their meaning if their bytes, their registers and their
 words on the stack do. -/
-theorem KeySpend.kept (h : KeySpend p I m r w ctx witness key sig most)
+theorem KeySpend.kept (h : KeySpend p lib H e fee I m r w ctx witness key sig most)
     (same : ∀ x, I x → heap x = m x) (sub : ∀ x, I x → J x)
     (regs : ∀ k ∈ [0, 1, 3, 6, 7, 8, 9, 10, 11], r' k = r k)
     (words : ∀ k ∈ [0, 1, 3], w' k = w k) :
-    KeySpend p J heap r' w' ctx witness key sig most := by
+    KeySpend p lib H e fee J heap r' w' ctx witness key sig most := by
   have both : ∀ x, p.readable x ∧ I x → heap x = m x := fun x h => same x h.2
   have more : ∀ x, p.readable x ∧ I x → p.readable x ∧ J x := fun x h => ⟨h.1, sub x h.2⟩
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
@@ -56,7 +56,7 @@ theorem KeySpend.kept (h : KeySpend p I m r w ctx witness key sig most)
   · rw [r0]
     exact h.full
   · rw [w3]
-    exact h.cache
+    exact h.cache.now sub same
   · rw [r9]
     exact (h.tx.kept both).mono fun x at_ => more x at_
   · rw [r9, r10, number]
