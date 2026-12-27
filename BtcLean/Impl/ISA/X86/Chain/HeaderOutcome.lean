@@ -79,8 +79,9 @@ theorem NodeOutcome.choice
   cases outcome with
   | refused | known => exact before
   | best pass follows =>
-    exact (RV64.Chain.NodeOutcome.best (G := G.base) (m := m) (q := fun j => if j = 10 then 1 else 0)
-      (heap := heap) pass follows ⟨rfl, rfl, rfl⟩).choice before tree limit same
+    exact (RV64.Chain.NodeOutcome.best (G := G.base) (m := m) (heap := heap)
+      (q := fun j => if j = 10 then 1 else 0) pass follows ⟨rfl, rfl, rfl⟩).choice before tree limit
+        same
   | side pass stays =>
     exact (RV64.Chain.NodeOutcome.side (G := G.base) (m := m) (q := fun _ => 0) (heap := heap) pass
       stays ⟨rfl, rfl, rfl⟩).choice before tree limit same

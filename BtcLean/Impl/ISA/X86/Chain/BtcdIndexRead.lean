@@ -49,7 +49,6 @@ theorem leads_statusNow (code : Linked G.p BtcdIndexAMD64.image m)
       (G.deep + 48) 0)
     (lock : Owned (reads G.p) (writes G.p) 4 (r 0 + 40#64, 4))
     (free : readLE m (r 0 + 40#64) 4 = 0#64)
-    (obj : Shown (reads G.p) 8 (r 0, 64))
     (shown : Shown (reads G.p) 1 (r 3 + 112#64, 1)) :
     Leads G.p G.lib ⟨btcdAMD64IndexStatusBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64IndexStatusBase, r, g, m, fs⟩ [(r 4 + 8#64, 16), (r 0 + 40#64, 4)] 0
@@ -66,7 +65,6 @@ theorem leads_indexStatus (code : Linked G.p BtcdIndexAMD64.image m)
     (ready : Ready G S r m [(r 4 + 8#64, 16), (r 0 + 40#64, 4)] [] (G.deep + 48) 0)
     (lock : Owned (reads G.p) (writes G.p) 4 (r 0 + 40#64, 4))
     (free : readLE m (r 0 + 40#64) 4 = 0#64)
-    (obj : Shown (reads G.p) 8 (r 0, 64))
     (shown : Shown (reads G.p) 1 (r 3 + 112#64, 1)) (own : Within S.I (r 3 + 112#64, 1)) :
     Leads G.p G.lib ⟨btcdAMD64IndexStatusBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64IndexStatusBase, r, g, m, fs⟩ [(r 4 + 8#64, 16), (r 0 + 40#64, 4)] 0

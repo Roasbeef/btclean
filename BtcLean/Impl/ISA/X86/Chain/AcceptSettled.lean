@@ -22,7 +22,7 @@ open Wide Go
 block. Otherwise the database has failed, and nothing else has changed. The
 storage of the result is new, or it is a part of `old`. The map of
 the index is that of `s₀`. -/
-def Settled (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given) (m : Memory)
+def HeaderSettled (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given) (m : Memory)
     (old : List (Word × Nat)) (i v : Word) (s₀ : HeaderStore) (dirty : Finset Word)
     (T : Hash256 → List BlockHeader) (H : Hash256) (h : BlockHeader) (q : Nat → Word)
     (heap : Memory) : Prop :=
@@ -41,6 +41,6 @@ abbrev Settles (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given)
     (T : Hash256 → List BlockHeader) (H : Hash256) (h : BlockHeader) (at_ : Word) (q : Nat → Word)
     (g : Flags) (heap : Memory) : Prop :=
   Leads G.p G.lib ⟨at_, q, g, heap, fs⟩ (Returned G ⟨btcdAMD64AcceptHeaderBase, u, f, m, fs⟩ rs cost
-    (Settled G V P S m old i v s₀ dirty T H h))
+    (HeaderSettled G V P S m old i v s₀ dirty T H h))
 
 end BtcLean.Impl.ISA.X86.Chain

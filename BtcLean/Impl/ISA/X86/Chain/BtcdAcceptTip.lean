@@ -65,8 +65,9 @@ theorem leads_acceptTip (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLibrar
     xgo_return
     refine ⟨{ s with array := p', room := cap' }, h.hash, ?_, ⟨?_, ?_, store.pointer, ?_, ?_,
       store.dirty, store.tree, store.heads, view', known, few', array', ?_, store.apart',
-      List.forall_mem_cons.mpr ⟨grown.off (was _ (by region)).world fun o mem => List.mem_singleton.mp mem ▸
-        store.off _ (.head _), fun r mem => store.off r (.tail _ mem)⟩⟩, rfl, rfl, .inr
+      List.forall_mem_cons.mpr ⟨grown.off (was _ (by region)).world fun o mem =>
+        List.mem_singleton.mp mem ▸ store.off _ (.head _),
+        fun r mem => store.off r (.tail _ mem)⟩⟩, rfl, rfl, .inr
       ⟨rfl, rfl, clean, .inl ⟨follows, rfl, rfl⟩⟩⟩
     · refine List.forall_mem_cons.mpr ⟨grown.chain (fun o mem => ?_)
         (was _ (by region)).live, fun r mem =>

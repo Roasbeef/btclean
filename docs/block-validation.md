@@ -278,6 +278,31 @@ The contracts for x86-64 have the same names and are in
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
 | `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
+| `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
+| `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |
+| `Time.After`, `Before`, `Equal`, `Add` | btcd x86-64 | [`leads_timeAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdTime.lean) |
+| `CheckBlockHeaderSanity` | btcd x86-64 | [`leads_headerSanity`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderSanity.lean) |
+| `blockNode.RelativeAncestorCtx`, `Ancestor` | btcd x86-64 | [`leads_nodeRelative`](../BtcLean/Impl/ISA/X86/Chain/BtcdNode.lean) |
+| `CalcPastMedianTime` | btcd x86-64 | [`leads_medianTime`](../BtcLean/Impl/ISA/X86/Chain/BtcdMedianTime.lean) |
+| `assertNoTimeWarp` | btcd x86-64 | [`leads_noTimeWarp`](../BtcLean/Impl/ISA/X86/Chain/BtcdTimeWarp.lean) |
+| `BigToCompact` | btcd x86-64 | [`leads_bigToCompact`](../BtcLean/Impl/ISA/X86/Chain/BtcdBigToCompact.lean) |
+| `CalcWork` | btcd x86-64 | [`leads_calcWork`](../BtcLean/Impl/ISA/X86/Chain/BtcdCalcWork.lean) |
+| `findPrevTestNetDifficulty` | btcd x86-64 | [`leads_testNetDifficulty`](../BtcLean/Impl/ISA/X86/Chain/BtcdTestNetDifficulty.lean) |
+| `calcNextRequiredDifficulty` | btcd x86-64 | [`leads_nextDifficulty`](../BtcLean/Impl/ISA/X86/Chain/BtcdNextDifficulty.lean) |
+| `VerifyCheckpoint`, `FindPreviousCheckpoint` without checkpoints | btcd x86-64 | [`checkpoints_none`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckpoints.lean) |
+| `CheckBlockHeaderContext` | btcd x86-64 | [`leads_headerContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderContext.lean) |
+| `blockNode.buildAncestor` | btcd x86-64 | [`leads_buildAncestor`](../BtcLean/Impl/ISA/X86/Chain/BtcdBuildAncestor.lean) |
+| `initBlockNode` | btcd x86-64 | [`leads_initNode`](../BtcLean/Impl/ISA/X86/Chain/BtcdInitNode.lean) |
+| `chainView.Tip` | btcd x86-64 | [`leads_viewTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
+| `chainView.FindFork` | btcd x86-64 | [`leads_viewFork`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
+| `chainView.Contains` | btcd x86-64 | [`leads_viewContains`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
+| `chainView.SetTip` | btcd x86-64 | [`leads_viewSetTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewFill.lean) |
+| `blockIndex.LookupNode` | btcd x86-64 | [`leads_indexLookup`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
+| `blockIndex.NodeStatus` | btcd x86-64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
+| `blockIndex.AddNode` | btcd x86-64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexAdd.lean) |
+| `blockIndex.flushToDB` | btcd x86-64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexFlush.lean) |
+| `BlockChain.maybeAcceptBlockHeader` | btcd x86-64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdAcceptHeader.lean) |
+| The header chain of btcd is a valid one with the most work | btcd x86-64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean) |
 
 ## The rule
 
@@ -386,6 +411,13 @@ proved and what it assumes.
 
 `math/big`, `sort` and `time` are packages of the Go library. They are contracts
 at first.
+
+This part is proved on RV64 and on x86-64. If the header chain in memory is a
+valid chain with the most work among all known chains, then this is still so when
+`maybeAcceptBlockHeader` returns
+([RV64](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean)). The theorem holds for
+a caller with the usual flags, which check the proof of work.
 
 ### Block structure (M2)
 
@@ -524,9 +556,10 @@ of a block, a transaction, a header entry and a coin.
 | F | btcd block connection and coins, M3 |
 | G | Parsing in both nodes, M5 |
 
-Each part starts on RV64. The x86-64 machine needs a second layer of
-instructions first, as RV64 has in
-[`WideMachine`](../BtcLean/Impl/ISA/RV64/WideMachine.lean).
+Each part starts on RV64, and x86-64 follows. Both processors have a second layer of
+instructions with tactics for it. The layer for RV64 is in
+[`WideMachine`](../BtcLean/Impl/ISA/RV64/WideMachine.lean), and the one for x86-64 is
+in [`X86/Wide`](../BtcLean/Impl/ISA/X86/Wide/Machine.lean).
 
 ## How to prove one function on RV64
 

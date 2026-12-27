@@ -20160,10 +20160,49 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_workCompare
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkProofOfWork
-#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashToBig
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_copy
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_move
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_clear
+
+/-! ## Block validation of btcd on x86-64 -/
+
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashToBig
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_compactToBig
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkPow
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_timeAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerSanity
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_nodeRelative
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_medianTime
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_noTimeWarp
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_bigToCompact
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calcWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_testNetDifficulty
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_nextDifficulty
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_verifyNone
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_findNone
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.checkpoints_none
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_versionRule
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_askCheckpoints
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerContext
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_buildAncestor
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_linkNode
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_initNode
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewTip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewFork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewContains
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeLock
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeUnlock
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexLookup
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexStatus
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexFlush
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptFirst
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptGrow
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptRest
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.NodeOutcome.choice
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerChoice
 
 /-! ## Block validation of btcd on RV64 -/
 

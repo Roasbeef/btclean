@@ -16,7 +16,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain (LockAt)
-open BtcLean.Impl.ISA.RV64.Go (Activation Constant Fresh Given IndexView Nodes Now Pool Separate keyAt)
+open BtcLean.Impl.ISA.RV64.Go
+  (Activation Constant Fresh Given IndexView Nodes Now Pool Separate keyAt)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open Wide Go
 

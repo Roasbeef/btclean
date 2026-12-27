@@ -25,7 +25,8 @@ open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide Go
 
 variable {G : Program} {S : Given} {V : IndexView} {P : HeaderChainParams} {u q : Nat → Word}
-  {m m₀ : Memory} {i v p at_ fs t o j j' d : Word} {s : HeaderStore} {T : Hash256 → List BlockHeader}
+  {m m₀ : Memory} {i v p at_ fs t o j j' d : Word} {s : HeaderStore}
+  {T : Hash256 → List BlockHeader}
   {H : Hash256} {h : BlockHeader} {rs old : List (Word × Nat)} {cost e : Nat} {D : Finset Word}
   {f g : Flags}
 
@@ -221,10 +222,10 @@ theorem leads_acceptRest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLi
         { s with marks := hs', dirty := K' } T H (e - 3 * G.fee) q₁ heap := by
       have free := store.free
       refine ⟨ready', by xgo_midway, now, pool, List.forall_mem_cons.mpr
-        ⟨(fresh _ (.head _)).last (now.held _ (by simp)),
-        List.forall_mem_append.mpr ⟨fun r mem => (fresh r (.tail _ (List.mem_append_left _ mem))).last
-          (pool.held r (List.mem_append_left _ mem)), fun r mem => (news r mem).trace fun o mem =>
-            fresh o (.tail _ (List.mem_append_right _ mem))⟩⟩, spill,
+        ⟨(fresh _ (.head _)).last (now.held _ (by simp)), List.forall_mem_append.mpr
+          ⟨fun r mem => (fresh r (.tail _ (List.mem_append_left _ mem))).last
+            (pool.held r (List.mem_append_left _ mem)), fun r mem => (news r mem).trace fun o mem =>
+              fresh o (.tail _ (List.mem_append_right _ mem))⟩⟩, spill,
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
       all_goals try simp only [readMemory]
       exact { store with
