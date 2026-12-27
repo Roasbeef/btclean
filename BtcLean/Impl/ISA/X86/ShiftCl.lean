@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Access
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.X86.Access
 
 /-!
   # Variable shifts in the linked short byte comparison

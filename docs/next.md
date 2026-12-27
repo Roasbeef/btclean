@@ -2,21 +2,87 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md) · [ARM64 design note](arm64.md)
 
-## ISA handoff, December 24, 2026 (UTC)
+## ISA handoff, December 25, 2026 (UTC)
 
-**All four binaries agree with Script on every P2PKH spend with two data
-pushes of 0 to 520 bytes each. Bitcoin Core on both architectures and btcd
-on RV64 also agree with Script on every P2PK spend with one nonempty push
-of at most 520 bytes.** btcd on x86-64 has the same P2PK result under
-conditions on the caller and the Go runtime. **P2SH around P2PK and P2PKH
-is proved on all four binaries.** On btcd, the opcode loop is proved for any
-input script, output script and redeem script, on both architectures. **P2WPKH
-and P2WSH are proved on three of the four binaries:** Core on both
-architectures and btcd on RV64. The btcd proof covers P2WPKH with two witness
-items of at most 520 bytes each, and P2WSH around P2PKH, for a program that is
-a true stack item. **The Taproot key spend is proved on btcd on RV64** for every
-hash type. A Taproot script path is proved there up to the point where the
-tapscript starts to run. The table below states the limits of each result.
+**btcd agrees with Script on RV64 for every kind of spend, and on x86-64 for
+every kind that does not run a tapscript.** This covers P2PK, P2PKH, bare
+multisig, P2SH, P2WPKH, P2WSH, both of these inside P2SH, the Taproot key path,
+the Taproot script path and witness programs of later versions. The scripts can
+be any scripts. The theorems speak about the whole caller: it calls NewEngine
+and then Execute, and it sees two nil errors exactly if
+`BtcLean.Script.scriptCheck` accepts. The limits are listed below.
+
+**Bitcoin Core agrees with Script on both architectures for every kind of
+spend, Taproot included.** VerifyScript returns the judgment of `scriptCheck`
+and stores the code of the reference error. The premises about the prepared
+transaction hashes are stricter than what Core's own caller guarantees, see
+below.
+
+| Binary | Theorem | Limits |
+| --- | --- | --- |
+| btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
+| btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. A Taproot spend that runs a tapscript is excluded. |
+| Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 1,101 witness items. |
+| Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. A tapscript has at most 10,000 bytes, and its run must not stop at a number that is too long. |
+
+Further limits on btcd:
+
+* WITNESS comes with P2SH, and no policy flag is set.
+* The witness has at most 1,000 items, and the items and the signature budget
+  stay below 2^31.
+* On RV64 the caller passes the cached transaction hashes if a witness program
+  runs, and for version 0 they are the hashes of the transaction. btcd itself
+  passes nil if no input of the transaction has a witness. A witness program in
+  such a transaction is outside the theorem. On x86-64 the theorem still asks
+  for these hashes whenever WITNESS is set.
+* For a Taproot output the caller passes a source of the spent outputs. A nil
+  source is allowed for every other output.
+* There is no signature cache.
+* The Go runtime, the hash functions and the secp256k1 package are contracts.
+  The proofs do not run their code.
+
+Further limits on Core:
+
+* Every spend needs a `PrecomputedTransactionData` with the BIP143 hashes, and
+  a Taproot output needs its BIP341 hashes. Core prepares each part only if
+  some input of the transaction can use it. So the general theorem does not yet
+  apply to a transaction in which every input is P2PKH, or in which every
+  input is Taproot.
+* The checker is `TransactionSignatureChecker`. Block validation in bitcoind
+  uses the subclass with a signature cache, which is not covered.
+* The local static variables of EvalScript and VerifyScript are initialised.
+* The allocator, the C++ exception runtime, the hash functions and secp256k1
+  are contracts. The allocator can serve about 13 million more requests, also
+  for a small spend.
+
+**One concrete state meets all premises for btcd.** This rules out a
+contradiction between them. For RV64 see
+[`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
+Taproot with witness items of at most 10,000 bytes, and for x86-64
+[`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean).
+There is no such state yet for Core's `agree_every`.
+[`exists_beforeTaproot`](../BtcLean/Impl/ISA/RV64/CoreEarlySpendLoaded.lean) and
+[`exists_taproot`](../BtcLean/Impl/ISA/RV64/CoreTaprootLoaded.lean) give one on
+RV64 for the theorems on each of the two parts.
+
+### Next steps
+
+1. On Core, ask for the prepared hashes only if the spend reads them.
+2. On btcd x86-64, do the same, and join the tapscript loop to Execute. RV64
+   does this in
+   [`judges_taproot`](../BtcLean/Impl/ISA/RV64/EngineTaprootCalled.lean).
+3. On Core x86-64, remove the condition on numbers that are too long from
+   tapscripts, and the limit of 10,000 bytes. RV64 has neither.
+4. One concrete state for Core's `agree_every` on each architecture.
+5. The checker with the signature cache in Core, and the nil hashes in btcd.
+6. One theorem that states the agreement of all four binaries on the same spend.
+
+## ISA proofs up to December 24, 2026 (UTC)
+
+The theorems below cover single families of spends. The section above has the
+general theorems. The narrower ones remain useful, because some give more than
+the verdict, for example the stored error or the joint statement for all four
+binaries.
 
 **The P2SH theorems for btcd on RV64 were vacuous and are repaired.** Two
 conditions of [`World`](../BtcLean/Impl/ISA/RV64/ExecuteWorld.lean)
@@ -60,13 +126,6 @@ once:
 These states show that the assumptions can hold together. They do not show
 that the real Go runtime and secp256k1 package meet their contracts. In the
 concrete library these calls evaluate the specification.
-
-The target remains four Lean refinements to
-`BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
-theorem for the same input. Each binary must return in finitely many
-checked, fault-free steps with the caller's frame intact. This includes
-btcd constructor errors. The current theorems cover specific families
-of spends. General Script agreement is open.
 
 ### Read this first
 
@@ -180,80 +239,6 @@ Script supplies its own verdict and the last step compares the two.
    admits three more sites for a push longer than 28 bytes. They are the
    malloc at `0x5500`, the header copy at `0x5700` and the free at
    `0x5600`, each with its exact return link.
-
-### Next steps
-
-1. **Core RV64 is done for any legacy script code.**
-   [`ScriptCheck.checkSig`](../BtcLean/Impl/ISA/RV64/VerifyScriptAnswers.lean)
-   returns the reference answer
-   [`checkSigAnswer`](../BtcLean/Impl/ISA/Spend/CheckSigRule.lean) for a
-   script of 1 to 10,000 bytes that parses without OP_CODESEPARATOR, a
-   signature of 1 to 520 bytes and a key of 1 to 520 bytes. The replies of
-   the allocator, SHA-256 and the curve library are assumed.
-2. **btcd RV64 is done for the base verifier, with open conditions.**
-   [`verify_run`](../BtcLean/Impl/ISA/RV64/BaseVerifyRun.lean) runs the
-   linked code from the digest to the verdict and
-   [`verdict_checkEcdsa`](../BtcLean/Impl/ISA/RV64/BaseVerifyRun.lean)
-   relates the verdict to the rule. It assumes the double hash
-   (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`,
-   `Ecdsa.Parses`), the calls into the Go runtime (`Moves`, `Allocates`,
-   `Creates`, `MakesTables`, `Boxes`) and no signature cache.
-   [`execute_served`](../BtcLean/Impl/ISA/RV64/OpCheckSigExecute.lean) joins
-   it with OP_CHECKSIG's pops and its boolean push.
-3. **btcd x86-64 has the P2PK result.** `agree_keyScript` in
-   [`OpCheckSigAgree`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean)
-   discharges the old hypothesis `KeyRuns`.
-4. P2PK with an empty signature on both btcd binaries.
-5. **P2SH on btcd RV64 is done for one-key and key-hash redeem scripts.**
-   [`arriveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashArrive.lean) runs the
-   pushes, the saved stack, HASH160 and EQUAL, up to the first opcode of the
-   redeem script. [`missRun`](../BtcLean/Impl/ISA/RV64/ScriptHashMiss.lean)
-   covers a redeem script with another hash.
-   [`keyHashRun`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashRun.lean) runs
-   DUP, HASH160, the push, EQUALVERIFY and CHECKSIG at script index 2. Limits
-   of `agree_scriptHash` and `agree_scriptHashKeyHash`:
-   * The unlocking script consists of nonempty data pushes and has at most
-     10,000 bytes. There are 2 to 901 pushes for a one-key redeem script and
-     3 to 901 for a key-hash one. An empty signature is open.
-   * The redeem script is one nonempty key push and OP_CHECKSIG, or the
-     25-byte P2PKH script.
-   * The P2SH flag is on and the WITNESS flag is off. For Execute alone,
-     `agree_scriptHashKey` and `agree_executeKeyHash` also allow WITNESS with
-     an empty witness. The constructor theorems do not.
-   * There is no signature cache.
-   * The Go allocator, growslice, the boxed errors, Hash160, the double hash
-     and the secp256k1 package are contracts, listed in
-     [`Services`](../BtcLean/Impl/ISA/RV64/ScriptHashServices.lean). The
-     key-hash theorem adds
-     [`Concats`](../BtcLean/Impl/ISA/RV64/GoConcat.lean) for
-     `runtime.concatstring2`, which builds the EQUALVERIFY error text.
-     [`exists_services`](../BtcLean/Impl/ISA/RV64/GoRuntimeExists.lean) shows
-     that one library and one heap view meet all of these contracts at once.
-   * `HashEntry.later` states the memory facts of the caller for every engine
-     that the constructor may return.
-
-6. **P2WPKH on btcd RV64 is done for two witness items.** Limits of
-   [`agree_witnessKeyHash`](../BtcLean/Impl/ISA/RV64/ProgramSpend.lean):
-   * The witness has exactly two items of at most 520 bytes each. Another
-     number of items and longer items are open.
-   * The 20-byte program is a true stack item. The all-zero program is open.
-   * The P2SH and WITNESS flags are on and CLEANSTACK is off.
-   * The caller passes a hash cache with the right hashes and no signature
-     cache. The fetcher is nil here.
-     [`agree_programFetched`](../BtcLean/Impl/ISA/RV64/ProgramFetchedSpend.lean)
-     is the same result with a fetcher.
-   * The contracts of `Services` and `Concats` apply, together with those of
-     `VerifyTools` and `OpCheckSig.WitnessTools`.
-7. **P2WSH on btcd RV64 is done around P2PKH.** Limits of
-   [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean),
-   beside those of item 6:
-   * The last witness item is the 25-byte P2PKH script, and its SHA-256 is the
-     program. A wrong script hash and other witness scripts are open.
-   * [`scriptEntered`](../BtcLean/Impl/ISA/RV64/ScriptProgramStart.lean) gets
-     from Execute to the first opcode of any witness script that parses, with
-     at most 1,000 items below it. New witness scripts start there.
-8. P2SH on btcd x86-64 and Core RV64, then P2WPKH and P2WSH on the other
-   three, and P2TR on all four.
 
 ### Commit and verification ledger
 

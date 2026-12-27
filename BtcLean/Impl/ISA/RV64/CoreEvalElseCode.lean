@@ -57,10 +57,10 @@ theorem count_succ_ne (small : n < 2 ^ 31) : (word (n + 1) == 0#64) = false := b
 theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 10000)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 2516, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧
@@ -115,10 +115,10 @@ theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
 theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (vecAt : r 9 = vec) (read : Span p.readable vec 24)
     (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 10000)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 4416, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧

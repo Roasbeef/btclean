@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.CheckSigDelete
 import BtcLean.Impl.ISA.X86.CheckSigPush
 import BtcLean.Impl.ISA.X86.InterpreterMultiDropCode
-import BtcLean.Impl.ISA.X86.InterpreterMultiMiddle
+import BtcLean.Impl.ISA.X86.InterpreterMultiPhase
 
 /-!
   # The removal of the signatures from the script code on x86-64

@@ -65,7 +65,7 @@ theorem taproot_hash : Taproot.Tools access (Responds respond) arena.strict 0x10
   makes := responds ▸ Runtime.makes usable
   buffer := responds ▸ collects usable (by decide) most_fits.1 most_fits.2
   sha := responds ▸ (Runtime.sha usable most_fits.2).toShaCalls
-  wire := responds ▸ Runtime.wire
+  wire := (responds ▸ Runtime.wire : WireCalls _ _ _ _ _).runs
   deep := by decide
 
 /-- The runtime and the code of the signature check of a Taproot key spend. -/
@@ -87,8 +87,8 @@ theorem taproot_tools : BuildTools access (Responds respond) arena.strict 0x1000
   text := code_linked one two (by pick_image)
 
 /-- The code of OP_1. -/
-theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0⟩
-    (Responds respond) where
+theorem push_code : PushCode ⟨access, arena.strict, thread, Input, mem unlocking locking wit, 0, 0,
+    1003⟩ (Responds respond) where
   text := code_linked one two (by pick_image)
   jump := code_linked one two (by pick_image)
   make := code_linked one two (by pick_image)

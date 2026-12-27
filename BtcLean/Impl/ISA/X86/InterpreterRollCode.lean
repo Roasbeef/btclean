@@ -142,7 +142,7 @@ theorem rollBack : MoveBack 13474 13478 := by
 /-- The loop goes on to the next header or ends. -/
 theorem rollNext (b : Body p m sp vec out count cap) (top : r 4 = sp)
     (frame : g 5 = sp + 1840#64)
-    (kept : ∀ j ∈ calleeSaved, r j = rollRegs g vec out i (n + 1) j) (small : n < 2048)
+    (kept : ∀ j ∈ calleeSaved, r j = rollRegs g vec out i (n + 1) j) (small : n < 2304)
     (z0 : r 16 = 0#64) (z1 : r 17 = 0#64) :
     CheckedArrives p ⟨evalEntry + 13478, r, f, m, fs⟩ (fun t =>
       if n = 0 then Rolled g fs sp (out + word (24 * count)) m t

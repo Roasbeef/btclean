@@ -36,7 +36,7 @@ theorem insertFrame_inside (frame : StackFrame S 4104 112 sp) : Part (insertFram
   insertFrame_range.trans frame.inside
 
 /-- The place of the new header is part of the new block. -/
-theorem middle_inside (le : i ≤ n) (small : n ≤ 1024) :
+theorem middle_inside (le : i ≤ n) (small : n ≤ 1152) :
     Part (array + word (24 * i), 24) (array, 24 * grown n) := by
   refine Part.at_ (s := (array, 24 * grown n)) (word (24 * i)) 24 ?_
   rw [Counts.value (by omega)]
@@ -82,7 +82,7 @@ private theorem insertStep (frame : StackFrame S 4104 112 sp) {blocks news : Lis
       ⟨growRange sp, by simp, insertFrame_range⟩⟩)⟩
 
 /-- The contents have their block and their copy. -/
-private theorem insertDone (frame : StackFrame S 4104 112 sp) (le : i ≤ n) (small : n ≤ 1024)
+private theorem insertDone (frame : StackFrame S 4104 112 sp) (le : i ≤ n) (small : n ≤ 1152)
     (work : HeapWork H S base heap ((a, bytes.length) :: (array, 24 * grown n) :: mine) k)
     (trail : HeapTrail H [growRange sp] start heap [(a, bytes.length), (array, 24 * grown n)])
     (saved : Slots t.mem sp P.filledVals) (first : readLE heap (array + word (24 * i)) 8 = a)
@@ -133,7 +133,7 @@ private theorem insertBytes (ses : Session p H lib S base fs)
     (saved : Slots v.mem sp P.itemVals)
     (next : ∀ t a, InsertFilled H P S base m fs sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have short := h.short
   have fits := code.fits
   simp only [List.forall_mem_append] at fits
@@ -234,7 +234,7 @@ private theorem insertItem (ses : Session p H lib S base fs)
     (saved : Slots v.mem sp P.outerVals)
     (next : ∀ t array a, InsertFilled H P S base m fs sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post v := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have short := h.short
   have fits := code.fits
   simp only [List.forall_mem_append] at fits
@@ -287,10 +287,10 @@ theorem insertFill (ses : Session p H lib S base fs)
       Slots t.mem sp P.outerVals))
     (next : ∀ t array a, InsertFilled H P S base u.mem fs sp rows.length i bytes mine k array a t →
       Served p lib post t) : Served p lib post u := by
-  have small : rows.length ≤ 1024 := h.full.trans_le h.small
+  have small : rows.length ≤ 1152 := h.full.trans_le h.small
   have fits := code.fits
   simp only [List.forall_mem_append] at fits
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2048 := by unfold grown; omega
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
   obtain ⟨-, t, path, _, call, arg, keep, saved⟩ := enter
   have inside : ∀ q ∈ [insertFrame sp], ∃ z ∈ S :: mine, Part q z :=
     List.forall_mem_singleton.mpr ⟨S, List.mem_cons_self, insertFrame_inside frame⟩

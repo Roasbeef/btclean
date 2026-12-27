@@ -29,6 +29,10 @@ def spendStatus : Except SpendError α → Word
   | .ok _ => 0
   | .error e => (Spend.spendCode e).zeroExtend 64
 
+/-- The status word has the code of the error, if there is one. -/
+def Reported (verdict : Except SpendError α) (status : Word) : Prop :=
+  ∀ e, verdict = .error e → status = spendStatus verdict
+
 /-- The top element exists and reads as true. -/
 def topTrue : List (List UInt8) → Bool
   | [] => false

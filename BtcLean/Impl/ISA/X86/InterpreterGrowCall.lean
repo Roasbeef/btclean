@@ -52,7 +52,7 @@ structure GrowCall (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (fs s
   /-- There is no room left. -/
   full : rows.length = cap
   /-- The new block is not too large. -/
-  small : cap ≤ 1024
+  small : cap ≤ 1152
   /-- The header of the stack is on the shared stack. -/
   inside : Part (vec, 24) S
   /-- It is not in the function's frame. -/

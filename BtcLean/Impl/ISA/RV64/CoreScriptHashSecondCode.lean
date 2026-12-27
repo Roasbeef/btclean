@@ -100,7 +100,7 @@ private theorem secondLoop (linked : Linked p m) (hold : Regs (R.tried x y z) r)
 theorem secondTest (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs (R.tried x y
   z) r)
     (first : readLE m (R.sp + 56#64) 8 = out)
-    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (few : n ≤ 2048)
+    (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (few : n ≤ 2304)
     (top : TopFacts p m out a bytes n) :
     CheckedArrives p ⟨verifyEntry + 1478, r, m⟩ fun t =>
       t.pc = verifyEntry + (if 0 < n ∧ castToBool bytes then 1544 else 1602) ∧

@@ -92,7 +92,7 @@ theorem lastItem (linked : Linked p m) (hold : Regs (C.tap vec src (n + 2)) r)
       (src + word (24 * (n + 1))) 16)
     (first : readLE m (src + word (24 * (n + 1))) 8 = a)
     (last : readLE m (src + word (24 * (n + 1)) + 8#64) 8 = a + word l) (small : l ≤ 32768)
-    (few : n + 2 ≤ 2048) (byte : 0 < l → Span p.readable a 1 ∧
+    (few : n + 2 ≤ 2304) (byte : 0 < l → Span p.readable a 1 ∧
       DisjointRead (C.sp - BitVec.ofNat 64 67696) (67696 + 800) a 1 ∧ readLE m a 1 = b) :
     CheckedArrives p ⟨programEntry + 870, r, m⟩ fun t => t.mem = m ∧
       if 0 < l ∧ b = 0x50#64 then t.pc = programEntry + 1072 ∧
@@ -182,7 +182,7 @@ def markSlots : List (Word × Nat) := [(593#64, 1), (592#64, 1)]
 chooses the path. -/
 theorem marks (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.marking vec src c) r) (present : Bool)
-    (flag : r 14 = if present then 1 else 0) (few : c ≤ 2048) :
+    (flag : r 14 = if present then 1 else 0) (few : c ≤ 2304) :
     CheckedArrives p ⟨programEntry + 914, r, m⟩ fun t =>
       t.pc = programEntry + (if c = 1 then 1014 else 928) ∧
       Regs (C.marking vec src c) t.regs ∧ Changes (spots C.sp markSlots) m t.mem ∧
@@ -226,7 +226,7 @@ theorem controlSize (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
       (src + word (24 * (n + 1))) 16)
     (first : readLE m (src + word (24 * (n + 1))) 8 = a)
     (last : readLE m (src + word (24 * (n + 1)) + 8#64) 8 = a + word l) (small : l ≤ 32768)
-    (few : n + 2 ≤ 2048) (field : readLE m (C.sp + 180#64) 4 = 0) (some : C.err ≠ 0)
+    (few : n + 2 ≤ 2304) (field : readLE m (C.sp + 180#64) 4 = 0) (some : C.err ≠ 0)
     (own : DataAccess p.writable C.err 4) :
     CheckedArrives p ⟨programEntry + 928, r, m⟩ fun t =>
       if controlFits l then t.pc = programEntry + 1188 ∧

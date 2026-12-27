@@ -69,7 +69,7 @@ theorem unaryEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2047)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * (count + 1))) (small : count ≤ 2303)
     (minimal : readLE m (sp + 67#64) 1 = 0) :
     CheckedArrives p ⟨evalEntry + 2456, r, f, m, fs⟩ (fun t => ∃ g,
       Calling sp fs g m coreAMD64ReadNumberBase (evalEntry + 2527) t ∧
@@ -96,7 +96,7 @@ theorem unaryPop {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856 
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (write : UserSpan p.writable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     Removal p sp fs vec out head a c (fun t => t.pc = evalEntry + 7628 ∧ t.fsBase = fs ∧

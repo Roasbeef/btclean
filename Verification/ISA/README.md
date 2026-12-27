@@ -2964,6 +2964,9 @@ compare the resulting archives with those checksums.
 mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 747
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
+Four further Lean files hold addresses and bytes that no generator
+writes, for example Core's exception tables. [written.go](written.go)
+lists them and compares each definition with the pinned binary.
 To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
 compares files and never rewrites them.

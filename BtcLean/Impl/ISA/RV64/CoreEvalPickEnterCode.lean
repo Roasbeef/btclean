@@ -87,7 +87,7 @@ theorem pickPop (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold : 
     (read : Span p.readable E.vec 24) (write : Span p.writable E.vec 24)
     (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : Span p.readable head 24) (headEven : head.toNat % 8 = 0)
     (apart : Apart (E.vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c)

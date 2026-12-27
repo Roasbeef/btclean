@@ -42,7 +42,7 @@ theorem Loaded.pushCopy (helpers : StackHelpers p base)
     (mem : ⟨slot, c, bytes⟩ ∈ vs) (short : bytes.length ≤ 520)
     (call : Calling E.sp fs g m0 coreAMD64StackPushBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.vec) (src : u.regs 6 = E.sp + slot)
-    (few : rows.length ≤ 1024)
+    (few : rows.length ≤ 1152)
     (next : ∀ v out' cap' a, CallSite E.sp fs g back v →
       Loaded H S base start E mine k v.mem n old room last out' cap'
         (rows ++ [⟨a, bytes.length, bytes⟩]) vs [] → Served p lib post v) :

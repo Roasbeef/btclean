@@ -47,7 +47,7 @@ theorem evalRuns {P : UInt8 → Prop} {price : UInt8 → Nat}
     (runs : ∀ op, P op → EcdsaRuns (price op) op) (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (covered : Budgeted P price cost code) (few : items.length ≤ 1000) (weight : Int)
+    (covered : Budgeted P price cost code) (few : items.length ≤ 1100) (weight : Int)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) weight code items ≠
       .error .invalidNumber) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
@@ -62,7 +62,7 @@ theorem evalRuns {P : UInt8 → Prop} {price : UInt8 → Nat}
 theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
-    (simple : SimpleScript tokens code) (few : items.length ≤ 1000) (weight : Int) :
+    (simple : SimpleScript tokens code) (few : items.length ≤ 1100) (weight : Int) :
     EvalRuns p H lib S base fs (Eval.Consensus.argument flags) checker (versionWord version) code
       items (23 * tokens)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by

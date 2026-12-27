@@ -111,7 +111,7 @@ theorem runLock (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (slots : cellSlots vals = cellSlots (mainCells R)) (sub : ∀ v ∈ R.cells, v ∈ vals)
-    (runs : Runnable .base flags ctx cost R.lockCode (stackItems rows))
+    (runs : Runnable (Throws p H lib S base) .base flags ctx cost R.lockCode (stackItems rows))
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok (stackItems rows))
     (h : VerifyStage H S base start R mine (k + need + cost) u.mem vals out cap rows

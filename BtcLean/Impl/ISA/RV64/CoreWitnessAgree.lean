@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (SimpleScript KeyScript versionZeroScript inputSpend
-  eval_simple_length)
+  eval_simple_length witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
 open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
@@ -64,11 +64,11 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) (by omega) (by omega)
+    (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
     (fun _ => CoreWitness.runs_keyHash services spend witness size) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2WSH output
-and every witness of at most 1001 items, if all opcodes of the script with
+and every witness of at most 1101 items, if all opcodes of the script with
 the committed hash have a proof. -/
 theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
@@ -80,8 +80,9 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
       (k + scriptRequests (need + (tx.inputWitness i).length + 2) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
-    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1001)
-    (known : CoreWitness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
+    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
+    (known : CoreWitness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
+      (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
@@ -90,7 +91,7 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
   rw [← at_.items] at entry count known
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) (by omega) (by omega)
+    (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
     (fun _ => CoreWitness.runs_scriptHash services spend witness size count known) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for a version 0
@@ -114,7 +115,7 @@ theorem agree_witnessWrongSize (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   exact verifyNative (need := 0) services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) low high
+    (at_.lock.trans pk ▸ witnessProgram_versionZero low high)
     (fun _ => CoreWitness.runs_wrongSize services witness other other') next
 
 /-- P2WSH around P2PK. The witness is a signature and the script, a key push

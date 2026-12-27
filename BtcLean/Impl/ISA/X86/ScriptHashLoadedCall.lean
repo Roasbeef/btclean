@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.CheckSig (Session)
 open Verify.SequencePool (permissions imageIndex)
-open Verify.SequencePool.KeyHash (flagMemory flagRegisters)
+open Verify.SequencePool.KeyHash (flagRegisters)
 
 set_option maxRecDepth 65536
 
@@ -38,7 +38,7 @@ def registers (flags : Script.Flags) (i : Nat) : Word :=
 /-- The state at the entry of VerifyScript. -/
 def start (flags : Script.Flags) (f : Flags) (m : Memory) (sig pk : List UInt8)
     (items : List (List UInt8)) : State :=
-  ⟨verifyEntry, registers flags, f, flagMemory m items.isEmpty sig pk, 0x6000⟩
+  ⟨verifyEntry, registers flags, f, memory m items.isEmpty sig pk, 0x6000⟩
 
 /-- The arguments of the call. -/
 def call (flags : Script.Flags) (sig pk : List UInt8) (items : List (List UInt8)) :
@@ -48,7 +48,7 @@ def call (flags : Script.Flags) (sig pk : List UInt8) (items : List (List UInt8)
   back := 0x5000
   guard := 0xc0ffee
   sig := 0x2000
-  sigData := Core.SplitScript.src
+  sigData := Core.LongUnlock.src
   sigCode := sig
   lock := 0x3000
   lockData := 0x10000
@@ -81,12 +81,12 @@ theorem ranges_apart (side : a.toNat + n ≤ 0x17140 ∨ 0x28104 ≤ a.toNat)
   fun r mem => (apart side fit).mono (ranges_stack r mem)
 
 /-- The unlocking script. -/
-theorem unlocking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.length ≤ 3840) :
-    ScriptInput permissions H (flagMemory m empty sig pk) (call flags sig pk items).ranges
-      0x2000 Core.SplitScript.src sig := by
-  have at_ : Core.SplitScript.src.toNat = 0x2100 := rfl
-  obtain ⟨object, bytes⟩ := Core.SplitScript.scriptsInPage (m := RV64.EngineWitness.Segment.loadWith
-    (Core.SequenceWitness.install m empty) (Verify.SequencePool.parts pk)) short
+theorem unlocking (held : Reserved H (memory m empty sig pk)) (short : sig.length ≤ 10000) :
+    ScriptInput permissions H (memory m empty sig pk) (call flags sig pk items).ranges
+      0x2000 Core.LongUnlock.src sig := by
+  have at_ : Core.LongUnlock.src.toNat = 0x13000 := rfl
+  obtain ⟨object, bytes⟩ := Core.LongUnlock.script
+    (Verify.SequencePool.KeyHash.flagMemory m empty [] pk) short
   exact {
     script := ⟨object, Verify.SequencePool.readable (by decide),
       Verify.SequencePool.readable (by omega), ShaReply.reads rfl (by omega) bytes.contents,
@@ -97,16 +97,20 @@ theorem unlocking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.l
     clear := ranges_apart (.inl (by omega)) (by omega) }
 
 /-- The locking script. -/
-theorem locking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.length ≤ 3840)
-    (small : pk.length ≤ 10000) :
-    ScriptInput permissions H (flagMemory m empty sig pk) (call flags sig pk items).ranges
+theorem locking (held : Reserved H (memory m empty sig pk)) (small : pk.length ≤ 10000) :
+    ScriptInput permissions H (memory m empty sig pk) (call flags sig pk items).ranges
       0x3000 0x10000 pk := by
   have at_ : (0x10000 : Word).toNat = 0x10000 := rfl
-  have entry := Verify.SequencePool.KeyHash.flagMemory.entry m empty flags short small
+  have entry := Verify.SequencePool.KeyHash.flagMemory.entry (sig := []) m empty flags
+    (by decide) small
+  have object := Core.LongUnlock.storage (bytes := sig)
+    (show Core.LongUnlock.Away 0x3000 32 by decide) entry.pkStorage
+  have bytes := Core.LongUnlock.range (bytes := sig) ⟨by omega, by omega, by omega⟩
+    entry.pkBytes
   exact {
-    script := ⟨entry.pkStorage, Verify.SequencePool.readable (by decide),
-      Verify.SequencePool.readable (by omega), ShaReply.reads rfl (by omega)
-        entry.pkBytes.contents, small⟩
+    script := ⟨object, Verify.SequencePool.readable (by decide),
+      Verify.SequencePool.readable (by omega), ShaReply.reads rfl (by omega) bytes.contents,
+      small⟩
     objectOwned := held.owned (by decide)
     owned := held.owned (by omega)
     objectClear := ranges_apart (.inl (by decide)) (by decide)
@@ -114,10 +118,10 @@ theorem locking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.len
 
 /-- What stays fixed during the call. -/
 theorem fixed (cover : lib.Covers (heapLibrary H))
-    (held : Reserved H (flagMemory (carried m) items.isEmpty sig pk)) (short : sig.length ≤ 3840)
+    (held : Reserved H (memory (carried m) items.isEmpty sig pk)) (short : sig.length ≤ 10000)
     (small : pk.length ≤ 10000) :
-    VerifyFixed permissions H lib stack (flagMemory (carried m) items.isEmpty sig pk)
-      (flagMemory (carried m) items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
+    VerifyFixed permissions H lib stack (memory (carried m) items.isEmpty sig pk)
+      (memory (carried m) items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
   ses := {
     cover := cover
     linked := helper small
@@ -139,24 +143,29 @@ theorem fixed (cover : lib.Covers (heapLibrary H))
       (by decide))
   errSome := (by decide : (0x28100 : Word) ≠ 0)
   sig := unlocking held short
-  lock := locking held short small
+  lock := locking held small
   witnessSome := (by decide : (0x4900 : Word) ≠ 0)
   witnessRead := Verify.SequencePool.readable (a := 0x4900) (by decide)
   witnessOwned := held.owned (a := 0x4900) (by decide)
   witnessClear := ranges_apart (a := 0x4900) (.inl (by decide)) (by decide)
   witnessEmpty := by
-    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors (carried m) items.isEmpty sig
+    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors (carried m) items.isEmpty []
       small).2
     rw [Bool.eq_iff_iff, beq_iff_eq, List.isEmpty_iff] at same
+    have last := Core.LongUnlock.frame (bytes := sig) (m := Verify.SequencePool.KeyHash.flagMemory
+      (carried m) items.isEmpty [] pk) (show Core.LongUnlock.Away (0x4900 + 8) 8 by decide)
+    have first := Core.LongUnlock.frame (bytes := sig) (m := Verify.SequencePool.KeyHash.flagMemory
+      (carried m) items.isEmpty [] pk) (show Core.LongUnlock.Away 0x4900 8 by decide)
+    rw [← last, ← first] at same
     exact same
   static := firstByte (field (j := imageIndex witnessGuard) small rfl (by decide))
   staticRead := Verify.SequencePool.readable (by decide)
   staticClear := ranges_apart (.inr (by decide)) (by decide)
 
 /-- The state is one at the entry. -/
-theorem entry (held : Reserved H (flagMemory m items.isEmpty sig pk))
-    (room : H.room (flagMemory m items.isEmpty sig pk) k) (small : pk.length ≤ 10000) :
-    VerifyEntry permissions H stack (flagMemory m items.isEmpty sig pk) 0x6000
+theorem entry (held : Reserved H (memory m items.isEmpty sig pk))
+    (room : H.room (memory m items.isEmpty sig pk) k) (small : pk.length ≤ 10000) :
+    VerifyEntry permissions H stack (memory m items.isEmpty sig pk) 0x6000
       (call flags sig pk items) [] k (start flags f m sig pk items) where
   pc := rfl
   top := (by decide : (0x28008 : Word) = 0x27d10 + 760#64)

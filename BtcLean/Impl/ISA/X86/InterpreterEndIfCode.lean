@@ -37,7 +37,7 @@ theorem endOpen (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (away : ∀ o ∈ [(0 : Nat), 8], ∀ w,
       readLE (storeLE 4 m (sp + 96#64) w) (vec + BitVec.ofNat 64 o) 8 =
         readLE m (vec + BitVec.ofNat 64 o) 8)

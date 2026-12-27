@@ -102,7 +102,7 @@ theorem replaceBlock (ses : Session p H lib S base cell) (frame : StackFrame S 6
   have mid3 := mid.keeps (.changes keep1 (frame.owned work2 spill)) (frame.owned work2 mids)
     (spots_apart (by decide))
   have ownNew : (new, n) ∈ (old, cap) :: (new, n) :: mine := by simp
-  have count : n ≤ 10000 := by
+  have count : n ≤ 32768 := by
     have := h.small
     rw [List.length_drop] at fit
     simp only [List.length_cons] at this

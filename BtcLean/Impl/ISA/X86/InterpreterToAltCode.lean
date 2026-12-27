@@ -73,7 +73,7 @@ theorem toAltEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64) (at_ : head = out + word (24 * count))
-    (small : count ≤ 2047) (altEnd : readLE m (sp + 328#64) 8 = place) :
+    (small : count ≤ 2303) (altEnd : readLE m (sp + 328#64) 8 = place) :
     CheckedArrives p ⟨evalEntry + 4261, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 4311 ∧ t.fsBase = fs ∧ (∀ j ∉ toAltRegs, t.regs j = r j) ∧
       t.regs 3 = place ∧ t.regs 13 = head ∧ t.mem = m) := by
@@ -116,7 +116,7 @@ theorem toAltRemove (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
     (last : readLE m (vec + 8#64) 8 = head + 24#64) (at_ : head = out + word (24 * count))
-    (small : count ≤ 2047) :
+    (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 4452, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 3929 ∧ t.fsBase = fs ∧ (∀ j, j ≠ 0 → j ≠ 1 → j ≠ 2 → t.regs j = r j) ∧
       t.regs 1 = out ∧ t.regs 2 = head + 24#64 ∧ t.mem = m) := by

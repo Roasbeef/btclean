@@ -101,7 +101,7 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   have rest_ (o k off n : Nat) (mem : (j.pl.vm + word o, k) ∈ restWords j.pl.vm)
       (inner : o ≤ off ∧ off + n ≤ o + k ∧ o + k ≤ 440) :
       readLE m (j.pl.vm + word off) n = readLE s.mem (j.pl.vm + word off) n :=
-    went.rest_read ready off n mem inner
+    went.rest_read ready.toPrimed off n mem inner
   have facts1 : F w1.I m := E.went facts ready went
   have cap1 := (rest_ 128 32 144 8 (by simp [restWords, word]) (by decide)).trans cap
   have extra : j.extra w1.I m := ready1.extra

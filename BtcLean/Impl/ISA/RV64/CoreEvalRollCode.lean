@@ -131,7 +131,7 @@ theorem rollMove : MoveCode (24 * 1) 12240 12290 := by
     exact ⟨by dsimp only [HeapService.base]; decide, rfl, rfl, rfl⟩
 
 /-- The loop goes on to the next header or ends. -/
-theorem rollNext (b : Body p u.mem E out count cap) (small : n < 2048)
+theorem rollNext (b : Body p u.mem E out count cap) (small : n < 2304)
     (site : Reach E 12290 (rollRegs out i (n + 1)) u) :
     CheckedArrives p u fun t => t.mem = u.mem ∧
       if n = 0 then Rolled E (out + word (24 * count)) t

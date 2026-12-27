@@ -73,16 +73,16 @@ private theorem flag_low (flags : Script.Flags) :
 /-- The program may read and write the engine. -/
 theorem engine_span :
     Span permissions.readable (spot 0) 440 ∧ Span permissions.writable (spot 0) 440 :=
-  ⟨interval (by decide) fun _ _ _ => trivial, interval (by decide) fun _ down _ => down⟩
+  ⟨readable_from (by decide) (by decide), interval (by decide) fun _ down _ => down⟩
 
 /-- The fixed words of the engine are inputs. -/
 private theorem fixed_granted : ∀ r ∈ fixedWords (spot 0), Span granted r.1 r.2 := by
   intro r mem
   have at_ : (spot 0).toNat = 0x4000000 ∧ (spot 0 + 288).toNat = 0x4000120 ∧
       (spot 0 + 304).toNat = 0x4000130 ∧ (spot 0 + 336).toNat = 0x4000150 ∧
-        (spot 0 + 432).toNat = 0x40001b0 := by decide
+        (spot 0 + 432).toNat = 0x40001b0 ∧ (spot 0 + 416).toNat = 0x40001a0 := by decide
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl <;>
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact interval (by dsimp only; omega) fun x lo hi => .inr (by dsimp only at lo hi; omega)
 
 /-- The first script is one of the two. -/
@@ -108,6 +108,7 @@ private theorem engine_ready (l : b.scene.Fits) :
     fixed := fixed_granted
     flags := (congrArg (readLE _ · 4) (BitVec.add_zero _).symm).trans
       (memory_fixed (Spend.flagWord b.flags) 0 4 _ rfl (flag_low b.flags) (by decide) (by decide))
+    wide := show 1003 ≤ 1003 ∧ 1003 + 1000 < 2 ^ 31 by decide
     main := ⟨memory_word (k := 36) (by decide), memory_word (k := 38) (by decide)⟩
     alt := ⟨memory_word (k := 40) (by decide), memory_word (k := 42) (by decide)⟩
     lax := ⟨memory_fixed 0 312 1 0 rfl (by decide) (by decide) (by decide),
@@ -145,7 +146,7 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     intro r mem
     change r ∈ stillWords (spot 0) at mem
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl <;>
+    rcases mem with rfl | rfl | rfl | rfl <;>
       exact seat_owned small (by decide) (by decide) (by decide)
   clear := by
     intro r one q two
@@ -154,12 +155,12 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at one
     simp only [cells, openWords, tapWords, List.cons_append, List.nil_append, List.append_nil,
       List.mem_cons, List.not_mem_nil, or_false] at two
-    rcases one with rfl | rfl | rfl <;>
+    rcases one with rfl | rfl | rfl | rfl <;>
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact split (by decide) (by decide) (by decide)
   engine := engine_ready l
-  stack := ⟨[], rfl, memory_word (k := 37) (by decide), by decide, trivial, by simp⟩
-  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), by decide, trivial, by simp⟩
+  stack := ⟨[], rfl, memory_word (k := 37) (by decide), Nat.zero_le _, trivial, by simp⟩
+  altStack := ⟨[], rfl, memory_word (k := 41) (by decide), Nat.zero_le _, trivial, by simp⟩
   record := ⟨memory_word (k := 44) (by decide), memory_word (k := 45) (by decide),
     memory_word (k := 46) (by decide)⟩
   conditions := ⟨by decide, le_rfl, by decide, trivial⟩

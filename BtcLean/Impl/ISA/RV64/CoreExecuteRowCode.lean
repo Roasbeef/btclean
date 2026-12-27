@@ -48,7 +48,7 @@ def Fresh (m : Memory) (dst q : Word) (l : Nat) : Prop :=
 /-- The outer block is there. -/
 theorem executeOpen (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     (hold : Regs (C.main ++ [(9, src), (20, src + word (24 * n)), (8, word (24 * n))]) r)
-    (some : n ≠ 0) (few : n ≤ 2048) :
+    (some : n ≠ 0) (few : n ≤ 2304) :
     CheckedArrives p ⟨executeEntry + 98, r, m⟩ fun t =>
       t.pc = executeEntry + 180 ∧ Regs (C.copying src (r 10) (src + word (24 * n))) t.regs ∧
       Changes (spots C.sp [(32#64, 8), (48#64, 8)]) m t.mem ∧

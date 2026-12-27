@@ -26,7 +26,7 @@ open StackBlock (spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
-  {x y z dst ptr size : Word} {n l cap : Nat}
+  {x y z dst ptr size : Word} {n l cap version : Nat}
 
 /-- The size field of a script object with `n` bytes. The capacity `cap` is zero
 for an inline script. -/
@@ -112,19 +112,21 @@ theorem matchJoin (linked : Linked p m) (hold : Regs (R.nested x y z) r) :
 
 /-- The call of VerifyWitnessProgram. -/
 theorem nestedCall (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
-    (hold : Regs (R.nested x y z) r) (version : readLE m (R.sp + 52#64) 4 = 0)
+    (hold : Regs (R.nested x y z) r) (field : readLE m (R.sp + 52#64) 4 = word version)
+    (few : version < 2 ^ 31)
     (place : readLE m R.sp 8 = R.sp + 104#64) :
     CheckedArrives p ⟨verifyEntry + 1960, r, m⟩ fun t =>
       t.pc = CoreWitness.programEntry ∧ t.regs 1 = verifyEntry + 1978 ∧
       Regs (R.nested x y z) t.regs ∧
-      t.regs 10 = R.witness ∧ t.regs 11 = 0 ∧ t.regs 12 = R.sp + 104#64 ∧ t.regs 13 = R.flags ∧
-      t.regs 14 = R.checker ∧ t.regs 15 = R.err ∧ t.mem = m := by
+      t.regs 10 = R.witness ∧ t.regs 11 = word version ∧ t.regs 12 = R.sp + 104#64 ∧
+      t.regs 13 = R.flags ∧ t.regs 14 = R.checker ∧ t.regs 15 = R.err ∧ t.regs 16 = 1 ∧
+      t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, -, r20, r9, -⟩ := nestedRegs hold
-  have version' : readLE m (R.sp + 52#64) 4 = 0#64 := version
+  have sign := X86.Counts.signed (n := version) few
   refine enterNested 306 linked (by decide) fun code ex => ?_
-  rv_steps 1 code ex room [r2, r8, r9, r18, r20, version', place]
+  rv_steps 1 code ex room [r2, r8, r9, r18, r20, field, sign, place]
   exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by nested_kept), rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The witness program has failed. -/
 theorem nestedFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp)

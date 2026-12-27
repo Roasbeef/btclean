@@ -104,7 +104,7 @@ theorem Stage.grow (fixed : EvalFixed p H lib S base start cell E)
     (call : Calling E.sp g m growEntry back u)
     (even : back.toNat % 2 = 0) (dst : u.regs 10 = E.vec)
     (pos : u.regs 11 = out + word (24 * rows.length)) (src : u.regs 12 = item)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) (short : bytes.length ≤ 520)
+    (full : rows.length = cap) (few : rows.length ≤ 1152) (short : bytes.length ≤ 520)
     (next : Inserted p H lib post S base start E mine temp k n old room last out cap rows bytes
       g back u.mem) : Served p lib post u := by
   have eq : E.sp - 112#64 + 112#64 = E.sp := BitVec.sub_add_cancel _ _

@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.OpcodeRule
   this way.
 
   Checked claims:
+  * `handle_ne_number`: no other opcode fails in this way.
   * `eval_ne_invalidNumber`: a script without these opcodes never ends with
     this error.
 -/
@@ -43,11 +44,12 @@ private theorem checkSig_ne {verify : Bool} (old : c.sigVersion.isPreTapscript =
     cases old
   all_goals aesop (add norm simp [bind, Except.bind])
 
-/-- The other opcodes do not fail in this way, before Tapscript. -/
-theorem execute_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)
+/-- The other opcodes do not fail in this way. For a signature opcode this
+is about the versions before Tapscript. -/
+theorem execute_ne_number (old : Signing o → c.sigVersion.isPreTapscript = true)
     (plain : ¬ReadsNumber o) : execute c data n o s ≠ .error .invalidNumber := by
   cases o
-  case checkSig verify => exact checkSig_ne old
+  case checkSig verify => exact checkSig_ne (old trivial)
   case opIf | verIf | opElse | endIf =>
     simp only [execute]
     exact conditional_ne
@@ -56,6 +58,30 @@ theorem execute_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)
     | exact absurd trivial plain
     | (simp only [execute, applyShuffle, equal, hashTop, verifyTop]
        aesop)
+
+/-- The other opcodes do not fail in this way, before Tapscript. -/
+theorem execute_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)
+    (plain : ¬ReadsNumber o) : execute c data n o s ≠ .error .invalidNumber :=
+  execute_ne_number (fun _ => old) plain
+
+/-- The same in a branch that may not run. -/
+theorem handle_ne_number (old : Signing (Opcode.ofByte op) → c.sigVersion.isPreTapscript = true)
+    (plain : ¬ReadsNumber (Opcode.ofByte op)) :
+    handle c op data n s ≠ .error .invalidNumber := by
+  unfold handle
+  split
+  · exact execute_ne_number old plain
+  · exact conditional_ne
+
+/-- Before Tapscript OP_CHECKSIGADD reads no number. -/
+theorem handle_checkSigAdd_ne (old : c.sigVersion.isPreTapscript = true) :
+    handle c 0xba data n s ≠ .error .invalidNumber := by
+  unfold handle
+  split
+  · change checkSigAdd c s ≠ _
+    rw [checkSigAdd, ite_eq_left (by rintro eq; rw [eq] at old; cases old)]
+    simp
+  · exact conditional_ne
 
 /-- A step fails in this way only if the opcode does. -/
 theorem step_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)

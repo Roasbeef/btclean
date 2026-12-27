@@ -50,7 +50,7 @@ private theorem dupGrow (fixed : EvalFixed p H lib S base start fs E)
       (scriptBlocks t bytes.length))
     (vector : ByteVector u.mem (E.sp + 736#64) t bytes.length bytes)
     (site : DupSite fs E (nextPlace out rows) (out + word (24 * cap)) bytes.length u)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) (short : bytes.length ≤ 520)
+    (full : rows.length = cap) (few : rows.length ≤ 1152) (short : bytes.length ≤ 520)
     (next : Going p H lib post S base start fs E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -348,7 +348,7 @@ private theorem dupPlace (fixed : EvalFixed p H lib S base start fs E)
 /-- The DUP handler from its first instruction to the end of the opcode. -/
 theorem dupOpcode (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : (rows ++ [row]).length ≤ 1024) (site : EvalSite fs E (evalEntry + 6656) u)
+    (few : (rows ++ [row]).length ≤ 1152) (site : EvalSite fs E (evalEntry + 6656) u)
     (next : Going p H lib post S base start fs E mine k n
       (row.bytes :: stackItems (rows ++ [row]))) : Served p lib post u := by
   have short := h.short row (by simp)

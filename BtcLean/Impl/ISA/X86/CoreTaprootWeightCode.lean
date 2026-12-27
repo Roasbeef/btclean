@@ -56,7 +56,7 @@ theorem prefixSize_eq (small : l < 2 ^ 16) :
       ite_eq_right short, List.length_cons, CompactSize.encodeFixedWidth_length]
 
 /-- The loop adds up the serialized size of the witness. -/
-theorem witnessSize (few : rows.length ≤ 2048) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
+theorem witnessSize (few : rows.length ≤ 2304) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
     witnessSerializedSize (rows.map StackRow.bytes) = prefixSize rows.length + rowsSize rows := by
   unfold witnessSerializedSize rowsSize
   rw [List.length_map, prefixSize_eq (by omega), List.map_map]
@@ -148,7 +148,7 @@ private theorem weightRow (linked : Linked p m) (at_ : r 1 = cur) (end_ : r 7 = 
 
 /-- The items from the present one on are added. -/
 theorem weightRows (linked : Linked p m) (at_ : r 1 = src + word (24 * i))
-    (end_ : r 7 = src + word (24 * rows.length)) (few : rows.length ≤ 2048)
+    (end_ : r 7 = src + word (24 * rows.length)) (few : rows.length ≤ 2304)
     (items : ∀ i (lt : i < rows.length), RowNow p.readable m (src + word (24 * i)) rows[i])
     (count : i + left = rows.length) (sum : r 0 = word acc) :
     CheckedArrives p ⟨programEntry + 2602, r, f, m, fs⟩ (fun t =>

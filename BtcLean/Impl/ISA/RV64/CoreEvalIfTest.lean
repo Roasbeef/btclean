@@ -13,12 +13,13 @@ import BtcLean.Impl.ISA.RV64.CoreEvalTruth
   Checked claims:
   * `ifTest`: the test agrees with the reference function `castToBool`. The
     rule for minimal operands is not active for the two ECDSA versions under
-    consensus flags.
+    consensus flags. For a tapscript it always is.
+  * `ifRefused`: a tapscript fails on every other element.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE put put_apply)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (castToBool castToBool_zero_cons)
@@ -28,14 +29,22 @@ set_option maxRecDepth 65536
 
 private def testRaw := isa_region coreRV64EvalScript 11194 118
 private def zeroRaw := isa_region coreRV64EvalScript 12338 26
+private def tapRaw := isa_region coreRV64EvalScript 12524 24
+private def refusedRaw := isa_region coreRV64EvalScript 15972 22
 
 private def testCode := testRaw.val
 private def zeroCode := zeroRaw.val
+private def tapCode := tapRaw.val
+private def refusedCode := refusedRaw.val
 
 private def testSlice : Slice := ⟨11194, testCode, by decide +kernel, _, by decide +kernel,
   testRaw.property⟩
 private def zeroSlice : Slice := ⟨12338, zeroCode, by decide +kernel, _, by decide +kernel,
   zeroRaw.property⟩
+private def tapSlice : Slice := ⟨12524, tapCode, by decide +kernel, _, by decide +kernel,
+  tapRaw.property⟩
+private def refusedSlice : Slice := ⟨15972, refusedCode, by decide +kernel, _, by decide +kernel,
+  refusedRaw.property⟩
 
 variable {p : Permissions} {m : Memory} {sp vec out head data v flags : Word}
   {r g : Nat → Word} {count i left : Nat} {bytes : List UInt8} {op : UInt8} {bit : Bool}
@@ -154,12 +163,39 @@ private theorem ifLoop (linked : Linked p m) (at_ : r 10 = data)
         rw [Bool.false_and, show testSlice.base + 94#64 = evalEntry + 11288 by decide]
         exact chosenTrue linked code vecAt (by simpa [evalKept, put_apply] using kept)
 
-/-- The top element is tested, and the handler calls popstack. -/
+/-- The search starts, unless the element is empty. -/
+private theorem searched {start : Word} (linked : Linked p m) (pc : start = evalEntry + 11244)
+    (at_ : r 10 = data) (size : r 13 = word bytes.length) (code : r 11 = word op.toNat)
+    (vecAt : r 9 = vec) (kept : ∀ j ∈ evalKept, r j = g j) (small : bytes.length ≤ 520)
+    (can : Span p.readable data bytes.length)
+    (from_ : ShaReply.argument m data (word bytes.length) = bytes) :
+    CheckedArrives p ⟨start, r, m⟩ (Chosen g m vec (branchValue op (castToBool bytes))) := by
+  subst pc
+  refine enterSlice testSlice testCode 50 linked rfl (by decide) fun code' ex => ?_
+  by_cases none : bytes = []
+  · subst none
+    have zero : (word ([] : List UInt8).length == 0#64) = true := by decide
+    rv_steps 2 code' ex linked [size, zero, bne]
+    rw [show testSlice.base + 1144#64 = evalEntry + 12338 by decide]
+    exact chosenFalse linked code vecAt (by simpa [evalKept, put_apply] using kept)
+  · have pos := List.length_pos_of_ne_nil none
+    have full : (word bytes.length == 0#64) = false := by
+      rw [show (0#64 : Word) = word 0 from rfl, X86.Counts.same (by omega) (by decide)]
+      simp [none]
+    rv_steps 1 code' ex linked [size, full, bne]
+    rw [show testSlice.base + 70#64 = evalEntry + 11264 by decide,
+      show castToBool bytes = castToBool (bytes.drop 0) by rw [List.drop_zero]]
+    exact ifLoop (i := 0) (left := bytes.length) linked at_ size rfl rfl code vecAt
+      (by simpa [evalKept, put_apply] using kept) small can from_ (by omega) pos
+
+/-- The top element is tested, and the handler calls popstack. In a tapscript
+the element must be empty or the byte one. -/
 theorem ifTest (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
-    (version : r 21 = v) (old : v = 0 ∨ v = 1)
+    (version : r 21 = v) (known : v = 0 ∨ v = 1 ∨ v = 3)
+    (minimal : v = 3 → bytes = [] ∨ bytes = [1])
     (flagsAt : readLE m (sp + 56#64) 8 = flags) (consensus : flags >>> 13 &&& 1#64 = 0#64)
     (start : r 13 = out) (ended : r 26 = head + 24#64) (code : r 11 = word op.toNat)
-    (vecAt : r 9 = vec) (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (vecAt : r 9 = vec) (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
     (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
     (begin_ : readLE m head 8 = data)
     (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
@@ -170,35 +206,81 @@ theorem ifTest (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 
   have s8 := field_access source even 8#64 8 (by decide) (by decide)
   have s0 := first_access source even 8 (by decide) (by decide)
   obtain ⟨some, -, -⟩ := end_differs at_ few
-  have scan {q : Nat → Word} (r10 : q 10 = data) (r13 : q 13 = word bytes.length)
-      (r11 : q 11 = word op.toNat) (r9 : q 9 = vec) (kept : ∀ j ∈ evalKept, q j = r j) :
-      CheckedArrives p ⟨testSlice.base + 50#64, q, m⟩
-        (Chosen r m vec (branchValue op (castToBool bytes))) := by
-    refine enterSlice testSlice testCode 50 linked rfl rfl fun code' ex => ?_
-    by_cases none : bytes = []
-    · subst none
-      have zero : (word ([] : List UInt8).length == 0#64) = true := by decide
-      rv_steps 2 code' ex linked [r13, zero, bne]
-      rw [show testSlice.base + 1144#64 = evalEntry + 12338 by decide]
-      exact chosenFalse linked r11 r9 (by simpa [evalKept, put_apply] using kept)
-    · have pos := List.length_pos_of_ne_nil none
-      have full : (word bytes.length == 0#64) = false := by
-        rw [show (0#64 : Word) = word 0 from rfl, X86.Counts.same (by omega) (by decide)]
-        simp [none]
-      rv_steps 1 code' ex linked [r13, full, bne]
-      rw [show testSlice.base + 70#64 = evalEntry + 11264 by decide,
-        show castToBool bytes = castToBool (bytes.drop 0) by rw [List.drop_zero]]
-      exact ifLoop (i := 0) (left := bytes.length) linked r10 r13 rfl rfl r11 r9
-        (by simpa [evalKept, put_apply] using kept) small can from_ (by omega) pos
   refine enterSlice testSlice testCode 0 linked rfl (by decide) fun code' ex => ?_
-  rcases old with rfl | rfl
+  rcases known with rfl | rfl | rfl
   · rv_steps 3 code' ex room [start, ended, some, bne, begin_, end_, version, X86.Counts.distance,
       show ((0#64 : Word) == 3#64) = false by decide,
       show ((0#64 : Word) == 1#64) = false by decide] 50
-    exact scan rfl rfl code vecAt (by simp [evalKept, put_apply])
+    exact searched linked (by decide) rfl rfl code vecAt (by simp [evalKept, put_apply]) small can
+      from_
   · rv_steps 4 code' ex room [top, start, ended, some, bne, begin_, end_, version, flagsAt,
       consensus, X86.Counts.distance, show ((1#64 : Word) == 3#64) = false by decide,
       beq_self_eq_true] 50
-    exact scan rfl rfl code vecAt (by simp [evalKept, put_apply])
+    exact searched linked (by decide) rfl rfl code vecAt (by simp [evalKept, put_apply]) small can
+      from_
+  · rv_steps 2 code' ex room [start, ended, some, bne, begin_, end_, version, X86.Counts.distance,
+      beq_self_eq_true]
+    refine enterSlice tapSlice tapCode 0 linked rfl (by decide) fun code' ex => ?_
+    rcases minimal rfl with rfl | rfl
+    · rv_steps 2 code' ex linked [bne, show (word ([] : List UInt8).length).toNat = 0 by decide,
+        show (word ([] : List UInt8).length == 1#64) = false by decide]
+      exact searched linked (by decide) rfl rfl code vecAt (by simp [evalKept, put_apply]) small can
+        from_
+    · have byte : m data = 1#8 := by simpa [word] using slice_byte from_ (i := 0) (by decide)
+      have same : (BitVec.zeroExtend 64 1#8 == word [(1 : UInt8)].length) = true := by decide
+      have load : DataAccess p.readable data 1 := ⟨Nat.mod_one _, can⟩
+      rv_steps 4 code' ex linked [bne, show (word [(1 : UInt8)].length).toNat = 1 by decide,
+        show (word [(1 : UInt8)].length == 1#64) = true by decide, Btcd.RiscV.readByte, byte,
+        same]
+      rw [show tapSlice.base + 18446744073709550356#64 = evalEntry + 11264 by decide]
+      exact ifLoop (i := 0) (left := 1) linked rfl rfl rfl rfl code vecAt
+        (by simp [evalKept, put_apply]) small can from_ rfl (by decide)
+
+/-- Another byte than one is different from one as a word. -/
+private theorem otherByte (x : BitVec 8) (ne : x ≠ 1#8) :
+    (BitVec.zeroExtend 64 x == 1#64) = false := by
+  bv_decide
+
+/-- A tapscript fails if the element is neither empty nor the byte one. -/
+theorem ifRefused {err altHi altLo : Word} (linked : Linked p m) (room : Room p 65776 1744 0 sp)
+    (top : r 2 = sp) (version : r 21 = 3#64) (start : r 13 = out) (ended : r 26 = head + 24#64)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2303)
+    (source : Span p.readable head 24) (even : head.toNat % 8 = 0)
+    (begin_ : readLE m head 8 = data)
+    (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
+    (can : Span p.readable data bytes.length)
+    (from_ : ShaReply.argument m data (word bytes.length) = bytes)
+    (nonempty : bytes ≠ []) (wrong : bytes ≠ [1]) (errAt : r 19 = err)
+    (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
+    (real : err ≠ 0) (write : DataAccess p.writable err 4) :
+    CheckedArrives p ⟨evalEntry + 11194, r, m⟩ (FailedAt r altHi altLo (storeLE 4 m err 50)) := by
+  have s8 := field_access source even 8#64 8 (by decide) (by decide)
+  have s0 := first_access source even 8 (by decide) (by decide)
+  obtain ⟨some, -, -⟩ := end_differs at_ few
+  have null : (err == 0#64) = false := by simpa using real
+  have pos : 0 < bytes.length := List.length_pos_of_ne_nil nonempty
+  have fails {q : Nat → Word} {t : Word} (pc : t = evalEntry + 15972) (q2 : q 2 = sp)
+      (q19 : q 19 = err) (kept : ∀ j ∈ [2, 3, 4], q j = r j) :
+      CheckedArrives p ⟨t, q, m⟩ (FailedAt r altHi altLo (storeLE 4 m err 50)) := by
+    subst pc
+    refine enterSlice refusedSlice refusedCode 0 linked rfl (by decide) fun code' ex => ?_
+    rv_steps 3 code' ex room [q2, alt, altEnd, q19, null]
+    exact ⟨_, .refl, by dsimp only; decide, by simpa [put_apply] using kept, rfl, rfl, rfl, rfl⟩
+  refine enterSlice testSlice testCode 0 linked rfl (by decide) fun code' ex => ?_
+  rv_steps 2 code' ex room [start, ended, some, bne, begin_, end_, version, X86.Counts.distance,
+    beq_self_eq_true]
+  refine enterSlice tapSlice tapCode 0 linked rfl (by decide) fun code' ex => ?_
+  by_cases more : 1 < bytes.length
+  · rv_steps 1 code' ex linked [X86.Counts.value (n := bytes.length) (by omega), more]
+    exact fails (by decide) top errAt (by simp [put_apply])
+  obtain ⟨b, rfl⟩ := List.length_eq_one_iff.mp (by omega : bytes.length = 1)
+  have byte : m data = b.toBitVec := by simpa [word] using slice_byte from_ (i := 0) (by simp)
+  have load : DataAccess p.readable data 1 := ⟨Nat.mod_one _, can⟩
+  have less : decide (1 < 1) = false := by decide
+  have bad : (BitVec.zeroExtend 64 b.toBitVec == word [b].length) = false :=
+    otherByte b.toBitVec fun eq => wrong (by rw [show b = 1 from UInt8.toBitVec_inj.mp eq])
+  rv_steps 3 code' ex linked [bne, show (word [b].length).toNat = 1 from rfl, less,
+    show (word [b].length == 1#64) = true from rfl, Btcd.RiscV.readByte, byte, bad]
+  exact fails (by decide) top errAt (by simp [put_apply])
 
 end BtcLean.Impl.ISA.RV64.CoreEval

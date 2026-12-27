@@ -27,6 +27,8 @@ structure Relisted (A : Ask) (q : ListSite) (J : Word → Prop) (cost n : Nat) (
   args : t.regs 10 = A.G.vm + 288 ∧ t.regs 11 = A.wit ∧ t.regs 12 = word n
   /-- The memory. -/
   phase : Handler.Phase A.G J A.f A.d 384 32 A.own [] A.G.start cost A.words t.mem
+  /-- The new entry is a new input. -/
+  row : Span J (StackPush.slot arr A.count) 24
   /-- The list. -/
   listed : Listed A.G J A.table A.count script arr capacity text size t.mem
 

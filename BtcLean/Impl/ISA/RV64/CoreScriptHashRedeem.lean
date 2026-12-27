@@ -29,11 +29,11 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 script accepts. If the unlocking script only pushes data, EvalScript has to
 run the redeem script like the reference with `need` storage requests. It is
 not a witness program. -/
-def RedeemRuns (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) (need : Nat) :
-    Prop :=
+def RedeemRuns (long : Prop) (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
+    (need : Nat) : Prop :=
   ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
       .ok (code :: rest) →
-    (Script.isPushOnly sig = true → Runnable .base flags ctx need code rest) ∧
+    (Script.isPushOnly sig = true → Runnable long .base flags ctx need code rest) ∧
       (flags.witness = true → Script.witnessProgram? code = none)
 
 /-- From the push-only test to the return, for any end after a true top. -/
@@ -43,7 +43,8 @@ theorem runHashWith (services : Services p H lib S base encode pair)
     (h : VerifyStage H S base start R mine (k + rest + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
     (runs : Script.isPushOnly R.sigCode = true →
-      Runnable .base flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
+      Runnable (Throws p H lib S base) .base flags ctx need row.bytes (stackItems init))
+    (few : init.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
       (stackItems init) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start R row.bytes stack last rest)
@@ -70,7 +71,8 @@ theorem runHash (services : Services p H lib S base encode pair)
     (h : VerifyStage H S base start R mine (k + need + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
     (runs : Script.isPushOnly R.sigCode = true →
-      Runnable .base flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
+      Runnable (Throws p H lib S base) .base flags ctx need row.bytes (stackItems init))
+    (few : init.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init)))

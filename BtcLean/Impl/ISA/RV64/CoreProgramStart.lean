@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessInput
   # The start of VerifyWitnessProgram on RV64
 
   Checked claims:
-  * The arguments are in registers and the local script is empty.
+  * The arguments are in registers and the local script is empty. This holds
+    for every version.
   * The size of the program selects the next block.
   * A program that has neither 20 nor 32 bytes is an error.
 -/
@@ -27,10 +28,11 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-/-- A call of VerifyWitnessProgram for version 0 with the witness at
-`vec`. -/
+/-- A call of VerifyWitnessProgram for one version, by default version 0, with
+the witness at `vec`. -/
 structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (C : ProgramCall) (vec : Word) (mine : List (Word × Nat)) (k : Nat) (u : State) : Prop where
+    (C : ProgramCall) (vec : Word) (mine : List (Word × Nat)) (k : Nat) (u : State)
+    (version : Word := 0) : Prop where
   /-- The program counter. -/
   pc : u.pc = programEntry
   /-- The return address. -/
@@ -42,7 +44,7 @@ structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   /-- The first argument is the witness. -/
   witnessArg : u.regs 10 = vec
   /-- The second argument is the version. -/
-  versionArg : u.regs 11 = 0
+  versionArg : u.regs 11 = version
   /-- The third argument is the program. -/
   programArg : u.regs 12 = C.program
   /-- The fourth argument is the flag word. -/
@@ -55,7 +57,7 @@ structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   work : HeapWork H S base u.mem mine k
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {vec src version back o : Word} {C : ProgramCall}
+  {base start : Memory} {vec src version nested back o : Word} {C : ProgramCall}
   {mine : List (Word × Nat)} {k n : Nat} {rows : List StackRow} {u : State} {post : State → Prop}
 
 /-- The variables that never change and the size field of the empty local
@@ -64,7 +66,7 @@ def ProgramCall.entered (C : ProgramCall) : List (Word × Nat × Word) :=
   (176#64, 8, 0) :: C.cells
 
 /-- They are above the stack of the storage calls. -/
-private theorem entered_clear : Clearance programShape C.entered := by
+theorem entered_clear : Clearance programShape C.entered := by
   simp only [Clearance, ProgramCall.entered, ProgramCall.cells, cellSlots, List.map_cons,
     List.map_nil]
   decide
@@ -77,13 +79,13 @@ private theorem start_apart : ∀ o ∈ [((18446744073709547520#64 : Word), 4096
   decide
 
 /-- Every callee keeps the registers of the prologue. -/
-private theorem openingOwn : ∀ v ∈ C.opening src n version, v.1 ∈ CoreSha.saved ∨
+private theorem openingOwn : ∀ v ∈ C.opening src n version nested, v.1 ∈ CoreSha.saved ∨
     v = (2, C.sp) := by
   intro v mem
   rcases List.mem_append.mp mem with mem | mem
   · exact mainOwn v mem
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> simp [CoreSha.saved]
+    rcases mem with rfl | rfl | rfl <;> simp [CoreSha.saved]
 
 /-- The upper half of a zero word is zero. -/
 private theorem upper_zero {m : Memory} {a : Word} (zero : readLE m a 8 = 0) :
@@ -111,8 +113,8 @@ private theorem clears (world : ProgramSetting p H lib S base start C)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem C.entered [])
     (pc : u.pc = coreRV64MemsetPLTBase) (link : u.regs 1 = back) (even : back.toNat % 2 = 0)
     (dst : u.regs 10 = C.sp + o) (count : u.regs 12 = 32) (place : o ∈ [(553 : Word), 594])
-    (hold : Regs (C.opening src n version) u.regs)
-    (next : ∀ v, VerifySite (C.opening src n version) back v →
+    (hold : Regs (C.opening src n version nested) u.regs)
+    (next : ∀ v, VerifySite (C.opening src n version nested) back v →
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.entered [] →
       Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
@@ -142,14 +144,12 @@ private theorem clears (world : ProgramSetting p H lib S base start C)
     · simp
     · rcases this with eq | eq <;> simp [eq]
 
-/-- The function saves its arguments and tests the size of the program. -/
-theorem programStart (world : ProgramSetting p H lib S base u.mem C)
+/-- The function saves its arguments and clears its local variables. -/
+theorem programOpen (world : ProgramSetting p H lib S base u.mem C)
     (cover : lib.Covers (CoreSha.library p)) (input : WitnessInput p H S base vec src rows)
-    (entry : ProgramEntry p H S base C vec mine k u)
-    (next : ∀ v, VerifySite (C.main src rows.length) (programEntry +
-        (if C.hash.length = 32 then 354 else if C.hash.length = 20 then 654 else 212)) v →
-      HeapScript v.mem (C.sp + 152#64) (C.sp + 152#64) 0 [] →
-      FrameState H S base u.mem programShape C.sp C.rest mine k v.mem C.cells [] →
+    (entry : ProgramEntry p H S base C vec mine k u version)
+    (next : ∀ v, VerifySite (C.opening src rows.length version (u.regs 16)) (programEntry + 176) v →
+      FrameState H S base u.mem programShape C.sp C.rest mine k v.mem C.entered [] →
       Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
@@ -169,7 +169,7 @@ theorem programStart (world : ProgramSetting p H lib S base u.mem C)
   dsimp only at *
   subst pc
   obtain ⟨t, path, pcT, linkT, dst, -, count, regs, keep, cells⟩ := programEnter linked fixed.room
-    top saved link seen r10 r11 r12 r13 r14 r15 input.read input.even away first last few
+    top saved link seen r10 r11 r12 r13 r14 r15 rfl input.read input.even away first last few
     (ratio.now work) ratio.read (ratio.away.mono fixed.frame.inside).reads
   have h1 : FrameState H S base m programShape C.sp C.rest mine k t.mem C.entered [] :=
     state.changes (rs := []) (os := prologueSlots) fixed keep (by simp) (by decide) cells
@@ -183,9 +183,53 @@ theorem programStart (world : ProgramSetting p H lib S base u.mem C)
   obtain ⟨t, path, pcT, linkT, dst, -, count, regs, keep⟩ := programAgain linked fixed.room regs
   have h3 := h2.store (rs := []) (os := middleSlots) fixed keep (by simp) (by decide)
     (fun o mem => start_apart o (by simp [middleSlots] at mem ⊢; tauto)) entered_clear.fits
-  refine .code path (clears world cover h3 pcT linkT (by decide) dst count (by decide) regs
-    fun v site h4 => ?_)
+  exact .code path (clears world cover h3 pcT linkT (by decide) dst count (by decide) regs next)
+
+/-- The slots that the test of the version writes avoid the variables. -/
+private theorem last_apart : ∀ o ∈ lastSlots, ∀ z ∈ cellSlots C.entered, SlotsApart o z :=
+  fun o mem => start_apart o (by simp [lastSlots] at mem ⊢; tauto)
+
+/-- The size of the empty local script. -/
+theorem entered_empty {m : Memory} (cells : Cells m C.sp C.entered) :
+    readLE m (C.sp + 180#64) 4 = 0 := by
+  have := upper_zero (cells (176#64, 8, 0) List.mem_cons_self)
+  rwa [BitVec.add_assoc] at this
+
+/-- A version above 0 goes on with the tests for other versions. -/
+theorem programOther (world : ProgramSetting p H lib S base u.mem C)
+    (cover : lib.Covers (CoreSha.library p)) (input : WitnessInput p H S base vec src rows)
+    (entry : ProgramEntry p H S base C vec mine k u version) (some : version ≠ 0)
+    (next : ∀ v, VerifySite (C.opening src rows.length version (u.regs 16)) (programEntry + 228) v →
+      v.regs 14 = 32 →
+      FrameState H S base u.mem programShape C.sp C.rest mine k v.mem C.entered [] →
+      Served p lib post v) :
+    Served p lib post u := by
+  refine programOpen world cover input entry fun v site h => ?_
+  have fixed := world.fixed
+  have linked := world.linked.work fixed.ses h.work
+  generalize u.regs 16 = nested at *
+  obtain ⟨pcU, r, m⟩ := v
+  obtain ⟨pc, regs⟩ := site
+  dsimp only at *
+  subst pc
+  obtain ⟨t, path, pcT, regs, full, keep⟩ := programSkip linked fixed.room regs some
+  exact .code path (next t ⟨pcT, regs⟩ full (h.store (rs := []) (os := lastSlots) fixed keep
+    (by simp) (by decide) last_apart entered_clear.fits))
+
+/-- The function saves its arguments and tests the size of the program. -/
+theorem programStart (world : ProgramSetting p H lib S base u.mem C)
+    (cover : lib.Covers (CoreSha.library p)) (input : WitnessInput p H S base vec src rows)
+    (entry : ProgramEntry p H S base C vec mine k u)
+    (next : ∀ v, VerifySite (C.main src rows.length) (programEntry +
+        (if C.hash.length = 32 then 354 else if C.hash.length = 20 then 654 else 212)) v →
+      HeapScript v.mem (C.sp + 152#64) (C.sp + 152#64) 0 [] →
+      FrameState H S base u.mem programShape C.sp C.rest mine k v.mem C.cells [] →
+      Served p lib post v) :
+    Served p lib post u := by
+  refine programOpen world cover input entry fun v site h4 => ?_
+  have fixed := world.fixed
   have linked := world.linked.work fixed.ses h4.work
+  generalize u.regs 16 = nested at *
   obtain ⟨_, trail, -⟩ := h4.trail
   have input := world.program.now trail
   have small := input.small
@@ -196,7 +240,7 @@ theorem programStart (world : ProgramSetting p H lib S base u.mem C)
   obtain ⟨t, path, pcT, regs, keep⟩ := programKind linked fixed.room regs input.read input.even
     input.first input.last (input.clear _ List.mem_cons_self).reads (by omega)
   have h5 := h4.store (rs := []) (os := lastSlots) fixed keep (by simp) (by decide)
-    (fun o mem => start_apart o (by simp [lastSlots] at mem ⊢; tauto)) entered_clear.fits
+    last_apart entered_clear.fits
   exact .code path (next t ⟨pcT, regs⟩ (emptyScript (by
     rw [BitVec.add_assoc]
     exact h5.cells _ List.mem_cons_self))
@@ -221,6 +265,6 @@ theorem programWrongSize (world : ProgramSetting p H lib S base u.mem C)
   dsimp only at *
   subst pc
   obtain ⟨t, path, pcT, regs, same⟩ := badSize linked regs world.errSome world.stored
-  exact .code path (programFail world ⟨pcT, regs⟩ same (by decide) h next)
+  exact .code path (programSet world ⟨pcT, regs⟩ same (by decide) h next)
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

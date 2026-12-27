@@ -57,7 +57,7 @@ theorem LoopFees.shorter {H : GoHeap} {len less fee : Nat} (h : LoopFees H len c
 
 /-- The fixed values without a goroutine. -/
 def idle (j : Job) (I : Word → Prop) (m : Memory) : Handler.Ground :=
-  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main⟩
+  ⟨j.p, j.H, 0, I, m, j.pl.vm, j.pl.main, j.pl.rows⟩
 
 namespace LoopNeeds
 

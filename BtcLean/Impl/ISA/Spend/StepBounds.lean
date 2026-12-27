@@ -157,7 +157,7 @@ private theorem execute_depth {o : Opcode}
 
 /-- A successful step counts the opcode, runs the handler or skips it, and
 counts the position. -/
-private theorem step_inv (counted : s.opCount ≤ 201)
+theorem step_inv (counted : s.opCount ≤ 201)
     (done : step c t n s = .ok s') : ∃ m s1, m ≤ 201 ∧
       (handle c t.opcode t.data n { s with opCount := m } = .ok s1 ∨
         s1 = { s with opCount := m }) ∧

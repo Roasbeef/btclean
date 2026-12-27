@@ -99,7 +99,7 @@ theorem StackRuns.shuffleWith (o : Opcode) (need : Nat) (enter : FewCode pc exit
       StackHelpers p base → EvalFixed p H lib S base start fs E →
       Stage H S base start E mine (k + cost) u.mem n old room last out cap (front ++ mid) [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 pc) u → mid.length = need →
-      front.length + need ≤ 1000 →
+      front.length + need ≤ 1100 →
       (∀ result, Script.Interpreter.shuffle o (stackItems (front ++ mid)) = some result →
         Checking p H lib post S base start fs E mine k n result) → Served p lib post u) :
     StackRuns cost op := by
@@ -136,7 +136,7 @@ theorem StackRuns.shuffle (o : Opcode) (need : Nat) (enter : FewCode pc exit (ne
       EvalFixed p H lib S base start fs E →
       Stage H S base start E mine (k + cost) u.mem n old room last out cap (front ++ mid) [] →
       EvalSite fs E (evalEntry + BitVec.ofNat 64 pc) u → mid.length = need →
-      front.length + need ≤ 1000 →
+      front.length + need ≤ 1100 →
       (∀ result, Script.Interpreter.shuffle o (stackItems (front ++ mid)) = some result →
         Checking p H lib post S base start fs E mine k n result) → Served p lib post u) :
     StackRuns cost op :=

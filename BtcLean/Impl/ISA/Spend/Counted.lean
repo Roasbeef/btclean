@@ -24,6 +24,6 @@ structure Counted (pos : Nat) (s : ExecState) : Prop where
   /-- Each opcode had at least one byte. -/
   position : s.opcodePosition ≤ pos
   /-- The elements on both stacks. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
+  few : s.stack.length + s.altStack.length ≤ 1100
 
 end BtcLean.Impl.ISA.Spend

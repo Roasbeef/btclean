@@ -70,7 +70,7 @@ private theorem tuckGrown (linked : Linked p m) (hold : EvalHold E r)
 theorem tuckInsert (helpers : StackHelpers p base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap (front ++ [x, y])
-      [⟨720#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : front.length + 2 ≤ 1024)
+      [⟨720#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : front.length + 2 ≤ 1152)
     (site : TuckCopied E u)
     (next : TuckDone p H lib post S base start E mine k n old room last front x y t bytes) :
     Served p lib post u := by

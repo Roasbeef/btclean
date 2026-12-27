@@ -26,7 +26,7 @@ variable {p : Permissions} {I : Word → Prop} {m : Memory} {vm wit : Word}
 
 /-- The function leaves the items that the rule leaves. -/
 theorem keptOf (two : 2 ≤ witness.length) (last : witness.getLast? = some bytes)
-    (item : SliceAt (fun x => p.readable x ∧ I x) m (lastRow wit witness.length) bytes) :
+    (item : SliceAt (fun x => p.readable x ∧ Wide I vm x) m (lastRow wit witness.length) bytes) :
     ∃ data len cap, Kept p I m vm wit witness.length (stripAnnex witness).length data len cap := by
   by_cases empty : bytes = []
   · subst empty
@@ -38,7 +38,7 @@ theorem keptOf (two : 2 ≤ witness.length) (last : witness.getLast? = some byte
     have h := item.span.field 0 1 (by omega)
     rw [show readLE m (lastRow wit witness.length) 8 + BitVec.ofNat 64 0 = _ from
       BitVec.add_zero _] at h
-    exact h.mono fun _ h => ⟨h.1, .inl h.2⟩
+    exact h
   have byte : m (readLE m (lastRow wit witness.length) 8) = bytes[0].toBitVec := by
     have h := item.byte 0 some'
     rwa [show readLE m (lastRow wit witness.length) 8 + word 0 = _ from BitVec.add_zero _] at h

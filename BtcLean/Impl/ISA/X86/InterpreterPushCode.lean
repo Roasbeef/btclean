@@ -176,7 +176,7 @@ theorem pushPublish {count : Nat} (linked : Linked p m) (room : StackRoom p 6576
     (block : r 1 = b) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)
     (last : readLE m (vec + 8#64) 8 = place) (first : readLE m vec 8 = stop)
-    (rows : place = stop + word (24 * count)) (small : count ≤ 2047)
+    (rows : place = stop + word (24 * count)) (small : count ≤ 2303)
     (write : UserSpan p.writable place 24)
     (away : Apart (place, 24) (sp - BitVec.ofNat 64 65760, 67616))
     (awayVec : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24))

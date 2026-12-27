@@ -49,7 +49,7 @@ theorem pushGrown (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (at_ : r 3 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2304)
     (away : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24))
     (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 2111, r, f, m, fs⟩ (fun t =>

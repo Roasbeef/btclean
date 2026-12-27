@@ -9,12 +9,13 @@ import BtcLean.Impl.ISA.X86.InterpreterAnyOpcode
   The proof follows the tokens of the script. Each step has the result of
   the reference step if the handler of its opcode has, so the loop has the
   result of the reference run. The handlers are an assumption here: each
-  opcode in the script needs a proof of `OpcodeRuns`.
+  opcode in the script needs a proof of `OpcodeRun` for this call.
 
   Checked claims:
   * `loopRuns`: the loop reaches the common exit with the state or the error
     of the reference run. This covers open conditionals, truncated pushes,
     the two limits of 201 opcodes and 1000 elements, and skipped branches.
+    In a tapscript no opcode is counted.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -55,7 +56,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {j k pos : Nat} {s : ExecState} {post : State → Prop}
-  {result : Except ScriptError ExecState} {e : ScriptError}
+  {result : Except ScriptError ExecState} {e : ScriptError} {long : Prop}
 
 /-- The common exit does not depend on the position of the reader. -/
 theorem AtExit.at_ {L : Layout} {v : State} (h : AtExit fs E L v) (z : Word) :
@@ -131,16 +132,16 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E) (exec : E
       (path.direction.trans df))
 
 /-- The loop agrees with the reference on every script whose opcodes have a
-proof for this call, unless the reference stops at a number that is too
-long. -/
+proof for this call. The reference may stop at a number that is too long
+only if `long` holds. -/
 theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     (covered : Budgeted P cost k rest) :
     ∀ (E : EvalCall) (pos : Nat) (s : ExecState),
-      (∀ z op, P op → OpcodeRun p H lib S base start fs (E.at_ z) c mine (cost op) op) →
+      (∀ z op, P op → OpcodeRunIf long p H lib S base start fs (E.at_ z) c mine (cost op) op) →
       EvalAround p H lib S base start fs E table tx cache ctx c encode pair → EvalExec S E →
       E.code.drop pos = rest → pos ≤ E.code.length → E.cursor = E.data + word pos →
       Counted pos s → (E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63) →
-      run c rest s ≠ .error .invalidNumber →
+      (run c rest s = .error .invalidNumber → long) →
       Ended p H lib post S base start fs E mine j (run c rest s) →
       (rest ≠ [] → ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + k) v.mem s L → Served p lib post v) ∧
@@ -234,7 +235,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       exact (ih (E.at_ z) (pos + t.byteSize) s1 (fun z' => runs z') (around.at_ z) (exec.at_ z)
         (by change E.code.drop _ = _; rw [← List.drop_drop, drop, ← afterEq])
         (by change _ ≤ E.code.length; omega) moved
-        ⟨b1, by omega, by omega, b4⟩
+        ⟨b1, by omega, by omega, b4.trans (by decide)⟩
         (fun tap => ⟨pos_ (budget tap).1, lt_of_le_of_lt less (budget tap).2⟩) numbers
         (next.at_ z)).2
 

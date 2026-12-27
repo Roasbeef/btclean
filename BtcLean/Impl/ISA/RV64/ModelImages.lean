@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.RV64.LoopImage
 import BtcLean.Impl.ISA.RV64.SpendMemory
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -151,7 +152,43 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64NextBase, btcdRV64Next),
     (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64ShaResetBase, btcdRV64ShaReset), (btcdRV64ShaWriteBase, btcdRV64ShaWrite),
-    (btcdRV64ShaSumBase, btcdRV64ShaSum)]
+    (btcdRV64ShaSumBase, btcdRV64ShaSum),
+    (btcdRV64CanonicalDataPushBase, btcdRV64CanonicalDataPush),
+    (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData),
+    (btcdRV64NewTaprootSigVerifierBase, btcdRV64NewTaprootSigVerifier),
+    (btcdRV64ParseTaprootSigAndPubKeyBase, btcdRV64ParseTaprootSigAndPubKey),
+    (btcdRV64TaprootSigVerifierVerifyBase, btcdRV64TaprootSigVerifierVerify),
+    (btcdRV64TaprootSignatureHashBase, btcdRV64TaprootSignatureHash),
+    (btcdRV64KeyPathWithAnnexBase, btcdRV64KeyPathWithAnnex),
+    (btcdRV64WriteDigestExtensionsBase, btcdRV64WriteDigestExtensions),
+    (btcdRV64BufferWriteByteTrampolineBase, btcdRV64BufferWriteByteTrampoline),
+    (btcdRV64BufferWriteByteBase, btcdRV64BufferWriteByte),
+    (btcdRV64BufferWriteTrampolineBase, btcdRV64BufferWriteTrampoline),
+    (btcdRV64BufferWriteBase, btcdRV64BufferWrite),
+    (btcdRV64BufferBytesTrampolineBase, btcdRV64BufferBytesTrampoline),
+    (btcdRV64BufferBytesBase, btcdRV64BufferBytes),
+    (btcdRV64WriteOutPointBase, btcdRV64WriteOutPoint),
+    (btcdRV64TaggedHashBase, btcdRV64TaggedHash), (btcdRV64HashBBase, btcdRV64HashB),
+    (btcdRV64SchnorrParsePubKeyBase, btcdRV64SchnorrParsePubKey),
+    (btcdRV64SchnorrSignatureParseBase, btcdRV64SchnorrSignatureParse),
+    (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify),
+    (btcdRV64ScriptPathWithAnnexBase, btcdRV64ScriptPathWithAnnex),
+    (btcdRV64ScriptPathWithVersionBase, btcdRV64ScriptPathWithVersion),
+    (btcdRV64NewBaseTapscriptSigVerifierBase, btcdRV64NewBaseTapscriptSigVerifier),
+    (btcdRV64VerifyTapscriptBase, btcdRV64VerifyTapscript),
+    (btcdRV64ParseControlBlockFieldsBase, btcdRV64ParseControlBlockFields),
+    (btcdRV64VerifyTaprootLeafCommitmentBase, btcdRV64VerifyTaprootLeafCommitment),
+    (btcdRV64TapscriptRootHashBase, btcdRV64TapscriptRootHash),
+    (btcdRV64TapLeafHashBase, btcdRV64TapLeafHash),
+    (btcdRV64TapBranchHashBase, btcdRV64TapBranchHash),
+    (btcdRV64TapTweakHashBase, btcdRV64TapTweakHash),
+    (btcdRV64TaprootOutputKeyBase, btcdRV64TaprootOutputKey),
+    (btcdRV64TaprootOutputKeyFromTweakBase, btcdRV64TaprootOutputKeyFromTweak),
+    (btcdRV64BytesCompareTrampolineBase, btcdRV64BytesCompareTrampoline),
+    (btcdRV64BytesCompareBase, btcdRV64BytesCompare),
+    (btcdRV64InterfaceEqualTrampolineBase, btcdRV64InterfaceEqualTrampoline),
+    (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual), (btcdRV64ScanBase, btcdRV64Scan),
+    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -173,19 +210,36 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (btcdRV64BufferTypeBase, btcdRV64BufferType), (btcdRV64TxInTypeBase, btcdRV64TxInType),
     (btcdRV64TaprootOptionsTypeBase, btcdRV64TaprootOptionsType),
+    (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
     (btcdRV64ShaDigestTypeBase, btcdRV64ShaDigestType),
     (btcdRV64TaprootVerifierTypeBase, btcdRV64TaprootVerifierType),
     (btcdRV64EngineTypeBase, btcdRV64EngineType), (btcdRV64ErrorITabBase, btcdRV64ErrorITab),
     (btcdRV64HashITabBase, btcdRV64HashITab),
     (btcdRV64LittleEndianITabBase, btcdRV64LittleEndianITab),
-    (btcdRV64SuccessBase, btcdRV64Success), (btcdRV64ErrECDSAParseBase, btcdRV64ErrECDSAParse)]
+    (btcdRV64SuccessBase, btcdRV64Success), (btcdRV64ErrECDSAParseBase, btcdRV64ErrECDSAParse),
+    (btcdRV64WriterITabBase, btcdRV64WriterITab), (btcdRV64Int32TypeBase, btcdRV64Int32Type),
+    (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag),
+    (btcdRV64TapSighashTextBase, btcdRV64TapSighashText),
+    (btcdRV64ErrSighashTypeBase, btcdRV64ErrSighashType),
+    (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle),
+    (btcdRV64ErrTweakRangeBase, btcdRV64ErrTweakRange),
+    (btcdRV64ErrTweakInfinityBase, btcdRV64ErrTweakInfinity),
+    (btcdRV64TapLeafTagBase, btcdRV64TapLeafTag), (btcdRV64TapLeafTextBase, btcdRV64TapLeafText),
+    (btcdRV64TapBranchTagBase, btcdRV64TapBranchTag),
+    (btcdRV64TapBranchTextBase, btcdRV64TapBranchText),
+    (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
+    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText)]
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
 
-/-- The words and tables that the linker or the program start fills in. -/
+/-- The address of the counter of the allocator. -/
+def counter : Word := 0xfe0000
+
+/-- The words and tables that the linker or the program start fills in. The allocator has
+given away nothing. -/
 def fields : List Segment :=
-  [.field (thread + 16) 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
+  [.field (thread + 16) 0, .field counter 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
     .field btcdRV64Slot btcdRV64OpcodesBase, .field btcdRV64BinarySerializer 0,
     .field btcdRV64Barrier 0, .image vectorFlag #[0]]
 

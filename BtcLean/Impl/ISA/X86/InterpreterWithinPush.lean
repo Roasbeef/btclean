@@ -28,7 +28,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 private theorem answerEnded (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows
       (scriptBlocks b bytes.length))
-    (some : rows.length < cap) (few : rows.length ≤ 2046)
+    (some : rows.length < cap) (few : rows.length ≤ 2302)
     (site : EvalSite fs E (evalEntry + 14692) u) (at_ : u.regs 3 = nextPlace out rows)
     (block : u.regs 1 = b) (size : u.regs 13 = word bytes.length)
     (begin_ : readLE u.mem (nextPlace out rows) 8 = b)
@@ -80,7 +80,7 @@ private theorem answerEnded (fixed : EvalFixed p H lib S base start fs E)
 private theorem withinStored {g : Nat → Word} (fixed : EvalFixed p H lib S base start fs E)
     (static : StaticVector p H S base (answerAt true) a (encodeBool true))
     (h : Stage H S base start E mine k u.mem n old room last out cap rows [(u.regs 0, 1)])
-    (some : rows.length < cap) (few : rows.length ≤ 2046)
+    (some : rows.length < cap) (few : rows.length ≤ 2302)
     (site : CallSite E.sp fs g (evalEntry + 14639) u) (nonnull : u.regs 0 ≠ 0)
     (at_ : g 3 = nextPlace out rows) (from_ : g 13 = answerAt true) (size : g 14 = 1)
     (frame : g 5 = E.sp + 1840#64) (script : g 12 = E.script)
@@ -124,7 +124,7 @@ private theorem withinStored {g : Nat → Word} (fixed : EvalFixed p H lib S bas
 /-- The answer is on the stack. -/
 theorem withinAnswered (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows [])
-    (some : rows.length < cap) (few : rows.length ≤ 2046)
+    (some : rows.length < cap) (few : rows.length ≤ 2302)
     (site : EvalSite fs E (evalEntry + 14558) u) (at_ : u.regs 3 = nextPlace out rows)
     (answer : (u.regs 13).truncate 8 = if bit then 1#8 else 0#8)
     (next : ∀ t ptr, EvalSite fs E (evalEntry + 684) t → t.regs 13 = E.altLast →

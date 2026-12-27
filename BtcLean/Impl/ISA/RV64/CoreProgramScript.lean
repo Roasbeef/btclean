@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (ScriptError)
 open CoreEval (EvalRuns)
-open CoreScriptHash (VerifySite)
+open CoreScriptHash (VerifySite headRegs)
 open CoreSpend hiding Linked
 
 set_option maxRecDepth 65536
@@ -74,7 +74,7 @@ private theorem runScript (world : ProgramSetting p H lib S base start C)
   obtain ⟨⟨pcW, r', m'⟩, path, pcT, regsT, memT⟩ := programBack (r := r) linked
   dsimp only at *
   subst regsT memT
-  exact .code path (programReturn world pcT regs value script (by omega) h code next)
+  exact .code path (programReturn world pcT (headRegs regs) value script (by omega) h code next)
 
 /-- For a program of 32 bytes the function has the result of the reference
 rule. -/
@@ -109,7 +109,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     obtain ⟨pcT, regsT, memT⟩ := rest
     obtain rfl := List.length_eq_zero_iff.mp none
     obtain rfl : items = [] := same.symm
-    exact programFail world ⟨pcT, regsT⟩ memT (by decide)
+    exact programSet world ⟨pcT, regsT⟩ memT (by decide)
       ((h.fewer (j := 1)).fewer (j := cost)) next
   · rw [ite_eq_right (by omega)] at rest
     obtain ⟨pcT, regsT, memT⟩ := rest

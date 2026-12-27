@@ -28,7 +28,7 @@ structure RowsInput {ok : Word → Prop} (H : Heap ok) (can : Word → Prop) (S 
   /-- They are aligned. -/
   even : src.toNat % 8 = 0
   /-- Their copy fits in one request. -/
-  few : rows.length ≤ 2048
+  few : rows.length ≤ 2304
   /-- The headers can be read. -/
   read : Span can src (24 * rows.length)
   /-- They are in use. -/
@@ -46,7 +46,7 @@ variable {ok can : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m : Memo
   {rows : List StackRow} {mine : List (Word × Nat)} {k i n : Nat}
 
 /-- Every header is aligned. -/
-theorem rowEven {a : Word} (even : a.toNat % 8 = 0) (n : Nat) (few : n ≤ 2048) :
+theorem rowEven {a : Word} (even : a.toNat % 8 = 0) (n : Nat) (few : n ≤ 2304) :
     (a + word (24 * n)).toNat % 8 = 0 := by
   rw [BitVec.toNat_add, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show 24 * n < 2 ^ 64 by omega)]
   omega

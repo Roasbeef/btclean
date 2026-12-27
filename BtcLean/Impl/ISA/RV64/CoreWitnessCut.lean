@@ -89,10 +89,10 @@ theorem VerifyStage.cut
 def Below (vals : List (Word × Nat × Word)) : Prop :=
   Above vals ∧ (∀ o ∈ (64#64, 8) :: cutSlots, ∀ z ∈ cellSlots vals, SlotsApart o z)
 
-/-- The last element of a stack of at most 1001 elements is removed. -/
+/-- The last element of a stack of at most 1101 elements is removed. -/
 theorem cutStack (fixed : VerifyFixed p H lib S base start R) (code : CoreWitness.Linked p base)
     (h : VerifyStage H S base start R mine k u.mem vals out cap (init ++ [row]) out' cap' rows temp)
-    (below : Below vals) (short : init.length ≤ 1000) (pc : u.pc = CoreWitness.resizeEntry)
+    (below : Below vals) (short : init.length ≤ 1100) (pc : u.pc = CoreWitness.resizeEntry)
     (link : u.regs 1 = back) (top : u.regs 2 = R.sp) (even : back.toNat % 2 = 0)
     (stack : u.regs 10 = R.sp + 56#64) (size : u.regs 11 = word init.length)
     (next : ∀ v, CallSite R.sp u.regs back v →

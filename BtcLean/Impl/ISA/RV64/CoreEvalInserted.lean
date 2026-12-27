@@ -102,7 +102,7 @@ theorem Loaded.insert (fixed : EvalFixed p H lib S base start cell E)
     (codeW : ∀ {heap blocks j}, HeapWork H S base heap blocks j → Code heap)
     (code : InsertCode p Code P cell (E.sp - 112#64) E.vec out (E.sp + slot) t
       (readLE base cell 8) back g i rows.length bytes.length)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) (le : i ≤ rows.length)
+    (full : rows.length = cap) (few : rows.length ≤ 1152) (le : i ≤ rows.length)
     (enter : CheckedArrives p u (fun t =>
       Calling (E.sp - 112#64) P.outerRegs t.mem (HeapService.new).base P.outerBack t ∧
       t.regs 10 = word (24 * grown rows.length) ∧

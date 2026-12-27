@@ -25,7 +25,6 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checker
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
 open BtcLean.Script (SigVersion SpendContext)
 open Verify.SequencePool (permissions imageIndex readable)
-open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
@@ -51,7 +50,7 @@ def witnessCall (flags : Script.Flags) (sig pk : List UInt8) (items : List (List
 /-- The memory of the caller for one input. -/
 abbrev witnessMemory (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) (empty : Bool)
     (sig pk : List UInt8) : Memory :=
-  flagMemory (carried (witnessed ctx.tx.body ctx.index coin items)) empty sig pk
+  memory (carried (witnessed ctx.tx.body ctx.index coin items)) empty sig pk
 
 /-- The objects of the call. -/
 theorem preparedCall (small : pk.length ≤ 10000) (limits : WitnessLimits items)
@@ -89,17 +88,17 @@ theorem witnessInput (held : Reserved H (witnessMemory ctx coin items empty sig 
         (by have := place row mem; omega) } }
 
 /-- The checker and the transaction. -/
-theorem spending (small : pk.length ≤ 10000) (short : sig.length ≤ 3840)
+theorem spending (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63) (paid : ctx.amount = coin.output.value)
     (witness : WitnessLimits items)
     (held : Reserved H (witnessMemory ctx coin items empty sig pk)) :
     CheckSig.Spending permissions H stack (witnessMemory ctx coin items empty sig pk) checkerAt
       coreAMD64TransactionCheckerSlot Core.Legacy.transaction cacheAt ctx version := by
-  have entry := (Verify.SequencePool.KeyHash.flagMemory.entry
-    (carried (witnessed ctx.tx.body ctx.index coin items)) empty .none short small).keep
+  have entry := (Verify.SequencePool.KeyHash.flagMemory.entry (sig := [])
+    (carried (witnessed ctx.tx.body ctx.index coin items)) empty .none (by decide) small).keep
   have keep : Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
-      (witnessMemory ctx coin items empty sig pk) := fun a inside =>
+      (witnessMemory ctx coin items empty sig pk) := Core.LongUnlock.keeps fun a inside =>
     (entry a inside).trans (witnessedKeeps witness a inside)
   have index : ctx.index < 2 ^ 32 := by
     have := limits.inputs

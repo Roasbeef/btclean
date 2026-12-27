@@ -168,7 +168,7 @@ theorem Loaded.insert (fixed : EvalFixed p H lib S base start fs E)
     (codeW : ∀ {heap blocks j}, HeapWork H S base heap blocks j → Code heap)
     (code : InsertCode p Code P fs (E.sp + low) E.vec out (E.sp + slot) t E.guard back g size i
       rows.length bytes.length) (df : u.directionFlag = false)
-    (full : rows.length = cap) (few : rows.length ≤ 1024) (le : i ≤ rows.length)
+    (full : rows.length = cap) (few : rows.length ≤ 1152) (le : i ≤ rows.length)
     (enter : CheckedArrives p u (fun t => ∃ m0,
       Calling (E.sp + low) fs P.outerRegs m0 (HeapService.new).base P.outerBack t ∧
       t.regs 7 = word (24 * grown rows.length) ∧

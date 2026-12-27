@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {post : State → Prop}
 
 /-- After the copy the top element of the main stack is removed. -/
-private theorem toAltEnd (fixed : EvalFixed p H lib S base start cell E)
+private theorem toAltEnd (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k u.mem s L) (rows : L.rows = front ++ [row])
     (site : EvalSite (E.during s L) (evalEntry + 5102) u)
     (done : Handled p H lib post S base start E mine k
@@ -55,7 +55,7 @@ private theorem toAltEnd (fixed : EvalFixed p H lib S base start cell E)
   have holdV : EvalHold (E.during { s with stack := stackItems front }
     (L.main old room' last' out cap rows')) v.regs := siteV.hold
   exact done v (L.main old room' last' out cap rows') ⟨siteV.pc, holdV⟩ r25 r26 r20 r12
-    (h.resume (k := k) (j := 0) (z := E.cursor) fixed items stageV)
+    (h.resume (k := k) (j := 0) (z := E.cursor) fixed exec items stageV)
 
 /-- OP_TOALTSTACK. -/
 theorem toAltRuns : OpcodeRuns 2 0x6b := by
@@ -78,7 +78,7 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     cell 344#64 8 _ (by simp [EvalCall.cells, EvalCall.during, nextPlace])
   have altStop := cell 352#64 8 (L.altOut + word (24 * L.altCap))
     (by simp [EvalCall.cells, EvalCall.during])
-  have small : L.altRows.length ≤ 1000 := by
+  have small : L.altRows.length ≤ 1100 := by
     have := at_.few
     rw [← h.altItems, stackItems_length] at this
     omega
@@ -95,13 +95,14 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     obtain ⟨v, path, failed⟩ := toAltNothing linked room hold.all.1 hold.all.2.2.2.1 read
       fixed.vecEven h.stage.stack.first (h.stage.stack.last.trans (by rw [none]; simp))
       hold.all.2.2.2.2.2.1 altStart altEnd fixed.errSome writeErr
-    exact .code path (Between.failed (j := 2) fixed h done hold failed)
+    exact .code path (Between.failed (j := 2) fixed at_.exec h done hold failed)
   have stack : s.stack = row.bytes :: stackItems front := by
     rw [← h.items, rows, stackItems_snoc]
   rw [stack] at done
   dsimp only at done
   have pushed : AltPushed p H lib post S base start E mine k s L row.bytes :=
-    fun v out cap rows' siteV between => toAltEnd fixed between rows ⟨siteV.pc, siteV.hold⟩ done
+    fun v out cap rows' siteV between =>
+      toAltEnd fixed at_.exec between rows ⟨siteV.pc, siteV.hold⟩ done
   have stage := h.stage
   rw [rows] at stage
   obtain ⟨-, last, few, -⟩ := stage.top fixed.during
@@ -121,8 +122,8 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
       (r14.trans (by rw [nextPlace, full]))
     have holdV := holdT.keep keptV
     refine .code path2 (Between.altGrow (u := v) (g := v.regs) (m := v.mem) (mine := mine) (k := k)
-      fixed (same.symm ▸ h) rows ⟨pcV, rfl, link, holdV.all.1, fun _ _ => rfl⟩ (by decide) dst pos
-      src full small fun w array a siteW between => ?_)
+      fixed at_.exec (same.symm ▸ h) rows ⟨pcV, rfl, link, holdV.all.1, fun _ _ => rfl⟩
+      (by decide) dst pos src full small fun w array a siteW between => ?_)
     have linkedW := fixed.linked.work fixed.ses between.stage.work
     have holdW := holdV.back siteW
     obtain ⟨pcW, x, mW⟩ := w
@@ -131,7 +132,8 @@ theorem toAltRuns : OpcodeRuns 2 0x6b := by
     subst pcE
     obtain ⟨z, path3, rfl⟩ := toAltGrown (r := x) linkedW
     exact .code path3 (pushed _ array _ _ ⟨rfl, holdW⟩ between)
-  · exact altPlace fixed (h.fewer (k := k + 1) (j := 1)) (lt_of_le_of_ne h.alt.fits full) rows
+  · exact altPlace fixed at_.exec (h.fewer (k := k + 1) (j := 1))
+      (lt_of_le_of_ne h.alt.fits full) rows
       ⟨rfl, holdT⟩ r8 r20 r14 pushed
 
 end BtcLean.Impl.ISA.RV64.CoreEval

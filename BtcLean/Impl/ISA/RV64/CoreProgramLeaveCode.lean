@@ -46,7 +46,7 @@ theorem badSize (linked : Linked p m) (hold : Regs (C.main src n) r)
   exact ⟨_, .refl, by dsimp only; decide, by vwp_regs [r2, r3, r4, r21], rfl⟩
 
 /-- The witness of a script hash is not empty. -/
-theorem anyItem (linked : Linked p m) (hold : Regs (C.main src n) r) (few : n ≤ 2048)
+theorem anyItem (linked : Linked p m) (hold : Regs (C.main src n) r) (few : n ≤ 2304)
     (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :
     CheckedArrives p ⟨programEntry + 354, r, m⟩ fun t =>
       if n = 0 then t.pc = programEntry + 278 ∧ Regs (C.leaving 0) t.regs ∧
@@ -69,7 +69,7 @@ theorem anyItem (linked : Linked p m) (hold : Regs (C.main src n) r) (few : n �
     exact ⟨_, .refl, by dsimp only; decide, hold, rfl⟩
 
 /-- The witness of a key hash has two items. -/
-theorem countTwo (linked : Linked p m) (hold : Regs (C.main src n) r) (few : n ≤ 2048)
+theorem countTwo (linked : Linked p m) (hold : Regs (C.main src n) r) (few : n ≤ 2304)
     (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :
     CheckedArrives p ⟨programEntry + 654, r, m⟩ fun t =>
       if n = 2 then t.pc = programEntry + 678 ∧ Regs (C.main src n) t.regs ∧ t.mem = m

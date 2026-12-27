@@ -102,7 +102,7 @@ theorem failStart (linked : Linked p m) (hold : Regs (C.holding out stop) r) :
 
 /-- Exactly one element must be left. -/
 theorem runCount (linked : Linked p m) (hold : Regs (C.holding out (out + word (24 * n))) r)
-    (few : n ≤ 2048) (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :
+    (few : n ≤ 2304) (some : C.err ≠ 0) (own : DataAccess p.writable C.err 4) :
     CheckedArrives p ⟨executeEntry + 524, r, m⟩ fun t =>
       if n = 1 then t.pc = executeEntry + 628 ∧ Regs (C.holding out (out + word (24 * n))) t.regs ∧
         t.regs 18 = r 18 ∧ t.mem = m

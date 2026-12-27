@@ -80,7 +80,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
       Loaded H S base start E mine (k + 3) u.mem n old room last out cap (front ++ row :: tail) []
         [] →
       Reach E 8638 ((8, out + word (24 * front.length)) :: pickKeep tail.length) u →
-      readLE u.mem (E.sp + 204#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1000 →
+      readLE u.mem (E.sp + 204#64) 4 = word op.toNat → front.length + (tail.length + 1) ≤ 1100 →
       Checking p H lib post S base start E mine k n
         (row.bytes :: stackItems (front ++ if roll then tail else row :: tail)) →
       Served p lib post u) :
@@ -190,7 +190,7 @@ theorem StackRuns.pickOrRoll (place : target op = evalEntry + BitVec.ofNat 64 23
 /-- The end of both opcodes. -/
 theorem pickPushed (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine (k + 2) u.mem n old room last out cap rows
-      [⟨696#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1024)
+      [⟨696#64, t, bytes⟩] []) (short : bytes.length ≤ 520) (few : rows.length ≤ 1152)
     (site : Reach E 8742 [(25, readLE u.mem (E.vec + 8#64) 8), (20, third)] u)
     (done : Checking p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by

@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalControl
   Checked claims:
   * `sigAddFailed`: the machine code stores the status 15 and goes to the
     common exit.
-  * `sigAddRuns`: the handler has the result of the reference.
+  * `sigAddRuns`: the handler has the result of the reference before
+    tapscript.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -53,16 +54,17 @@ theorem sigAddFailed (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top 
   exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply], rfl, rfl, rfl, rfl⟩
 
 /-- OP_CHECKSIGADD fails outside tapscript, as an opcode without a meaning. -/
-theorem sigAddRuns : OpcodeRuns 0 0xba := by
-  intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ _ done
+theorem sigAddRuns : EcdsaRuns 0 0xba := by
+  intro p H lib S base start cell E table tx cache ctx c encode pair mine old around
+    k data next s L u post at_ _ done
   have live : s.conditions.all id = true := at_.reached.resolve_right (by decide)
-  have ecdsa := around.spend.ecdsa
   have bad : handle c 0xba data next s = .error .badOpcode := by
     rw [handle, ite_eq_left live]
     change Script.Interpreter.checkSigAdd c s = _
     rw [Script.Interpreter.checkSigAdd]
-    rcases ecdsa with eq | eq <;> simp [eq]
+    exact ite_eq_left fun is => by
+      rw [is] at old
+      cases old
   rw [bad] at done
   have fixed := around.fixed
   have h := at_.between
@@ -79,14 +81,12 @@ theorem sigAddRuns : OpcodeRuns 0 0xba := by
   subst pcE
   have regs := hold.all
   have version : r 22 = 0 ∨ r 22 = 1 := by
-    rw [show r 22 = E.version from regs.2.2.2.2.2.2.2.1, around.spend.versionArg, versionWord]
-    split
-    · exact .inl rfl
-    · exact .inr rfl
+    rw [show r 22 = E.version from regs.2.2.2.2.2.2.2.1]
+    exact (around.spend old).versions
   have write : DataAccess p.writable E.err 4 := err_write fixed
   obtain ⟨v, path, failed⟩ := sigAddFailed (fixed.linked.work fixed.ses h.stage.work)
     (fixed.frame.room fixed.ses) regs.1 regs.2.2.2.2.2.1 alt altEnd fixed.errSome
     write version
-  exact .code path (Between.failed fixed h done hold failed)
+  exact .code path (Between.failed fixed at_.exec h done hold failed)
 
 end BtcLean.Impl.ISA.RV64.CoreEval

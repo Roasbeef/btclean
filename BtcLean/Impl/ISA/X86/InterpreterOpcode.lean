@@ -71,7 +71,7 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   /-- The opcode is not disabled. -/
   enabled : (Opcode.ofByte op).isDisabled = false
   /-- The stacks passed the last size check. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
+  few : s.stack.length + s.altStack.length ≤ 1100
   /-- The opcode count passed its check. A tapscript counts none. -/
   counted : s.opCount ≤ 201
   /-- The signature budget of a tapscript is a small number. -/
@@ -109,17 +109,24 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- In the call `E` the handler of the opcode `op` has the result of the
-reference and makes at most `cost` requests for storage. A number operand
-that is too long is excluded, because Core reports it with a C++ exception
-and the machine model has none. -/
-def OpcodeRun (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (E : EvalCall) (c : Context) (mine : List (Word × Nat))
-    (cost : Nat) (op : UInt8) : Prop :=
+reference and makes at most `cost` requests for storage. The operand may be
+a number that is too long only if `long` holds, because Core reports this
+with a C++ exception. -/
+def OpcodeRunIf (long : Prop) (p : Permissions) (H : Heap (Data p)) (lib : Library)
+    (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall) (c : Context)
+    (mine : List (Word × Nat)) (cost : Nat) (op : UInt8) : Prop :=
   ∀ {k : Nat} {data : List UInt8} {next : Nat} {s : ExecState} {L : Layout} {u : State}
     {post : State → Prop},
     AtHandler H S base start fs E mine (k + cost) op data next s L u →
-    handle c op data next s ≠ .error .invalidNumber →
+    (handle c op data next s = .error .invalidNumber → long) →
     Handled p H lib post S base start fs E mine k (handle c op data next s) → Served p lib post u
+
+/-- The same without operands that are too long. This form needs no
+assumption about exceptions. -/
+abbrev OpcodeRun (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base start : Memory) (fs : Word) (E : EvalCall) (c : Context) (mine : List (Word × Nat))
+    (cost : Nat) (op : UInt8) : Prop :=
+  OpcodeRunIf False p H lib S base start fs E c mine cost op
 
 /-- The handler of the opcode `op` has the result of the reference in every
 call. -/
@@ -160,13 +167,19 @@ theorem OpcodeRuns.ecdsa (runs : OpcodeRuns cost op) : EcdsaRuns cost op :=
   fun _ around => runs.run around
 
 /-- A handler may make fewer requests than allowed. -/
-theorem OpcodeRun.more (runs : OpcodeRun p H lib S base start fs E c mine cost op)
-    (le : cost ≤ cost') : OpcodeRun p H lib S base start fs E c mine cost' op := by
+theorem OpcodeRunIf.more {long : Prop}
+    (runs : OpcodeRunIf long p H lib S base start fs E c mine cost op) (le : cost ≤ cost') :
+    OpcodeRunIf long p H lib S base start fs E c mine cost' op := by
   intro k data next s L u post at_ numbers done
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le le
   refine runs (k := k) { at_ with between := Between.fewer (j := j) ?_ } numbers done
   rw [Nat.add_assoc]
   exact at_.between
+
+/-- The same without operands that are too long. -/
+theorem OpcodeRun.more (runs : OpcodeRun p H lib S base start fs E c mine cost op)
+    (le : cost ≤ cost') : OpcodeRun p H lib S base start fs E c mine cost' op :=
+  OpcodeRunIf.more runs le
 
 /-- A larger bound on the storage requests is also a bound. -/
 theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by

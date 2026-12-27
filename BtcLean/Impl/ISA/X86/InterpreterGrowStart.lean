@@ -58,8 +58,8 @@ theorem growStart (ses : Session p H lib S base fs) (linked : Linked p base)
   have room := frame.room ses (by decide)
   have link := h.call.link
   have top := h.call.top
-  have count : rows.length ≤ 1024 := h.full.trans_le h.small
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2048 := by unfold grown; omega
+  have count : rows.length ≤ 1152 := h.full.trans_le h.small
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
   have low : sp + 112#64 - 8 = sp + 104#64 := by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)

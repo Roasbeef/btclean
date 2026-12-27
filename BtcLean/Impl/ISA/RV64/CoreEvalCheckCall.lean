@@ -123,7 +123,7 @@ private theorem checkRequest (fixed : EvalFixed p H lib S base start cell E)
       H.Owned u.mem (E.sp + o) i :=
     h.work.owned (r := (E.sp + o, i)) ⟨S, List.mem_cons_self, fixed.frame.slot o i fit⟩
   obtain ⟨ownCode, codeAt⟩ := h.scriptData fixed
-  have fits := fixed.small
+  have fits := fixed.short spend.notTap
   have len : E.scriptCode.length = E.code.length - E.separator := List.length_drop
   have codePart : Part (E.codeStart, E.scriptCode.length) (E.data, E.code.length) := by
     refine Part.at_ (s := (E.data, E.code.length)) (word E.separator) _ ?_

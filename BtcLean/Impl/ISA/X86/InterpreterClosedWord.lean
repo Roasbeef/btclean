@@ -31,7 +31,7 @@ variable {out : Word} {count n : Nat}
 def closedWord (c : ConditionStack) : Word := (c.firstFalse.map word).getD 4294967295#64
 
 /-- The size of a list of headers gives their number. -/
-theorem headerCount (small : count ≤ 2048) :
+theorem headerCount (small : count ≤ 2304) :
     (out + (word (24 * count) + -out)).sshiftRight 3 * 12297829382473034411#64 = word count := by
   have := RV64.Eval.count out (n := count) (by omega)
   refine Eq.trans ?_ this
