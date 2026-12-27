@@ -16888,3 +16888,5 @@ import BtcLean.Impl.ISA.X86.HashServices
 import BtcLean.Impl.ISA.X86.ModelHashes
 import BtcLean.Impl.ISA.X86.ModelImplemented
 import BtcLean.Impl.ISA.X86.ModelLibrary
+import BtcLean.Impl.ISA.BlockRules.ConnectRun
+import BtcLean.Impl.ISA.RV64.Chain.Go.SliceBody

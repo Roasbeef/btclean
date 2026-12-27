@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockRules.ConnectRun
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockTransactions
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheConnectTx
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEach
