@@ -48806,6 +48806,7 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.fillVersion,
             ``ISA.RV64.EngineWitness.KeyHash.versionBuffer_frame,
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.words,
+            ``ISA.SpendImages.btcdRV64ShaWriteBase,
             ``ISA.RV64.Execute.serializerVersionCall]),
           (``ISA.RV64.EngineWitness.KeyHash.SerializerBody.fillVersion, [
             ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.saveVersion,
@@ -48829,8 +48830,7 @@ private def forEachRV64Path
             ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.RV64.Execute.versionBytes,
             ``ISA.RV64.checked_arrives_block]),
           (``ISA.RV64.Execute.serializerVersionCall, [
-            ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.SpendImages.btcdRV64ShaWriteBase,
-            ``ISA.RV64.checked_arrives_block])
+            ``ISA.SpendImages.btcdRV64TxEncodeBody, ``ISA.RV64.checked_arrives_block])
         ] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
