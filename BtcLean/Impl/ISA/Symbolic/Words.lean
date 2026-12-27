@@ -253,6 +253,25 @@ theorem quotient_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) (pos : 0 < b) :
     revert this
     simp
 
+/-- Signed division of small numbers in 64 bits. -/
+theorem quotient_small64 (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) (pos : 0 < b) :
+    quotient true (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = BitVec.ofNat 64 (a / b) := by
+  have nonzero : BitVec.ofNat 64 b ≠ 0 := fun eq => by
+    have := congrArg BitVec.toNat eq
+    rw [toNat_small (by omega)] at this
+    exact absurd this (by simp; omega)
+  rw [quotient, ite_eq_right nonzero, ite_eq_left rfl]
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sdiv_of_ne_or_ne, toInt_small ha, toInt_small hb,
+    toInt_small (lt_of_le_of_lt (Nat.div_le_self a b) ha)]
+  · rfl
+  · right
+    intro eq
+    have := congrArg BitVec.toInt eq
+    rw [toInt_small hb] at this
+    revert this
+    simp
+
 /-- The remainder of small numbers. -/
 theorem remainder_small (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     remainder true (BitVec.ofNat 32 a) (BitVec.ofNat 32 b) = BitVec.ofNat 32 (a % b) := by
@@ -482,5 +501,15 @@ theorem shift_left (a k : Nat) : BitVec.ofNat 64 a <<< k = BitVec.ofNat 64 (a * 
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   exact Nat.mod_mul_mod _ _ _
+
+/-- A signed 32-bit difference plus one that is not negative. -/
+theorem back_steps {a b : Nat} (some : 0 < b) (le : b ≤ a + 1) (small : a < 2 ^ 31) :
+    ((((((BitVec.ofNat 64 a).setWidth 32).signExtend 64 - BitVec.ofNat 64 b).setWidth
+      32).signExtend 64 + 1#64).setWidth 32).signExtend 64 = BitVec.ofNat 64 (a + 1 - b) := by
+  have sum : BitVec.ofNat 64 a - BitVec.ofNat 64 b + 1#64 = BitVec.ofNat 64 (a + 1 - b) := by
+    rw [← gap_ge le, BitVec.ofNat_add]
+    exact sub_add _ _ _
+  rw [narrow_ofNat, signed_small small, BitVec.setWidth_add _ _ (by decide), narrow_signed,
+    ← BitVec.setWidth_add _ _ (by decide), sum, narrow_ofNat, signed_small (by omega)]
 
 end BtcLean.Impl.ISA.Symbolic
