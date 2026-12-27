@@ -116,7 +116,7 @@ private theorem sizesSigLong (linked : Linked p m) (room : StackRoom p 68560 768
     (readObj : UserSpan p.readable (obj + 28#64) 4) (readSig : UserSpan p.readable (sig + 28#64) 4)
     (readPtr : UserSpan p.readable sig 8) (left : readLE m (obj + 28#64) 4 = word n)
     (inline : n ≤ 28) (right : readLE m (sig + 28#64) 4 = word (k + 29))
-    (ptr : readLE m sig 8 = s) (small : k ≤ 100000) :
+    (ptr : readLE m sig 8 = s) (small : k ≤ 1048576) :
     CheckedArrives p ⟨verifyEntry + 3225, r, f, m, fs⟩
       (SizesCompared r m fs vec obj s keep n k) := by
   have whole := linked
@@ -200,7 +200,7 @@ private theorem sizesBoth (linked : Linked p m) (room : StackRoom p 68560 768 0 
     (readPtr : UserSpan p.readable obj 8) (left : readLE m (obj + 28#64) 4 = word (n + 29))
     (ptr : readLE m obj 8 = d) (few : n ≤ 100000) (readPtr' : UserSpan p.readable sig 8)
     (right : readLE m (sig + 28#64) 4 = word (k + 29)) (ptr' : readLE m sig 8 = s)
-    (small : k ≤ 100000) :
+    (small : k ≤ 1048576) :
     CheckedArrives p ⟨verifyEntry + 3225, r, f, m, fs⟩
       (SizesCompared r m fs vec d s keep n k) := by
   have whole := linked
@@ -240,7 +240,7 @@ theorem compareSizes (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (cells : Cells m sp [(32#64, 8, vec), (56#64, 8, keep), (72#64, 8, sig)])
     (expected : Storage m obj d n) (given : Storage m sig s k)
     (readObj : UserSpan p.readable obj 32) (readSig : UserSpan p.readable sig 32)
-    (few : n ≤ 100000) (small : k ≤ 100000) :
+    (few : n ≤ 100000) (small : k ≤ 1048576) :
     CheckedArrives p ⟨verifyEntry + 3225, r, f, m, fs⟩
       (SizesCompared r m fs vec d s keep n k) := by
   have o28 := readObj.at_ 28#64 4 (by decide)
@@ -402,7 +402,7 @@ theorem comparePush {bytes given : List UInt8} (linked : Linked p m)
     (left : Storage m obj d bytes.length) (right : Storage m sig s given.length)
     (readObj : UserSpan p.readable obj 32) (readSig : UserSpan p.readable sig 32)
     (readD : UserSpan p.readable d bytes.length) (readS : UserSpan p.readable s given.length)
-    (few : bytes.length ≤ 100000) (small : given.length ≤ 100000)
+    (few : bytes.length ≤ 100000) (small : given.length ≤ 1048576)
     (at_ : ShaReply.argument m d (word bytes.length) = bytes)
     (at' : ShaReply.argument m s (word given.length) = given) :
     CheckedArrives p ⟨verifyEntry + 3225, r, f, m, fs⟩ (fun t =>

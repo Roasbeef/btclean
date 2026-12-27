@@ -36,7 +36,7 @@ structure PushEnv (p : Permissions) (fs guard obj data : Word) (code : List UInt
   /-- The guard has its value. -/
   canary : readLE m (fs + 40#64) 8 = guard
   /-- The script. -/
-  script : ScriptAt p m obj data code
+  script : ScriptAt p m obj data code 1048576
 
 /-- The written slots are in the used range. -/
 private theorem slots_part : ∀ q ∈ spots sp pushSlots,

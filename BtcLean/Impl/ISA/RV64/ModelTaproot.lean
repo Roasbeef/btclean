@@ -91,7 +91,7 @@ theorem taproot_checks (l : c.Fits) :
     texts := (leaf_tools l le_rfl le_rfl fits).texts
     tree := tree_tools l le_rfl fits
     vector := by
-      obtain ⟨read, mine, zero⟩ := (loop_image l).scalar
+      obtain ⟨read, mine, zero⟩ := (loop_image l.based).scalar
       have only : ∀ j < 1, Execute.vectorFlag + word j = Execute.vectorFlag := fun j lt => by
         obtain rfl : j = 0 := by omega
         exact BitVec.add_zero _

@@ -1,8 +1,6 @@
-import BtcLean.Impl.ISA.X86.EngineArguments
-import BtcLean.Impl.ISA.X86.EngineWitnessCode
-import BtcLean.Impl.ISA.X86.ModelEngine
 import BtcLean.Impl.ISA.X86.ModelGiven
 import BtcLean.Impl.ISA.X86.ModelNative
+import BtcLean.Impl.ISA.X86.ModelRelied
 
 /-!
   # The example memory with a witness before NewEngine runs on x86-64
@@ -39,9 +37,6 @@ def stocked (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
   Segment.loadWith (Segment.loadWith (start body i input sig pk)
     (WitnessFixture.parts ledge body items)) (given.parts body (word pk.length))
 
-/-- What the caller relies on: the bytes of the example and the memory above the stack. -/
-def Relied (x : Word) : Prop := live x ∨ 0x7e0000000000 ≤ x.toNat
-
 /-- The registers of the caller. It passes the amount and a pointer to the cached hashes. For a
 caller without cached hashes this pointer is nil. -/
 def asking (flags : Script.Flags) (i : Nat) (pk : List UInt8) (amount : Word)
@@ -51,42 +46,6 @@ def asking (flags : Script.Flags) (i : Nat) (pk : List UInt8) (amount : Word)
 variable {body : TxBody} {i n k : Nat} {input : TxIn} {sig pk : List UInt8} {a b x v base : Word}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount : Word}
   {text : Array (BitVec 8)} {access : Prop} {given : Given} {cache : Word}
-
-/-- These bytes are in use from the start. -/
-theorem relied_busy (h : Relied x) : Busy 0 x := by
-  rcases h with old | high
-  · exact busy_live old
-  refine ⟨.inr (by omega), fun mine => ?_⟩
-  have := records mine
-  omega
-
-/-- NewEngine keeps the bytes of the example. -/
-theorem lasting_relied (h : Lasting live old x) : Lasting Relied old x := ⟨.inl h.1, h.2⟩
-
-/-- NewEngine keeps the bytes above the stack. -/
-theorem relied_high (high : 0x7e0000000000 ≤ x.toNat) : Lasting Relied old x := by
-  refine ⟨.inr high, ?_⟩
-  have := x.isLt
-  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl]
-  omega
-
-/-- What NewEngine keeps lies below the arena or above the stack. -/
-theorem relied_place (h : Lasting Relied old x) :
-    (x.toNat < 0x4000000 ∨ 0x7e0000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
-  obtain ⟨old' | high, away⟩ := h
-  · exact (lasting_low ⟨old', away⟩).imp_left .inl
-  refine ⟨.inr high, fun mine => ?_⟩
-  have := records mine
-  omega
-
-/-- A range of these bytes misses the arena and the stack. -/
-theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x7e0000000000) :
-    DisjointRead b k a n := by
-  intro j hj
-  have := (relied_place ⟨alive.2 j hj, away j hj⟩).1
-  rw [BitVec.toNat_sub]
-  omega
 
 /-- The parts for spent outputs change only the two arguments for the fetcher, and bytes behind
 the cached hashes and behind the witness. -/
@@ -116,42 +75,22 @@ theorem stocked_read (r : Room ledge items) (few : a.toNat + n ≤ 0x7d00000000d
   Spans.keep (P := fun x : Word => x.toNat < 0x7d00000000d0 ∧ (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat))
     (fun _ h => stocked_same r h.1 h.2) (interval (by omega) fun x lo hi => by omega)
 
+/-- The example with a witness has the common bytes. -/
+theorem stocked_based (r : Room ledge items) :
+    Based body i input sig pk (stocked body i input sig pk items given) :=
+  fun _ few away => stocked_same r few (by omega)
+
 /-- A linked symbol. -/
 theorem stocked_symbol (r : Room ledge items)
     (root : Span (fun x => permissions.readable x ∧ Rooted x) base text.size)
     (h : Loaded live old (start body i input sig pk) base text access) :
     Loaded Relied old (stocked body i input sig pk items given) base text access :=
-  ⟨fun j lt => (stocked_same r (by have := (root.2 j lt).2.2.1; omega)
-      (.inr (by have := (root.2 j lt).2.1; omega))).trans (h.1 j lt), h.2.1,
-    h.2.2.1.mono fun _ => .inl, h.2.2.2⟩
+  (stocked_based r).symbol root h
 
 /-- The tables of the opcodes. -/
 theorem stocked_tables (l : Fits body i input sig pk) (r : Room ledge items) :
     LiveTables (stocked body i input sig pk items given) btcdAMD64Slot btcdAMD64OpcodesBase
-      btcdAMD64SuccessBase := by
-  obtain ⟨slot, rows⟩ := tables l
-  have at_ : btcdAMD64OpcodesBase.toNat < 2 ^ 32 ∧ 0x4058 ≤ btcdAMD64OpcodesBase.toNat ∧
-      btcdAMD64SuccessBase.toNat < 2 ^ 32 ∧ 0x4058 ≤ btcdAMD64SuccessBase.toNat := by decide
-  refine ⟨(stocked_read r (by decide) (.inr (by decide))).trans slot, fun op => ?_⟩
-  obtain ⟨name, width, success⟩ := rows op
-  have small := op.toBitVec.isLt
-  have row : (Tokenizer.record btcdAMD64OpcodesBase op).toNat =
-      btcdAMD64OpcodesBase.toNat + op.toBitVec.toNat * 32 := by
-    simp only [Tokenizer.record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.truncate_eq_setWidth,
-      BitVec.toNat_setWidth, BitVec.reduceToNat]
-    omega
-  have field : (Tokenizer.record btcdAMD64OpcodesBase op + 24).toNat =
-      btcdAMD64OpcodesBase.toNat + op.toBitVec.toNat * 32 + 24 := by
-    rw [BitVec.toNat_add, row]
-    change (_ + 24) % _ = _
-    omega
-  have hit : (btcdAMD64SuccessBase + op.toBitVec.zeroExtend 64).toNat =
-      btcdAMD64SuccessBase.toNat + op.toBitVec.toNat := by
-    rw [BitVec.toNat_add, BitVec.zeroExtend, BitVec.toNat_setWidth]
-    omega
-  exact ⟨(stocked_same r (by omega) (.inr (by omega))).trans name,
-    (stocked_read r (by omega) (.inr (by omega))).trans width,
-    (stocked_same r (by omega) (.inr (by omega))).trans success⟩
+      btcdAMD64SuccessBase := (stocked_based r).tables l
 
 /-- A field of the caller outside the slice of the witness. -/
 theorem stocked_field (r : Room ledge items)
