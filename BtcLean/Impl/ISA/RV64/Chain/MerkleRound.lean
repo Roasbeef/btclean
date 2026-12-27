@@ -64,7 +64,7 @@ theorem Level.site {q : Nat → Word} (level : Level p H v b n cap r m c xs.leng
   have part : Part (c + BitVec.ofNat 64 (32 * (xs.length - 1)), 32) (c, 32 * xs.length) :=
     part_slice (by omega)
   obtain ⟨⟨first, last, full, own, wrap, live, fit, row⟩, from_, stackIn, vectorIn, keeps, blocks,
-    rooms, spare, short⟩ := level
+    rooms, spare, short, _⟩ := level
   obtain ⟨nonzero, live⟩ := live (by omega)
   have small : 64 * xs.length ≤ largeLimit := by
     obtain less | old := spare odd
@@ -146,7 +146,7 @@ theorem leads_pad (heaps : lib.Covers (heapLibrary H))
     four, five, six, small, r11⟩ := site'
   have level' := level
   obtain ⟨⟨first, last, full, own, wrap, live, fit, row⟩, from_, stackIn, vectorIn, keeps, blocks,
-    rooms, spare, short⟩ := level'
+    rooms, spare, short, _⟩ := level'
   have offStack := (level.apart stackTaken two.symm).symm
   have offVector := (level.apart vectorTaken three.symm).symm
   have twice : foldLevel (xs ++ [xs[xs.length - 1]]) = foldLevel xs := by
@@ -255,7 +255,7 @@ theorem leads_pairs (cover : lib.Covers (pairLibrary p)) (site : RootSite p H v 
     four, five, six, small, r11⟩ := site'
   have level' := level
   obtain ⟨⟨first, last, full, own, wrap, live, fit, row⟩, from_, stackIn, vectorIn, keeps, blocks,
-    rooms, spare, short⟩ := level'
+    rooms, spare, short, _⟩ := level'
   have offStack := (level.apart stackTaken two.symm).symm
   have offVector := (level.apart vectorTaken three.symm).symm
   have limit : 32 * ys.length < 2 ^ 63 := Nat.lt_of_le_of_lt short (by decide)

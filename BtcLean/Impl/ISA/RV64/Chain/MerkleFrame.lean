@@ -109,6 +109,8 @@ structure Level (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat)
     xs.length = n ∧ c = b ∧ ∀ k, H.room m k → H.room heap k
   /-- There are not too many hashes. -/
   short : 32 * xs.length ≤ largeLimit
+  /-- A vector without a block has not grown. -/
+  same : size = 0 → c = b
 
 /-- The block of a level is apart from every other range that was in use. -/
 theorem Level.apart {c : Word} {size : Nat} (h : Level p H v b n cap r m c size xs heap)
@@ -135,7 +137,7 @@ theorem Level.changes {c : Word} {size : Nat} (h : Level p H v b n cap r m c siz
     ⟨(h.row.live pos).1, block ▸ (h.row.live pos).2⟩, fit, row⟩, h.from_,
     fun i lt => taken ▸ h.stack i lt, fun i lt => taken ▸ h.vector i lt, fun x own' gap => ?_,
     fun a k live ne => block ▸ h.blocks a k live ne, fun k all => room' ▸ h.room k all, ?_,
-    short⟩
+    short, h.same⟩
   · have old := h.keeps x own' gap
     refine ⟨(new x fun q mem => ?_).trans old.1, taken ▸ old.2⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -205,7 +207,8 @@ theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
     by rw [double]; exact wrap, fun _ => ⟨nonzero, by rw [double]; exact live⟩, by simp; omega,
     hashes_append (hashes_copy h.row.row copied) ?_⟩, fun x hit old => ?_, fun i lt => ?_, vector,
     fun x own gap => ?_, fun a k live ne => ?_, fun k all => ?_, fun _ => .inl (by simp; omega),
-    (by simp; omega : 32 * (xs ++ [xs[xs.length - 1]]).length ≤ 64 * n).trans site.small⟩
+    (by simp; omega : 32 * (xs ++ [xs[xs.length - 1]]).length ≤ 64 * n).trans site.small,
+    fun none => absurd none (by omega)⟩
   · have := h.row.row (xs.length - 1) (by omega)
     refine spells_copy this ?_
     rw [Hash256.bytes, Hash256.length_val]

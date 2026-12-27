@@ -54,7 +54,8 @@ structure Bottom (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b
   saved : RootSaved p lib cell r heap
   /-- The level. -/
   level : ∃ c size ys, Level p H v b n cap r m c size ys heap ∧ ys.length ≤ 1 ∧ u 18 = c ∧
-    u 26 = c + BitVec.ofNat 64 (32 * ys.length) ∧ (computeMerkleRoot ys).1 = (computeMerkleRoot xs).1
+    u 26 = c + BitVec.ofNat 64 (32 * ys.length) ∧
+    (computeMerkleRoot ys).1 = (computeMerkleRoot xs).1
   /-- The flag. -/
   flag : r 12 ≠ 0#64 → u 20 = if f || (computeMerkleRoot xs).2 then 1#64 else 0#64
   /-- The stack pointer. -/
@@ -155,7 +156,8 @@ theorem Level.start (site : RootSite p H v b n cap r m) (row : Row p H v b cap x
     Level p H v b n cap r m b cap xs heap := by
   have now : Level p H v b n cap r m b cap xs m :=
     ⟨row, fun _ hit _ => hit, site.stackTaken, site.vectorTaken, .refl, fun _ _ live _ => live,
-      fun k all => room_part all, fun _ => .inr ⟨size, rfl, fun _ => id⟩, by have := site.small; omega⟩
+      fun k all => room_part all, fun _ => .inr ⟨size, rfl, fun _ => id⟩,
+      by have := site.small; omega, fun _ => rfl⟩
   exact now.quiet site old .refl
 
 /-- The start of the function. -/
