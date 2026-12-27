@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Leaf
 import BtcLean.Impl.ISA.RV64.Chain.Go.MessageLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.RV64.Chain.NumberWords
 
 /-!
   # A data push of btcd's ScriptBuilder on RV64
@@ -26,22 +26,6 @@ open Wide Go
 
 variable {G : Program} {S : Given} {r q : Nat → Word} {m heap : Memory} {d : Word} {n : Nat}
   {bytes : List UInt8}
-
-/-- The bytes behind the first one. -/
-private theorem owned_behind {read write : Word → Prop} {a : Word} {c : Nat}
-    (own : Owned read write 1 (a, c)) (le : n + 1 ≤ c) : Owned read write 1 (a + 1#64, n) := by
-  have near : ((1#64 : Word) - 0).toNat + n ≤ c := by
-    change 1 + n ≤ c
-    omega
-  exact ⟨⟨Nat.mod_one _, span_of .add .base near own.read⟩, span_of .add .base near own.write⟩
-
-/-- The first bytes. -/
-private theorem owned_front {read write : Word → Prop} {a : Word} {c : Nat}
-    (own : Owned read write 1 (a, c)) (le : n ≤ c) : Owned read write 1 (a, n) := by
-  have near : ((0 : Word) - 0).toNat + n ≤ c := by
-    change 0 + n ≤ c
-    omega
-  exact ⟨⟨Nat.mod_one _, span_of .base .base near own.read⟩, span_of .base .base near own.write⟩
 
 set_option maxRecDepth 65536 in
 /-- addData copies the data behind the length. The script lies at `e` now. -/
