@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.StreamTexts.Messaging
   * `Texts.create`, `Messaging.print`, `Messaging.text`, `Messaging.destroy`: the calls that
     print a message on the stack of the caller. The strings of the reject path stay.
   * `Messaging.stores`: the caller may write to its stack between the calls.
+  * `FreshState.past`: the state has no verdict while the message is printed.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -182,5 +183,21 @@ theorem Messaging.destroy (h : Messaging p H M R c a bs ts m1 m)
   · exact (texts.live u mem).past step (texts.step.owned (texts.slot u mem))
       (by simpa using off u mem) (fun g gone => (h.new g gone).apart (texts.slot u mem))
       (h.others u mem)
+
+/-- A fresh state survives the return of other blocks. -/
+theorem FreshState.past {gone : List (Word × Nat)} (h : FreshState p H a m)
+    (step : Since H gone T c m heap) (gap : ∀ q ∈ T, Apart q (a, 72))
+    (away : ∀ g ∈ gone, Apart g (a, 72)) : FreshState p H a heap := by
+  obtain ⟨object, taken, mode, reason, message⟩ := h
+  have off : ∀ q ∈ gone ++ T, Apart q (a, 72) := fun q mem =>
+    (List.mem_append.mp mem).elim (away q) (gap q)
+  have copy : Copy m heap a a 72 := fun _ lt =>
+    step.keeps.byte taken (fun q mem => (off q mem).reads) lt
+  refine ⟨object, fun i lt => step.used _ (taken i lt) (outside_iff.mpr fun g mem hit => ?_),
+    by rv_fact, by rv_fact, by rv_fact⟩
+  refine away g mem _ hit ?_
+  rw [Hits, Tokenizer.word]
+  rw [show a + BitVec.ofNat 64 i - a = BitVec.ofNat 64 i by ring, BitVec.toNat_ofNat]
+  omega
 
 end BtcLean.Impl.ISA.RV64.Chain
