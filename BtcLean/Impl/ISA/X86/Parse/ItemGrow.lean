@@ -56,7 +56,7 @@ def ItemGrown (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind
     (r : Nat → Word) (a b h e : Word) (size goal n : Nat) (x : UInt64) (rest tail : List UInt8)
     (len : Nat) (heap : Memory) (t : State) : Prop :=
   ItemDone p lib H fs kind v r a b h e size goal n len rest heap t ∨
-  ∃ d k, t.pc = coreAMD64ReadTxBase + 1621#64 ∧
+  ∃ d k, t.pc = coreAMD64ReadTxBase + 1621#64 ∧ t.fsBase = fs ∧
     ItemOpen p lib H fs kind v r a b h e d size goal n k x tail heap t.regs t.mem
 
 set_option maxRecDepth 65536 in
@@ -147,7 +147,7 @@ theorem itemGrow (site : ReaderSite p r l a b h size 4824 4832 24)
   have mid := (s.next (w := q) site spot headerTaken total
     (by simpa [Covered] using ⟨.inr (.inl .refl), .inr (.inr (by region))⟩) env feed2
     (by x_fact) (by x_fact) (by x_fact) slots2).cast (Nat.zero_add _)
-  refine .done (.inr ⟨d', k, rfl, ⟨mid, some, small, part,
+  refine .done (.inr ⟨d', k, rfl, rfl, ⟨mid, some, small, part,
     { item with block := { item.block with fresh := (item.block.fresh.since now).since step } },
     by x_fact, by x_fact, by x_fact, by x_fact⟩⟩)
 

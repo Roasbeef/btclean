@@ -29,7 +29,7 @@ def ItemSized (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind
     (r : Nat → Word) (a b h e : Word) (size goal n : Nat) (rest : List UInt8) (heap : Memory)
     (t : State) : Prop :=
   (∃ x tail, readSize rest = some (x, tail) ∧ x.toNat ≤ sizeLimit ∧
-    t.pc = coreAMD64ReadTxBase + 1386#64 ∧
+    t.pc = coreAMD64ReadTxBase + 1386#64 ∧ t.fsBase = fs ∧
     ItemMid p lib H fs kind v r a b h e e size goal n heap 0 tail t.regs t.mem ∧
     ItemBlank e t.mem ∧ t.regs 0 = x.toBitVec) ∨
   (Codec.decode (α := CountedList UInt8) rest = none ∧ Thrown t)
@@ -57,7 +57,7 @@ theorem itemStart (env : ParseHost p lib H fs kind v heap)
   refine leads_branch (fun no => absurd no more) fun _ => ?_
   x_run code'
   refine leads_pause (known := fun out =>
-    Changes [(e, 24), (h + 8#64, 8), (r 4 - 4824#64, 4568)] heap out ∧
+    Changes [(e, 24), (h + 8#64, 8), (r 4 - 4824#64, 4512)] heap out ∧
     ItemBlank e out ∧ readLE out (h + 8#64) 8 = e + 24#64 ∧
     readLE out (r 4 - 320#64) 8 = 2144282#64 ∧ ParseHost p lib H fs kind v out)
     ⟨by region, ⟨by x_fact, by x_fact, by x_fact⟩, by x_fact, by x_fact, env⟩
@@ -78,20 +78,23 @@ theorem itemStart (env : ParseHost p lib H fs kind v heap)
     or (fun none _ thrown =>
       .inr ⟨bytes_none (few.trans (by decide)) (by rw [readBytes, none]; rfl), thrown⟩)
     with x tail q m2 found less same step2 feed2 ⟨q0, limit⟩
-  have step2' : Since H [] [(a, 32), (r 4 - 4824#64, 4568)] 0 m1 m2 :=
+  have step2' : Since H [] [(a, 32), (r 4 - 4824#64, 4512)] 0 m1 m2 :=
     step2.free.parts (by simpa using ⟨.inl .refl, .inr (by region)⟩)
   have row1 := step1.owned rowTaken
   have same2 := step2'.copy row1 (by simpa using ⟨by region, by region⟩)
   have head2 := step2'.copy (step1.owned (taken_part headerTaken (b := h + 8#64) (k := 8)
     (by region))) (by simpa using ⟨by region, by region⟩)
-  have all : Since H [] [(a, 32), (h + 8#64, 8), (e, 24), (r 4 - 4824#64, 4568)] 0 heap m2 :=
+  have callee : Since H [] [(a, 32), (h + 8#64, 8), (e, 24), (r 4 - 4824#64, 4512)] 0 heap m2 :=
     (step1.parts (by simpa using ⟨.inr (.inr (.inl .refl)), .inr (.inl .refl), .inr (.inr
       (.inr .refl))⟩)).inside step2'
       (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inr .refl))⟩)
-  have locals := all.copy (taken_part stackTaken (show Part (r 4 - 304#64, 48) _ by region))
+  have locals := callee.copy (taken_part stackTaken (show Part (r 4 - 304#64, 48) _ by region))
     (by simpa using ⟨by region, by region, by region, by region⟩)
+  have all : Since H [] [(a, 32), (h + 8#64, 8), (e, 24), (r 4 - 4824#64, 4568)] 0 heap m2 :=
+    callee.parts (by simpa using ⟨.inl .refl, .inr (.inl .refl), .inr (.inr (.inl .refl)),
+      .inr (.inr (.inr (by region)))⟩)
   have ⟨b1, b2, b3⟩ := blank
-  refine .done (.inl ⟨x, tail, found, limit, rfl, ⟨env, by x_fact, by x_fact, by x_fact,
+  refine .done (.inl ⟨x, tail, found, limit, rfl, rfl, ⟨env, by x_fact, by x_fact, by x_fact,
     slots.copied locals, feed2, pair1.since step2' (by simpa using ⟨by region, by region⟩),
     all, by x_fact⟩, ⟨by x_fact, by x_fact, by x_fact⟩, q0⟩)
 

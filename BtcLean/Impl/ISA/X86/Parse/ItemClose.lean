@@ -83,7 +83,7 @@ theorem itemClosed (site : ReaderSite p r l a b h size 4824 4832 24)
       (rest.length - tail.length) tail w out :=
     ⟨env', u4, u13, df, slots', feed', pair.since more (by simpa using by region), total,
       by x_fact⟩
-  refine .done (.inl ⟨x, tail, decoded, took, ?_, mid, ?_⟩)
+  refine .done (.inl ⟨x, tail, decoded, took, ?_, rfl, mid, ?_⟩)
   · change (if _ then _ else _) = _
     rw [count, BitVec.toNat_ofNat, Nat.mod_eq_of_lt word]
   · refine made.since more (fun q mem y hit => ?_) (fun i lt _ => rows i lt)

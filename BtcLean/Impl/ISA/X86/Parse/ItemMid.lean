@@ -86,7 +86,7 @@ def ItemDone (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind 
     (t : State) : Prop :=
   (∃ x rest', Codec.decode rest = some (x, rest') ∧ rest'.length + 1 ≤ rest.length ∧
     t.pc = (if goal ≤ len + 1 then coreAMD64ReadTxBase + 1968#64
-      else coreAMD64ReadTxBase + 1328#64) ∧
+      else coreAMD64ReadTxBase + 1328#64) ∧ t.fsBase = fs ∧
     ItemMid p lib H fs kind v r a b h e (e + 24#64) size goal n heap
       (rest.length - rest'.length) rest' t.regs t.mem ∧
     Made H itemLayout (H.taken heap) e x t.mem) ∨
