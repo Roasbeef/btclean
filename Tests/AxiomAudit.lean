@@ -20050,6 +20050,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_lookup
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.index_node
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_addToBlockIndex
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderIndexAt.grown
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start

@@ -13029,6 +13029,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AddToBlockIndex
 import BtcLean.Impl.ISA.RV64.Chain.EntryInsert
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndex
 import BtcLean.Impl.ISA.RV64.Chain.HeaderIndexAt
+import BtcLean.Impl.ISA.RV64.Chain.IndexGrown
 import BtcLean.Impl.ISA.RV64.Chain.IndexRenewed
 import BtcLean.Impl.ISA.RV64.Chain.TreeNext
 import BtcLean.Impl.ISA.RV64.Chain.AcceptHeader.LogCall
