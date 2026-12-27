@@ -226,6 +226,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Objects
 import BtcLean.Impl.ISA.RV64.Chain.SigOps
 import BtcLean.Impl.ISA.RV64.Chain.LegacySigOps
 import BtcLean.Impl.ISA.RV64.Chain.IsCoinBase
+import BtcLean.Impl.ISA.RV64.Chain.ValueOut
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
