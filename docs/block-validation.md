@@ -320,6 +320,8 @@ state the same as on RV64.
 | `CheckBlock` | Core x86-64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CheckBlock.lean) |
 | `CheckWitnessMalleation` | Core x86-64 | [`leads_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CheckWitness.lean) |
 | `ContextualCheckBlock` | Core x86-64 | [`leads_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlock.lean) |
+| `CalculateSequenceLocks` | Core x86-64 | [`leads_calculateSequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/CalculateSequenceLocks.lean) |
+| `SequenceLocks` | Core x86-64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/X86/Chain/SequenceLocks.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 
 ## The rule

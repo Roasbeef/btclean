@@ -420,6 +420,7 @@ import BtcLean.Impl.ISA.X86.Chain.UintShr
 import BtcLean.Impl.ISA.X86.Chain.UintToArith
 import BtcLean.Impl.ISA.X86.Chain.WorkCompare
 import BtcLean.Impl.ISA.X86.Chain.BlockLeaves
+import BtcLean.Impl.ISA.X86.Chain.CalculateSequenceLocks
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.Adding
 import BtcLean.Impl.ISA.X86.Chain.CheckBlock.BlockCover
@@ -511,6 +512,7 @@ import BtcLean.Impl.ISA.X86.Chain.ContextBlock.Waiting
 import BtcLean.Impl.ISA.X86.Chain.ContextBlock.Weight
 import BtcLean.Impl.ISA.X86.Chain.ContextBlock.Witness
 import BtcLean.Impl.ISA.X86.Chain.ContextualCheckBlock
+import BtcLean.Impl.ISA.X86.Chain.CopyLoop
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.CallMemory
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Images
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Kept
@@ -521,7 +523,6 @@ import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckWitness
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsContextualCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.TreeLive
-import BtcLean.Impl.ISA.X86.Chain.CopyLoop
 import BtcLean.Impl.ISA.X86.Chain.EraseFrame
 import BtcLean.Impl.ISA.X86.Chain.EraseRoom
 import BtcLean.Impl.ISA.X86.Chain.HashPairs
@@ -535,6 +536,9 @@ import BtcLean.Impl.ISA.X86.Chain.Leaves.WtxCopying
 import BtcLean.Impl.ISA.X86.Chain.Leaves.WtxRegs
 import BtcLean.Impl.ISA.X86.Chain.LegacySigOps
 import BtcLean.Impl.ISA.X86.Chain.LegacySigOps.Counting
+import BtcLean.Impl.ISA.X86.Chain.LockSort
+import BtcLean.Impl.ISA.X86.Chain.LockTimes
+import BtcLean.Impl.ISA.X86.Chain.LockWords
 import BtcLean.Impl.ISA.X86.Chain.MerkleFrame.CallView
 import BtcLean.Impl.ISA.X86.Chain.MerkleFrame.MerkleCover
 import BtcLean.Impl.ISA.X86.Chain.MerkleFrame.MerklePadded
@@ -561,6 +565,11 @@ import BtcLean.Impl.ISA.X86.Chain.RootReject
 import BtcLean.Impl.ISA.X86.Chain.Ruled
 import BtcLean.Impl.ISA.X86.Chain.ScriptCopy
 import BtcLean.Impl.ISA.X86.Chain.ScriptSize
+import BtcLean.Impl.ISA.X86.Chain.SequenceLocks
+import BtcLean.Impl.ISA.X86.Chain.SequenceLoop
+import BtcLean.Impl.ISA.X86.Chain.SequenceLoop.Ending
+import BtcLean.Impl.ISA.X86.Chain.SequenceLoop.Frame
+import BtcLean.Impl.ISA.X86.Chain.SequenceLoop.Setting
 import BtcLean.Impl.ISA.X86.Chain.SetAdd
 import BtcLean.Impl.ISA.X86.Chain.SetDescend
 import BtcLean.Impl.ISA.X86.Chain.SetDescend.Walking
