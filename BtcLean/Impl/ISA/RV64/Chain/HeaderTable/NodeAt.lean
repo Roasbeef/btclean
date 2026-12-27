@@ -20,6 +20,8 @@ open Wide
 
 /-- The node at `x` holds the block hash `k`. -/
 structure NodeAt (p : Permissions) (x : Word) (k : Hash256) (m : Memory) : Prop where
+  /-- The program may read the node. -/
+  shown : Shown p.readable 8 (x, 200)
   /-- The program may change the address of the next node. -/
   next : Owned p.readable p.writable 8 (x, 8)
   /-- The place of the block hash. -/

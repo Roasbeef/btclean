@@ -41,12 +41,6 @@ structure LinkSpace (p : Permissions) (h b : Word) (n : Nat) (ks : List Word)
 
 variable {p : Permissions} {h b : Word} {n : Nat} {ks : List Word} {r : Nat → Word}
 
-/-- Ranges that are apart have different starts. -/
-theorem apart_ne {a c : Word} {j k : Nat} (gap : Apart (a, j) (c, k)) (one : 0 < j) (two : 0 < k) :
-    a ≠ c := by
-  rintro rfl
-  refine gap a ?_ ?_ <;> simpa [Hits] using ‹_›
-
 /-- The nodes and the word that leads to them have different addresses. -/
 theorem nodup_parts (apart : (tableParts h b n ks).Pairwise Apart) :
     ((h + 16#64) :: ks).Nodup := by
