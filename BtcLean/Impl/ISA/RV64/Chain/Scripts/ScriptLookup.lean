@@ -201,8 +201,8 @@ set_option maxRecDepth 65536 in
 /-- The function looks up the key of the transaction. -/
 theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos coins F m)
     (cover : lib.Covers (compareLibrary p))
-    (cache : ScriptTable p r K.place table marks entries m) (long : key.length = 32) {u : Nat → Word}
-    {mid : Memory} (regs : ScriptRegs r u) (frame : u 8 = r 2 - 608#64)
+    (cache : ScriptTable p r K.place table marks entries m) (long : key.length = 32)
+    {u : Nat → Word} {mid : Memory} (regs : ScriptRegs r u) (frame : u 8 = r 2 - 608#64)
     (changes : Changes [(r 2 - 4848#64, 4848)] m mid)
     (saved : ScriptSaved p lib cell r flags mid) (text : Spells (r 2 - 608#64) key mid) :
     Leads p lib ⟨coreRV64CheckInputScriptsBase + 258#64, u, mid⟩
