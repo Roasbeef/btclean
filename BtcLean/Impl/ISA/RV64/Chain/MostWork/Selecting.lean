@@ -7,8 +7,8 @@ import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionSteps
 
   Checked claims:
   * `SelectSaved.copied`: the saved registers survive a step that keeps the frame.
-  * `Selecting.quiet`, `Selecting.blamed`, `Selecting.erased`: the state survives the steps of the
-    program.
+  * `Selecting.quiet`, `Selecting.blamed`, `Selecting.erased`, `Selecting.noted`: the state
+    survives the steps of the program.
   * `Selecting.left`: the allocator has room for a node for each entry without a mark.
 -/
 
@@ -174,5 +174,60 @@ theorem Selecting.erased (h : Selecting p lib H cell K V r m V' c mid)
     · exact .inl ((dropped.mem x).mpr ⟨mem, same⟩)
   · simp only [movingParts, List.mem_cons, List.mem_append]
     exact .inr (.inr (.inl mem))
+
+/-- The state after the mark on the entry `e`. -/
+abbrev ChainView.mark (V : ChainView) (e : Word) (D : Shape) (key : Word → Word) : ChainView :=
+  { V with
+    status := Function.update V.status e (V.status e ||| 64#64)
+    changed := D
+    changedKey := key }
+
+/-- A mark is new on an entry without a flag. -/
+theorem unmarked_mark {D : Shape} {key : Word → Word} (nodup : K.known.Nodup)
+    (mem : e ∈ K.known) (clean : V.status e &&& 96#64 = 0#64) :
+    unmarked K (V.mark e D key) + 1 = unmarked K V := by
+  have flag : ¬(V.status e ||| 64#64) &&& 96#64 = 0#64 := by
+    generalize V.status e = x
+    bv_decide
+  have rest : (K.known.erase e).countP (fun x => (V.mark e D key).status x &&& 96#64 = 0#64) =
+      (K.known.erase e).countP fun x => V.status x &&& 96#64 = 0#64 := by
+    refine List.countP_congr fun x inside => ?_
+    rw [show (V.mark e D key).status x = V.status x from
+      Function.update_of_ne (nodup.mem_erase_iff.mp inside).1 _ _]
+  have order := List.perm_cons_erase mem
+  rw [unmarked, unmarked, order.countP_eq, order.countP_eq, List.countP_cons, List.countP_cons,
+    rest, show (V.mark e D key).status e = V.status e ||| 64#64 from Function.update_self ..,
+    ite_eq_right (by simpa using flag), ite_eq_left (by simpa using clean)]
+
+/-- The program marks an entry that the node cannot follow, and it adds the entry to the set of
+changed entries. -/
+theorem Selecting.noted (h : Selecting p lib H cell K V r m V' c mid) {D : Shape}
+    {key : Word → Word} (step : Since H [] W d mid heap) (small : d ≤ 1)
+    (inside : ∀ q ∈ W, ∃ s ∈ movingParts (selectStack r) K V', Part q s)
+    (same : Frozen p mid heap) (frame : Copy mid heap (r 2 - 120#64) (r 2 - 120#64) 120)
+    (here : SelectionAt p H (selectStack r) K (V'.mark e D key) heap) (known : e ∈ K.known)
+    (clean : V'.status e &&& 96#64 = 0#64) (bad : ¬Usable K.tree V.active V.status e)
+    (mem : e ∈ D.list.map key) (more : ∀ k ∈ V'.changed.list.map V'.changedKey, k ∈ D.list.map key)
+    (fresh : ∀ y ∈ D.list, y ∈ V'.changed.list ∨ Unused H mid (y, 40)) :
+    Selecting p lib H cell K V r m (V'.mark e D key) (c + 1) heap where
+  saved := h.saved.copied same frame
+  same := h.same.trans same
+  here := here
+  narrowed := h.narrowed.marked bad mem more
+  trail := h.further (step.less small) (by simp) inside
+  anew := fun y mem => (fresh y mem).elim (h.anew y) fun new => .inr (new.anew h.trail)
+  cost := by
+    have nodup : K.known.Nodup := h.here.beside.2.2.2.2.2.imp fun gap =>
+      apart_ne gap (by decide) (by decide)
+    rw [Nat.add_assoc, Nat.add_comm 1, unmarked_mark nodup known clean, h.cost]
+  stored := fun x listed => by
+    by_cases same : x = e
+    · subst same
+      rw [show (V'.mark x D key).status x = V'.status x ||| 64#64 from Function.update_self ..]
+      have := h.stored x listed
+      generalize V'.status x = w at *
+      bv_decide
+    · rw [show (V'.mark e D key).status x = V'.status x from Function.update_of_ne same _ _]
+      exact h.stored x listed
 
 end BtcLean.Impl.ISA.RV64.Chain

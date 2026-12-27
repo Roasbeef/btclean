@@ -13608,8 +13608,10 @@ import BtcLean.Impl.ISA.RV64.Chain.MostWork.ChainPlace
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.ChainView
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.KnownBlocks
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.Narrowed
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.NoteEntry
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.Selecting
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionAt
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionStep
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.SelectionSteps
 import BtcLean.Impl.ISA.RV64.Chain.MostWork.TreeEntryAt
+import BtcLean.Impl.ISA.RV64.Chain.MostWork.WalkDown
