@@ -43,9 +43,8 @@ Further limits on btcd:
 * There is no signature cache.
 * The Go runtime, the hash functions and the secp256k1 package are contracts.
   The proofs do not run their code. On both machines the proofs do run
-  `newTxSigHashes`. On x86-64 they also run the other functions that btcd uses
-  to build its messages: the methods of `bytes.Buffer`, the writers in `wire`,
-  `TaggedHash` and `HashB`.
+  the functions that btcd uses to build its messages: `newTxSigHashes`, the
+  methods of `bytes.Buffer`, the writers in `wire`, `TaggedHash` and `HashB`.
 
 Further limits on Core:
 
