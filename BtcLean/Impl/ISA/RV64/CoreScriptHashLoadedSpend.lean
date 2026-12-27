@@ -36,7 +36,7 @@ variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Scr
 
 /-- The caller holds each readable range above the stack. -/
 theorem foreign (held : Reserved H m) (read : Span permissions.readable a n)
-    (lo : 0x282d4 ≤ a.toNat) (hi : a.toNat + n ≤ 0x4000000) :
+    (lo : 0x282d4 ≤ a.toNat) (hi : a.toNat + n ≤ 0x90000000) :
     HeldRange permissions H stack m a n := by
   refine ⟨⟨by omega, fun j lt => ⟨read.2 j lt, held.owned hi j lt⟩⟩, ?_⟩
   unfold StackBlock.Away

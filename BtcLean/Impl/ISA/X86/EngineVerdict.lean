@@ -216,8 +216,9 @@ theorem EngineCaller.redeemsBy
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
     ⟨h.factsBy g.image rested arrival (fun _ h => h) _ rfl rfl rfl held,
       image.steady (rested.carry fun _ h => h)⟩ (.inl rfl)
-  · refine (execute_scriptHash_spendBy (base := base) (sc := sc) (C := C) (F := F) (need := need) (c := c)
-      (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
+  · refine (execute_scriptHash_spendBy (base := base) (sc := sc) (C := C) (F := F) (need := need)
+      (c := c) (S := given sig pk at_.script at_.cap r)
+      (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0, 1003⟩)
       (w := opening a r vm pair I spare) g.runtime grows rfl rfl rfl ?_ g.more copy ordered selected
       spent left right h.short.1 push lock active legacy ⟨rfl, rfl⟩ h.area.2 rich
       ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_ checks).mono fun t done => ?_

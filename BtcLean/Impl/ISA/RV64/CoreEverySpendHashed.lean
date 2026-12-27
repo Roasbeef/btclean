@@ -40,7 +40,7 @@ variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input :
 theorem looksUp_iff :
     LooksUp lib seen ↔ lib.Covers (CacheGet.lookups permissions seat (seen.map (·.known))) := by
   cases seen with
-  | none => exact ⟨fun _ _ ready => ready.elim, fun _ => looksUp_none⟩
+  | none => exact ⟨fun _ _ ready => ready.elim, fun _ _ none => absurd none (by simp)⟩
   | some cache =>
     refine ⟨fun h => h cache rfl, fun h other same => ?_⟩
     cases same
@@ -90,8 +90,8 @@ theorem exists_hashed_cached (seen : Option SignatureCache)
     outsideTaproot (cachedCaller seen flags coins i tx input coin).mem pointBytes pairBytes seen
   have all := Assumed.extend raise functions cover (looksUp_iff.mp lookup)
     fun _ mem => absurd mem List.not_mem_nil
-  exact ⟨H, F, _, all, served_hashed_cached all faithful_example held (room _ (every_room spent))
-    spent outputs needs⟩
+  exact ⟨H, F, _, all, served_hashed_cached all faithful_example held
+    (room _ (everyRequests_le spent)) spent outputs needs⟩
 
 /-- The same for a checker without a signature cache. -/
 theorem exists_hashed (spent : LoadedInput coins i tx input coin)

@@ -393,6 +393,8 @@ var coreCacheSymbols = []image{
 	{"_ZNK14SignatureCache19ComputeEntrySchnorrER7uint256RKS0_4SpanIKhERK11XOnlyPubKey", "ComputeEntrySchnorr"},
 	{"_ZN14SignatureCache3GetERK7uint256b", "SignatureCacheGet"},
 	{"_ZN14SignatureCache3SetERK7uint256", "SignatureCacheSet"},
+	{cuckooCache + "6insertES1_", "CuckooInsert"},
+	{cuckooCache + "11epoch_checkEv", "CuckooEpochCheck"},
 	{cachingCheckerVTable, "CachingCheckerVTable"},
 }
 
@@ -1535,6 +1537,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = coreCache, name
 			break
 		}
+		if name, ok := t.cacheStub(symbol); ok {
+			dst, suffix = coreCache, name
+			break
+		}
 		if name, ok := lookup(coreHashers, symbol); ok {
 			fmt.Fprintf(coreTaproot, "\n/-- Linked address of the %d-byte %s in BSS. -/\n", s.Size, symbol)
 			fmt.Fprintf(coreTaproot, "def %s%s : BitVec 64 := %#x\n", t.name, name, s.Value)
@@ -1585,6 +1591,9 @@ func pltEntry(machine elf.Machine, name string, relocs []elf.Rela64,
 	switch machine {
 	case elf.EM_RISCV:
 		version, kind = "GLIBC_2.27", uint32(elf.R_RISCV_JUMP_SLOT)
+		if strings.HasPrefix(name, "__atomic_") {
+			version = "LIBATOMIC_1.0"
+		}
 	case elf.EM_X86_64:
 		version, kind = "GLIBC_2.2.5", uint32(elf.R_X86_64_JMP_SLOT)
 		if name == "memcpy" {
@@ -1723,6 +1732,10 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			t.mallocStub(f, coreSignature, relocs),
 			t.libraryStub(f, coreSignature, "free", "Free"),
 		} {
+			names = append(names, stub.Name)
+			table = append(table, stub)
+		}
+		for _, stub := range t.cacheImports(f, coreCache, relocs) {
 			names = append(names, stub.Name)
 			table = append(table, stub)
 		}

@@ -40,7 +40,7 @@ def Passes (clean : Bool) : List Item → Prop
   | x :: rest => castToBool x.bytes = true ∧ (clean = true → rest = [])
 
 /-- The engine is behind the last script. -/
-def Behind (vm : Word) (m : Memory) : Prop :=
+def FinalCheck.Behind (vm : Word) (m : Memory) : Prop :=
   ∃ i k, readLE m (vm + 152) 8 = word i ∧ readLE m (vm + 136) 8 = word k ∧ i < 2 ^ 63 ∧ k ≤ i
 
 /-- What CheckErrorCondition returns. -/

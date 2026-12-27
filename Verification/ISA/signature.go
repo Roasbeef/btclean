@@ -23,6 +23,7 @@ const (
 	transactionCheckerVTable   = "_ZTV" + transactionChecker
 	cachingChecker             = "_ZNK34CachingTransactionSignatureChecker"
 	cachingCheckerVTable       = "_ZTV34CachingTransactionSignatureChecker"
+	cuckooCache                = "_ZN11CuckooCache5cacheI7uint25620SignatureCacheHasherE"
 	checkECDSASignature        = "_ZNK" + transactionChecker + "19CheckECDSASignatureERKSt6vectorIhSaIhEES6_RK7CScript10SigVersion"
 	coreSignatureHash          = "_Z13SignatureHashI12CTransactionE7uint256RK7CScriptRKT_jiRKl10SigVersionPK26PrecomputedTransactionData"
 	coreVerifyECDSASignature   = "_ZNK" + transactionChecker + "20VerifyECDSASignatureERKSt6vectorIhSaIhEERK7CPubKeyRK7uint256"

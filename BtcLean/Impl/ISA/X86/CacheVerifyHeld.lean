@@ -1,14 +1,11 @@
-import BtcLean.Impl.ISA.Core.CacheSeat
-import BtcLean.Impl.ISA.Ranges
-import BtcLean.Impl.ISA.StackNested
-import BtcLean.Impl.ISA.X86.HasherEnv
+import BtcLean.Impl.ISA.X86.CacheVerifyRefers
 
 /-!
   # The checker and its signature cache on x86-64
 
   The checker of the caching class refers to the signature cache of the node.
 
-  Checked claim:
+  Checked claims:
   * The checker and the cache survive writes to the stack block, and they
     serve a nested call.
 -/
@@ -18,70 +15,41 @@ namespace BtcLean.Impl.ISA.X86.CacheVerify
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Script (SignatureCache)
-open Core (CacheSeat CacheSalted)
-open Hasher (user)
-open StackBlock (Away Foreign Nested Within spots)
+open Core (CacheSeat)
+open StackBlock (Away Nested Within spots)
 
 /-- The checker and its cache, for a call that may use the stack block `z`. The
 checker does not add entries to the cache, as in the validation of a block. The
 stack guard is at `guard`. -/
 structure Held (p : Permissions) (z : Word × Nat) (sp guard this : Word) (seat : CacheSeat)
-    (cache : SignatureCache) (m : Memory) : Prop where
-  /-- The two fields that the class adds are a caller range. -/
-  object : Foreign (user p) z sp (this + 40#64) 16
+    (cache : SignatureCache) (m : Memory) : Prop extends Refers p z sp guard this seat cache m where
   /-- It does not store new entries. -/
   store : readLE m (this + 40#64) 1 = 0
-  /-- It refers to the cache. -/
-  place : readLE m (this + 48#64) 8 = seat.place
-  /-- The two salted contexts are a caller range. -/
-  contexts : Foreign (user p) z sp seat.place 208
-  /-- They have absorbed the salts. -/
-  salted : CacheSalted m seat.place cache
   /-- The cache holds its entries. -/
   stored : seat.Stored m
   /-- The entries lie outside the stack block. -/
   table : ∀ r ∈ seat.table, Away z sp r.1 r.2
-  /-- The ranges that a lookup may change are writable and lie outside the
-  stack block. -/
-  idle : ∀ r ∈ seat.idle, UserSpan p.writable r.1 r.2 ∧ Away z sp r.1 r.2
-  /-- They miss the stack guard. -/
-  idleGuard : Clear seat.idle guard 8
-  /-- They miss the checker. -/
-  idleObject : Clear seat.idle (this + 40#64) 16
 
 variable {p : Permissions} {sp d guard this : Word} {m heap : Memory} {z y : Word × Nat}
   {seat : CacheSeat} {cache : SignatureCache} {os rs : List (Word × Nat)}
-
-/-- The marks of the cache miss each range of the block. -/
-theorem Held.idleSlot (h : Held p z sp guard this seat cache m) (o : Word) (n : Nat)
-    (fit : Within z [(o, n)]) : Clear seat.idle (sp + o) n := fun q mem =>
-  ((h.idle q mem).2.clear fit (sp + o, n) (by simp [spots])).flip
-
-/-- The marks are writable. -/
-theorem Held.idleOwn (h : Held p z sp guard this seat cache m) :
-    ∀ q ∈ seat.idle, UserSpan p.writable q.1 q.2 := fun q mem => (h.idle q mem).1
 
 /-- The objects serve a nested call. -/
 theorem Held.nested (h : Held p z sp guard this seat cache m) (fit : Nested z y d) :
     Held p y (sp + d) guard this seat cache m :=
   { h with
-    object := h.object.nested fit
-    contexts := h.contexts.nested fit
-    table := fun r mem => (h.table r mem).nested fit
-    idle := fun r mem => ⟨(h.idle r mem).1, (h.idle r mem).2.nested fit⟩ }
+    toRefers := h.toRefers.nested fit
+    table := fun r mem => (h.table r mem).nested fit }
 
 /-- The objects survive writes that miss them. -/
 theorem Held.changes (h : Held p z sp guard this seat cache m) (keep : Changes rs m heap)
     (object : Clear rs (this + 40#64) 16) (contexts : Clear rs seat.place 208)
-    (table : ∀ r ∈ seat.table, Clear rs r.1 r.2) : Held p z sp guard this seat cache heap := by
-  have field (o k : Nat) (fits : o + k ≤ 16) := keep.read (object.field o k fits)
-  exact { h with
-    store := by simpa using (field 0 1 (by decide)).trans (by simpa using h.store)
-    place := by
-      have := field 8 8 (by decide)
-      rw [BitVec.add_assoc] at this
-      exact this.trans h.place
-    salted := h.salted.after keep contexts
+    (table : ∀ r ∈ seat.table, Clear rs r.1 r.2) : Held p z sp guard this seat cache heap :=
+  { h with
+    toRefers := h.toRefers.changes keep object contexts
+    store := by
+      have clear := object.field 0 1 (by decide)
+      rw [show this + 40#64 + BitVec.ofNat 64 0 = this + 40#64 from BitVec.add_zero _] at clear
+      exact (keep.read clear).trans h.store
     stored := h.stored.after keep table }
 
 /-- The objects survive the writes to the stack block. -/

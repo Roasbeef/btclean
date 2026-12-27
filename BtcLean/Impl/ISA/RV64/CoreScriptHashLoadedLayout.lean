@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.CoreTapscriptImages
 import BtcLean.Impl.ISA.CoreThrowImages
 import BtcLean.Impl.ISA.RV64.Access
 import BtcLean.Impl.ISA.RV64.CacheCode
+import BtcLean.Impl.ISA.RV64.CacheTableCode
 import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
@@ -89,12 +90,13 @@ caller. -/
 def blockCodes : List Reflect.CodeNumeral :=
   [CoreRipemd160.transformCode, CoreSha1.transformCode, CoreSha256.transformCode]
 
-/-- The linked functions that only a checker with a signature cache calls. The
-loader leaves them to the caller too. -/
+/-- The linked functions that only a checker with a signature cache calls, with
+the functions of the cache itself. The loader leaves them to the caller too. -/
 def cacheCodes : List (Word × Array (BitVec 8)) :=
   let cache := fun k : CacheCode => (k.base, k.code)
-  [cache .ecdsaEntry, cache .schnorrEntry, cache .get, cache .ecdsa, cache .schnorr,
-    cache .schnorrBase]
+  let table := fun k : CacheTableCode => (k.base, k.code)
+  [table .fetchOr, table .fetchAnd, table .epochCheck, table .insert, cache .ecdsaEntry,
+    cache .schnorrEntry, cache .get, table .set, cache .ecdsa, cache .schnorr, cache .schnorrBase]
 
 /-- The code can be executed. The images, the scripts, the transaction and
 the witness can be read. The stack with the status word and four TiB of address
@@ -104,10 +106,10 @@ def permissions : Permissions where
     ((∃ c ∈ codes ++ (throwCodes ++ cacheCodes),
       c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size) ∨
       ∃ c ∈ blockCodes, c.base ≤ x.toNat ∧ x.toNat < c.base + c.size)
-  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x4000000) ∨
-    0x80000000 ≤ x.toNat ∧ x.toNat < 0x40080000000
+  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨
+    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x60000000000
   writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨
-    0x80000000 ≤ x.toNat ∧ x.toNat < 0x40080000000
+    0x20000000000 ≤ x.toNat ∧ x.toNat < 0x60000000000
   protectedCode := by
     rintro x ⟨low, high, -⟩ write
     omega

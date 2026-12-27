@@ -69,12 +69,12 @@ theorem Judged.of_none {v : State} (h : JudgedBy none flags coins i tx input coi
 
 /-- The storage functions use four TiB of the address space from here. The
 program has nothing in this range. -/
-def arena : Word := 0x80000000
+def arena : Word := 0x20000000000
 
 /-- The program can read and write every byte of the arena. -/
 theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j) := by
-  have at_ : (arena + word j).toNat = 0x80000000 + j := by
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
+  have at_ : (arena + word j).toNat = 0x20000000000 + j := by
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x20000000000 from rfl]
     omega
   exact ⟨.inr (.inr ⟨by omega, by omega⟩), .inr ⟨by omega, by omega⟩⟩
 
@@ -82,7 +82,7 @@ theorem arenaData (j : Nat) (lt : j < 2 ^ 42) : Data permissions (arena + word j
 theorem arenaReserved (m : Memory) :
     Reserved (slotHeap (Data permissions) blank arena arenaData) m := by
   intro x low near
-  have base : arena.toNat = 0x80000000 := rfl
+  have base : arena.toNat = 0x20000000000 := rfl
   rw [BitVec.toNat_sub, base] at near
   omega
 

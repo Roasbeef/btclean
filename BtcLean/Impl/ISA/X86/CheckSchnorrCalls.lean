@@ -485,19 +485,22 @@ private theorem generic (cover : lib.Covers (XOnly.library p encode)) (rep : Fai
         (kept j mem)), back.tls, back.direction⟩
   exact y.finish pt.early reply.result (y.given.after delta (by decide))
 
-/-- The caching class accepts a signature that its cache has and verifies every
-other signature. -/
-private theorem caching {seat : CacheSeat} {cache : SignatureCache}
-    (sha : lib.Covers (CoreSha.library p)) (cover : lib.Covers (XOnly.library p encode))
-    (rep : Faithful encode pair) (y : Ready p lib sp s t P ctx input out annex ext g)
-    (quiet : P.idle = seat.idle)
+/-- The caching class calls its verifier. The verifier may change the ranges in
+`seat.idle`. -/
+private theorem Ready.asked {seat : CacheSeat} {cache : SignatureCache}
+    (y : Ready p lib sp s t P ctx input out annex ext g) (quiet : P.idle = seat.idle)
     (method : readLE s.mem (P.table + 56#64) 8 = coreAMD64CachingVerifySchnorrSignatureBase)
-    (c : Cached p lib sp (s.fsBase + 40#64) s.mem P seat cache) :
-    Served p lib (Reply p sp s P ctx annex ext
-      (if cache.known (cache.schnorrEntry (argument t.mem (sp + 48#64) 32#64)
-          (argument t.mem (sp + 16#64) 32#64) (argument s.mem P.sig 64#64)) ||
-        Schnorr.verify (argument t.mem (sp + 16#64) 32#64) (argument t.mem (sp + 48#64) 32#64)
-        (argument s.mem P.sig 64#64) then .ok () else .error .schnorrSig)) t := by
+    (c : Refers p sp (s.fsBase + 40#64) s.mem P seat cache)
+    (next : ∀ u, u.fsBase = s.fsBase → Changes (before sp P) s.mem u.mem →
+      CacheVerifySchnorr.Request p (sp + 18446744073709551504#64) u seat cache P.this P.sig
+        (sp + 16#64) (sp + 48#64) (argument t.mem (sp + 48#64) 32#64)
+        (argument t.mem (sp + 16#64) 32#64) (argument s.mem P.sig 64#64) →
+      CacheVerifySchnorr.Below p (sp + 18446744073709551504#64) u.fsBase u.mem seat.idle P.this
+        P.sig (sp + 16#64) (sp + 48#64) →
+      (∀ {ok : Bool} {v : State}, CacheVerifySchnorr.Answer (sp + 18446744073709551504#64) u
+        seat.idle ok v → Served p lib (Reply p sp s P ctx annex ext
+          (if ok then .ok () else .error .schnorrSig)) v) →
+      Served p lib post u) : Served p lib post t := by
   have ops := y.r.operands
   have r := y.r
   have kept := y.h.site.kept
@@ -518,10 +521,9 @@ private theorem caching {seat : CacheSeat} {cache : SignatureCache}
       (r.writable q ((List.mem_append.mp mem).elim
         (fun mem => List.mem_append_left _ (List.mem_append_left _ mem))
         (List.mem_append_right _))) (c.linked k).2) (c.linked k).1, (c.linked k).2⟩
-  have held : CacheVerify.Held p block sp (s.fsBase + 40#64) P.this seat cache u.mem :=
+  have held : CacheVerify.Refers p block sp (s.fsBase + 40#64) P.this seat cache u.mem :=
     c.held.changes now (before_clear c.held.object.2 c.outputObject)
       (before_clear c.held.contexts.2 c.outputContexts)
-      fun q mem => before_clear (c.held.table q mem) (c.outputTable q mem)
   have size : (argument s.mem P.sig 64#64).length = 64 := by simp [argument]
   have spare {a : Word} {n : Nat} (gap : Clear P.spare a n) : Clear seat.idle a n := fun q mem =>
     gap q (List.mem_append_right _ (quiet ▸ mem))
@@ -537,9 +539,11 @@ private theorem caching {seat : CacheSeat} {cache : SignatureCache}
       by rw [at_]; exact r.room.store _ _ write⟩
   have fit1 : Nested block (CacheVerify.block 104) 18446744073709551504#64 := by decide
   have fit2 : Nested block CacheVerifySchnorr.deep 18446744073709551504#64 := by decide
+  have key := linked.argument (len := 32#64) (clearSpot sp 16#64 32 (by decide))
+  have hash := linked.argument (len := 32#64) (clearSpot sp 48#64 32 (by decide))
   have request : CacheVerifySchnorr.Request p (sp + 18446744073709551504#64) u seat cache
-      P.this P.sig (sp + 16#64) (sp + 48#64) (argument u.mem (sp + 48#64) 32#64)
-      (argument u.mem (sp + 16#64) 32#64) (argument s.mem P.sig 64#64) := {
+      P.this P.sig (sp + 16#64) (sp + 48#64) (argument t.mem (sp + 48#64) 32#64)
+      (argument t.mem (sp + 16#64) 32#64) (argument s.mem P.sig 64#64) := {
     pc := call.pc
     top := call.top.trans (linkTop sp).symm
     direction := path.direction.trans y.h.site.direction
@@ -554,12 +558,12 @@ private theorem caching {seat : CacheSeat} {cache : SignatureCache}
     guard := by rw [call.tls]; exact r.globals.guard.nested fit1
     held := by rw [call.tls]; exact held.nested fit1
     hashArea := y.slot _ (by decide) (by decide)
-    hashBytes := rfl
+    hashBytes := hash
     short := by rw [size]; decide
     sigArea := by rw [size]; exact sigArea.nested fit1
     sigBytes := by rw [size]; exact now.argument y.sigClear
     keyArea := y.slot _ (by decide) (by decide)
-    keyBytes := rfl }
+    keyBytes := key }
   have below : CacheVerifySchnorr.Below p (sp + 18446744073709551504#64) u.fsBase u.mem seat.idle
       P.this P.sig (sp + 16#64) (sp + 48#64) := {
     room := room 49272 8 (by decide) (by decide)
@@ -576,11 +580,7 @@ private theorem caching {seat : CacheSeat} {cache : SignatureCache}
     idleSig := by
       have := ops.cacheSignature.field 0 64 (by have := y.long; omega)
       exact spare (by simpa using this) }
-  refine .code path ((CacheVerifySchnorr.verifySchnorr sha c.lookup cover rep request below
-    size).bind fun v answer => ?_)
-  have key := linked.argument (len := 32#64) (clearSpot sp 16#64 32 (by decide))
-  have hash := linked.argument (len := 32#64) (clearSpot sp 48#64 32 (by decide))
-  rw [key, hash] at answer
+  refine .code path (next u call.tls now request below fun {ok v} answer => ?_)
   have low : Changes (P.idle ++ spots sp work) t.mem v.mem := by
     have one : Changes (spots sp work) t.mem u.mem := spots_cover linked (by decide)
     refine (one.mono fun _ mem => List.mem_append_right _ mem).trans (over
@@ -615,6 +615,45 @@ private theorem caching {seat : CacheSeat} {cache : SignatureCache}
   exact .code more (y.finish ⟨⟨rfl, back.top, pt.site.kept, rfl, back.direction⟩, pt.slots, pt.mem⟩
     answer.result after)
 
+/-- The caching class accepts a signature that its cache has and verifies every
+other signature. -/
+private theorem caching {seat : CacheSeat} {cache : SignatureCache}
+    (sha : lib.Covers (CoreSha.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (rep : Faithful encode pair) (y : Ready p lib sp s t P ctx input out annex ext g)
+    (quiet : P.idle = seat.idle)
+    (method : readLE s.mem (P.table + 56#64) 8 = coreAMD64CachingVerifySchnorrSignatureBase)
+    (c : Cached p lib sp (s.fsBase + 40#64) s.mem P seat cache) :
+    Served p lib (Reply p sp s P ctx annex ext
+      (if cache.known (cache.schnorrEntry (argument t.mem (sp + 48#64) 32#64)
+          (argument t.mem (sp + 16#64) 32#64) (argument s.mem P.sig 64#64)) ||
+        Schnorr.verify (argument t.mem (sp + 16#64) 32#64) (argument t.mem (sp + 48#64) 32#64)
+        (argument s.mem P.sig 64#64) then .ok () else .error .schnorrSig)) t := by
+  refine y.asked quiet method c.refers fun u tls now request below back => ?_
+  have held : CacheVerify.Held p block sp (s.fsBase + 40#64) P.this seat cache u.mem :=
+    c.held.changes now (before_clear c.held.object.2 c.refers.outputObject)
+      (before_clear c.held.contexts.2 c.refers.outputContexts)
+      fun q mem => before_clear (c.held.table q mem) (c.outputTable q mem)
+  exact (CacheVerifySchnorr.verifySchnorr sha c.lookup cover rep request
+    (tls ▸ held.nested (by decide)) below (by simp [argument])).bind fun v answer => back answer
+
+/-- The caching class gives the verdict of BIP340 if its verifier does. The
+caller does not see the entries of the cache. -/
+private theorem answered {place : Word} {cache : SignatureCache}
+    (cover : lib.Covers (CacheVerifySchnorr.schnorrAnswers p place cache))
+    (y : Ready p lib sp s t P ctx input out annex ext g) (quiet : P.idle = [])
+    (method : readLE s.mem (P.table + 56#64) 8 = coreAMD64CachingVerifySchnorrSignatureBase)
+    (c : Refers p sp (s.fsBase + 40#64) s.mem P (.salts place) cache) :
+    Served p lib (Reply p sp s P ctx annex ext
+      (if Schnorr.verify (argument t.mem (sp + 16#64) 32#64) (argument t.mem (sp + 48#64) 32#64)
+        (argument s.mem P.sig 64#64) then .ok () else .error .schnorrSig)) t := by
+  refine y.asked quiet method c fun u tls now request below back => ?_
+  have size : (argument s.mem P.sig 64#64).length = 64 := by simp [argument]
+  refine .cover cover ⟨_, _, _, _, _, _, _, _, request, below, size⟩ fun v answer => back ?_
+  have same : u.regs 4 - 104#64 = sp + 18446744073709551504#64 := by
+    rw [request.top, BitVec.add_sub_cancel]
+  rw [← request.verdict size, ← same]
+  exact answer
+
 /-- The verifier gives the verdict on the signature. -/
 theorem judged (sha : lib.Covers (CoreSha.library p)) (cover : lib.Covers (XOnly.library p encode))
     (rep : Faithful encode pair) (y : Ready p lib sp s t P ctx input out annex ext g) :
@@ -630,5 +669,8 @@ theorem judged (sha : lib.Covers (CoreSha.library p)) (cover : lib.Covers (XOnly
   | caching cache seat some quiet method cached =>
     simp only [CheckContext.knowsSchnorr, some]
     exact caching sha cover rep y quiet method cached
+  | answered place cache none quiet method given refers =>
+    rw [CheckContext.knowsSchnorr_plain none, Bool.false_or]
+    exact answered given y quiet method refers
 
 end BtcLean.Impl.ISA.X86.CheckSchnorr
