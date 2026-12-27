@@ -20865,5 +20865,22 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.xonlyPubkeyParse_parses
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureParseCompact_parses
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureNormalize_normalizes
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_needAll
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_loadAll
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_hashCheck
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_fetchInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_coinConnectAll
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_calcLock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_costCheck
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_joinWhole
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_cacheConnectAll
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countSpent
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sliceGet
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sliceDelete
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.sliceMapLibrary
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_cacheLibraries
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceGet
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceDelete
 
 end Tests.AxiomAudit
