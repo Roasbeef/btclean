@@ -70,9 +70,9 @@ variable {G : Program} {V : IndexView} {P : HeaderChainParams} {S S' : Given}
 theorem Checkpoints.more (h : Checkpoints G S b w₁ w₂ good last) (e : Extends S S')
     (guard : Within S.I (G.thread + 16#64, 8)) : Checkpoints G S' b w₁ w₂ good last where
   own := h.own
-  verify r m n x code ready := h.verify r m n x code (ready.fewer e guard)
+  verify r m n x code ready := h.verify r m n x code (ready.forget e guard)
   find r m code ready spill at_ word word' :=
-    (h.find r m code (ready.fewer e guard) spill at_ word word').mono fun t back =>
+    (h.find r m code (ready.forget e guard) spill at_ word word').mono fun t back =>
       { back with
         out := by
           obtain ⟨none, c, reached, found⟩ := back.out
