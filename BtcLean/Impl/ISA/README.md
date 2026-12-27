@@ -6156,7 +6156,9 @@ the transaction hashes that the caller must have prepared.
   that is not empty.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
-  premises.
+  premises. The state has room for each spend in a block within the weight limit
+  if no script has more than 10,000 bytes, as
+  [LoadedBlock](Core/LoadedBlock.lean) shows.
 * `agree_every_linked` on [RV64](RV64/CoreEverySpendLinked.lean) and on
   [x86-64](X86/EverySpendLinked.lean) gives the verdict of the consensus rule
   for the checker that bitcoind uses to validate blocks. The code of its

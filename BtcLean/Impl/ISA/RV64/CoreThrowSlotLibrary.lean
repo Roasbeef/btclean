@@ -36,9 +36,9 @@ private theorem land_raised {H : Heap (Data p)} (pad : Word) (g : Nat → Word) 
 
 /-- Every admitted call of a function of the runtime has a reply that changes
 only writable bytes. -/
-theorem throwLibrary_confined (own : ∀ i < 2 ^ w, Data p (arena + word i))
+theorem throwLibrary_confined (own : ∀ i < w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
     (h : (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).ready s) :
     ∃ t, (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).reply s t ∧
       p.Unwritten s.mem t.mem := by
@@ -89,9 +89,9 @@ theorem throwLibrary_confined (own : ∀ i < 2 ^ w, Data p (arena + word i))
   | finish => exact ⟨respond s 0 s.mem, ⟨respond_back _ _, .refl⟩, .refl⟩
 
 /-- Every admitted call of a function of the runtime has a reply. -/
-theorem throwLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
+theorem throwLibrary_replies (own : ∀ i < w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
     (h : (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).ready s) :
     ∃ t, (throwLibrary (slotHeap (Data p) blank arena own) (Flight.free _)).reply s t :=
   (throwLibrary_confined own even low fit h).imp fun _ => And.left

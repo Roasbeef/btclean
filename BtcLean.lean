@@ -12343,6 +12343,7 @@ import BtcLean.Impl.ISA.Core.CacheTableFields
 import BtcLean.Impl.ISA.Core.CacheTableLayout
 import BtcLean.Impl.ISA.Core.CacheTableLoader
 import BtcLean.Impl.ISA.Core.CacheTableSeat
+import BtcLean.Impl.ISA.Core.LoadedBlock
 import BtcLean.Impl.ISA.Core.LoadedCache
 import BtcLean.Impl.ISA.Core.ShaHiding
 import BtcLean.Impl.ISA.Hiding

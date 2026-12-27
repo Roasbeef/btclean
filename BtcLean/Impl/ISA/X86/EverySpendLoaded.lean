@@ -10,9 +10,9 @@ import BtcLean.Impl.ISA.X86.ThrowLoaded
   witness, the code of the Taproot rules and the exception tables. The scripts
   may use every opcode. No condition on the machine state remains.
 
-  The storage functions use the arena of the permissions, `2 ^ 42` bytes from
-  `2 ^ 41`. Each slot of 64 KiB has as much table space, so the allocator grants
-  `2 ^ 25` requests.
+  The storage functions use the arena of the permissions, 110 TiB from the
+  address `2 ^ 41`. It has slots of 64 KiB, and the allocator grants
+  1,700,000,000 requests.
 
   Checked claims:
   * `served_every`: for every spend in this memory the call returns the
@@ -22,13 +22,15 @@ import BtcLean.Impl.ISA.X86.ThrowLoaded
   * `served_every_answers`: the common form of both, also for a checker that
     stores new entries.
   * `outsideEvery`: there are outside functions with the exception runtime and
-    the x-only library, and an allocator that grants `2 ^ 25` requests and does
+    the x-only library, and an allocator that grants 1,700,000,000 requests and does
     not hand out the caller's memory.
   * `exists_every`, `exists_every_cached`: so the conditions of `agree_every`
     can be met together, for every spend that fits in the memory and for every
     cache.
 
-  Limit: the memory has room for the sizes in `LoadedInput` and `SpentLimits`.
+  Limit: each script has at most 10,000 bytes. All other sizes in `LoadedInput`
+  and `SpentLimits` follow from the weight limit of a block, see
+  `Core/LoadedBlock`.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
@@ -50,14 +52,14 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : 
   {lib : Library} {seen : Option LoadedCache} {known : Option SignatureCache}
 
 /-- Outside functions with the exception runtime and the x-only library, and an
-allocator that grants up to `2 ^ 25` requests. They answer the lookups in the
+allocator that grants up to 1,700,000,000 requests. They answer the lookups in the
 signature cache `known`. -/
 theorem outsideEvery (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) (known : Option SignatureCache) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib encode pair ∧
       lib.Covers (XOnly.library permissions encode) ∧ LooksUp lib known ∧ Reserved H m ∧
-      ∀ k ≤ 2 ^ 25, H.room m k := by
+      ∀ k ≤ 1700000000, H.room m k := by
   obtain ⟨F, lib, raise, functions, cover, lookup⟩ := outside_taproot_every m arenaData (by decide)
     (by decide) (by decide) encode pair seat ((known.map SignatureCache.known).getD fun _ => false)
   refine ⟨_, F, lib, raise, functions, cover, fun cache some => ?_, arenaReserved m,
@@ -130,16 +132,16 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
   (served_every_answers raise functions cover faithful .generic held room spent outputs
     needs).mono fun _ => .of_none
 
-/-- Such a spend needs at most 2^25 pieces of storage. -/
+/-- Such a spend needs at most 1,700,000,000 pieces of storage. -/
 theorem everyRequests_le (spent : LoadedInput coins i tx input coin) :
     0 + everyRequests flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
-      (tx.inputWitness i) ≤ 2 ^ 25 := by
+      (tx.inputWitness i) ≤ 1700000000 := by
   have count := spent.witness.count
   have most := longest_le spent.witness.each
   have copies := spent.witness.units
   have small := spent.small
   have short := spent.short
-  have last : Witness.scriptLength (tx.inputWitness i) ≤ 32736 := by
+  have last : Witness.scriptLength (tx.inputWitness i) ≤ 4000000 := by
     unfold Witness.scriptLength
     cases found : (tx.inputWitness i).getLast? with
     | none => exact Nat.zero_le _

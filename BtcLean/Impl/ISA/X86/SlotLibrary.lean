@@ -22,9 +22,9 @@ variable {p : Permissions} {arena : Word} {blank : Memory} {s : State} {w : Nat}
 
 /-- Every admitted call of a storage function has a reply that changes only
 writable bytes. -/
-theorem slotLibrary_confined (own : ∀ i < 2 ^ w, Data p (arena + word i))
+theorem slotLibrary_confined (own : ∀ i < w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
     ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t ∧
       p.Unwritten s.mem t.mem := by
@@ -70,9 +70,9 @@ theorem slotLibrary_confined (own : ∀ i < 2 ^ w, Data p (arena + word i))
     exact (RV64.Span.hit needs.2.1 lt).2
 
 /-- Every admitted call of a storage function has a reply. -/
-theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
+theorem slotLibrary_replies (own : ∀ i < w, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
+    (fit : arena.toNat + w ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
     ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t :=
   (slotLibrary_confined own even low fit h).imp fun _ => And.left

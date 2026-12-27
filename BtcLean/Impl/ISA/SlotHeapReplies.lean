@@ -15,16 +15,16 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {ok : Word → Prop} {arena b : Word} {blank m : Memory} {k n w : Nat}
-  {rs : List (Word × Nat)} {own : ∀ i < 2 ^ w, ok (arena + word i)}
+  {rs : List (Word × Nat)} {own : ∀ i < w, ok (arena + word i)}
 
-private theorem slot_nat (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i : Nat} (lt : i < slots w) :
-    (slot w arena i).toNat = arena.toNat + 65536 * (slots w + i) := by
+private theorem slot_nat (fit : arena.toNat + w ≤ 2 ^ 47) {i : Nat} (lt : i < slots w) :
+    (slot w arena i).toNat = arena.toNat + 65536 * (table w + i) := by
   have bound := slots_le w
   rw [slot, word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 /-- Different slots have different addresses. -/
-theorem slot_inj (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i j : Nat} (one : i < slots w)
+theorem slot_inj (fit : arena.toNat + w ≤ 2 ^ 47) {i j : Nat} (one : i < slots w)
     (two : j < slots w) (same : slot w arena i = slot w arena j) : i = j := by
   have := congrArg BitVec.toNat same
   rw [slot_nat fit one, slot_nat fit two] at this
@@ -36,7 +36,7 @@ private theorem behind {i j : Nat} (last : ∀ q < slots w, 0 < size w blank are
     ¬Taken w blank arena m (slot w arena i + word j) := by
   have bound := slots_le w
   have space := units_bytes (n := n)
-  have at_ : slot w arena i + word j = arena + word (65536 * (slots w + i) + j) := by
+  have at_ : slot w arena i + word j = arena + word (65536 * (table w + i) + j) := by
     rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
   intro taken
   obtain ⟨q, near, valid⟩ := taken (by rw [at_, distance] <;> omega)
@@ -70,7 +70,7 @@ private theorem block_resize {i : Nat} (fits : i + units n ≤ slots w) (small :
   exact size
 
 /-- A new size changes only bytes of the arena. -/
-private theorem resize_still (own : ∀ i < 2 ^ w, ok (arena + word i)) {i : Nat}
+private theorem resize_still (own : ∀ i < w, ok (arena + word i)) {i : Nat}
     (lt : i < slots w) {x : Word} (no : ¬ok x) : resize blank arena m i n x = m x := by
   refine ite_eq_right fun inside => ?_
   have bound := slots_le w
@@ -82,7 +82,7 @@ private theorem resize_still (own : ∀ i < 2 ^ w, ok (arena + word i)) {i : Nat
 
 /-- A request has a result. Every byte that changes satisfies `ok`. -/
 theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ largeLimit)
+    (fit : arena.toNat + w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ largeLimit)
     (room : (slotHeap ok blank arena own).room m (k + units n)) :
     ∃ heap a, (slotHeap ok blank arena own).Grant rs m heap n a ∧
       ∀ x, ¬ok x → heap x = m x := by
@@ -156,7 +156,7 @@ theorem releases (block : (slotHeap ok blank arena own).block m b n) :
 /-- A change of size has a result. The block moves. Every byte that changes
 satisfies `ok`. -/
 theorem regrants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
+    (fit : arena.toNat + w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
     (block : (slotHeap ok blank arena own).block m b k) {j : Nat}
     (room : (slotHeap ok blank arena own).room m (j + 1)) :
     ∃ heap a, (slotHeap ok blank arena own).Regrant rs m heap b k n a ∧
