@@ -48,7 +48,6 @@ private theorem leads_scriptDiffers {q : Nat → Word} {heap : Memory} {cost : N
       (G.deep + 344) [(r 2 + 18446744073709551496#64, 120), (r 2 + 8#64, 32)]
       [(r 2 + 18446744073709551496#64, 120), (r 2 + 8#64, 32)] [] (3 * G.fee) heap)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551496#64, 120))
-    (away : Away (r 2 + 18446744073709551496#64, 120) [(r 2 + 8#64, 32)])
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32)) (link : (r 1).toNat % 2 = 0)
     (thread' : r 27 = G.thread) (top : q 2 = r 2 + 18446744073709551496#64)
     (thread : q 27 = G.thread) (back : readLE heap (r 2 + 18446744073709551496#64) 8 = r 1) :
@@ -80,7 +79,7 @@ theorem leads_compareScript (libs : HeightLibs G S) (jumps : Linked G.p BtcdJump
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32)) {v : Int} (bound : -2 ^ 31 ≤ v)
     (bound' : v < 2 ^ 31) (height : (r 10).setWidth 32 = BitVec.ofInt 32 v)
     (text : Text G S (r 11) script) (size : r 12 = BitVec.ofNat 64 script.length)
-    (small : script.length < 2 ^ 62) :
+    (small : script.length < 2 ^ 63) :
     Leads G.p G.lib ⟨btcdRV64CompareScriptBase, r, m⟩ (Returned G ⟨btcdRV64CompareScriptBase, r, m⟩
       [(r 2 + 8#64, 32)] (7 * G.fee + 34) fun q _ => Verdict (pushInt64 v <+: script) (q 10)) := by
   obtain ⟨rt, lib, msg, gl, types, builder⟩ := libs
@@ -104,7 +103,7 @@ theorem leads_compareScript (libs : HeightLibs G S) (jumps : Linked G.p BtcdJump
   go_run
   refine leads_branch (fun less => ?_) fun enough => ?_
   · rw [count_lt (by omega) (by omega)] at less
-    exact (leads_scriptDiffers rt ruleError jumps code (by go_state) frame away args link thread
+    exact (leads_scriptDiffers rt ruleError jumps code (by go_state) frame args link thread
       (by simp only [↓readPut]) (by simp only [↓readPut]) (by simp only [readMemory])).mono
         fun s back => back.imp fun q heap bad => .no (fun h => by have := h.length_le; omega) bad
   rw [count_lt (by omega) (by omega)] at enough
@@ -124,7 +123,7 @@ theorem leads_compareScript (libs : HeightLibs G S) (jumps : Linked G.p BtcdJump
     go_return
     exact .yes (List.prefix_iff_eq_take.mpr same.symm) rfl
   · rw [ite_eq_right same, ite_eq_left (by decide)]
-    exact (leads_scriptDiffers rt ruleError jumps code (by go_state) frame away args link thread
+    exact (leads_scriptDiffers rt ruleError jumps code (by go_state) frame args link thread
       (by simp only [↓readPut]) (by simp only [↓readPut]) (by simp only [readMemory])).mono
         fun s back => back.imp fun q heap bad =>
           .no (fun h => same (List.prefix_iff_eq_take.mp h).symm) bad
