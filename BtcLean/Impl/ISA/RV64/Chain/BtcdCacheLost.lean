@@ -42,7 +42,7 @@ theorem leads_cacheLost {claim : (Nat → Word) → Memory → Prop} (rt : Runti
     (top : r 2 = u 2 + 18446744073709551392#64) (thread : r 27 = G.thread)
     (back : readLE m (u 2 + 18446744073709551392#64) 8 = u 1)
     (saved : readLE m (u 2 + 16#64) 8 = o)
-    (finish : ∀ q last, q 10 ≠ 0#64 → (∀ s ∈ hs, Same s m last) →
+    (finish : ∀ q last, q 10 ≠ 0#64 → Still S.I S.start last → (∀ s ∈ hs, Same s m last) →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
         (cacheSpendHolds (u 2) v) hs last → claim q last) :
     Leads G.p G.lib ⟨0x2f08ba#64, r, m⟩
@@ -79,7 +79,7 @@ theorem leads_cacheLost {claim : (Nat → Word) → Memory → Prop} (rt : Runti
   go_keep pool errors.convString _ _ _ with q'' heap ⟨some, held, unseen, shown', len, data⟩
   go_run
   go_return
-  exact finish _ _ (by simp only [↓readPut]; decide) (same_all first bytes)
+  exact finish _ _ (by simp only [↓readPut]; decide) now.world.still (same_all first bytes)
     (pool.less (by region))
 
 end BtcLean.Impl.ISA.RV64.Chain

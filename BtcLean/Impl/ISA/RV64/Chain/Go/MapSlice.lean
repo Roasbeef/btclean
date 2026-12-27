@@ -54,14 +54,15 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
         ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
           W.holds heap (r 10) ms'
             (Function.update f (keyAt m (r 2 + 8#64) 36) (some (r 11))) (n + 1))
-  /-- `delete` removes the outpoint. -/
+  /-- `delete` removes the outpoint. The storage of the map may be new. -/
   delete : ∀ (S : Given) (r : Nat → Word) (m : Memory) (ms : List (Word × Nat))
       (f : List (BitVec 8) → Option Word) (n : Nat),
     W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) →
     Ready G S r m [(r 2 + 8#64, 48)] ms deep 0 →
     Leads G.p G.lib ⟨btcdRV64CacheDeleteBase, r, m⟩
       (Returned G ⟨btcdRV64CacheDeleteBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun _ heap =>
-        W.holds heap (r 10) ms (Function.update f (keyAt m (r 2 + 8#64) 36) none) n)
+        ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
+          W.holds heap (r 10) ms' (Function.update f (keyAt m (r 2 + 8#64) 36) none) n)
 
 variable {G : Program} {S : Given} {A : Activation} {W : CoinMapView} {sp : Word}
   {depth D k n : Nat} {w l new ms ks : List (Word × Nat)} {m m' : Memory} {r : Nat → Word}
@@ -89,6 +90,34 @@ theorem leads_slicePut (lib : MapSliceLibrary G W D) (now : Now G S A sp depth w
     (qs := []) (fun _ mem => nomatch mem) deep cheap ⟨fun _ mem => (nomatch mem), trivial⟩
   refine leads_renew (rs := [(r 2 + 8#64, 64)]) now pool other apart
     (lib.put S r m' ms f n map pool.able ready) stores rfl thread sub use inner cheap
+    fun q heap top thread was after still spares out frozen => ?_
+  obtain ⟨renew, other, same, ms', fresh, out⟩ := out
+  exact next q heap top thread was after still spares ⟨other, same, ms', renew _ fresh, out⟩
+    frozen
+
+/-- A call of `delete`. The new ranges `ms'` of the map replace the ranges `ms`. -/
+theorem leads_sliceDelete (lib : MapSliceLibrary G W D) (now : Now G S A sp depth w l new k m)
+    (pool : Pool G S A sp l ms m) (other : Pool G S A sp l ks m) (apart : ∀ s ∈ ms, Away s ks)
+    (map : W.holds m' (r 10) ms f n) (stores : Changes w m m')
+    (link : (r 1).toNat % 2 = 0) (top : r 2 = sp) (thread : r 27 = G.thread)
+    (deep : D ≤ depth) (sub : Covered [(sp + 8#64, 48)] w)
+    (use : Covered [(sp + 8#64, 48)] l) (inner : Covered w l)
+    (key : keyAt m' (sp + 8#64) 36 = b)
+    (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
+      Now G S A sp depth w l new k heap → Still S.I S.start heap →
+      Spares l [(sp + 8#64, 48)] m' heap →
+      Pool G S A sp l ks heap ∧ (∀ s ∈ ks, Same s m heap) ∧ (∃ ms',
+        (Pool G S A sp l ms' heap ∧ (∀ s ∈ ms', Away s ks) ∧
+          ∀ s ∈ ms', Fresh G A.mem heap ms s) ∧
+        W.holds heap (r 10) ms' (Function.update f b none) n) →
+      Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
+    Leads G.p G.lib ⟨btcdRV64CacheDeleteBase, r, m'⟩ post := by
+  subst top key
+  have ready := now.ready_pool pool stores link rfl thread sub use
+    (qs := []) (fun _ mem => nomatch mem) deep (Nat.zero_le k)
+    ⟨fun _ mem => (nomatch mem), trivial⟩
+  refine leads_renew (rs := [(r 2 + 8#64, 48)]) now pool other apart
+    (lib.delete S r m' ms f n map pool.able ready) stores rfl thread sub use inner (Nat.zero_le k)
     fun q heap top thread was after still spares out frozen => ?_
   obtain ⟨renew, other, same, ms', fresh, out⟩ := out
   exact next q heap top thread was after still spares ⟨other, same, ms', renew _ fresh, out⟩
