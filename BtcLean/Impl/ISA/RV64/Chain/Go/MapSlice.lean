@@ -24,7 +24,7 @@ import BtcLean.Impl.ISA.RV64.WideBlock
 namespace BtcLean.Impl.ISA.RV64.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 /-- The methods of a `mapSlice`. The `mapSlice` at X10 is the map `W`, and the outpoint is on

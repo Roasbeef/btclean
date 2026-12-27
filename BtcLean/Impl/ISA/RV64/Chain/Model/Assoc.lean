@@ -52,8 +52,7 @@ structure Node (ms : List (Word × Nat)) (p : Word) (k : Nat) (x : Word) : Prop 
 /-- The map at `p` gives `f` and has at most `n` nodes. -/
 def assoc (k : Nat) (m : Memory) (p : Word) (ms : List (Word × Nat))
     (f : List (BitVec 8) → Option Word) (n : Nat) : Prop :=
-  (∃ s ∈ ms, Part (p, 8) s) ∧ Shown access.readable 8 (p, 8) ∧
-    ∃ l, Chained m (Node ms p k) (readLE m p 8) l ∧
+  (∃ s ∈ ms, Part (p, 8) s) ∧ ∃ l, Chained m (Node ms p k) (readLE m p 8) l ∧
       l.Pairwise (fun x y => Apart (x, 24 + k) (y, 24 + k)) ∧ l.length ≤ n ∧ f = valueAt m k l
 
 variable {m m' : Memory} {k n : Nat} {ms ms' : List (Word × Nat)} {p a x y sp : Word}
@@ -147,30 +146,62 @@ theorem valueAt_same (small : k ≤ 36) (same : ∀ x ∈ l, Same (x, 24 + k) m 
 /-- The memory determines the contents of a map. -/
 theorem assoc_key (h : assoc k m p ms f n) {l : List Word}
     (chain : Chained m ok (readLE m p 8) l) : f key = valueAt m k l key := by
-  obtain ⟨-, -, l', chain', -, -, rfl⟩ := h
+  obtain ⟨-, l', chain', -, -, rfl⟩ := h
   rw [chain.unique chain']
 
 /-- Only the ranges of the map matter. -/
 theorem assoc_same (small : k ≤ 36) (h : assoc k m p ms f n) (same : ∀ s ∈ ms, Same s m m') :
     assoc k m' p ms f n := by
-  obtain ⟨⟨s, mem, part⟩, shown, l, chain, apart, few, rfl⟩ := h
+  obtain ⟨⟨s, mem, part⟩, l, chain, apart, few, rfl⟩ := h
   have header : Same (p, 8) m m' := fun x hit => same s mem x (part x hit)
   have nodes : ∀ x ∈ l, Same (x, 24 + k) m m' := fun x own =>
     (chain.all x own).same small same
-  refine ⟨⟨s, mem, part⟩, shown, l, ?_, apart, few,
+  refine ⟨⟨s, mem, part⟩, l, ?_, apart, few,
     funext fun _ => (valueAt_same small nodes).symm⟩
   rw [header.read fun _ => id]
   exact chain.same fun x own one => ⟨one, (node_reads (nodes x own) small).2.1⟩
 
 /-- A larger bound is no error. -/
 theorem assoc_more {n' : Nat} (h : assoc k m p ms f n) (le : n ≤ n') : assoc k m p ms f n' := by
-  obtain ⟨header, shown, l, chain, apart, few, rfl⟩ := h
-  exact ⟨header, shown, l, chain, apart, few.trans le, rfl⟩
+  obtain ⟨header, l, chain, apart, few, rfl⟩ := h
+  exact ⟨header, l, chain, apart, few.trans le, rfl⟩
 
 /-- A header of zero is the empty map. -/
-theorem assoc_empty (header : ∃ s ∈ ms, Part (p, 8) s) (shown : Shown access.readable 8 (p, 8))
-    (zero : readLE m p 8 = 0#64) : assoc k m p ms (fun _ => none) 0 :=
-  ⟨header, shown, [], zero, .nil, le_rfl, rfl⟩
+theorem assoc_empty (header : ∃ s ∈ ms, Part (p, 8) s) (zero : readLE m p 8 = 0#64) :
+    assoc k m p ms (fun _ => none) 0 :=
+  ⟨header, [], zero, .nil, le_rfl, rfl⟩
+
+open Classical in
+/-- The nodes of the list at `p`. -/
+noncomputable def nodesOf (m : Memory) (p : Word) : List Word :=
+  if h : ∃ l, Chained m (fun _ => True) (readLE m p 8) l then h.choose else []
+
+/-- The node with the value of the key in the map at `p`. -/
+noncomputable def lookup (k : Nat) (m : Memory) (p : Word) (key : List (BitVec 8)) :
+    Option Word :=
+  nodeAt m k (nodesOf m p) key
+
+/-- A lookup finds the value that the map gives. A node that it finds can be read. -/
+theorem lookup_spec (h : assoc k m p ms f n) :
+    (lookup k m p key).map (fun x => readLE m x 8) = f key ∧
+      ∀ x, lookup k m p key = some x → Node ms p k x := by
+  obtain ⟨-, l, chain, -, -, rfl⟩ := h
+  have any : ∃ l, Chained m (fun _ => True) (readLE m p 8) l :=
+    ⟨l, chain.same fun _ _ _ => ⟨trivial, rfl⟩⟩
+  have same : nodesOf m p = l := by
+    rw [nodesOf, dite_eq_left any]
+    exact any.choose_spec.unique chain
+  have among (l' : List Word) (x : Word) (found : nodeAt m k l' key = some x) : x ∈ l' := by
+    induction l' with
+    | nil => cases found
+    | cons y l' ih =>
+      rw [nodeAt] at found
+      split at found
+      · exact Option.some.inj found ▸ .head _
+      · exact .tail _ (ih found)
+  unfold lookup
+  rw [same]
+  exact ⟨rfl, fun x found => chain.all x (among l x found)⟩
 
 /-- The bytes of a new node: the value `v`, the first pointer of the map, no mark and the
 key at `key`. -/
@@ -273,7 +304,7 @@ theorem assoc_push (small : k ≤ 36) (h : assoc k m p ms f n)
     (value : readLE m' (next m) 8 = w) :
     assoc k m' p ((next m, 8) :: (next m + 8#64, 16 + k) :: ms)
       (Function.update f (keyAt m key_ k) (some w)) (n + 1) := by
-  obtain ⟨⟨t, mem, part⟩, shown, l, chain, apart, few, rfl⟩ := h
+  obtain ⟨⟨t, mem, part⟩, l, chain, apart, few, rfl⟩ := h
   have header : Header m p := fun x hit => used t mem x (part x hit)
   obtain ⟨head, -, link, mark, name⟩ := cons_reads (key_ := key_) (v := v) small room header
   have old x (one : Node ms p k x) : Same (x, 24 + k) m m' := fun y hit => by
@@ -300,7 +331,7 @@ theorem assoc_push (small : k ≤ 36) (h : assoc k m p ms f n)
   have value_part : Part (next m, 8) (next m, 24 + k) := first_part (by omega)
   have rest_part : Part (next m + 8#64, 16 + k) (next m, 24 + k) :=
     part_at (i := 8) (by omega) (by omega)
-  refine ⟨⟨t, .tail _ (.tail _ mem), part⟩, shown, next m :: l, ⟨?_, next_some, ?_, ?_⟩,
+  refine ⟨⟨t, .tail _ (.tail _ mem), part⟩, next m :: l, ⟨?_, next_some, ?_, ?_⟩,
     List.pairwise_cons.mpr ⟨fun x own z one two => away x (chain.all x own) z two one, apart⟩,
     Nat.succ_le_succ few, ?_⟩
   · rw [(show Same (p, 8) (cons m p key_ v k) m' from fun x hit => same t mem x (part x hit)).read
