@@ -247,6 +247,11 @@ BtcdBestRV64	btcdRV64	ListType	-	0x50d7e0	48
 BtcdBestRV64	btcdRV64	ElementType	-	0x533cc0	48
 BtcdBestRV64	btcdRV64	ViewpointType	-	0x508b00	48
 BtcdBestRV64	btcdRV64	SpentOutputType	-	0x531f80	48
+BtcdBestRV64	btcdRV64	BlockPointerType	-	0x544360	48
+BtcdBestRV64	btcdRV64	SpentListType	-	0x499900	48
+BtcdBestRV64	btcdRV64	ErrorType	-	0x4ce5e0	48
+BtcdBestRV64	btcdRV64	LoadClosureType	-	0x518f60	48
+BtcdBestRV64	btcdRV64	SpentClosureType	-	0x52c1e0	48
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-

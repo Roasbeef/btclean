@@ -14,6 +14,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.ViewIn
   * `BestIndex.same`: unchanged memory keeps the index and the view.
   * `BestIndex.far`: the coins meet no other range.
   * `BestIndex.renew`: the coins may move to other ranges.
+  * `BestIndex.near`: the set meets no other range.
+  * `BestIndex.alone`: a status byte meets no other range besides the set.
+  * `BestIndex.remark`: the set and the status bytes may change.
+  * `BestIndex.build`: everything but the status bytes may change.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -105,5 +109,89 @@ theorem BestIndex.renew (h : BestIndex G V S m i v s t l W) {cs : List (Word × 
       · rcases List.mem_append.mp mem with one | one
         · exact h.off r (.tail _ (List.mem_append_right _ (List.mem_append_left _ one)))
         · exact off r one⟩ }
+
+/-- The set meets no other range. -/
+theorem BestIndex.near (h : BestIndex G V S m i v s t l W) : ∀ r ∈ s.marks, Away r s.rest :=
+  fun r mem r' one => by
+    rcases List.mem_cons.mp one with rfl | one
+    · exact (h.apart r (List.mem_append_right _ (List.mem_append_left _ mem))).symm
+    · rcases List.mem_append.mp one with one | one
+      · exact (h.apart₁ r' one r (List.mem_append_left _ mem)).symm
+      · exact h.apart₂ r mem r' one
+
+/-- A status byte meets no other range besides the set. -/
+theorem BestIndex.alone (h : BestIndex G V S m i v s t l W) {r : Word × Nat} (mem : r ∈ s.status) :
+    ∀ r' ∈ s.rest, r' ≠ r → Apart r' r := fun r' one ne => by
+  rcases List.mem_cons.mp one with rfl | one
+  · exact h.apart r (List.mem_append_left _ mem)
+  · rcases List.mem_append.mp one with one | one
+    · exact h.single r' one r mem ne
+    · exact (h.apart₁ r mem r' (List.mem_append_right _ one)).symm
+
+/-- The set may move to other ranges, and the status bytes may change. -/
+theorem BestIndex.remark (h : BestIndex G V S m i v s t l W) {hs : List (Word × Nat)}
+    {K : Finset Word} {W' : Word → Word} (lock : LockAt heap (i + 24#64) 0#64 0#64 0#64)
+    (free : readLE heap v 4 = 0#64) (three : Same (v + 8#64, 24) m heap)
+    (four : Same (s.array, 8 * s.room) m heap)
+    (marks : V.marks heap (readLE heap (i + 56#64) 8) hs K)
+    (dirty : ∀ x ∈ K, (x + 112#64, 1) ∈ s.status ∧ ∃ h r, ChainAt G S x (h :: r))
+    (status : ∀ x, (x + 112#64, 1) ∈ s.status → readLE heap (x + 112#64) 1 = W' x)
+    (far : ∀ r ∈ hs, Away r s.rest) (off : ∀ r ∈ hs, Off G r) :
+    BestIndex G V S heap i v { s with marks := hs, dirty := K } t l W' :=
+  { h with
+    lock := lock
+    free := free
+    marks := marks
+    dirty := dirty
+    view := h.view.same three four
+    status := status
+    apart := fun r mem => by
+      rcases List.mem_append.mp mem with one | mem
+      · exact h.apart r (List.mem_append_left _ one)
+      · rcases List.mem_append.mp mem with one | one
+        · exact (far r one _ (.head _)).symm
+        · exact h.apart r (List.mem_append_right _ (List.mem_append_right _ one))
+    apart₁ := fun r mem r' one => by
+      rcases List.mem_append.mp one with one | one
+      · exact (far r' one r (BestStore.rest_status mem)).symm
+      · exact h.apart₁ r mem r' (List.mem_append_right _ one)
+    apart₂ := fun r mem r' one => far r mem r' (BestStore.rest_coins one)
+    off := fun r mem => (BestStore.mem_remark.mp mem).elim (off r) fun mem =>
+      h.off r (BestStore.rest_sub mem) }
+
+/-- Everything but the status bytes may change. -/
+theorem BestIndex.build (h : BestIndex G V S m i v s t l W) {s' : BestStore} {t' : Word}
+    {l' : List BlockHeader} (same : s'.status = s.status)
+    (lock : LockAt heap (i + 24#64) 0#64 0#64 0#64) (free : readLE heap v 4 = 0#64)
+    (marks : V.marks heap (readLE heap (i + 56#64) 8) s'.marks s'.dirty) (clean : s'.dirty = ∅)
+    (view : ViewIn G S heap v s'.array t' s'.room l') (some : l' ≠ [])
+    (array : Owned G.p.readable G.p.writable 8 (s'.array, 8 * s'.room))
+    (bytes : ∀ r ∈ s.status, Same r m heap)
+    (apart : Away (s'.array, 8 * s'.room) (s'.marks ++ s'.coins))
+    (apart₂ : ∀ r ∈ s'.marks, Away r s'.coins)
+    (far : ∀ r ∈ (s'.array, 8 * s'.room) :: (s'.marks ++ s'.coins), Away r s.status)
+    (off : ∀ r ∈ (s'.array, 8 * s'.room) :: (s'.marks ++ s'.coins), Off G r) :
+    BestIndex G V S heap i v s' t' l' W where
+  lock := lock
+  free := free
+  marks := marks
+  dirty x mem := absurd (clean ▸ mem) (Finset.notMem_empty x)
+  view := view
+  some := some
+  array := array
+  bytes := same ▸ h.bytes
+  status x mem := by
+    rw [same] at mem
+    exact ((bytes _ mem).read .refl).trans (h.status x mem)
+  single := same ▸ h.single
+  apart r mem := (List.mem_append.mp mem).elim (fun mem => far _ (.head _) r (same ▸ mem)) (apart r)
+  apart₁ r mem r' one := (far r' (.tail _ one) r (same ▸ mem)).symm
+  apart₂ := apart₂
+  off r mem := by
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact off _ (.head _)
+    · rcases List.mem_append.mp mem with mem | mem
+      · exact h.off r (.tail _ (List.mem_append_left _ (same ▸ mem)))
+      · exact off r (.tail _ mem)
 
 end BtcLean.Impl.ISA.RV64.Chain

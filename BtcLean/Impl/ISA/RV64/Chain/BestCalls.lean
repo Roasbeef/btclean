@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BestNext
+import BtcLean.Impl.ISA.RV64.Chain.BtcdIndexRead
 import BtcLean.Impl.ISA.RV64.Chain.BtcdViewNow
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Compare
   * `BestRun.tip`: `Tip` returns the last node of the best chain.
   * `BestRun.fork`: `FindFork` returns the last common node of the best chain and of the
     chain of the block.
+  * `BestRun.status`: `NodeStatus` returns the status of a node.
   * `BestRun.equal`: `memequal` compares two hashes.
   * `BestRun.compare`: `Cmp` compares the total work of two chains.
 -/
@@ -102,6 +104,48 @@ theorem BestRun.fork (run : BestRun G V C S A old u i v s t l W c depth e q m)
   · rw [top]; region
   · rw [top] at spares
     exact lock.same (by region)
+
+/-- `NodeStatus` returns the status of a node. -/
+theorem BestRun.status (run : BestRun G V C S A old u i v s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 10))
+    (code : Linked G.p BtcdIndexRV64.image m) (deep : G.deep + 512 ≤ depth) (arg : q 10 = i)
+    (mem : (q 11 + 112#64, 1) ∈ s.status) (link : (q 1).toNat % 2 = 0)
+    (next : BestGoes G V C S A old u i v s t l W c depth e m (q 1) (fun q' => q' 10 = W (q 11))
+      post) : Leads G.p G.lib ⟨btcdRV64IndexStatusBase, q, m⟩ post := by
+  obtain ⟨_, _, site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
+  delta bestRanges at away
+  have object := site.object
+  have top := run.top
+  have free := run.index.free
+  obtain ⟨state, readers, wait⟩ := run.index.lock
+  have byte := run.index.bytes _ mem
+  have value := run.index.status _ mem
+  simp only [BitVec.add_assoc, addLiterals] at readers wait
+  have part := run.pool.sub (ks := [(q 11 + 112#64, 1)]) (by
+    simpa using BestStore.rest_sub (BestStore.rest_status mem))
+  subst arg
+  refine run.call lib coins (rs := [(q 2 + 8#64, 16), (q 10 + 40#64, 4)]) (k := 0)
+    (leads_statusNow code (run.now.ready_pool (qs := []) part (fun _ _ => rfl) link run.top
+      run.thread ?_ ?_ (fun _ mem => nomatch mem) ?_ (Nat.zero_le _) ?_) ?_ ?_ ?_ ?_) ?_
+    (fun q heap spares out => ⟨?_, ?_⟩) (Nat.zero_le _)
+    fun q heap out run same frozen => next q heap (out.1.trans value) run same frozen
+  · rw [top]; region
+  · rw [top]; region
+  · omega
+  · rw [top]; go_separate
+  · region
+  · exact readers
+  · region
+  · region
+  · rw [top]; region
+  · rw [top] at spares
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [readMemory]
+    · rw [BitVec.add_assoc]
+      exact out.2
+    · simp only [readMemory]
+  · rw [top] at spares
+    simp only [readMemory]
 
 /-- `memequal` compares two hashes. -/
 theorem BestRun.equal (run : BestRun G V C S A old u i v s t l W c depth e q m)
