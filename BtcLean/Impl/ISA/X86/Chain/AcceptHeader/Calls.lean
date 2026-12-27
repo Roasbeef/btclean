@@ -57,7 +57,8 @@ variable (h : Inside p H fs x R d ts r m heap) (site : Site p lib H P genesis I 
 include h site cover all push link df
 
 section
-variable (few : d + 4 ≤ acceptCost I) (stack : Owned (reads p) (writes p) 16 (w 4 - 16392#64, 16392))
+variable (few : d + 4 ≤ acceptCost I)
+  (stack : Owned (reads p) (writes p) 16 (w 4 - 16392#64, 16392))
   (top : Shown (reads p) 8 (w 4, 8)) (part : Part (w 4 - 16384#64, 16392) (deep r))
 
 include few stack top part

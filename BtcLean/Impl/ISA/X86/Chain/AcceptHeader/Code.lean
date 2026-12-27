@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.CoreDataAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreIndexAMD64
 import BtcLean.Impl.ISA.X86.Chain.CheckHeader.Code
 import BtcLean.Impl.ISA.X86.Chain.Constant

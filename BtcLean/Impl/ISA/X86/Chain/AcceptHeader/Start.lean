@@ -110,7 +110,8 @@ theorem accept_start (site : Site p lib H P genesis I x fs a c r m)
   have s8 : readLE fin (r 4 - 200#64) 1 = ((r 8).setWidth 8).setWidth 64 := by x_fact
   have saved := saved.copied host (changes_frozen changes1 (by simpa using by region))
     (changes_copy changes1 (by simpa using by region))
-  have spelled := spells_across spelled changes1 x.hash.length_val (clear_cons (by region) clear_nil)
+  have spelled := spells_across spelled changes1 x.hash.length_val
+    (clear_cons (by region) clear_nil)
   have all := all.trans (changes_parts changes1 (by simpa using by region))
   have ⟨chainShown, chainFixed⟩ := manager.link.user
   have ⟨firstShown, firstFixed⟩ := first.user
@@ -132,18 +133,18 @@ theorem accept_start (site : Site p lib H P genesis I x fs a c r m)
     · have ⟨fourth, third⟩ := (pair_same ..).mp two
       refine .done ⟨rfl, now, regs _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_, ?_, ?_,
         .inl ⟨rfl, equal.mpr ⟨first, second, third, fourth⟩⟩⟩
-      all_goals first | x_fact | exact found
+      all_goals x_fact
     · refine .done ⟨rfl, now, regs _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_, ?_, ?_,
         .inr ⟨rfl, fun all => no ((pair_same ..).mpr ?_)⟩⟩
       case refine_11 =>
         have ⟨_, _, third, fourth⟩ := equal.mp all
         exact ⟨fourth, third⟩
-      all_goals first | x_fact | exact found
+      all_goals x_fact
   · refine .done ⟨rfl, now, regs _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_, ?_, ?_,
       .inr ⟨rfl, fun all => no ((pair_same ..).mpr ?_)⟩⟩
     case refine_11 =>
       have ⟨first, second, _, _⟩ := equal.mp all
       exact ⟨second, first⟩
-    all_goals first | x_fact | exact found
+    all_goals x_fact
 
 end BtcLean.Impl.ISA.X86.Chain.AcceptHeader
