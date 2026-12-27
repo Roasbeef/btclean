@@ -117,7 +117,8 @@ theorem inputIndex (site : ReaderSite p r a b h size 4624 24)
     (stackTaken : H.Owned heap (r 2 - 4624#64) 4624) (headerTaken : H.Owned heap h 24)
     (s : InputMid p lib H cell kind v r a b h e size n goal heap c rest u m)
     (left : Room H m (failRoom + 1)) :
-    Leads p lib ⟨coreRV64ReadInputsBase + 438#64, u, m⟩ (InputWord p lib H cell kind v r a b h e size
+    Leads p lib ⟨coreRV64ReadInputsBase + 438#64, u, m⟩
+      (InputWord p lib H cell kind v r a b h e size
       n goal heap c rest m (r 2 - 140#64) 556#64) := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
@@ -215,7 +216,8 @@ theorem inputSequence (site : ReaderSite p r a b h size 4624 24)
     (stackTaken : H.Owned heap (r 2 - 4624#64) 4624) (headerTaken : H.Owned heap h 24)
     (s : InputMid p lib H cell kind v r a b h e size n goal heap c rest u m)
     (left : Room H m (failRoom + 1)) :
-    Leads p lib ⟨coreRV64ReadInputsBase + 572#64, u, m⟩ (InputWord p lib H cell kind v r a b h e size
+    Leads p lib ⟨coreRV64ReadInputsBase + 572#64, u, m⟩
+      (InputWord p lib H cell kind v r a b h e size
       n goal heap c rest m (r 2 - 144#64) 690#64) := by
   have ⟨env, regs, u25, feed, pair, step, last, count⟩ := s
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env

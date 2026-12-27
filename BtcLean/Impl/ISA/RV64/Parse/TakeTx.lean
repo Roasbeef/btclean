@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Parse.CopyWord
+import BtcLean.Impl.ISA.RV64.Parse.TakeHash
 
 /-!
   # The constructor of a transaction in Core on RV64
@@ -89,13 +90,15 @@ theorem takeFlag {parts : Word → Prop} {tx : Tx} (site : TakeSite p r)
   obtain ⟨⟨⟨u2, u8, u9, kept⟩, s1, s8, s9, sg⟩, env, zeros, -⟩ := (id s)
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, _, _, _⟩ := env.host
   have ⟨link, stack, object, source, one, two, three⟩ := site
-  rv_call leads_flagTx (tx := tx) env (raw := by rw [u10]; exact raw) (gap := by rw [u2, u10]; exact gap)
+  rv_call leads_flagTx (tx := tx) env (raw := by rw [u10]; exact raw)
+    (gap := by rw [u2, u10]; exact gap)
     with q out changes flag
   rw [u2] at changes
   obtain ⟨z0, z1, z2, z3, z4, z5⟩ := zeros
   have code' := env.code .takeTx
   rv_run code'
-  refine leads_pause (known := fun last => Changes [(r 2 - 80#64, 32), (r 10 + 56#64, 1)] heap last ∧
+  refine leads_pause
+    (known := fun last => Changes [(r 2 - 80#64, 32), (r 10 + 56#64, 1)] heap last ∧
     (readLE last (r 10 + 56#64) 1 = if tx.isSegWit then 1#64 else 0#64) ∧
     HashEnv p lib cell last) ⟨by region, ?_, env⟩ fun last ⟨all, stored, env⟩ => ?_
   · rv_fact
@@ -108,16 +111,6 @@ theorem takeFlag {parts : Word → Prop} {tx : Tx} (site : TakeSite p r)
   · exact copy_trans (changes_copy all (by simpa using ⟨by region, by region⟩)) s.2.2.2.1
   · exact s.2.2.2.2.trans (changes_parts all (by
       simpa using ⟨.inl (by region), .inr (.inl (by region))⟩))
-
-/-- What the second and the third call need. The bytes of `set` are finished. -/
-structure TakeHash (p : Permissions) (r : Nat → Word) (set : Word → Prop) (o : Nat)
-    (tx : Tx) (heap : Memory) : Prop where
-  /-- The parts of the object. -/
-  body : BodyAt (shut p set) (r 10) tx heap
-  /-- The stack is not finished. -/
-  one : ∀ y, Hits (r 2 - 48#64 - 4528#64, 4528) y → ¬set y
-  /-- Neither is the place of the hash. -/
-  two : ∀ y, Hits (r 10 + BitVec.ofNat 64 o, 32) y → ¬set y
 
 set_option maxRecDepth 65536 in
 /-- The constructor stores the hash without witness data. -/

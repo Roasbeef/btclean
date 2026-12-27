@@ -37,7 +37,8 @@ theorem output_taken (x : TxOut) : Codec.encode x ≠ [] := fun none => by
 
 set_option maxRecDepth 65536 in
 /-- The return. -/
-theorem outputsLeave (site : ReaderSite p r a b h size 4592 24) (found : readSize bs = some (x, tail))
+theorem outputsLeave (site : ReaderSite p r a b h size 4592 24)
+    (found : readSize bs = some (x, tail))
     (less : tail.length < bs.length) (t : State)
     (s : OutputsRead p lib H cell kind v r m a b h size x.toNat tail t) :
     Leads p lib t (OutputsParsed H r m a b h size bs) := by
@@ -88,12 +89,14 @@ theorem outputsBody (site : ReaderSite p r a b h size 4592 24)
   rw [toNat_small (by omega)]
   refine leads_branch (fun large => ?_) fun few => ?_
   · rv_run code' 140
-    refine outputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := 125000) (by simp)
+    refine outputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := 125000)
+      (by simp)
       (by omega) (.inl (by simp)) ?_
     exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_fact, by rv_fact, by rv_keeps⟩
   · rv_run code' 140
-    refine outputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := n) (by simpa)
+    refine outputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := n)
+      (by simpa)
       le_rfl (.inr ⟨rfl, by simp; omega⟩) ?_
     exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_fact, by rv_fact, by rv_keeps⟩
@@ -130,8 +133,10 @@ theorem leads_readOutputs (env : ParseHost p lib H cell kind v m)
   have short : bs.length ≤ streamLimit := feed.short
   rv_read (leads_readCompact (a := a) (b := b) (size := size) (bs := bs) (host := env.host)
     (fail := env.fail) (code := env.code) (feed := feed)
-    (stackTaken := taken_part low (by rv_side)) (room := (room.still now).less (by unfold scriptRoom; omega)))
-    or (fun none _ thrown => .inr ⟨counted_none output_taken (short.trans (by decide)) none, thrown⟩)
+    (stackTaken := taken_part low (by rv_side))
+    (room := (room.still now).less (by unfold scriptRoom; omega)))
+    or (fun none _ thrown =>
+      .inr ⟨counted_none output_taken (short.trans (by decide)) none, thrown⟩)
     with x tail q m2 found less same step feed2 ⟨q10, limit⟩
   have frame : ReaderFrame r v m2 := frame.copied (step.copy (taken_part low (by region))
     (by simpa using ⟨by region, by region⟩))
@@ -139,7 +144,8 @@ theorem leads_readOutputs (env : ParseHost p lib H cell kind v m)
     now.parts (by simpa using ⟨.inr (.inl .refl), .inr (.inr .refl)⟩)
   have same := step.copy taken (by simpa using ⟨by region, by region⟩)
   have pair := pair.since step (by simpa using ⟨by region, by region⟩)
-  have total := now'.after step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
+  have total :=
+    now'.after step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
   have started : OutputsAt p lib H cell kind v r m a b (r 11) size x.toNat tail 0#64 0 0 [] x.toNat
       tail m2 := by
     refine ⟨env, frame, feed2, pair, total, .empty, by rv_fact, ?_, ?_, .nil, .start⟩

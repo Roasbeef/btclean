@@ -84,8 +84,10 @@ theorem Made.move (h : Made H L far a x m) (moved : Moved L.live L.step m heap b
     (same : ∀ y, H.taken m y → ¬far y → heap y = m y ∧ H.taken heap y) :
     Made H L far b x heap := by
   obtain ⟨extra, parts, fresh, all⟩ := h
-  refine ⟨L.moves (fun i lt own => moved i lt own) extra, parts, fun y mem => ⟨(same y (fresh y mem).1 (fresh y mem).2).2, (fresh y mem).2⟩,
-    fun b' out shown moved' keep => all b' out shown (moved'.trans fun i lt own => moved i lt (L.within own)) fun y mem => ?_⟩
+  refine ⟨L.moves (fun i lt own => moved i lt own) extra, parts, fun y mem =>
+    ⟨(same y (fresh y mem).1 (fresh y mem).2).2, (fresh y mem).2⟩,
+    fun b' out shown moved' keep =>
+      all b' out shown (moved'.trans fun i lt own => moved i lt (L.within own)) fun y mem => ?_⟩
   exact (keep y mem).trans (same y (fresh y mem).1 (fresh y mem).2).1
 
 /-- A smaller set to avoid. -/

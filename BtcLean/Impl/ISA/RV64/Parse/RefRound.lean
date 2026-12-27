@@ -95,7 +95,8 @@ theorem refRound (env : ParseHost p lib H cell kind v heap)
     · exact feed1.dataTaken
     · rw [w10]; exact pair1.taken
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := env.host
-  have more : ∀ y, H.taken heap y → H.taken m1 y := fun y own => step1.used y own (by simp [Outside])
+  have more : ∀ y, H.taken heap y → H.taken m1 y := fun y own =>
+    step1.used y own (by simp [Outside])
   rv_read (leads_readTx env site' owns' feed1 (by rw [w10]; exact pair1) (by rw [w10]; exact allow1)
       (by rw [w11]; exact empty) (left.still step1))
     or (fun none _ thrown => .inr ⟨none, thrown⟩)
@@ -105,7 +106,8 @@ theorem refRound (env : ParseHost p lib H cell kind v heap)
   rw [w11, spare] at step2
   have all := (step1.parts (T := [(a, 32), (h + 8#64, 8), (e, 16), (r 2 - 5120#64, 5000)])
     (by simp [Part.refl])).after step2
-    (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)), .inr (.inr (.inr (by region)))⟩)
+    (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (.inl .refl)),
+    .inr (.inr (.inr (by region)))⟩)
   have last2 : readLE m2 (h + 8#64) 8 = e + 16#64 := by
     have same := step2.copy (step1.owned (taken_part headerTaken (b := h + 8#64) (k := 8)
       (by region))) (by simpa using ⟨by region, by region, by region⟩)

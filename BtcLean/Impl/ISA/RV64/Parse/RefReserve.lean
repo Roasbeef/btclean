@@ -33,7 +33,8 @@ def RefReady (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v 
 theorem ref_count {i : Nat} (small : 16 * i < 2 ^ 63) :
     (BitVec.ofNat 64 (16 * i)).sshiftRight 4 = BitVec.ofNat 64 i := by
   apply BitVec.eq_of_toInt_eq
-  rw [BitVec.toInt_sshiftRight, toInt_small small, toInt_small (by omega), Int.shiftRight_eq_div_pow]
+  rw [BitVec.toInt_sshiftRight, toInt_small small, toInt_small (by omega),
+    Int.shiftRight_eq_div_pow]
   omega
 
 set_option maxRecDepth 65536 in

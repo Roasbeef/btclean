@@ -77,7 +77,8 @@ theorem outputRound (env : ParseHost p lib H cell kind v heap)
     two.mono_right (part_slice (by omega))
   have offRow : Apart (e, 40) (b + BitVec.ofNat 64 pos, 8) :=
     offBytes.mono_right (part_slice (by omega))
-  have offHead : Apart (h, 24) (b + BitVec.ofNat 64 pos, 8) := six.mono_right (part_slice (by omega))
+  have offHead : Apart (h, 24) (b + BitVec.ofNat 64 pos, 8) :=
+    six.mono_right (part_slice (by omega))
   generalize place : b + BitVec.ofNat 64 pos = q at spells src offSrc offRow offHead ⊢
   rv_run code' 396
   refine leads_pause (known := fun out => Changes [(r 2 - 144#64, 8)] m1 out ∧

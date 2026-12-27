@@ -36,11 +36,13 @@ theorem access_open (h : DataAccess (shut p set).writable a n) : DataAccess p.wr
 
 /-- A step under smaller permissions is a step under larger ones. -/
 theorem step_open (h : Step (shut p set) s t) : Step p s t := by
-  rcases h with ⟨even, op, n, fetched, span, allowed, done⟩ | ⟨even, op, n, fetched, span, allowed, done⟩
+  rcases h with ⟨even, op, n, fetched, span, allowed, done⟩ |
+    ⟨even, op, n, fetched, span, allowed, done⟩
   · refine .inl ⟨even, op, n, fetched, span, ?_, done⟩
     cases op <;> first | exact allowed | exact access_open allowed
   · refine .inr ⟨even, op, n, fetched, span, ?_, done⟩
-    cases op <;> first | exact allowed | exact access_open allowed | exact ⟨allowed.1, access_open allowed.2⟩
+    cases op <;> first | exact allowed | exact access_open allowed |
+      exact ⟨allowed.1, access_open allowed.2⟩
 
 /-- The library for the hash functions while the bytes of `set` are sealed. The
 calls have the same replies as before. -/
@@ -130,7 +132,8 @@ theorem HashEnv.seal (h : HashEnv p lib cell m) (set : Word → Prop) :
   · intro s ready
     have ⟨_, live, same⟩ := sha s (sha_open ready)
     exact ⟨.inl ready, live, same⟩
-  · exact ⟨⟨t.given rows.input.given, rows.input.bytes⟩, ⟨t.given rows.output.given, rows.output.bytes⟩,
+  · exact ⟨⟨t.given rows.input.given, rows.input.bytes⟩,
+      ⟨t.given rows.output.given, rows.output.bytes⟩,
       ⟨t.given rows.item.given, rows.item.bytes⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

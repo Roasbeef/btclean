@@ -62,7 +62,8 @@ theorem zero_header (all : ∀ i < 24, m (a + word (80 + i)) = 0#8) :
     readLE m (a + 80#64) 8 = 0#64 ∧ readLE m (a + 88#64) 8 = 0#64 ∧
       readLE m (a + 96#64) 8 = 0#64 := by
   have read (o : Nat) (low : o + 8 ≤ 24) : readLE m (a + BitVec.ofNat 64 (80 + o)) 8 = 0#64 := by
-    have bytes (j : Nat) (lt : j < 8) : m (a + BitVec.ofNat 64 (80 + o) + BitVec.ofNat 64 j) = 0#8 := by
+    have bytes (j : Nat) (lt : j < 8) :
+      m (a + BitVec.ofNat 64 (80 + o) + BitVec.ofNat 64 j) = 0#8 := by
       have := all (o + j) (by omega)
       rwa [word, ← Nat.add_assoc, BitVec.ofNat_add, ← BitVec.add_assoc] at this
     have := bytes 0 (by decide)

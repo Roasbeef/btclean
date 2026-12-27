@@ -55,8 +55,8 @@ set_option maxRecDepth 65536 in
 /-- The move behind the request. The block for `goal` inputs is at `e`. -/
 theorem inputMove (site : ReaderSite p r a b h size 4624 24)
     (owns : ReaderOwns H r a b h size 4624 24 m)
-    (s : RowsLoop p lib H cell kind v inputLayout r m a b h size 4504 4624 41 n bs d xs.length c xs k
-      rest heap)
+    (s : RowsLoop p lib H cell kind v inputLayout r m a b h size 4504 4624 41 n bs d xs.length c xs
+      k rest heap)
     (more : xs.length < goal) (env : ParseHost p lib H cell kind v m1)
     (grant : H.Grant [(r 2 - 4624#64, 4504)] heap m1 (104 * goal) e)
     (count : readLE m1 (r 2 - 152#64) 8 = BitVec.ofNat 64 n)
@@ -112,7 +112,8 @@ theorem inputMove (site : ReaderSite p r a b h size 4624 24)
     have locals := changes_copy shift (a := r 2 - 168#64) (n := 24)
       (by simpa using ⟨by region, by region⟩)
     refine (inputDrop site owns s le_rfl more env grant shift moved (by rv_fact) (by rv_fact)
-      (by rv_fact) ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      (by rv_fact)
+      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact))
 
 set_option maxRecDepth 65536 in
@@ -162,7 +163,8 @@ theorem inputReserve (site : ReaderSite p r a b h size 4624 24)
   have last : readLE m0 (h + 8#64) 8 = d + BitVec.ofNat 64 (104 * xs.length) := s0.last
   have stop : readLE m0 (h + 16#64) 8 = d + BitVec.ofNat 64 (104 * xs.length) := s0.stop
   exact (inputMove site owns s0 more env grant (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
-    (by rv_fact) ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+    (by rv_fact)
+    ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩ (by rv_fact) (by rv_fact)).bind (inputTest more (by omega))
 
 end BtcLean.Impl.ISA.RV64.Parse

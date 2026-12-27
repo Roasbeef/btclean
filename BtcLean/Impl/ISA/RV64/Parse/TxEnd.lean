@@ -195,7 +195,8 @@ theorem txLeave (site : TxSite p r a b size) (owns0 : ReaderOwns H r a b (r 11) 
   have all : Since H [] [(a, 32), (r 11, 16), (r 2 - 4992#64, 4992)] (1 + c + 0 + 0) m0 m3 :=
     (((first.parts (by simp [Part.refl])).after since (by simp [Covered, Part.refl])).trans step
       (by simp) (by
-        simpa using ⟨.inr fun y hit => block.fresh y (inner y hit), .inl (by simp [Part.refl])⟩)).after
+        simpa using ⟨.inr fun y hit => block.fresh y (inner y hit),
+          .inl (by simp [Part.refl])⟩)).after
       last (by simp [Covered, Part.refl])
   have object : Shown p.readable 8 (o + 56#64, 128) := by
     have := block.owned
@@ -219,7 +220,8 @@ theorem txLeave (site : TxSite p r a b size) (owns0 : ReaderOwns H r a b (r 11) 
   have code' := code .readTx
   rv_run code'
   rv_run code'
-  exact .done ⟨⟨Symbolic.even_target _ link, by simp only [↓readPut], show Keeps CoreSha.saved _ r by
+  exact .done
+    ⟨⟨Symbolic.even_target _ link, by simp only [↓readPut], show Keeps CoreSha.saved _ r by
     dsimp only; rv_keeps⟩, all, feed, ref⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

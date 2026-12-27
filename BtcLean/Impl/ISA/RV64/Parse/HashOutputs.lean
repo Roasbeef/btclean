@@ -59,14 +59,16 @@ theorem hashOutputLoop (sink : HashSink p r (r 11) h 4320 m) (short : message.le
       Hashing p lib cell h r m message left t.mem := by
   induction xs generalizing x b u heap with
   | nil =>
-    refine (hashOutputStep (left := left) sink short (by simpa [encodeElems] using s) rows.1 regs).mono
+    refine (hashOutputStep (left := left) sink short (by simpa [encodeElems] using s) rows.1
+      regs).mono
       fun t done => ?_
     obtain ⟨at_, regs, s⟩ := done
     rw [ite_eq_left (show last = b + 40#64 from end_)] at at_
     exact ⟨at_, regs.regs, regs.u20, s⟩
   | cons y xs ih =>
     rw [encodeElems, List.append_assoc] at s
-    refine ((hashOutputStep (left := encodeElems (y :: xs) ++ left) sink short s rows.1 regs).frozen s.env.host.keep).bind
+    refine ((hashOutputStep (left := encodeElems (y :: xs) ++ left) sink short s rows.1 regs).frozen
+      s.env.host.keep).bind
       fun t done => ?_
     obtain ⟨pc, u1, m1⟩ := t
     obtain ⟨⟨at_, regs, s⟩, frozen⟩ := done

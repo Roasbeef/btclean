@@ -62,7 +62,8 @@ theorem outputScript (env : ParseHost p lib H cell kind v m)
   refine leads_pause (known := fun out => Changes [(e, 8)] m out ∧
     readLE out e 8 = readLE m (r 2 - 144#64) 8 ∧ ParseHost p lib H cell kind v out)
     ⟨by region, by rv_fact, env⟩ fun m1 ⟨stores, amount, env⟩ => ?_
-  have step1 := Since.changes (H := H) stores (by simpa using step.owned (rowTaken.head 8 (by decide)))
+  have step1 :=
+    Since.changes (H := H) stores (by simpa using step.owned (rowTaken.head 8 (by decide)))
   have stack1 := step1.owned (step.owned stackTaken)
   have row1 := step1.owned (step.owned rowTaken)
   have feed1 := feed.since step1 (by simpa using by region) (by simpa using by region)
@@ -72,7 +73,8 @@ theorem outputScript (env : ParseHost p lib H cell kind v m)
     rv_fact
   have header1 := step1.owned (step.owned headerTaken)
   rv_read (leads_readScript (a := a) (b := b) (o := e + 8#64) (size := size) (bs := rest.drop 8)
-    (env := env) (feed := feed1) (pair := by simpa only [↓readPut] using pair1) (site := by constructor <;> rv_side)
+    (env := env) (feed := feed1) (pair := by simpa only [↓readPut] using pair1)
+    (site := by constructor <;> rv_side)
     (stackTaken := taken_part stack1 (by rv_side)) (taken := taken_part row1 (by rv_side))
     (empty := zero) (room := left.still step1))
     or (fun none _ thrown => .inr ⟨refuse none, thrown⟩)

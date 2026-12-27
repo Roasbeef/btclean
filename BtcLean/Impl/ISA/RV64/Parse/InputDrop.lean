@@ -145,7 +145,8 @@ theorem inputDrop (site : ReaderSite p r a b h size 4624 24)
   rv_run code'
   refine leads_branch (fun none => ?_) fun some => ?_
   · have zero : 104 * cap = 0 := s.block.live.elim (·.1) fun live => absurd none live.2.2
-    refine inputHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl count
+    refine inputHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl
+      count
       ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by
         rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact)
   · obtain ⟨pos, live, _⟩ := s.block.live.resolve_left fun no => some no.2
@@ -160,7 +161,8 @@ theorem inputDrop (site : ReaderSite p r a b h size 4624 24)
     have mine : H.Owned m2 (r 2 - 4624#64) 4624 := grown.owned (s.since.owned owns.stack)
     have step := Since.changes (H := H) stores (by simpa using taken_part mine (by region))
     have live3 := step.blocks d (104 * cap) pos some live2 (by simp)
-    exact inputFree site owns s fits more env grant shift moved step (step.owned mine) pos live3 length
+    exact inputFree site owns s fits more env grant shift moved step (step.owned mine) pos live3
+      length
       count ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by
         rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
 

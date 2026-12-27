@@ -100,7 +100,8 @@ theorem itemData (site : ReaderSite p r a b h size 4992 24)
         (ItemDone p lib H cell kind v r a b h e size rest heap) := by
     have changes := all.trans (changes_parts stores (by simpa using .inl .refl))
     have more := Since.changes (H := H) changes own
-    have data' : Copy m out b b size := changes_copy changes (by simpa using ⟨off, blockBytes, by region⟩)
+    have data' : Copy m out b b size :=
+      changes_copy changes (by simpa using ⟨off, blockBytes, by region⟩)
     have rows := more.copy row1 (by simpa using ⟨by region, blockRow, by region⟩)
     have heads := more.copy head1 (by simpa using ⟨by region, blockHeader, by region⟩)
     have size' : y.val.length = x.toNat := by rw [value]; simp; omega
@@ -143,7 +144,8 @@ theorem itemData (site : ReaderSite p r a b h size 4992 24)
     simp [full]
   · rv_run code'
     refine leads_branch (fun lt => absurd lt (by simp)) fun _ => ?_
-    refine finish (j := pos + x.toNat) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ (.inl rfl) <;>
+    refine finish (j := pos + x.toNat) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_
+      (.inl rfl) <;>
       try rv_fact
     rw [show pos + x.toNat + (tail.length - x.toNat) = pos + tail.length by omega]
 

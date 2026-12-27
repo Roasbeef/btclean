@@ -61,7 +61,8 @@ theorem outputHeader {m3 : Memory} {gone : List (Word × Nat)}
     ⟨by region, by rv_fact, by rv_fact, by rv_fact; exact BitVec.add_comm _ _, env⟩
     fun out ⟨stored, first, last, stop, env⟩ => ?_
   have grown := RowsLoop.grow (s := s) site owns rfl (by decide) fits more.le
-    (show 0 < 40 * goal by omega) env grant (changes_parts shift (by simpa using .inl .refl)) (fun i lt => .copy (copy_row lt moved)) old freed
+    (show 0 < 40 * goal by omega) env grant (changes_parts shift (by simpa using .inl .refl))
+    (fun i lt => .copy (copy_row lt moved)) old freed
     stored first last stop
   exact .done ⟨e, grown, rfl, ⟨by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by
@@ -87,12 +88,13 @@ theorem outputDrop (site : ReaderSite p r a b h size 4592 24)
   have ⟨u2, u8, u9, u18, u19, u21, u22, u26, kept⟩ := regs.held
   have code' := code .readOutputs
   have shifted := Since.changes shift (by simpa using grant.owned)
-  have grown := (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
+  have grown :=
+    (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
   rv_run code'
   refine leads_branch (fun none => ?_) fun some => ?_
   · have zero : 40 * cap = 0 := s.block.live.elim (·.1) fun live => absurd none live.2.2
-    exact outputHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl regs u20
-      u23 u25
+    exact outputHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl regs
+      u20 u23 u25
   · obtain ⟨pos, live, _⟩ := s.block.live.resolve_left fun no => some no.2
     have full : readLE m2 (h + 16#64) 8 = d + BitVec.ofNat 64 (40 * cap) := by
       have copy := grown.copy (taken_part (s.since.owned owns.object) (b := h + 16#64) (k := 8)
@@ -103,11 +105,13 @@ theorem outputDrop (site : ReaderSite p r a b h size 4592 24)
     have live2 := grown.blocks d (40 * cap) pos some live (by simp)
     rv_run code'
     rw [add_sub_cancel_word]
-    rv_heap (leads_delete (n := 40 * cap) heaps (small := by have : d.toNat + 40 * cap < 2 ^ 63 := s.block.low; omega)) with
+    rv_heap (leads_delete (n := 40 * cap) heaps
+      (small := by have : d.toNat + 40 * cap < 2 ^ 63 := s.block.low; omega)) with
       q m3 same keeps ⟨r1, r2, r3, r4⟩
     exact outputHeader (gone := [(d, 40 * cap)]) site owns s fits more env grant shift
       moved (by simpa using pos) ((Since.release ⟨r1, r2, r3, r4⟩).parts (by simpa using by region))
-      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      ⟨by rv_fact,
+        by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact)
 
 end BtcLean.Impl.ISA.RV64.Parse

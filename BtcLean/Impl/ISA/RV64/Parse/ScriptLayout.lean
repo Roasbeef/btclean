@@ -35,11 +35,14 @@ theorem made_short (few : bytes.length ≤ 28)
   have shown : Shown p.readable 8 (b, 32) := shown
   have top : b.toNat + 32 ≤ 2 ^ 64 := shown.read.1
   have size' := (moved.field 28 4 (by decide) fun _ _ _ => trivial).trans size
-  have text' := moved.spells (bytes := bytes) 0 (by simp [scriptLayout]; omega) (fun _ _ _ => trivial)
+  have text' :=
+    moved.spells (bytes := bytes) 0 (by simp [scriptLayout]; omega) (fun _ _ _ => trivial)
     (by simpa [word] using text)
   refine ⟨shut_given shown fun _ => .inr, by omega, b, .inl ⟨size', few, rfl⟩, ?_, by omega,
     by simpa [word] using text'⟩
-  refine shut_given ⟨Nat.mod_one _, by have := shown.read.field 0 bytes.length (by omega); simpa using this⟩ fun x hit => .inr ?_
+  refine shut_given
+    ⟨Nat.mod_one _, by have := shown.read.field 0 bytes.length (by omega); simpa using this⟩
+      fun x hit => .inr ?_
   exact lt_of_lt_of_le hit (by simp [scriptLayout]; omega)
 
 /-- A long script is in its own block. -/
@@ -48,7 +51,8 @@ theorem made_long (small : bytes.length < 2 ^ 31) (ptr : readLE m a 8 = d)
     (text : Spells d bytes m) (shown : Shown p.readable 1 (d, bytes.length))
     (fits : d.toNat + bytes.length < 2 ^ 64) (own : H.Owned m d bytes.length)
     (new : ∀ x, Hits (d, bytes.length) x → ¬far x) : Made H scriptLayout far a bytes m := by
-  refine ⟨trivial, Hits (d, bytes.length), fun x hit => ⟨own.hit (r := (d, bytes.length)) hit, new x hit⟩,
+  refine ⟨trivial, Hits (d, bytes.length), fun x hit =>
+    ⟨own.hit (r := (d, bytes.length)) hit, new x hit⟩,
     fun b out record moved keep => ?_⟩
   have size' := (moved.field 28 4 (by decide) fun _ _ _ => trivial).trans size
   have ptr' := moved.field 0 8 (by decide) fun _ _ _ => trivial

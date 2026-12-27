@@ -48,7 +48,8 @@ theorem made_block (found : Codec.decode bs = some (x, bs.drop 80)) (enough : 80
   obtain ⟨version, previous, root, time, bits, nonce⟩ := fields c out there
   have part : Part (c + 80#64, 24) (c, 104) := part_slice (o := 80) (by decide)
   refine ⟨⟨?_, version, previous, root, time, bits, nonce⟩, ?_⟩
-  · refine shut_given ⟨?_, ⟨Nat.le_trans (Nat.add_le_add_left (by decide : 80 ≤ 104) _) record.read.1,
+  · refine shut_given
+      ⟨?_, ⟨Nat.le_trans (Nat.add_le_add_left (by decide : 80 ≤ 104) _) record.read.1,
       fun i lt => record.read.2 i (Nat.lt_trans lt (by decide : 80 < 104))⟩⟩ fun y hit =>
         .inr (Nat.lt_trans hit (by decide : 80 < 104))
     have := record.aligned

@@ -37,7 +37,8 @@ theorem input_taken (x : TxIn) : Codec.encode x ≠ [] := fun none => by
 
 set_option maxRecDepth 65536 in
 /-- The return. -/
-theorem inputsLeave (site : ReaderSite p r a b h size 4624 24) (found : readSize bs = some (x, tail))
+theorem inputsLeave (site : ReaderSite p r a b h size 4624 24)
+    (found : readSize bs = some (x, tail))
     (less : tail.length < bs.length) (t : State)
     (s : InputsRead p lib H cell kind v r m a b h size x.toNat tail t) :
     Leads p lib t (InputsParsed H r m a b h size bs) := by
@@ -89,12 +90,14 @@ theorem inputsChoose (site : ReaderSite p r a b h size 4624 24)
   rw [toNat_small (by omega)]
   refine leads_branch (fun large => ?_) fun few => ?_
   · rv_run code' 182
-    refine inputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := 48076) (by simp)
+    refine inputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := 48076)
+      (by simp)
       (by omega) (.inl (by simp)) ?_
     exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩
   · rv_run code' 182
-    refine inputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := n) (by simpa)
+    refine inputBatches (xs := []) site owns whole le_rfl short limit s (by simp) (goal := n)
+      (by simpa)
       le_rfl (.inr ⟨rfl, by simp; omega⟩) ?_
     exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩
@@ -126,7 +129,8 @@ theorem inputsBody (site : ReaderSite p r a b h size 4624 24)
     simpa using taken_part (s.since.owned owns.stack) (by region))
   have s : InputsAt p lib H cell kind v r m a b h size n tail 0#64 0 0 [] n tail m1 :=
     ⟨s.still site owns rfl (by decide) le_rfl env (step.parts (by simpa using by region)), count⟩
-  exact inputsChoose site owns whole short limit s (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
+  exact inputsChoose site owns whole short limit s (by rv_fact) (by rv_fact) (by rv_fact)
+    (by rv_fact)
     (by rv_keeps)
 
 set_option maxRecDepth 65536 in
@@ -161,7 +165,8 @@ theorem leads_readInputs (env : ParseHost p lib H cell kind v m)
   have short : bs.length ≤ streamLimit := feed.short
   rv_read (leads_readCompact (a := a) (b := b) (size := size) (bs := bs) (host := env.host)
     (fail := env.fail) (code := env.code) (feed := feed)
-    (stackTaken := taken_part low (by rv_side)) (room := (room.still now).less (by unfold scriptRoom; omega)))
+    (stackTaken := taken_part low (by rv_side))
+    (room := (room.still now).less (by unfold scriptRoom; omega)))
     or (fun none _ thrown => .inr ⟨counted_none input_taken (short.trans (by decide)) none, thrown⟩)
     with x tail q m2 found less same step feed2 ⟨q10, limit⟩
   have frame : ReaderFrame r v m2 := frame.copied (step.copy (taken_part low (by region))
@@ -170,7 +175,8 @@ theorem leads_readInputs (env : ParseHost p lib H cell kind v m)
     now.parts (by simpa using ⟨.inr (.inl .refl), .inr (.inr .refl)⟩)
   have same := step.copy taken (by simpa using ⟨by region, by region⟩)
   have pair := pair.since step (by simpa using ⟨by region, by region⟩)
-  have total := now'.after step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
+  have total :=
+    now'.after step.free (by simpa [Covered] using ⟨.inl .refl, .inr (.inr (by region))⟩)
   have started : RowsLoop p lib H cell kind v inputLayout r m a b (r 11) size 4504 4624 41 x.toNat
       tail 0#64 0 0 [] x.toNat tail m2 := by
     refine ⟨env, frame, feed2, pair, total, .empty, by rv_fact, ?_, ?_, .nil, .start⟩

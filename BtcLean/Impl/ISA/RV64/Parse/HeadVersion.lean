@@ -110,7 +110,8 @@ theorem headVersion (site : BlockSite p r a b size) (owns : BlockOwns H r a b si
         (by simp [Covered, Part.refl])
     have same : Copy heap m2 b b size := changes_copy (rs := [(r 2 - 5264#64, 5264), (a, 32),
       (r 11, 104)]) ((changes_parts stores (by simpa using .inl (by region))).trans
-        (changes_parts stores2 (by simpa using ⟨.inr (.inl .refl), .inr (.inr (.head (by decide)))⟩)))
+        (changes_parts stores2
+        (by simpa using ⟨.inr (.inl .refl), .inr (.inr (.head (by decide)))⟩)))
       (by simpa using ⟨two, off, five⟩)
     have advanced := StreamBlock.advance ⟨streamOwned, data, off, limit⟩ (heap := m2)
       (by rw [start]; exact spells) fit long same (both.owned objectTaken) (both.owned dataTaken)

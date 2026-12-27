@@ -38,6 +38,18 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CBlockIndex::BuildSkip` | Core RV64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/RV64/Chain/BuildSkip.lean) |
 | `CBlockHeader::GetHash` | Core RV64 | [`leads_blockHash`](../BtcLean/Impl/ISA/RV64/Chain/BlockHash.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
+| `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
+| `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |
+| `prevector::Unserialize` | Core RV64 | [`leads_readScript`](../BtcLean/Impl/ISA/RV64/Parse/ReadScript.lean) |
+| `Unserialize` of `vector<CTxIn>` | Core RV64 | [`leads_readInputs`](../BtcLean/Impl/ISA/RV64/Parse/ReadInputs.lean) |
+| `Unserialize` of `vector<CTxOut>` | Core RV64 | [`leads_readOutputs`](../BtcLean/Impl/ISA/RV64/Parse/ReadOutputs.lean) |
+| `CTransaction::HasWitness` | Core RV64 | [`leads_hasWitness`](../BtcLean/Impl/ISA/RV64/Parse/HasWitness.lean) |
+| `CTransaction::ComputeHash` | Core RV64 | [`leads_computeTxid`](../BtcLean/Impl/ISA/RV64/Parse/ComputeTxid.lean) |
+| `CTransaction::ComputeWitnessHash` | Core RV64 | [`leads_computeWtxid`](../BtcLean/Impl/ISA/RV64/Parse/ComputeWtxid.lean) |
+| `CTransaction::CTransaction` | Core RV64 | [`leads_takeTx`](../BtcLean/Impl/ISA/RV64/Parse/TakeWhole.lean) |
+| `UnserializeTransaction` | Core RV64 | [`leads_readTx`](../BtcLean/Impl/ISA/RV64/Parse/ReadTx.lean) |
+| `Unserialize` of `vector<CTransactionRef>` | Core RV64 | [`leads_readTxs`](../BtcLean/Impl/ISA/RV64/Parse/ReadTxs.lean) |
+| `CBlock::Unserialize` | Core RV64 | [`leads_readBlock`](../BtcLean/Impl/ISA/RV64/Parse/ReadBlock.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 
 Everything else below is open.

@@ -78,7 +78,8 @@ theorem itemStart (env : ParseHost p lib H cell kind v heap)
     (fail := env.fail) (code := env.code) (feed := feed1)
     (stackTaken := taken_part stack1 (by rv_side))
     (room := left1.less (by unfold scriptRoom; omega)))
-    or (fun none _ thrown => .inr ⟨bytes_none (few.trans (by decide)) (by rw [readBytes, none]; rfl), thrown⟩)
+    or (fun none _ thrown =>
+      .inr ⟨bytes_none (few.trans (by decide)) (by rw [readBytes, none]; rfl), thrown⟩)
     with x tail q m2 found less same step2 feed2 ⟨q10, limit⟩
   have step2' : Since H [] [(a, 32), (r 2 - 4992#64, 4624)] 0 m1 m2 :=
     step2.free.parts (by simpa using ⟨.inl .refl, .inr (by region)⟩)

@@ -74,19 +74,28 @@ theorem itemShift (gap : Nat) : ∀ {i : Nat} {u : Nat → Word} {heap : Memory}
       simpa using (slice_apart (a := c) (o := 0) (k := 24 * i) (q := 24 * i) (j := 24) (by omega)
         (by simp only at this; omega))
     refine (itemShiftStep env (shown_row (step := 24) src lt (by decide))
-      (owned_row (step := 24) dst (Nat.lt_of_lt_of_le lt fit) (by decide)) u15 u14).bind fun t ⟨pc, moved, new, t15, t14, t17, held, env'⟩ => ?_
-    have changes' : Changes [(c, 24 * cap)] start t.mem := changes.trans (changes_parts moved (by simpa using inside))
-    have copied' : Copy start t.mem c b (24 * i + 24) := copy_append (copy_keep copied moved (by simpa using offDone))
-      (copy_trans new (changes_copy changes (by simpa using show Apart _ _ from fun x one two => apart x one (old x two))))
+      (owned_row (step := 24) dst (Nat.lt_of_lt_of_le lt fit) (by decide)) u15 u14).bind
+      fun t ⟨pc, moved, new, t15, t14, t17, held, env'⟩ => ?_
+    have changes' : Changes [(c, 24 * cap)] start t.mem :=
+      changes.trans (changes_parts moved (by simpa using inside))
+    have copied' : Copy start t.mem c b (24 * i + 24) :=
+      copy_append (copy_keep copied moved (by simpa using offDone))
+      (copy_trans new
+      (changes_copy changes
+      (by simpa using show Apart _ _ from fun x one two => apart x one (old x two))))
     rw [BitVec.add_assoc, word_add] at t15 t14
     rw [u17, BitVec.add_assoc, word_add] at pc
     obtain ⟨tpc, tr, tm⟩ := t
     dsimp only at *
     subst pc
   · rw [ite_eq_left (by rw [show n = i + 1 by omega, Nat.mul_succ])]
-    exact .done ⟨rfl, changes', by rwa [show n = i + 1 by omega, Nat.mul_succ], fun j mem => (held j mem).trans (kept j mem), env'⟩
+    exact .done
+      ⟨rfl, changes',
+        by rwa [show n = i + 1 by omega, Nat.mul_succ], fun j mem =>
+          (held j mem).trans (kept j mem), env'⟩
   · rw [ite_eq_right (by rw [← Nat.mul_succ, row_last (by decide) lt low]; omega)]
-    exact next (i := i + 1) (by omega) env' src dst fit low apart changes' (by rwa [Nat.mul_succ]) (by rwa [Nat.mul_succ]) (by rwa [Nat.mul_succ])
+    exact next (i := i + 1) (by omega) env' src dst fit low apart changes' (by rwa [Nat.mul_succ])
+      (by rwa [Nat.mul_succ]) (by rwa [Nat.mul_succ])
       (t17.trans u17) (fun j mem => (held j mem).trans (kept j mem))
 
 end BtcLean.Impl.ISA.RV64.Parse

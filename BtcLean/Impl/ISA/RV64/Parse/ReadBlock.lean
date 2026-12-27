@@ -86,7 +86,8 @@ theorem blockTxs (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
     (step.parts (by simpa using ⟨.inl .refl, .inr (.inr (.inr (by region)))⟩)).after step1
       (by simp [Covered, Part.refl])
   have mid : HeadMid p lib H cell kind v r m a b size bs 80 m2 := s.next site owns (n := 4)
-    (by decide) long env all (feed.since step1 (by simpa using by region) (by simpa using by region))
+    (by decide) long env all
+    (feed.since step1 (by simpa using by region) (by simpa using by region))
     (text.copied (n := 4) (copy_field (by decide) arrived) (by simp))
   have since := mid.since
   have empty := since.copy (taken_part owns.object (b := r 11 + 80#64) (k := 24) (by region))

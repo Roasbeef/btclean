@@ -32,7 +32,8 @@ def ItemsRead (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v
   (decodeElems (α := CountedList UInt8) n bs = none ∧ Thrown t)
 
 /-- A new batch. -/
-theorem ItemsAt.turn (s : ItemsAt p lib H cell kind v r m a b h size n goal bs d cap c xs k rest heap)
+theorem ItemsAt.turn
+    (s : ItemsAt p lib H cell kind v r m a b h size n goal bs d cap c xs k rest heap)
     (site : ReaderSite p r a b h size 4992 24) (owns : ReaderOwns H r a b h size 4992 24 m)
     (fits : xs.length ≤ cap) (env : ParseHost p lib H cell kind v out)
     (stores : Changes [(r 2 - 368#64, 8)] heap out)

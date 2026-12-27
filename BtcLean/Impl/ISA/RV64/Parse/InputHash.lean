@@ -100,10 +100,12 @@ theorem inputHash (site : ReaderSite p r a b h size 4624 24)
       StreamBlock.advance ⟨streamOwned, data, off, limit⟩ (by rw [start]; exact spells) fit long
         (both.copy dataTaken (by simpa using ⟨off, offBytes, by region, by region⟩))
         (both.owned objectTaken) (both.owned dataTaken) first last next place
-    exact ⟨rfl, long, blank1.since step2 (step1.owned (step.owned rowTaken)) (by simpa using by region)
+    exact ⟨rfl, long,
+      blank1.since step2 (step1.owned (step.owned rowTaken)) (by simpa using by region)
       (by simpa using by region), text.copied (n := 32) (step2.copy (step1.owned (step.owned
         (rowTaken.head 32 (by decide)))) (by simpa using by region)) (by simp), both,
-      s.next site spot stackTaken headerTaken both (by simp [Covered, Part.refl]) env feed2 regs w25⟩
+      s.next site spot stackTaken headerTaken both (by simp [Covered, Part.refl]) env feed2 regs
+        w25⟩
   have code' := code .readInputs
   rv_run code'
   refine leads_branch (fun same => ?_) fun _ => ?_

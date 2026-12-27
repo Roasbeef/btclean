@@ -61,7 +61,8 @@ set_option maxRecDepth 65536 in
 theorem outputReserve (site : ReaderSite p r a b h size 4592 24)
     (owns : ReaderOwns H r a b h size 4592 24 m)
     (s : OutputsAt p lib H cell kind v r m a b h size n bs d xs.length c xs k rest heap)
-    (more : xs.length < goal) (small : 40 * goal ≤ largeLimit) (room : Room H heap (units (40 * goal)))
+    (more : xs.length < goal) (small : 40 * goal ≤ largeLimit)
+    (room : Room H heap (units (40 * goal)))
     (regs : OutputRegs r h n goal (put u 20 18446744073709551607#64)) :
     Leads p lib ⟨coreRV64ReadOutputsBase + 140#64, u, heap⟩
       (OutputReady p lib H cell kind v r m a b h size n goal bs c xs k rest) := by

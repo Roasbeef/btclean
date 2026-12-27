@@ -63,7 +63,8 @@ theorem body_short (short : (Codec.encode tx).length < n) : (Codec.encode tx.bod
   | segwit version ins outs time some =>
     change (Codec.encode version ++ (Codec.encode (segwitInputs ins) ++ (Codec.encode outs ++
       Codec.encode time))).length ≤ (Codec.encode version ++ 0x00 :: 0x01 ::
-        (Codec.encode (segwitInputs ins) ++ Codec.encode outs ++ encodeElems (segwitWitnesses ins) ++
+        (Codec.encode (segwitInputs ins) ++ Codec.encode outs ++ encodeElems
+        (segwitWitnesses ins) ++
           Codec.encode time)).length
     simp only [List.length_append, List.length_cons]
     omega

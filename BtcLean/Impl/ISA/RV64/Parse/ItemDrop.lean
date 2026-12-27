@@ -86,7 +86,8 @@ theorem itemDrop (site : ReaderSite p r a b h size 4992 24)
   have ⟨u2, u22, u23, u24, u25, kept⟩ := regs.held
   have code' := code .readTx
   have shifted := Since.changes shift (by simpa using grant.owned)
-  have grown := (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
+  have grown :=
+    (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
   have used := s.rows.since.owned owns.stack
   have locals2 := s.locals.copied (grown.copy (taken_part used (by region))
     (by simpa using by region))

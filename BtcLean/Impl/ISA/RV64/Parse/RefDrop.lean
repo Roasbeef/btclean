@@ -86,12 +86,13 @@ theorem refDrop (site : ReaderSite p r a b h size 5120 24)
   have ⟨u2, u9, u19, u20, u21, u22, u23, u24, kept⟩ := regs
   have code' := code .readTxs
   have shifted := Since.changes shift (by simpa using grant.owned)
-  have grown := (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
+  have grown :=
+    (Since.grant grant).trans shifted (by simp) (by simpa using .inr (unused_grant grant))
   rv_run code'
   refine leads_branch (fun none => ?_) fun some => ?_
   · have zero : 16 * cap = 0 := s.block.live.elim (·.1) fun live => absurd none live.2.2
-    exact refHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl regs u26
-      u18 u25
+    exact refHeader (gone := []) site owns s fits more env grant shift moved (by simp) .refl regs
+      u26 u18 u25
   · obtain ⟨pos, live, _⟩ := s.block.live.resolve_left fun no => some no.2
     have full : readLE m2 (h + 16#64) 8 = d + BitVec.ofNat 64 (16 * cap) := by
       have copy := grown.copy (taken_part (s.since.owned owns.object) (b := h + 16#64) (k := 8)
@@ -107,7 +108,8 @@ theorem refDrop (site : ReaderSite p r a b h size 5120 24)
       omega)) with q m3 same keeps ⟨r1, r2, r3, r4⟩
     exact refHeader (gone := [(d, 16 * cap)]) site owns s fits more env grant shift
       moved (by simpa using pos) ((Since.release ⟨r1, r2, r3, r4⟩).parts (by simpa using by region))
-      ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      ⟨by rv_fact,
+        by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_keeps⟩ (by rv_fact) (by rv_fact) (by rv_fact)
 
 end BtcLean.Impl.ISA.RV64.Parse

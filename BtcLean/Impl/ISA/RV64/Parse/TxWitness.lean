@@ -124,7 +124,8 @@ theorem txWitness (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
   have ⟨host, fail, heaps, code, known, _, _, _, _⟩ := env
   have stack := site.stack
   have low := mid.since.owned owns.stack
-  have left : Room H heap (failRoom + 1) := whole.after mid.since (by unfold scriptRoom at enough; omega)
+  have left : Room H heap (failRoom + 1) :=
+    whole.after mid.since (by unfold scriptRoom at enough; omega)
   have begin' := opened.first
   have last : readLE heap (r 2 - 168#64) 8 = d + BitVec.ofNat 64 (104 * ins.val.length) := by
     have last : readLE heap (r 2 - 176#64 + 8#64) 8 = d + BitVec.ofNat 64 (104 * ins.val.length) :=
@@ -177,7 +178,8 @@ theorem txWitness (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
     ⟨env, mid.frame, mid.feed, mid.pair, mid.since, Since.refl.less (Nat.zero_le _), opened.block,
       fun j lt => absurd lt (by simp), fun j lt _ => opened.rows j lt, size' ▸ .start,
       opened.first, last, offset, count, fun _ _ => rfl, fun _ _ => rfl⟩
-  refine (witnessLoop (wits := []) site owns whole enough s paid w2 w15 w22 kept).bind fun t done => ?_
+  refine (witnessLoop (wits := []) site owns whole enough s paid w2 w15 w22 kept).bind
+    fun t done => ?_
   rcases done with ⟨wits, r3, c', s', paid', at_, t2, t22, t14, t15, kept⟩ | ⟨none, thrown⟩
   swap
   · exact .done (.inr ⟨rest_other nonzero fun _ => segwit_witness first second none, thrown⟩)
@@ -206,7 +208,8 @@ theorem txWitness (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11)
     exact .done (.inl ⟨c', r3, _, outs.val, _, rfl, s'.draft mid owns made first second few some
       paid' (by rv_fact) (by rv_fact) (by dsimp only; rv_keeps)⟩)
   · refine (txUnknown env stack (s'.since.owned owns.stack)
-      (whole.after s'.since (by unfold scriptRoom at enough; omega)) (by rv_fact)).mono fun t thrown =>
+      (whole.after s'.since (by unfold scriptRoom at enough; omega)) (by rv_fact)).mono
+      fun t thrown =>
       .inr ⟨?_, thrown⟩
     refine rest_other nonzero ?_
     rintro rfl

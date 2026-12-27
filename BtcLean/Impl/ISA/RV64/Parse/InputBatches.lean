@@ -54,8 +54,8 @@ theorem inputBatches (site : ReaderSite p r a b h size 4624 24)
   obtain ⟨e, s1, at_, regs1, u27⟩ := done
   dsimp only at s1 at_ regs1 u27
   subst at_
-  refine (inputBatch (most := c + units (104 * goal) + rest.length) site owns whole (by omega) le_rfl
-    few s1 le_rfl more regs1 u27).bind fun t done => ?_
+  refine (inputBatch (most := c + units (104 * goal) + rest.length) site owns whole (by omega)
+    le_rfl few s1 le_rfl more regs1 u27).bind fun t done => ?_
   obtain ⟨pc, u2, m2⟩ := t
   rcases done with ⟨ys, j, rest2, c2, s2, count, paid2, at_, regs2⟩ | wrong
   swap

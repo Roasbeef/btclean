@@ -105,7 +105,9 @@ theorem RowsLoop.next (s : RowsLoop p lib H cell kind v L r m a b h size low dee
   have front : Copy heap out h h 8 := step.copy (own (q := (h, 8)) (owns.object.head 8 (by decide)))
     (by simpa using ⟨by region, by region, by region, by region⟩)
   have back : Copy heap out (h + 16#64) (h + 16#64) 8 :=
-    step.copy (own (q := (h + 16#64, 8)) (taken_part owns.object (part_slice (o := 16) (k := 8) (by decide))))
+    step.copy
+      (own (q := (h + 16#64, 8))
+      (taken_part owns.object (part_slice (o := 16) (k := 8) (by decide))))
       (by simpa using ⟨by region, by region, by region, by region⟩)
   refine ⟨env, frame.copied (step.copy (own (q := (r 2 - 120#64, 120))
       (taken_part owns.stack top)) ?_), feed, pair.since step ?_,
@@ -113,9 +115,11 @@ theorem RowsLoop.next (s : RowsLoop p lib H cell kind v L r m a b h size low dee
     (rows.since step ?_ ?_).push made, progress.step one took⟩
   all_goals try simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
     exists_eq_or_imp, exists_eq_left, List.nil_append]
-  · exact ⟨(one'.mono top).symm, (three'.mono top).symm.mono middle, offStack.mono_right top, halves⟩
+  · exact ⟨(one'.mono top).symm, (three'.mono top).symm.mono middle, offStack.mono_right top,
+      halves⟩
   · exact ⟨eight', seven'.mono middle, offPair, four'.mono lower⟩
-  · exact ⟨.inl (.inl .refl), .inl (.inr (.inl middle)), .inr fun y hit => block.fresh y (inside y hit),
+  · exact ⟨.inl (.inl .refl), .inl (.inr (.inl middle)), .inr fun y hit =>
+      block.fresh y (inside y hit),
       .inl (.inr (.inr lower))⟩
   · exact ⟨fun y hit => .inl (owns.stream.hit (r := (a, 32)) hit),
       fun y hit => .inl (owns.object.hit (r := (h, 24)) (middle y hit)),

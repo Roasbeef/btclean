@@ -68,7 +68,8 @@ theorem witnessRound (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 
       Leads p lib ⟨coreRV64ReadTxBase + 780#64, w, heap⟩
         (WitnessDone p lib H cell kind v r m start a b d size most ins bs wits k) := by
     refine (readItems s.env place used s.frame s.feed s.pair zero1 zero2 zero3
-      (room.less (by omega)) w2 w22 (by rw [w24, BitVec.add_sub_cancel]) kept).bind fun t done => .done ?_
+      (room.less (by omega)) w2 w22 (by rw [w24, BitVec.add_sub_cancel]) kept).bind fun t done =>
+      .done ?_
     rcases done with ⟨y, rest', one, took, env, frame, feed, pair, step, same, made, at_, t2, t22,
       kept⟩ | ⟨none, thrown⟩
     · exact .inl ⟨y, rest', _, s.next owns env one took frame feed pair step same made,
@@ -100,7 +101,8 @@ theorem WitnessAt.turn {i j : Nat} (s : WitnessAt p lib H cell kind v r m start 
     (offset : readLE out (r 2 - 312#64) 8 = BitVec.ofNat 64 (104 * j))
     (count : readLE out (r 2 - 304#64) 8 = BitVec.ofNat 64 j) :
     WitnessAt p lib H cell kind v r m start a b d size c ins bs j wits k rest out := by
-  have ⟨_, frame, feed, pair, since, later, block, done, todo, progress, first, last, _, _, low, high⟩ := s
+  have ⟨_, frame, feed, pair, since, later, block, done, todo, progress, first, last, _, _, low,
+    high⟩ := s
   have ⟨link, stack, result, one, two, three, four, five, six, seven, eight⟩ := site
   have step := Since.changes (H := H) stores (by
     simpa using taken_part (since.owned owns.stack) (by region))
@@ -139,7 +141,8 @@ set_option maxRecDepth 65536 in
 /-- The end of a round. -/
 theorem witnessTurn (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) size 4992 16 m)
     (s : WitnessAt p lib H cell kind v r m start a b d size c ins bs n wits k rest heap)
-    (more : n < ins.length) (u2 : u 2 = r 2 - 368#64) (u22 : u 22 = r 10) (kept : Keeps [3, 4] u r) :
+    (more : n < ins.length) (u2 : u 2 = r 2 - 368#64) (u22 : u 22 = r 10)
+    (kept : Keeps [3, 4] u r) :
     Leads p lib ⟨coreRV64ReadTxBase + 1538#64, u, heap⟩ fun t =>
       t.pc = (if n + 1 < ins.length then coreRV64ReadTxBase + 734#64
         else coreRV64ReadTxBase + 1580#64) ∧

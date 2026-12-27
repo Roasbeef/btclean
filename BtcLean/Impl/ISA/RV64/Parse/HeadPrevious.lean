@@ -85,7 +85,8 @@ theorem headPrevious (site : BlockSite p r a b size) (owns : BlockOwns H r a b s
         (copy_trans (step1.copy (step.owned dataTaken) (by simpa using off))
           (step.copy dataTaken (by simpa using ⟨off1, two.mono (by region)⟩)))
         (all.owned objectTaken) (all.owned dataTaken) first last' next place)
-      (text.copied (n := 32) (step1.copy (step.owned (taken_part (s.since.owned owns.object) (by region)))
+      (text.copied (n := 32)
+      (step1.copy (step.owned (taken_part (s.since.owned owns.object) (by region)))
         (by simpa using by region)) (by simp)), rfl, regs⟩)
   have code' := code .readBlock
   rv_run code'
@@ -142,7 +143,8 @@ theorem headRoot (site : BlockSite p r a b size) (owns : BlockOwns H r a b size 
   have low1 := step1.owned low
   have object1 := step1.owned (s.since.owned owns.object)
   have spare : w 2 - 4176#64 = r 2 - 4320#64 := by rw [w2]; bv_omega
-  rv_read (leads_streamRead (n := 32) (d := r 11 + 36#64) (host := env.host) (fail := env.fail) (code := env.code)
+  rv_read (leads_streamRead (n := 32) (d := r 11 + 36#64) (host := env.host) (fail := env.fail)
+    (code := env.code)
       (feed := s.feed.since step1 (by simpa using by region) (by simpa using by region))
       (stackTaken := by rw [spare]; exact taken_part low1 (by region))
       (dstTaken := taken_part object1 (by region)) (room := left.still step1))

@@ -21,8 +21,8 @@ open CoreSha (Back saved)
 open Chain Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b d o h : Word}
-  {size c n deep : Nat} {ver : UInt32} {bs rest rest' : List UInt8} {xs : List TxIn} {m heap out : Memory}
-  {r u : Nat → Word}
+  {size c n deep : Nat} {ver : UInt32} {bs rest rest' : List UInt8} {xs : List TxIn}
+  {m heap out : Memory} {r u : Nat → Word}
 
 /-- The place for a call that fills one of the vectors. -/
 theorem TxSite.vector (site : TxSite p r a b size) (u2 : u 2 = r 2 - 368#64)
@@ -42,7 +42,8 @@ theorem TxMid.owns (s : TxMid p lib H cell kind v r m a b size o ver c rest heap
   have low := s.since.owned owns.stack
   have pair := s.since.owned owns.pair
   rcases is with rfl | rfl <;> rcases far with rfl | rfl <;>
-    exact ⟨taken_part low (by rw [u2]; region), taken_part low (by region), s.since.owned owns.stream,
+    exact ⟨taken_part low (by rw [u2]; region), taken_part low (by region),
+      s.since.owned owns.stream,
       s.since.owned owns.bytes, by rwa [u10]⟩
 
 /-- The vector of inputs has arrived. -/
@@ -100,7 +101,8 @@ theorem txInputs (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) 
 /-- The vector of outputs has arrived. The vector of inputs `xs` is still there. -/
 def TxOutputs (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v : Word)
     (r : Nat → Word) (m : Memory) (a b : Word) (size : Nat) (o : Word) (ver : UInt32) (c : Nat)
-    (rest : List UInt8) (xs : List TxIn) (d : Word) (heap : Memory) (back : Word) (t : State) : Prop :=
+    (rest : List UInt8) (xs : List TxIn) (d : Word) (heap : Memory) (back : Word) (t : State) :
+    Prop :=
   (∃ y rest', Codec.decode (α := CountedList TxOut) rest = some (y, rest') ∧
     rest'.length ≤ rest.length ∧ t.pc = back ∧ t.regs 2 = r 2 - 368#64 ∧ t.regs 22 = r 10 ∧
     t.regs 8 = 1#64 ∧ Keeps [3, 4] t.regs r ∧

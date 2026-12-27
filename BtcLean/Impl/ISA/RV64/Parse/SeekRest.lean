@@ -106,7 +106,8 @@ theorem Seek.rest {es : List Bool} (few : es.length < 4)
     rv_run code' 120
     rv_run code' 120
     exact Seek.leave (c := c) (v := verdict [])
-      (last := c + BitVec.ofNat 64 (104 * ([] : List Bool).length)) ⟨env, link, stack, by rv_fact, by rv_fact,
+      (last := c + BitVec.ofNat 64 (104 * ([] : List Bool).length))
+      ⟨env, link, stack, by rv_fact, by rv_fact,
       by rv_fact, by rv_fact, by rv_keeps, s1, sg, s.changes⟩ (by rv_fact; rfl)
   | [e], _ =>
     rw [show BitVec.ofNat 64 [e].length = 1#64 from rfl] at u13
@@ -114,7 +115,8 @@ theorem Seek.rest {es : List Bool} (few : es.length < 4)
     rv_run code' 120 170
     rv_run code' 120 170
     exact Seek.one (c := c) ⟨env, link, stack, by rv_fact, by rv_fact; rfl,
-      by rv_fact, by rv_fact, by rv_keeps, s1, sg, s.changes⟩ probes.1 (some_rows (by decide) room).symm
+      by rv_fact, by rv_fact, by rv_keeps, s1, sg, s.changes⟩ probes.1
+        (some_rows (by decide) room).symm
   | [e, e1], _ =>
     rw [show BitVec.ofNat 64 [e, e1].length = 2#64 from rfl] at u13
     rv_run code' 200

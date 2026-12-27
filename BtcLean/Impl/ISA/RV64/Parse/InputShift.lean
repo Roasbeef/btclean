@@ -77,7 +77,10 @@ theorem inputShiftStep {x y : Word} (env : ParseHost p lib H cell kind v heap)
     readLE out (y + 88#64) 8 = readLE heap (x + 88#64) 8 ∧
     readLE out (y + 96#64) 8 = readLE heap (x + 96#64) 8 ∧
     ParseHost p lib H cell kind v out)
-    ⟨by region, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact; exact half_back, by rv_fact, by rv_fact, by rv_fact, by rv_fact; exact half_back, by rv_fact; exact half_back, by rv_fact; exact half_back, by rv_fact, by rv_fact, by rv_fact, env⟩
+    ⟨by region,
+      by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact; exact half_back, by rv_fact,
+        by rv_fact, by rv_fact, by rv_fact; exact half_back, by rv_fact; exact half_back,
+          by rv_fact; exact half_back, by rv_fact, by rv_fact, by rv_fact, env⟩
     fun out ⟨changes, f0, f1, f2, f3, f4, g0, g1, g2, g3, g4, g5, h0, h1, h2, env⟩ => ?_
   have left : Copy heap out y x (8 + 8 + 8 + 8 + 4) :=
     copy_append (copy_append (copy_append (copy_append (copy_field (by decide) f0)
@@ -93,11 +96,13 @@ theorem inputShiftStep {x y : Word} (env : ParseHost p lib H cell kind v heap)
     · rw [BitVec.add_assoc, BitVec.add_assoc]
       exact copy_field (by decide) (by assumption)
   have moved := input_moved left middle right
-  refine (inputShiftNext (x := x) (y := y) env (by rv_fact) (by rv_fact)).bind fun t ⟨at_, same, t20, t22, held⟩ => ?_
+  refine (inputShiftNext (x := x) (y := y) env (by rv_fact) (by rv_fact)).bind
+    fun t ⟨at_, same, t20, t22, held⟩ => ?_
   refine .done ⟨?_, by rwa [same], by rwa [same], t20, t22, ?_, by rwa [same]⟩
   · rw [at_]
     simp only [↓readPut]
-  · have rest : Keeps inputHeld (put (put (put (put (put u 15 0#64) 14 (readLE heap (x + 96#64) 8)) 13
+  · have rest :
+      Keeps inputHeld (put (put (put (put (put u 15 0#64) 14 (readLE heap (x + 96#64) 8)) 13
         (readLE heap (x + 88#64) 8)) 12 (readLE heap (x + 80#64) 8)) 11
         (readLE heap (x + 40#64) 8)) u := by
       clear u25

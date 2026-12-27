@@ -126,7 +126,8 @@ theorem RowsLoop.grow (s : RowsLoop p lib H cell kind v L r m a b h size low dee
     intro q mem
     obtain ⟨rfl, some⟩ := old q mem
     have gap := new.apart block.taken
-    exact ⟨gap.symm, fun same => gap e (by simpa [Hits] using pos) (by simpa [Hits, same] using some)⟩)
+    exact ⟨gap.symm, fun same =>
+      gap e (by simpa [Hits] using pos) (by simpa [Hits, same] using some)⟩)
     pos).since header
   refine ⟨env, frame.copied saved.1, feed.copied stream.1 data.1 stream.2 data.2, ?_,
     by simpa using whole, fresh, first, last, stop, ?_, progress⟩

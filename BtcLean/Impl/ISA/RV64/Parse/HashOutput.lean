@@ -53,7 +53,8 @@ theorem hashAmount (sink : HashSink p r (r 11) h 4320 m) (short : message.length
   refine leads_pause (known := fun out => Changes [(r 2 - 4320#64, 4216)] heap out ∧
     readLE out (r 2 - 128#64) 8 = (x.value.toBitVec : BitVec (8 * 8)).setWidth 64 ∧
     OutputAt p b x out)
-    ⟨by region, by rv_fact; exact (BitVec.setWidth_eq _).symm, row⟩ fun m2 ⟨stores, value, row⟩ => ?_
+    ⟨by region, by rv_fact; exact (BitVec.setWidth_eq _).symm, row⟩
+    fun m2 ⟨stores, value, row⟩ => ?_
   have s := s.stores sink stores
   refine (Hashing.write (al := 8) (n := 8) sink short s (by rv_fact; decide) (by rv_fact)
     (by rv_fact) (by rv_fact) (encodeBitVecLE_length 8 _)
@@ -98,13 +99,15 @@ theorem hashOutputSize (sink : HashSink p r (r 11) h 4320 m) (short : message.le
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> dsimp only <;> rv_fact
   rv_run code' 320
   refine leads_branch (fun yes => ?_) fun no => ?_
-  · have value : (v.setWidth 32).signExtend 64 = BitVec.ofNat 64 x.scriptPubKey.code.val.length := by
+  · have value : (v.setWidth 32).signExtend 64 =
+        BitVec.ofNat 64 x.scriptPubKey.code.val.length := by
       rcases form with ⟨eq, _⟩ | ⟨lt, _⟩
       · exact eq
       · exact absurd yes (Nat.not_le.mpr lt)
     rw [value]
     rv_run code'
-    refine finish _ (by simp only [↓readPut]; rfl) (by rv_fact) (by rv_fact; exact up_down (by omega)) ?_
+    refine finish _ (by simp only [↓readPut]; rfl) (by rv_fact)
+      (by rv_fact; exact up_down (by omega)) ?_
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> rv_fact
   · rcases form with ⟨eq, short⟩ | ⟨_, value⟩
     · rw [eq, toNat_small (by omega)] at no

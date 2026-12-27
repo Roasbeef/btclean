@@ -48,7 +48,8 @@ theorem inputEnd (site : ReaderSite p r a b h size 4624 24)
     simpa using taken_part (step.owned rowTaken) (by region))
   exact .done ⟨rfl, sequence, step1, by rv_fact, by rv_fact, s.next site spot stackTaken headerTaken
     step1 (by simpa [Covered] using .inr (.inl (by region))) env
-    (feed.since step1 (by simpa using by region) (by simpa using by region)) ⟨by rv_fact, by rv_fact,
+    (feed.since step1 (by simpa using by region) (by simpa using by region))
+    ⟨by rv_fact, by rv_fact,
       by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by
         dsimp only
         rv_keeps⟩ (by rv_fact)⟩
@@ -110,7 +111,8 @@ theorem inputClose {x : List UInt8} (site : ReaderSite p r a b h size 4624 24)
     (step2.copy (taken_part row1 (b := e + 80#64) (k := 24) (by region)) (by simpa using by region))
     (step1.copy (taken_part row (b := e + 80#64) (k := 24) (by region))
       (by simpa using ⟨by region, by region⟩))
-  refine .done (.inl ⟨enough, rfl, fun y all => sequence.trans (all _ _ text), front, back, u27, u14,
+  refine .done
+    (.inl ⟨enough, rfl, fun y all => sequence.trans (all _ _ text), front, back, u27, u14,
     ?_, s2⟩)
   have locals : Part (r 2 - 144#64, 8) (r 2 - 4624#64, 4624) := by region
   have field : Part (e + 72#64, 4) (e, 104) := by region
@@ -133,7 +135,8 @@ theorem inputRound (env : ParseHost p lib H cell kind v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (first : readLE heap h 8 = d) (last : readLE heap (h + 8#64) 8 = e)
     (stop : readLE heap (h + 16#64) 8 = f) (more : f ≠ e)
-    (count : readLE heap (r 2 - 152#64) 8 = BitVec.ofNat 64 n) (whole : Room H heap (rest.length + scriptRoom))
+    (count : readLE heap (r 2 - 152#64) 8 = BitVec.ofNat 64 n)
+    (whole : Room H heap (rest.length + scriptRoom))
     (small : rest.length ≤ sizeLimit) (regs : InputRegs r h goal u) (u27 : u 27 = e) :
     Leads p lib ⟨coreRV64ReadInputsBase + 226#64, u, heap⟩
       (InputDone p lib H cell kind v r a b h e d size n goal rest heap) := by

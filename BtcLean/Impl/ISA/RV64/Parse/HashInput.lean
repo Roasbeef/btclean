@@ -79,7 +79,8 @@ theorem hashOutpoint (sink : HashSink p r (r 11) h 4320 m) (short : message.leng
     ⟨by region, by rv_fact; exact signed_word _, row⟩ fun m2 ⟨stores, value, row⟩ => ?_
   have s := s.stores sink stores
   refine (Hashing.write (al := 4) (n := 4) sink short s (by rv_fact; decide) (by rv_fact)
-    (by rv_fact) (by rv_fact) (encodeBitVecLE_length 4 _) (by rv_fact; exact spells_number (by rv_fact))
+    (by rv_fact) (by rv_fact) (encodeBitVecLE_length 4 _)
+    (by rv_fact; exact spells_number (by rv_fact))
     (by rv_side) (by rv_side) (by rv_side)).bind fun t done => ?_
   obtain ⟨pc, w', m3⟩ := t
   obtain ⟨at_, held, s, frozen, -⟩ := done
@@ -126,7 +127,8 @@ theorem hashScriptSize (sink : HashSink p r (r 11) h 4320 m) (short : message.le
       · exact absurd yes (Nat.not_le.mpr lt)
     rw [value]
     rv_run code'
-    refine finish _ (by simp only [↓readPut]; rfl) (by rv_fact) (by rv_fact; exact up_down (by omega)) ?_
+    refine finish _ (by simp only [↓readPut]; rfl) (by rv_fact)
+      (by rv_fact; exact up_down (by omega)) ?_
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩ <;> rv_fact
   · rcases form with ⟨eq, short⟩ | ⟨_, value⟩
     · rw [eq, toNat_small (by omega)] at no

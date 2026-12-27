@@ -36,7 +36,8 @@ abbrev ScriptRead (H : Heap (Data p)) (r : Nat → Word) (m : Memory) (a b o : W
 
 set_option maxRecDepth 65536 in
 /-- The end of the function. -/
-theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
+theorem scriptLeave (env : ParseHost p lib H cell kind v heap)
+    (site : ReaderSite p r a b o size 4448 32)
     (frame : ReaderFrame r v heap) (feed : StreamAt p H a b size rest heap)
     (found : readBytes bs = some (xs, rest)) (less : rest.length ≤ bs.length)
     (since : Since H [] [(a, 32), (o, 32), (r 2 - 4448#64, 4448)] (cost 1 bs rest) m heap)
@@ -55,7 +56,8 @@ theorem scriptLeave (env : ParseHost p lib H cell kind v heap) (site : ReaderSit
 
 set_option maxRecDepth 65536 in
 /-- The copy of the bytes from the stream to `d`. -/
-theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ReaderSite p r a b o size 4448 32)
+theorem scriptData (env : ParseHost p lib H cell kind v heap)
+    (site : ReaderSite p r a b o size 4448 32)
     (stackTaken : H.Owned heap (r 2 - 4448#64) 4448) (frame : ReaderFrame r v heap)
     (feed : StreamAt p H a b size rest heap) (pair : PairAt p H (r 10) a heap)
     (room : Room H heap (failRoom + 1)) (size' : readSize bs = some (x, rest))
@@ -122,7 +124,8 @@ theorem scriptData (env : ParseHost p lib H cell kind v heap) (site : ReaderSite
         (ScriptRead H r m a b o size bs) := by
     have changes := all.trans (changes_parts stores (by simpa using .inl .refl))
     have step := Since.changes (H := H) changes own
-    have block : Copy heap out b b size := changes_copy changes (by simpa using ⟨off, three, by region⟩)
+    have block : Copy heap out b b size :=
+      changes_copy changes (by simpa using ⟨off, three, by region⟩)
     refine scriptLeave env site (frame.copied (step.copy (taken_part stackTaken (by region)) ?_))
       (StreamBlock.advance feed.place spells fit enough block (step.owned objectTaken)
         (step.owned dataTaken) first last next place) found (by simp; omega) ?_ top u23 kept

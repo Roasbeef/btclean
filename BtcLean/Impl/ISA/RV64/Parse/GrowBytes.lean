@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Parse.ItemBlock
 import BtcLean.Impl.ISA.RV64.Parse.ParseHost
 import BtcLean.Impl.ISA.RV64.Parse.RowsGrow
 import BtcLean.Impl.ISA.RV64.Parse.ShortWords
@@ -16,18 +17,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open CoreSpend (Data)
 open Chain Wide
-
-/-- The vector at `o` has a new block of `n` bytes at `d`. -/
-structure ItemBlock {p : Permissions} (H : Heap (Data p)) (m : Memory) (o d : Word) (n : Nat)
-    (heap : Memory) : Prop where
-  /-- The start. -/
-  first : readLE heap o 8 = d
-  /-- The end. -/
-  last : readLE heap (o + 8#64) 8 = d + BitVec.ofNat 64 n
-  /-- The end of the block. -/
-  stop : readLE heap (o + 16#64) 8 = d + BitVec.ofNat 64 n
-  /-- The block. -/
-  block : RowBlock H m d n heap
 
 /-- The saved registers of the function. -/
 structure BytesFrame (r : Nat → Word) (v : Word) (heap : Memory) : Prop where

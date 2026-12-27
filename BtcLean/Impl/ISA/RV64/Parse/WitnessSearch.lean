@@ -106,7 +106,8 @@ theorem witnessNext (s : WitnessAt p lib H cell kind v r m start a b d size c in
   · rw [word_add, ite_eq_right fun eq => ?_]
     · refine ih (j := j + 1) (by omega) before' (by rv_fact) (by rv_fact) (by rv_fact)
         (by rv_fact) ?_ (by rv_keeps) (by omega)
-      rw [Nat.mul_succ, ← word_add (n := 104 * j) (k := 104), ← BitVec.add_assoc, ← spot, BitVec.add_assoc]
+      rw [Nat.mul_succ, ← word_add (n := 104 * j) (k := 104), ← BitVec.add_assoc, ← spot,
+        BitVec.add_assoc]
       rv_fact
     · have := congrArg BitVec.toNat eq
       rw [toNat_small (by omega), toNat_small (by omega)] at this

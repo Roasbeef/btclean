@@ -86,7 +86,8 @@ theorem WitnessAt.next (s : WitnessAt p lib H cell kind v r m start a b d size c
     WitnessAt p lib H cell kind v r m start a b d size (c + n) ins bs i (wits ++ [y]) k rest'
       out := by
   have inside := s.inside
-  have ⟨_, _, _, _, since, later, block, done, todo, progress, first, last, offset, count, low, high⟩ := s
+  have ⟨_, _, _, _, since, later, block, done, todo, progress, first, last, offset, count, low,
+    high⟩ := s
   have total := progress.count
   have new : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] (c + n) m out :=
     since.trans step (by simp) (by
@@ -140,7 +141,8 @@ theorem WitnessAt.next (s : WitnessAt p lib H cell kind v r m start a b d size c
   have high'' : Copy heap out (r 2 - 296#64) (r 2 - 296#64) 176 := by
     have := copy_slice (o := 48) (k := 176) same (by decide)
     rwa [show r 2 - 344#64 + BitVec.ofNat 64 48 = r 2 - 296#64 by bv_omega] at this
-  refine ⟨env, frame, feed, pair, new, later.after step wide, block.since step, fun j lt => ?_, fun j lt le => ?_,
+  refine ⟨env, frame, feed, pair, new, later.after step wide, block.since step, fun j lt => ?_,
+    fun j lt le => ?_,
     progress.step one took, first', last', offset', count', copy_trans low'' low,
     copy_trans high'' high⟩
   · have lt' : j < ins.length ∧ j < (wits ++ [y]).length := by

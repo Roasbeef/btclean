@@ -79,8 +79,8 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
   have low := now.owned owns.stack
   have left : Room H m1 (units 184 + (3 * bs.length + 98 + scriptRoom)) :=
     (room.still now).less (by unfold units; omega)
-  rv_heap (leads_new (n := 184) heaps (room := left.less (Nat.le_add_right _ _))) with q m2 same keeps
-    ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9⟩
+  rv_heap (leads_new (n := 184) heaps (room := left.less (Nat.le_add_right _ _))) with q m2 same
+    keeps ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9⟩
   have grant : H.Grant [(r 2 - 4992#64, 4624)] m1 m2 184 (q 10) :=
     grant_parts ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9⟩ (by simpa using by region)
   clear g1 g2 g3 g4 g5 g6 g7 g8 g9
@@ -116,7 +116,8 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
     ⟨⟨rfl, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩, by region, by rv_fact, by rv_fact, env,
       ⟨by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact⟩
-    fun w m3 ⟨⟨w1, w2, w8, w10, w11, w12, w22, kept⟩, stores, here, there, env, ⟨i1, i2, i3⟩, o1, o2, o3⟩ => ?_
+    fun w m3 ⟨⟨w1, w2, w8, w10, w11, w12, w22, kept⟩, stores, here, there, env, ⟨i1, i2, i3⟩, o1,
+      o2, o3⟩ => ?_
   have low2 := both.owned owns.stack
   have local' : H.Owned m2 (r 2 - 368#64) 248 := taken_part low2 (by region)
   have step2 := Since.changes (H := H) stores (by simpa using ⟨local', objectTaken⟩)
@@ -174,7 +175,8 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
     (step3.copy (top _ low3) (by simpa using ⟨by region, by region, by region⟩))).copied
     (step4.copy (top _ low4) (by simpa using ⟨by region, by region⟩))
   refine .done (.inl ⟨o, ver, _, decoded, by simp; omega, rfl, u10, u11,
-    ⟨env, frame5, feed5, pair5, all, arg, by rv_fact, by rv_fact, version⟩, block, u2, u22, u8, kept,
+    ⟨env, frame5, feed5, pair5, all, arg, by rv_fact, by rv_fact, version⟩, block, u2, u22, u8,
+      kept,
     ⟨by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact⟩)
 
 end BtcLean.Impl.ISA.RV64.Parse

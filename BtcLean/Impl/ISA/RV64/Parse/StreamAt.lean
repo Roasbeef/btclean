@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Since
+import BtcLean.Impl.ISA.RV64.Parse.StreamBlock
 
 /-!
   # The byte stream that Core on RV64 parses
@@ -20,20 +20,6 @@ open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend (Data)
 open Chain Wide
-
-/-- The largest message that Core accepts from a peer. -/
-def streamLimit : Nat := 4000000
-
-/-- The place of a stream: the object at `a` and its block of `size` bytes at `b`. -/
-structure StreamBlock (p : Permissions) (a b : Word) (size : Nat) : Prop where
-  /-- The program may use the object. -/
-  object : Owned p.readable p.writable 8 (a, 32)
-  /-- It may read the block. -/
-  data : Shown p.readable 1 (b, size)
-  /-- The object is not in the block. -/
-  off : Apart (a, 32) (b, size)
-  /-- The size of a message is limited. -/
-  small : size ≤ streamLimit
 
 /-- The stream at `a` has the bytes `bs` left. -/
 structure StreamAt (p : Permissions) (H : Heap (Data p)) (a b : Word) (size : Nat)

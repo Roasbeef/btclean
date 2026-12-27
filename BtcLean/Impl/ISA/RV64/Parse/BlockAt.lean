@@ -26,7 +26,8 @@ structure BlockAt (p : Permissions) (a : Word) (x : BtcLean.Block) (m : Memory) 
 variable {p q : Permissions} {a : Word} {m : Memory}
 
 /-- The object needs no writable bytes. -/
-theorem Tighter.block {x : BtcLean.Block} (t : Tighter p q) (h : BlockAt p a x m) : BlockAt q a x m :=
+theorem Tighter.block {x : BtcLean.Block} (t : Tighter p q) (h : BlockAt p a x m) :
+    BlockAt q a x m :=
   ⟨{ h.header with object := t.given h.header.object }, t.vector (fun _ _ => t.txRef) h.txs⟩
 
 end BtcLean.Impl.ISA.RV64.Parse

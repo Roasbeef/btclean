@@ -47,8 +47,10 @@ def ItemDone (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v 
     (r : Nat → Word) (a b h e : Word) (size : Nat) (rest : List UInt8) (heap : Memory)
     (t : State) : Prop :=
   (∃ x rest', Codec.decode rest = some (x, rest') ∧ rest'.length + 1 ≤ rest.length ∧
-    t.pc = coreRV64ReadTxBase + 1076#64 ∧ ItemMid p lib H cell kind v r a b h e size heap
-      (rest.length - rest'.length) rest' t.regs t.mem ∧ Made H itemLayout (H.taken heap) e x t.mem) ∨
+    t.pc = coreRV64ReadTxBase + 1076#64 ∧
+    ItemMid p lib H cell kind v r a b h e size heap (rest.length - rest'.length) rest'
+      t.regs t.mem ∧
+    Made H itemLayout (H.taken heap) e x t.mem) ∨
   (Codec.decode (α := CountedList UInt8) rest = none ∧ Thrown t)
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b h e : Word}
