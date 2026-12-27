@@ -60,6 +60,17 @@ For Core's `agree_every` see `exists_every` on
 [x86-64](../BtcLean/Impl/ISA/X86/EverySpendLoaded.lean). Both cover every spend
 with at most 2,304 witness items of at most 32,736 bytes each.
 
+**One theorem joins all four binaries.**
+[`agree_every_four`](../BtcLean/Impl/ISA/Spend/EveryFour.lean) takes one spend
+and one set of flags. Each binary has a concrete memory with its linked code and
+this spend, and all four give the verdict of `scriptCheck` there. No condition on
+a machine state remains.
+[`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
+both scripts are complete and have at most 10,000 bytes, and the witness has at
+most 1,000 items of at most 10,000 bytes each and one MiB in total. The Go
+runtime, Core's storage functions, the hash functions and secp256k1 are concrete
+libraries that follow their contracts.
+
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.
 
@@ -67,7 +78,6 @@ merged only because a push to their base branch contained their commits.
 
 1. On btcd RV64, lift the limit of 1,000 witness items, as on x86-64.
 2. The checker with the signature cache in Core, and the nil hashes in btcd.
-3. One theorem that states the agreement of all four binaries on the same spend.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 

@@ -12284,3 +12284,5 @@ import BtcLean.Impl.ISA.X86.TagHashRuns
 import BtcLean.Impl.ISA.X86.TagHashState
 import BtcLean.Impl.ISA.X86.TagLookup
 import BtcLean.Impl.ISA.X86.TagRuns
+import BtcLean.Impl.ISA.Spend.EveryFour
+import BtcLean.Impl.ISA.Spend.SpendInRange

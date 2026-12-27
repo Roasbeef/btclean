@@ -6131,6 +6131,10 @@ interpreter for every script.
 
 ## Every spend, Taproot included
 
+[agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
+side for one spend: each binary has a concrete memory in which it gives the
+verdict of `scriptCheck`, with no condition on the machine state.
+
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
 the transaction hashes that the caller must have prepared.

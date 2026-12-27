@@ -20000,5 +20000,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Spend.longPushes_token
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
 
 end Tests.AxiomAudit

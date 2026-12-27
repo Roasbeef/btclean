@@ -99820,7 +99820,11 @@ run_cmd do
           ``ISA.SpendImages.btcdAMD64Execute, ``ISA.X86.NewEngine.EngineCaller.agrees,
           ``ISA.X86.NewEngine.EngineBase.taproot_spends,
           ``ISA.X86.NewEngine.EngineBase.later_runs,
-          ``ISA.X86.NewEngine.EngineBase.later_nested_runs])] do
+          ``ISA.X86.NewEngine.EngineBase.later_nested_runs]),
+      (``ISA.Spend.agree_every_four,
+        [``BtcLean.Script.scriptCheck, ``ISA.RV64.NewEngine.EngineCaller.decides,
+          ``ISA.X86.NewEngine.EngineCaller.agrees, ``ISA.RV64.CoreScriptHash.agree_every,
+          ``ISA.X86.ScriptHash.agree_every])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do
