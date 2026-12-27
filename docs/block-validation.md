@@ -110,6 +110,7 @@ The contracts for x86-64 have the same names and are in
 | `ContextualCheckBlockHeader` | Core x86-64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/ContextualCheckBlockHeader.lean) |
 | `find` in the table of all headers | Core x86-64 | [`leads_headerFind`](../BtcLean/Impl/ISA/X86/Chain/HeaderFind.lean) |
 | `_M_rehash` of this table | Core x86-64 | [`leads_headerRehash`](../BtcLean/Impl/ISA/X86/Chain/HeaderRehash.lean) |
+| `_M_insert_unique_node` of this table | Core x86-64 | [`leads_headerInsert`](../BtcLean/Impl/ISA/X86/Chain/HeaderInsert.lean) |
 | `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
