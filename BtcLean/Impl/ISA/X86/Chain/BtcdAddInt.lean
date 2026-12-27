@@ -258,7 +258,9 @@ private theorem leads_numberLoop (rt : Runtime G) (msg : MessageLibrary G) (type
         (by xtx_fact) (by simp only [↓readPut]) (by xtx_fact) (by xtx_fact)
         (Symbolic.Bytes.append (Symbolic.Bytes.same front length (by front_same)) ?_)
       simp only [length, BitVec.add_assoc, addLiterals, BitVec.add_zero]
-      exact byte_stored (by rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]; exact low_byte_word rest)
+      refine byte_stored ?_
+      rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+      exact low_byte_word rest
 
 private theorem is_minus_one {v : Int} (bound : -2 ^ 31 ≤ v) (bound' : v < 2 ^ 31) :
     BitVec.ofInt 64 v = 18446744073709551615#64 ↔ v = -1 := by
@@ -324,7 +326,9 @@ theorem leads_addInt (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTy
     · simp only [readMemory]
       rfl
     · simp only [readMemory]
-    · exact byte_stored (by rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]; exact opcode_byte small)
+    · refine byte_stored ?_
+      rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+      exact opcode_byte small
   by_cases minus : BitVec.ofInt 64 v = 18446744073709551615#64
   · rw [ite_eq_left minus]
     exact few _ _ ⟨by xgo_midway, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact,

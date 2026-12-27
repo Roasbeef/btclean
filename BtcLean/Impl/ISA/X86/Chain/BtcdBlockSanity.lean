@@ -62,7 +62,7 @@ theorem leads_blockSanity (libs : SanityLibs G S V p times) (code : SanityCode G
   xgo_run
   xgo_boxes leads_blockTransactions (b := b) with q heap ⟨at0, at3, cap', at1, few, small⟩
   have st : SanityState G S (sanityCall r m bs b.txs.val hs (16 * G.fee + bodyCost G V b.txs.val))
-      [] (bodyCost G V b.txs.val) q heap := by sanity_state
+      [] (bodyCost G V b.txs.val) q heap := by xsanity_state
   have body := fun g => leads_sanityBody (f := f) (g := g) (fs := fs) libs room box rfl at_bs size
     fits few small st at0 at3 at1
   exact (body _).mono fun s back => back.imp fun q heap ⟨value, new⟩ =>

@@ -66,9 +66,9 @@ theorem leads_rootShift {m : Memory} {r : Nat → Word} {f : Flags} (fix : RootR
   xgo_run
   by_cases even : count / 2 ^ j % 2 = 0
   swap
-  · rw [ite_eq_right ((digit_zero few big).not.mpr even)]
+  · rw [ite_eq_right ((digit_zero few).not.mpr even)]
     exact next j _ _ m le_rfl (by omega) level old (by xgo_midway) (by xtx_fact) (by xtx_fact)
-  rw [ite_eq_left ((digit_zero few big).mpr even)]
+  rw [ite_eq_left ((digit_zero few).mpr even)]
   xgo_run 645
   have half : count / 2 ^ j / 2 = count / 2 ^ (j + 1) := by
     rw [Nat.div_div_eq_div_mul, ← Nat.pow_succ]

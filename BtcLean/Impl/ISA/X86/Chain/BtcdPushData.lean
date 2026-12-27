@@ -73,7 +73,7 @@ private theorem leads_pushCopy {cost k : Nat} (rt : Runtime G)
   xgo_run
   xgo_return
   refine ⟨by xtx_fact, e, fresh.later ((now.stores (by region)).held _ (.head _)) (by region),
-    owned_front array enough, ?_, ?_, ?_,
+    owned_start array enough, ?_, ?_, ?_,
     Symbolic.Bytes.same text (by rw [List.length_cons, length]) (by region)⟩
   all_goals simp only [readMemory]
 
@@ -124,8 +124,8 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
       have hit' : Hits (d, 5) x := lt_of_lt_of_le (b := n + 1) hit fits
       have able := now.able (d, 5) (by simp) x hit'
       exact ⟨able.1, able.2.1, (now.held (d, 5) (by simp) x hit').live, fun _ => ⟨_, .head _, hit'⟩⟩
-    exact leads_pushCopy (k := 0) (c := 5) (e := d) rt code length few (by omega) ready (by go_state)
-      (by region) args cells array
+    exact leads_pushCopy (k := 0) (c := 5) (e := d) rt code length few (by omega) ready
+      (by go_state) (by region) args cells array
       (old.later ((now.stores (by region)).held (d, 5) (by simp)) fun x hit =>
         lt_of_lt_of_le (b := n + 1) hit fits) shown
       (Symbolic.Bytes.same value length (by region)) one (by simp only [readMemory])
@@ -138,7 +138,7 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
     xgo_call msg.growSlice _ _ _ _ _ 1 1 n 5 1 with v heap
       ⟨cap', more, _, len', size', new, mine, copy⟩
     · rw [BitVec.ofNat_add]
-    · exact (owned_front array (by decide)).toShown
+    · exact (owned_start array (by decide)).toShown
     rw [Nat.add_comm] at len'
     xgo_run 1280
     refine leads_pushCopy (k := 0) (c := 1 * cap') (e := v 0) rt code length few (by omega)

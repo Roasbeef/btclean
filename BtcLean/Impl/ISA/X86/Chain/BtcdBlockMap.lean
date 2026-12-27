@@ -42,7 +42,7 @@ theorem leads_sanityMap {post : State → Prop} (lib : BlockLibrary G)
   xgo_run
   xgo_boxes lib.rand with q heap _
   xgo_run 1618
-  refine next _ _ _ (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact) ?_
+  refine next _ _ _ (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact) ?_
   clear code sizes merkle sigOps header work time next still boxes
   refine sets.empty (k := 32) (g := 272) (d := u 4 + 18446744073709551176#64) (by decide)
     (by region) ?_ ?_ ?_ ?_ ?_

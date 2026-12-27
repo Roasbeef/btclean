@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.X86.Chain.Model.Program
 /-!
   # A simple hash library on x86-64
 
-  The function gets a closure that writes a block header. It reads the header
-  from memory and writes its hash.
+  The function gets a closure that writes a message. It looks at the address of the
+  closure's code, reads the message from memory and writes its hash.
 
   Checked claims:
   * `header_eq`: a header in memory has the value that the function reads.
@@ -19,7 +19,7 @@ import BtcLean.Impl.ISA.X86.Chain.Model.Program
 namespace BtcLean.Impl.ISA.X86.Chain.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Chain.Model (fourAt hashAt headerAt)
+open BtcLean.Impl.ISA.RV64.Chain.Model (bytesAt fourAt hashAt headerAt txAt)
 open BtcLean.Impl.ISA.RV64.Go (Given Text epoch)
 open BtcLean.Impl.ISA.Symbolic
 open Go Wide
@@ -34,13 +34,21 @@ def putText (text : State → List UInt8) (s : State) : State :=
 def putHash (message : State → List UInt8) : State → State :=
   putText fun s => Sha256.sha256d (message s)
 
-/-- The message that the closure at `c` writes. Its second word points to a block
-header. -/
-def messageAt (m : Memory) (c : Word) : List UInt8 :=
-  Codec.encode (headerAt m (readLE m (c + 8#64) 8))
+/-- The message that the closure at `c` writes. The first word has the address of its
+code. All closures that are not listed write the block header that they know. -/
+noncomputable def messageAt (m : Memory) (c : Word) : List UInt8 :=
+  let code := readLE m c 8
+  let p := readLE m (c + 8#64) 8
+  if code = 0x7b4dc0#64 then bytesAt m p 64
+  else if code = 0x77ac20#64 then bytesAt m p (readLE m (c + 16#64) 8).toNat
+  else if code = 0x771920#64 then Codec.encode (txAt m p).body
+  else if code = 0x77abc0#64 then
+    bytesAt m (readLE m (p + 40#64) 8) (readLE m (p + 48#64) 8).toNat
+  else if code = 0x7718c0#64 then Codec.encode (txAt m p)
+  else Codec.encode (headerAt m p)
 
 /-- `DoubleHashRaw` writes the hash of the message of the closure at RAX. -/
-def doubleHash : State → State := putHash fun s => messageAt s.mem (s.regs 0)
+noncomputable def doubleHash : State → State := putHash fun s => messageAt s.mem (s.regs 0)
 
 variable {serve : Word → State → State} {pc fs : Word} {r : Nat → Word} {f : Flags} {m : Memory}
   {S : Given} {k depth : Nat} {l : List (Word × Nat)} {message : State → List UInt8}
@@ -111,8 +119,12 @@ theorem leads_putHash (at_ : serve pc = putHash message)
 /-- The simple library meets the contracts of the hash functions. -/
 theorem hashLibrary (at_ : serve 0x751020#64 = doubleHash) :
     HashLibrary (program serve) where
-  headerHash S r f m fs h ready _ _ head :=
-    leads_putHash at_ ready (by decide)
-      (congrArg Codec.encode (header_eq head ready.world.still))
+  headerHash S r f m fs h ready _ code head := by
+    refine leads_putHash at_ ready (by decide) ?_
+    have eq := header_eq head ready.world.still
+    dsimp only [messageAt]
+    simp only [headerWriters, List.mem_cons, List.not_mem_nil, or_false] at code
+    rcases code with code | code | code | code | code | code <;>
+      simp only [code, eq, BitVec.reduceEq, ↓reduceIte]
 
 end BtcLean.Impl.ISA.X86.Chain.Model

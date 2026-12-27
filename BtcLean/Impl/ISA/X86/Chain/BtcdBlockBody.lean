@@ -86,7 +86,7 @@ theorem leads_eachStart {post : State → Prop} (room : SanityRoom G c)
     Leads G.p G.lib ⟨0x7c2eba#64, r, g, m, fs⟩ post := by
   sanity_open room st
   xgo_run 1142
-  exact next _ _ (by sanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
+  exact next _ _ (by xsanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
 
 set_option maxRecDepth 65536 in
 /-- The function starts the loop that counts the signature operations. -/
@@ -97,7 +97,7 @@ theorem leads_countStart {post : State → Prop} (room : SanityRoom G c)
     Leads G.p G.lib ⟨0x7c3191#64, r, g, m, fs⟩ post := by
   sanity_open room st
   xgo_run 1869
-  exact next _ _ (by sanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
+  exact next _ _ (by xsanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
 
 set_option maxRecDepth 65536 in
 /-- The function checks the body of the block. -/
@@ -132,8 +132,8 @@ theorem leads_sanityBody (libs : SanityLibs G S V p times) (room : SanityRoom G 
       by omega⟩
   have paid : 4 * G.fee ≤ bodyCost G V c.txs := by rw [bodyCost]; omega
   refine leads_sanityFirst lib gl room shape items few small st at0 at3 at1
-    (fun coinbase q g heap st slots_ saved_n saved_d at0 at3 at6 at2 at1 => ?_) fun no q g heap st =>
-    ?_
+    (fun coinbase q g heap st slots_ saved_n saved_d at0 at3 at6 at2 at1 => ?_)
+    fun no q g heap st => ?_
   swap
   · refine bodyVerdict_error (fun all => no ?_) (blockError_first rt gl room (st.less paid))
     have := all.first

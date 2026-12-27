@@ -98,7 +98,8 @@ private theorem loaded {y : Word} {data : List UInt8} (few : data.length ≤ 4)
   have first := byte 0 (by decide)
   rw [BitVec.add_zero] at first
   have value : Script.ScriptNum.littleEndianValue data = (data.getD 3 0).toNat * 2 ^ 24 +
-      ((data.getD 2 0).toNat * 2 ^ 16 + ((data.getD 1 0).toNat * 2 ^ 8 + (data.getD 0 0).toNat)) := by
+      ((data.getD 2 0).toNat * 2 ^ 16 +
+        ((data.getD 1 0).toNat * 2 ^ 8 + (data.getD 0 0).toNat)) := by
     match data, few with
     | [], _ => rfl
     | [x], _ => simp [Script.ScriptNum.littleEndianValue]
@@ -335,7 +336,7 @@ theorem leads_coinbaseHeight (libs : HeightLibs G S)
     rfl
   rw [behind]
   exact leads_copyHeight libs entry code (by go_state) (by xgo_midway) (by xtx_fact)
-    (by xtx_fact) (by simp only [↓readPut]; exact BitVec.add_comm _ _) (by xtx_fact) short text zero' large
-    (by omega)
+    (by xtx_fact) (by simp only [↓readPut]; exact BitVec.add_comm _ _) (by xtx_fact) short text
+    zero' large (by omega)
 
 end BtcLean.Impl.ISA.X86.Chain

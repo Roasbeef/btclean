@@ -108,7 +108,7 @@ theorem leads_sanityFirst {post : State → Prop} (lib : BlockLibrary G)
         xgo_run
         rw [ite_eq_left (by rw [flip_byte, eq]; decide)]
         xgo_run 838
-        refine yes ⟨x, single, (null_parts _).mpr ⟨last, zero⟩⟩ _ _ _ (by sanity_state)
+        refine yes ⟨x, single, (null_parts _).mpr ⟨last, zero⟩⟩ _ _ _ (by xsanity_state)
           ⟨by xtx_fact, by xtx_fact⟩ ?_ ?_ (by xtx_fact) (by xtx_fact) ?_ ?_ (by xtx_fact)
         · simp only [readMemory]
           rw [count, length_pred]
@@ -124,17 +124,17 @@ theorem leads_sanityFirst {post : State → Prop} (lib : BlockLibrary G)
         xgo_run
         rw [ite_eq_right (by rw [flip_byte, eq]; decide)]
         xgo_run 328
-        refine no ?_ _ _ _ (by sanity_state)
+        refine no ?_ _ _ _ (by xsanity_state)
         rintro ⟨y, eq', null⟩
         obtain rfl := List.singleton_injective (single.symm.trans eq')
         exact zero ((null_parts _).mp null).2
     · xgo_run 328
-      refine no ?_ _ _ _ (by sanity_state)
+      refine no ?_ _ _ _ (by xsanity_state)
       rintro ⟨y, eq', null⟩
       obtain rfl := List.singleton_injective (single.symm.trans eq')
       exact other ((null_parts _).mp null).1
   · xgo_run 328
-    refine no ?_ _ _ _ (by sanity_state)
+    refine no ?_ _ _ _ (by xsanity_state)
     rintro ⟨y, eq', -⟩
     exact two ((single_slot lt).mpr ⟨y, eq'⟩)
 

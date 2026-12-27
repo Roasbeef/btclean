@@ -105,10 +105,10 @@ theorem leads_sanityRoot {post : State → Prop} (rt : Runtime G) (lib : BlockLi
   · rw [ite_eq_left eq] at same
     xgo_run
     rw [ite_eq_right (by rw [same]; decide)]
-    exact good (Subtype.ext eq.symm) _ _ _ _ (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩
+    exact good (Subtype.ext eq.symm) _ _ _ _ (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩
   · rw [ite_eq_right eq] at same
     xgo_run
     rw [ite_eq_left (by rw [same])]
-    exact bad (fun all => eq (by rw [all])) _ _ _ _ (by sanity_state) (by xtx_fact)
+    exact bad (fun all => eq (by rw [all])) _ _ _ _ (by xsanity_state) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

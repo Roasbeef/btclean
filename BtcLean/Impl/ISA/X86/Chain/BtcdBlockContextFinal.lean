@@ -59,11 +59,11 @@ private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs
       (e := e - (idCost G c.txs[i] + 2 * G.fee)) libs room (st := ?_) at_b one box small
       (by xtx_fact))
     rw [Nat.add_sub_of_le paid]
-    context_state
+    xcontext_state
   | true =>
     rw [ite_eq_right (by rw [value]; decide)]
     xgo_run 320
-    refine next (final.mp rfl) _ _ _ ⟨by context_state, by xtx_fact, by xtx_fact, by xtx_fact,
+    refine next (final.mp rfl) _ _ _ ⟨by xcontext_state, by xtx_fact, by xtx_fact, by xtx_fact,
       by xtx_fact, by xtx_fact, by xtx_fact, ?_, ?_, by xtx_fact⟩
     · simp only [↓readPut, narrow_ofNat, wide_small (show height < 2 ^ 32 by omega)]
     · simp only [↓readPut, BitVec.ofNat_add]
@@ -93,7 +93,7 @@ theorem leads_contextFinal {post : State → Prop} (libs : BlockContextLibs G S)
     xgo_run
     rw [ite_eq_left le_rfl]
     rw [List.take_length] at before
-    exact good before _ _ m (by context_state) level (by xtx_fact)
+    exact good before _ _ m (by xcontext_state) level (by xtx_fact)
   refine leads_finalStep libs room items at_bs few low soon lt (short _ (List.getElem_mem lt))
     (pay _ (List.getElem_mem lt)) st (fun no => bad fun all => no (all _ (List.getElem_mem lt)))
     fun yes q g heap st => leads_contextFinal libs room items at_bs few short pay low soon

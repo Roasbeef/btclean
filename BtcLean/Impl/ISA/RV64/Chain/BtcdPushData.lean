@@ -75,7 +75,7 @@ private theorem leads_pushCopy {cost : Nat} (rt : Runtime G)
   go_run
   go_return
   refine ⟨trivial, e, fresh.later ((now.stores (by region)).held _ (.head _)) (by region),
-    owned_front array enough, ?_, ?_, ?_,
+    owned_start array enough, ?_, ?_, ?_,
     Symbolic.Bytes.same text (by rw [List.length_cons, length]) (by region)⟩
   all_goals simp only [readMemory]
 
@@ -154,7 +154,7 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
     · exact types.byte.own
     · exact types.byte.read 0 8 1 (by decide)
     · rw [BitVec.ofNat_add]
-    · exact (owned_front array (by decide)).toShown
+    · exact (owned_start array (by decide)).toShown
     rw [Nat.add_comm] at len'
     go_run 1192
     refine leads_pushCopy (c := 1 * cap') (e := v 10) rt jumps code length few (by omega)

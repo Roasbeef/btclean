@@ -68,7 +68,7 @@ theorem leads_sanityLater {post : State → Prop} (lib : BlockLibrary G)
         Leads G.p G.lib ⟨0x7c2da3#64, q, g, heap, fs⟩ post := by
       sanity_open room st
       xgo_run 838
-      refine ih (i := i + 1) (by omega) (by sanity_state) slots_ saved_n saved_d (rows_next tail)
+      refine ih (i := i + 1) (by omega) (by xsanity_state) slots_ saved_n saved_d (rows_next tail)
         (by xtx_fact) (by xtx_fact) ?_ (by xtx_fact) (by xtx_fact)
         (fun h => bad fun all => h fun tx mem => all tx (.tail _ mem))
         (fun h => good (List.forall_mem_cons.mpr ⟨no, h⟩))
@@ -103,27 +103,27 @@ theorem leads_sanityLater {post : State → Prop} (lib : BlockLibrary G)
           xgo_run
           rw [ite_eq_left (by rw [flip_byte, eq]; decide)]
           xgo_run 973
-          refine bad (fun all => all tx (.head _) ?_) _ _ _ (by sanity_state)
+          refine bad (fun all => all tx (.head _) ?_) _ _ _ (by xsanity_state)
           exact (coinbase_slots tx).mpr ⟨x, single, (null_parts _).mpr ⟨last, zero⟩⟩
         · rw [ite_eq_right zero] at eq
           xgo_run
           rw [ite_eq_right (by rw [flip_byte, eq]; decide)]
           xgo_run 835
-          refine step ?_ _ _ _ (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
+          refine step ?_ _ _ _ (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
             (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
           rw [coinbase_slots]
           rintro ⟨y, eq', null⟩
           obtain rfl := List.singleton_injective (single.symm.trans eq')
           exact zero ((null_parts _).mp null).2
       · xgo_run 835
-        refine step ?_ _ _ _ (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
+        refine step ?_ _ _ _ (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
           (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
         rw [coinbase_slots]
         rintro ⟨y, eq', null⟩
         obtain rfl := List.singleton_injective (single.symm.trans eq')
         exact other ((null_parts _).mp null).1
     · xgo_run 835
-      refine step ?_ _ _ _ (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
+      refine step ?_ _ _ _ (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩ (by xtx_fact)
         (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact) (by xtx_fact)
       rw [coinbase_slots]
       rintro ⟨y, eq', -⟩

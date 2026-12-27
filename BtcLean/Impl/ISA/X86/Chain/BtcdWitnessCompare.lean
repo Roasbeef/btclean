@@ -161,12 +161,12 @@ theorem leads_witnessHash {post : State → Prop} (libs : WitnessLibs G S)
   · rw [ite_eq_left same] at eq
     xgo_run
     rw [ite_eq_right (by rw [eq]; decide)]
-    exact good same _ _ _ _ (by witness_state)
+    exact good same _ _ _ _ (by xwitness_state)
   · rw [ite_eq_right same] at eq
     xgo_run
     rw [ite_eq_left (by rw [eq])]
     xgo_run 466
-    refine bad same _ _ _ _ (h 0) (by witness_state) held (by region) some far (by xtx_fact)
+    refine bad same _ _ _ _ (h 0) (by xwitness_state) held (by region) some far (by xtx_fact)
       (by xtx_fact) (by xtx_fact) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

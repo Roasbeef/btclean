@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.X86.Chain.WitnessRoom
   # The state of btcd's ValidateWitnessCommitment on x86-64
 
   The structure says what holds between two parts of the function. The tactic
-  `witness_open` names its facts, and `witness_state` proves it.
+  `witness_open` names its facts, and `xwitness_state` proves it.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -53,8 +53,8 @@ macro (name := witnessOpenTactic) "witness_open " room:ident st:ident : tactic =
      try simp only [subLiteral] at $(id `top_now):ident $(id `base_now):ident $(id `saved):ident))
 
 /-- Prove that the state is that of the function between two parts. -/
-macro (name := witnessStateTactic) "witness_state" : tactic => `(tactic|
-  refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
+macro (name := witnessStateTactic) "xwitness_state" : tactic => `(tactic|
+  refine ⟨by first | with_reducible assumption | go_state, by xsanity_boxes, by xsanity_code,
     by xgo_midway, by xtx_fact⟩)
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -57,8 +57,8 @@ theorem leads_countLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
   xgo_run
   have before := (now.stores (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 1
     (Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551512#64) (BitVec.ofNat 64 c))
-    (u 4 + 18446744073709551511#64) (((r 1).setWidth 8).setWidth 64)) (u 4 + 18446744073709551488#64) 0x7966bd#64)
-    (by region)).room
+    (u 4 + 18446744073709551511#64) (((r 1).setWidth 8).setWidth 64))
+    (u 4 + 18446744073709551488#64) 0x7966bd#64) (by region)).room
   xgo_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩

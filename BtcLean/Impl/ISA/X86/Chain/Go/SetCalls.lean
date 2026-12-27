@@ -169,7 +169,8 @@ theorem leads_insert (lib : SetLibrary G V)
     fun q g heap top same forward was now still spares out frozen => ?_
   obtain ⟨more, c', map, le, room, fresh, elem⟩ := out
   have most' := (lib.bound map).trans (lib.mono (Finset.card_insert_le _ _))
-  have after : Now G.base S A (r 4) depth w l new (e + (V.total N - c')) heap := { now.drop_pool with
+  have after : Now G.base S A (r 4) depth w l new (e + (V.total N - c')) heap := {
+    now.drop_pool with
     room := by
       have : G.heap.room A.mem + (e + (V.total N - c)) ≤ G.heap.room m' + A.cost := was.room
       change G.heap.room A.mem + (e + (V.total N - c')) ≤ G.heap.room heap + A.cost

@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.BoxAt
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
 import BtcLean.Impl.ISA.X86.Chain.Go.HashWords
 import BtcLean.Impl.ISA.X86.Chain.Go.MessageLibrary
-import BtcLean.Impl.ISA.X86.Chain.Go.Midway
+import BtcLean.Impl.ISA.X86.Chain.HashState
 
 /-!
   # The id of a transaction in btcd on x86-64
@@ -83,87 +83,8 @@ def Stored (b o f : Word) (tx : Tx) (h : Hash256) (q : Nat → Word) (heap : Mem
   q 0 = o ∧ readLE heap (b + 8#64) 8 = o ∧ Symbolic.Bytes heap o h.bytes ∧
     readLE heap (b + 24#64) 8 = f ∧ readLE heap f 1 = if carries tx then 1#64 else 0#64
 
-/-- The storage of Tx.Hash with the stored bytes. The function was entered with the
-registers `u` and the memory `start`. The structure btcutil.Tx is at `b`, the new hash at
-`o` and the flag at `f`. -/
-structure HashRoom (G : Program) (u : Nat → Word) (start : Memory) (b o f : Word) : Prop where
-  /-- The frame. -/
-  frame : Owned (reads G.p) (writes G.p) 8 (u 4 + 18446744073709551368#64, 248)
-  /-- It is on the stack. -/
-  below : (u 4 + 18446744073709551368#64).toNat + 8 ≤ G.top
-  /-- The return address. -/
-  top : Shown (reads G.p) 8 (u 4, 8)
-  /-- It is canonical. -/
-  link : Canonical (readLE start (u 4) 8)
-  /-- The goroutine. -/
-  thread : u 14 = G.thread
-  /-- The zero register. -/
-  zero : u 46 = 0#64 ∧ u 47 = 0#64
-  /-- The argument. -/
-  spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 8)
-  /-- The hash. -/
-  obj : Owned (reads G.p) (writes G.p) 8 (o, 32)
-  /-- The frame meets no other range. -/
-  frame_away : Away (u 4 + 18446744073709551368#64, 248)
-    [(u 4 + 8#64, 8), (u 4, 8), (b + 8#64, 8), (b + 24#64, 8)]
-  /-- Nothing overwrites the return address. -/
-  link_away : Away (u 4, 8) [(u 4 + 8#64, 8), (b + 8#64, 8)]
-  /-- The argument does not. -/
-  spill_away : Away (u 4 + 8#64, 8) [(b + 8#64, 8), (b + 24#64, 8)]
-  /-- The hash does not. -/
-  obj_away : Away (o, 32) [(u 4 + 18446744073709551368#64, 248), (u 4 + 8#64, 8), (u 4, 8),
-    (b + 8#64, 8), (b + 24#64, 8)]
-  /-- The flag does not. -/
-  flag_away : Away (f, 1) [(o, 32), (u 4 + 18446744073709551368#64, 248), (u 4 + 8#64, 8),
-    (b + 8#64, 8)]
-
-/-- The ranges that the end of the function writes. -/
-abbrev hashRanges (a b o : Word) : List (Word × Nat) :=
-  [(o, 32), (a + 18446744073709551368#64, 248), (a + 8#64, 8), (b + 8#64, 8)]
-
 variable {u : Nat → Word} {start : Memory} {writes_ new : List (Word × Nat)} {cost k : Nat}
   {b o c pc : Word} {g : Flags} {out : (Nat → Word) → Memory → Prop}
-
-/-- The state in the middle of Tx.Hash with the stored bytes. -/
-structure HashState (G : Program) (S : Given) (u : Nat → Word) (start : Memory)
-    (writes_ new : List (Word × Nat)) (cost k : Nat) (b o c : Word) (tx : Tx)
-    (r : Nat → Word) (m : Memory) : Prop where
-  /-- The storage. -/
-  now : Now G.base S ⟨u 4, writes_, cost, start⟩ (u 4 + 18446744073709551368#64) G.deep
-    (hashRanges (u 4) b o) ((u 4, 8) :: (b + 24#64, 8) :: (c, 1) :: hashRanges (u 4) b o) new k m
-  /-- The function is loaded. -/
-  code : Linked G.p BtcdMerkleAMD64.image m
-  /-- The registers and the saved words. -/
-  mid : Midway G 240 u start r m
-  /-- The argument. -/
-  self : readLE m (u 4 + 8#64) 8 = b
-  /-- The place for the hash. -/
-  place : readLE m (u 4 + 18446744073709551592#64) 8 = o
-  /-- The pointer to the flag. -/
-  flag : readLE m (b + 24#64) 8 = c
-  /-- The flag. -/
-  bit : readLE m c 1 = if carries tx then 1#64 else 0#64
-
-/-- Name the facts about a part of Tx.Hash. -/
-macro (name := hashResumeTactic) "hash_resume " rt:ident room:ident st:ident : tactic => do
-  let id := Lean.mkIdent
-  `(tactic|
-    (obtain ⟨$(id `frame), $(id `below), $(id `top), $(id `link), $(id `thread),
-       ⟨$(id `low_zero), $(id `high_zero)⟩, $(id `spill), $(id `obj), $(id `fa), $(id `la),
-       $(id `sa), $(id `oa), $(id `ga)⟩ := $room
-     obtain ⟨$(id `now), $(id `code), ⟨$(id `top_now), $(id `base_now), $(id `thread_now),
-       $(id `low_now), $(id `high_now), $(id `forward_now), $(id `back), $(id `saved)⟩,
-       $(id `self), $(id `place), $(id `flag), $(id `bit)⟩ := $st
-     have $(id `barrier) := ($rt).flag
-     have $(id `still) := ($(id `now)).world.still
-     have $(id `skirts) := ($(id `now)).skirts
-     try simp only [subLiteral] at $(id `top_now):ident $(id `base_now):ident $(id `saved):ident))
-
-/-- Prove that the state is that of Tx.Hash with the stored bytes. -/
-macro (name := hashStateTactic) "hash_state" : tactic => `(tactic|
-  refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
-    by xgo_midway, ?_, ?_, ?_, ?_⟩ <;>
-    first | with_reducible assumption | (simp only [readMemory]; done))
 
 set_option maxRecDepth 65536 in
 /-- The end of Tx.Hash with the stored bytes of a transaction without witnesses. -/

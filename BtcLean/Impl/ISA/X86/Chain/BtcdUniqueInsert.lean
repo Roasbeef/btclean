@@ -55,7 +55,7 @@ theorem leads_uniqueInsert {post : State → Prop} (sets : SetLibrary G V) (room
     intro ms' taken'
     xgo_next q heap ⟨boxes, pool, cross, map, elem⟩
     xgo_run 1618
-    exact next ms' taken' _ _ _ ⟨by sanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
+    exact next ms' taken' _ _ _ ⟨by xsanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
       (by xtx_fact)
   all_goals xgo_side
 

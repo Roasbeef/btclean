@@ -78,8 +78,8 @@ theorem leads_findBox (lib : SetLibrary G V) (now : Now G.base S A sp depth w (t
     Leads G.p G.lib ⟨0x410de0#64, r, f, m', fs⟩ post := by
   refine leads_find lib (now.with_boxes boxes) (pool.beside cross) type map
     (stores.mono fun _ => List.mem_append_left _) link high forward low_zero high_zero top thread
-    deep clear (covered_left sub) (covered_left (covered_tail use)) (covered_left (covered_tail own))
-    key bytes shown far
+    deep clear (covered_left sub) (covered_left (covered_tail use))
+    (covered_left (covered_tail own)) key bytes shown far
     fun q g heap top' keeps forward was now' still spares ⟨pool', map, found⟩ frozen => ?_
   have boxes := boxes.stores now.able inside stores
   have same := boxes.spared use (spares_tail (l := l ++ _) spares)

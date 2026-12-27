@@ -73,9 +73,9 @@ theorem leads_rootAdd (fix : RootRoom G S c)
     · exact fun _ mem => nomatch mem
     · go_separate
   have call := leads_merkleAdd (f := f) (fs := fs) (d := d) (cap := cap) (roots := roots)
-    (n := count) (y := y) fix.rt fix.msg fix.types fix.types' code ready (by rw [self_]; exact store)
-    array (by rw [arg]; region) (by rw [arg, self_]; region) small (by rw [arg]; exact value)
-    (by rw [self_]; exact at_) fit big filled le_rfl
+    (n := count) (y := y) fix.rt fix.msg fix.types fix.types' code ready
+    (by rw [self_]; exact store) array (by rw [arg]; region) (by rw [arg, self_]; region) small
+    (by rw [arg]; exact value) (by rw [self_]; exact at_) fit big filled le_rfl
   refine leads_boxes now boxes call .refl (by region) top_now (by rw [arg, self_]; region)
     (by rw [arg, self_]; region) pays ?_
   rw [arg, self_, top_now, ret]
@@ -185,9 +185,9 @@ theorem leads_rootAsk {i : Nat} {tx : Tx} {h : Hash256} {pc : Word} (fix : RootR
   rw [List.append_assoc] at mem
   obtain ⟨data, size, room, leaves, roots'⟩ := at_
   exact next _ q _ heap (by xgo_midway) ⟨code, sizes, now.less (by region) (by region)
-    (by region) le_rfl (by omega), boxes, array, away, small, ⟨by xtx_fact, by xtx_fact, by xtx_fact,
-    by xtx_fact, roots'.same (n := 32 * cap) (by omega) (by omega) (by region)⟩, fit,
-    by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩ shown (boxes.away _ mem) value
-    (by xtx_fact)
+    (by region) le_rfl (by omega), boxes, array, away, small,
+    ⟨by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, roots'.same (n := 32 * cap) (by omega)
+      (by omega) (by region)⟩, fit, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩
+    shown (boxes.away _ mem) value (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

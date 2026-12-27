@@ -79,6 +79,6 @@ theorem leads_witnessEntry {post : State → Prop} (lib : BlockLibrary G)
   xgo_boxes leads_extractWitness (tx := tx) with q heap found
   rw [coinbaseCommitment, ite_eq_left base] at found
   exact next ⟨frame, args, below, top, link, thread, ⟨low_zero, high_zero⟩, cells⟩ _ _ _
-    (by witness_state) (by xtx_fact) found
+    (by xwitness_state) (by xtx_fact) found
 
 end BtcLean.Impl.ISA.X86.Chain

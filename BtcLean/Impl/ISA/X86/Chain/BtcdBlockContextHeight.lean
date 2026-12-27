@@ -78,7 +78,7 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   by_cases old : b.header.signedVersion < 2
   · rw [ite_eq_left old]
     xgo_run 602
-    exact good (fun at_ => absurd (new at_) (not_le.mpr old)) _ _ _ (by context_state)
+    exact good (fun at_ => absurd (new at_) (not_le.mpr old)) _ _ _ (by xcontext_state)
       (by xtx_fact)
   rw [ite_eq_right old]
   xgo_run
@@ -86,7 +86,7 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   by_cases early : (height : Int) < v.bip34Height
   · rw [ite_eq_left early]
     exact good (fun at_ => absurd at_ (not_le.mpr (Int.ofNat_lt.mp early))) _ _ _
-      (by context_state) (by xtx_fact)
+      (by xcontext_state) (by xtx_fact)
   rw [ite_eq_right early]
   replace early := Int.ofNat_lt.not.mp early
   xgo_run
@@ -105,7 +105,7 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   by_cases fits : coinbaseHeightPrefix height <+: first.input.scriptSig.code.val
   · rw [verdict.1 fits, ite_eq_left rfl]
     xgo_run 602
-    exact good fits _ _ _ (by context_state) (by xtx_fact)
+    exact good fits _ _ _ (by xcontext_state) (by xtx_fact)
   rw [ite_eq_right (by rw [verdict.2 fits]; decide)]
   xgo_run
   refine Leads.mono ?_ (bad fits)

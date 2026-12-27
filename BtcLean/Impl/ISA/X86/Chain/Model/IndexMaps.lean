@@ -118,8 +118,10 @@ private theorem fresh_entry {g : Nat → BitVec 8} {old : List (Word × Nat)}
     Fresh (program serve).base m (push m p g) old (next m, 48) :=
   (take_low (n := 48) room).fresh (push_fresh (serve := fun _ t => t) room header)
 
-/-- The simple library meets the contracts for the block index. -/
-theorem indexLibrary (find : serve 0x410b20#64 = findIn) (add : serve 0x4110e0#64 = addIn)
+/-- The simple library meets the contracts for the block index. The same address also
+serves the sets, which have other types. -/
+theorem indexLibrary (find : serve 0x410b20#64 = findIn)
+    (add : ∀ s : State, s.regs 0 = nodesType → serve 0x4110e0#64 s = addIn s)
     (mark : serve 0x4126a0#64 = markIn) (small : serve 0x486580#64 = smallMap)
     (start : serve 0x422300#64 = startIn) (next : serve 0x422360#64 = nextIn) :
     IndexLibrary (program serve) indexMaps where
@@ -184,8 +186,8 @@ theorem indexLibrary (find : serve 0x410b20#64 = findIn) (add : serve 0x4110e0#6
     have owned := take_owned (n := 48) 8 rfl room
     have low' := take_low (n := 48) room
     refine leads_wide (out := out) (q := fun k => if k = 0 then
-        RV64.Chain.Model.next m + 40#64 else r k) add
-      (by rw [addIn]; dsimp only; rw [out_]) ready (List.forall_mem_cons.mpr
+        RV64.Chain.Model.next m + 40#64 else r k) rfl
+      ((add _ type).trans (by rw [addIn]; dsimp only; rw [out_])) ready (List.forall_mem_cons.mpr
         ⟨low_of (ready.able _ (.head _)), low⟩) grows ⟨rfl, rfl, rfl, rfl, rfl⟩
       ⟨(RV64.Chain.Model.next m, 40) :: ms, ?_, ?_, ?_, fun heap' w same value => ?_⟩
     · refine List.forall_mem_cons.mpr ⟨fun x hit => fresh ms x (inner x hit),

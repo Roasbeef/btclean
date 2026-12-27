@@ -119,9 +119,9 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
       have rules := (ruleCode_eq_none_iff.mp fine).2
       have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
         not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
-      refine Leads.mono (leads_contextTime (f := f) (e := 0) (p := P.pow) (v := P.version) (more := []) libs
-        state state' room box rfl at_bs size txs base null net versions new blocks.1 ?_)
-          fun s back => ?_
+      refine Leads.mono (leads_contextTime (f := f) (e := 0) (p := P.pow) (v := P.version)
+        (more := []) libs state state' room box rfl at_bs size txs base null net versions new
+        blocks.1 ?_) fun s back => ?_
       · refine ⟨?_, boxes, ⟨work, header, context, points, time_, code, witness, merkle, sizes⟩,
           ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only [contextCall, SanityCall.A]
         · go_state

@@ -123,7 +123,7 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
   · rw [ite_eq_left (over.mpr much)]
     have no : ¬b.WeightWithinLimit := fun fits => absurd (limit.mp fits) (not_le.mpr much)
     exact Leads.mono (contextError_weight (more := more ++ new) (e := e) libs room
-      (by context_state)) fun s back => back.imp fun q heap bad =>
+      (by xcontext_state)) fun s back => back.imp fun q heap bad =>
         ⟨.no (fun both => no both.2) bad, fun both => absurd both.2 no⟩
   rw [ite_eq_right (over.not.mpr much)]
   have fits : b.WeightWithinLimit := limit.mpr (not_lt.mp much)

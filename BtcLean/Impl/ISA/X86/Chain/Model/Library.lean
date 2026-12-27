@@ -1,10 +1,14 @@
 import BtcLean.Impl.ISA.X86.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Model.BlockLibrary
 import BtcLean.Impl.ISA.X86.Chain.Model.Clock
-import BtcLean.Impl.ISA.X86.Chain.Model.HashLibrary
+import BtcLean.Impl.ISA.X86.Chain.Model.Deployments
+import BtcLean.Impl.ISA.X86.Chain.Model.DigestLibrary
 import BtcLean.Impl.ISA.X86.Chain.Model.IndexMaps
+import BtcLean.Impl.ISA.X86.Chain.Model.MessageLibrary
+import BtcLean.Impl.ISA.X86.Chain.Model.Sets
 import BtcLean.Impl.ISA.X86.Chain.Model.SliceCopy
 import BtcLean.Impl.ISA.X86.Chain.Model.Sorting
+import BtcLean.Impl.ISA.X86.Chain.Model.TokenLibrary
 
 /-!
   # The simple library on x86-64
@@ -14,15 +18,20 @@ import BtcLean.Impl.ISA.X86.Chain.Model.Sorting
 
   Checked claims:
   * `exists_library`: one program meets the contracts of the runtime, of
-    `math/big`, of the hash functions, of the small functions, of the block index
-    and of the functions that sort at the same time.
+    `math/big`, of the hash functions, of the small functions, of the sets, of the
+    block index, of the script tokenizer and of the functions that sort at the same
+    time.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Impl.ISA.RV64.Go (IndexView)
+open BtcLean.Impl.ISA.RV64.Go (Given IndexView SetView)
 open Go Wide
+
+/-- `mapassign` serves the map of the block index and the sets. The type of the map
+says which one it is. -/
+noncomputable def assign (s : State) : State := if s.regs 0 = nodesType then addIn s else addKey s
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
@@ -35,9 +44,11 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x54e1a0#64, mul), (0x751020#64, doubleHash), (0x7b4440#64, adjustedTime),
     (0x4037a0#64, equal), (0x489340#64, random), (0x485f40#64, boxSlice),
     (0x5d9ce0#64, sortWords), (0x77d420#64, silent), (0x77d560#64, silent),
-    (0x410b20#64, findIn), (0x4110e0#64, addIn), (0x4126a0#64, markIn), (0x486580#64, smallMap),
+    (0x410b20#64, findIn), (0x4110e0#64, assign), (0x4126a0#64, markIn), (0x486580#64, smallMap),
     (0x422300#64, startIn), (0x422360#64, nextIn), (0x486b80#64, copySlice),
-    (0x82d380#64, nothing)]
+    (0x82d380#64, nothing), (0x410de0#64, findKey), (0x46dbc0#64, print),
+    (0x750f60#64, sliceHash), (0x48aea0#64, grow), (0x587d20#64, digest),
+    (deploymentBase, deployed)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -63,7 +74,24 @@ theorem simple_blockLibrary : BlockLibrary simple := blockLibrary rfl rfl
 
 /-- It meets the contracts for the block index. -/
 theorem simple_indexLibrary : IndexLibrary simple indexMaps :=
-  indexLibrary rfl rfl rfl rfl rfl rfl
+  indexLibrary rfl (fun _ type => ite_eq_left type) rfl rfl rfl rfl
+
+/-- It meets the contracts for sets. -/
+theorem simple_setLibrary : SetLibrary simple sets :=
+  setLibrary rfl fun _ other => ite_eq_right other
+
+/-- It meets the contracts that the merkle root needs. -/
+theorem simple_messageLibrary : MessageLibrary simple := messageLibrary rfl rfl rfl
+
+/-- It meets the contract of the single hash. -/
+theorem simple_digestLibrary : DigestLibrary simple := digestLibrary rfl
+
+/-- It meets the contract that the script tokenizer needs. -/
+theorem simple_tokenLibrary : TokenLibrary simple := tokenLibrary rfl
+
+/-- It meets the contract of `deploymentState` for each deployment whose rules hold. -/
+theorem simple_deployment {S : Given} {chain node id : Word} {active : Prop} (holds : active) :
+    Deployment simple S chain node id active := deployment rfl holds
 
 /-- It copies slices. -/
 theorem simple_sliceCopy : SliceCopy simple := sliceCopy rfl
@@ -72,11 +100,13 @@ theorem simple_sliceCopy : SliceCopy simple := sliceCopy rfl
 theorem simple_sortLibrary : SortLibrary simple := sortLibrary rfl rfl
 
 /-- One program meets all contracts. -/
-theorem exists_library : ∃ (G : Program) (V : IndexView),
+theorem exists_library : ∃ (G : Program) (V : IndexView) (W : SetView),
     Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧
-      SortLibrary G ∧ IndexLibrary G V ∧ SliceCopy G :=
-  ⟨simple, indexMaps, simple_runtime, simple_bigLibrary, simple_bigArithmetic,
+      SortLibrary G ∧ IndexLibrary G V ∧ SliceCopy G ∧ SetLibrary G W ∧ MessageLibrary G ∧
+      TokenLibrary G ∧ DigestLibrary G :=
+  ⟨simple, indexMaps, sets, simple_runtime, simple_bigLibrary, simple_bigArithmetic,
     simple_hashLibrary, simple_blockLibrary, simple_sortLibrary, simple_indexLibrary,
-    simple_sliceCopy⟩
+    simple_sliceCopy, simple_setLibrary, simple_messageLibrary, simple_tokenLibrary,
+    simple_digestLibrary⟩
 
 end BtcLean.Impl.ISA.X86.Chain.Model

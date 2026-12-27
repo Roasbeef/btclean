@@ -86,10 +86,10 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
       ContextBodyVerdict G c (BodyContext b (l.length + 1) time v.bip34Height segwit) q heap :=
     ⟨.no no table, fun yes => absurd yes no⟩
   refine leads_contextFinal (a := S.data (c.u 3 + 72#64)) (e := contextBodyCost G c.txs + e)
-    (height := l.length + 1) (time := time) (more := more) (f := f) (i := 0) libs room (same ▸ box.txs)
-    (same ▸ at_bs) (same ▸ few) (fun tx mem => ?_) (fun tx mem => idCost_le mem) low soon
-    (Nat.zero_le _) ⟨by context_state, by xtx_fact, ?_, ?_, by xtx_fact, by xtx_fact, by xtx_fact,
-      by xtx_fact, by xtx_fact, ?_⟩ (by simp) (fun no q g heap error => ?_)
+    (height := l.length + 1) (time := time) (more := more) (f := f) (i := 0) libs room
+    (same ▸ box.txs) (same ▸ at_bs) (same ▸ few) (fun tx mem => ?_) (fun tx mem => idCost_le mem)
+    low soon (Nat.zero_le _) ⟨by xcontext_state, by xtx_fact, ?_, ?_, by xtx_fact, by xtx_fact,
+      by xtx_fact, by xtx_fact, by xtx_fact, ?_⟩ (by simp) (fun no q g heap error => ?_)
     fun final q g heap st level at1 => ?_
   · have := tx_size_le (same ▸ mem)
     have := b.strippedSize_le_size
@@ -158,10 +158,10 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
       obtain ⟨x, -, eq⟩ := medianTimePast_mem (previous := h' :: l) (by simp)
       exact eq ▸ x.time.toNat_lt
     xgo_run 206
-    exact body (by omega) (e := e) (more := more) (by context_state) (by xtx_fact) (by xtx_fact)
+    exact body (by omega) (e := e) (more := more) (by xcontext_state) (by xtx_fact) (by xtx_fact)
   · rw [ite_eq_right (active.not.mpr on), ite_eq_right on]
     have := b.header.time.toNat_lt
-    exact body (by omega) (e := 3 * G.fee + 176 + e) (more := more) (by context_state)
+    exact body (by omega) (e := 3 * G.fee + 176 + e) (more := more) (by xcontext_state)
       (by xtx_fact) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.X86.Chain.SanityState
   # The state of btcd's checkBlockContext on x86-64
 
   The structure says what holds between two parts of the function. The tactic
-  `context_open` names its facts, and `context_state` proves it.
+  `context_open` names its facts, and `xcontext_state` proves it.
 
   Checked claims:
   * `BlockContextState.cheaper`: the state is the same if less of the heap is left.
@@ -75,8 +75,8 @@ macro (name := contextOpenTactic) "context_open " room:ident st:ident : tactic =
      try simp only [subLiteral] at $(id `top_now):ident $(id `base_now):ident $(id `saved):ident))
 
 /-- Prove that the state is that of the function between two parts. -/
-macro (name := contextStateTactic) "context_state" : tactic => `(tactic|
-  refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
+macro (name := contextStateTactic) "xcontext_state" : tactic => `(tactic|
+  refine ⟨by first | with_reducible assumption | go_state, by xsanity_boxes, by xsanity_code,
     by xgo_midway, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩)
 
 end BtcLean.Impl.ISA.X86.Chain

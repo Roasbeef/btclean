@@ -65,7 +65,7 @@ theorem leads_contextEntry {post : State → Prop} (code : BlockContextCode G m)
   xgo_run 90
   have apart := fa _ (.tail _ (.head _))
   refine next ⟨frame, args, apart, apart', apart'', below, top, link, thread,
-    ⟨low_zero, high_zero⟩, cells⟩ _ _ _ (by context_state) ?_ ?_ ?_ ⟨by xtx_fact, by xtx_fact,
+    ⟨low_zero, high_zero⟩, cells⟩ _ _ _ (by xcontext_state) ?_ ?_ ?_ ⟨by xtx_fact, by xtx_fact,
     by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact⟩
   · simp only [readMemory]
   · simp only [readMemory]

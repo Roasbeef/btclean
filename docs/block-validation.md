@@ -330,6 +330,29 @@ The contracts for x86-64 have the same names and are in
 | `blockIndex.flushToDB` | btcd x86-64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexFlush.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd x86-64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd x86-64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean) |
+| `MsgTx.SerializeSize` | btcd x86-64 | [`leads_txSize`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxSize.lean) |
+| `GetBlockWeight` | btcd x86-64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockWeight.lean) |
+| `CheckTransactionSanity` | btcd x86-64 | [`leads_txSanity`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxSanity.lean) |
+| `HashMerkleBranches` | btcd x86-64 | [`leads_merkleBranches`](../BtcLean/Impl/ISA/X86/Chain/BtcdMerkleBranches.lean) |
+| `rollingMerkleTreeStore.add` | btcd x86-64 | [`leads_merkleAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdMerkleLoop.lean) |
+| `Tx.Hash` | btcd x86-64 | [`leads_txHash`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxHashCached.lean) |
+| `Tx.WitnessHash` | btcd x86-64 | [`leads_txWitnessHash`](../BtcLean/Impl/ISA/X86/Chain/BtcdWitnessHashCached.lean) |
+| `CalcMerkleRoot` | btcd x86-64 | [`leads_calcMerkleRoot`](../BtcLean/Impl/ISA/X86/Chain/BtcdRootCalc.lean) |
+| `ScriptTokenizer.Next` | btcd x86-64 | [`leads_tokenNext`](../BtcLean/Impl/ISA/X86/Chain/BtcdTokenNext.lean) |
+| `countSigOpsV0` | btcd x86-64 | [`leads_countScript`](../BtcLean/Impl/ISA/X86/Chain/BtcdCountScript.lean) |
+| `CountSigOps` | btcd x86-64 | [`leads_countTx`](../BtcLean/Impl/ISA/X86/Chain/BtcdCountTx.lean) |
+| `checkBlockSanity` with a complete `btcutil.Block` | btcd x86-64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockSanity.lean) |
+| The first call of `Block.Transactions`, which makes the `btcutil.Tx` list | btcd x86-64 | [`leads_newTransactions`](../BtcLean/Impl/ISA/X86/Chain/BtcdNewTransactions.lean) |
+| `checkBlockSanity` with a new `btcutil.Block` without this list | btcd x86-64 | [`leads_firstSanity`](../BtcLean/Impl/ISA/X86/Chain/BtcdFirstSanity.lean) |
+| `ExtractWitnessCommitment` | btcd x86-64 | [`leads_extractWitness`](../BtcLean/Impl/ISA/X86/Chain/BtcdExtractWitness.lean) |
+| `ValidateWitnessCommitment` | btcd x86-64 | [`leads_validateWitness`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckWitness.lean) |
+| `IsFinalizedTransaction` | btcd x86-64 | [`leads_isFinalized`](../BtcLean/Impl/ISA/X86/Chain/BtcdIsFinalized.lean) |
+| `ScriptBuilder.AddInt64`, `AddData`, `NewScriptBuilder` | btcd x86-64 | [`leads_addInt`](../BtcLean/Impl/ISA/X86/Chain/BtcdAddInt.lean) |
+| `compareScript` | btcd x86-64 | [`leads_compareScript`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompareScript.lean) |
+| `ExtractCoinbaseHeight` | btcd x86-64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinbaseHeight.lean) |
+| `CheckSerializedHeight` | btcd x86-64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdSerializedHeight.lean) |
+| `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
+| `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
 ## The rule
 
@@ -458,18 +481,19 @@ a caller with the usual flags, which check the proof of work.
 | `ExtractCoinbaseHeight`, `compareScript` | 460, 509 and 242, 357 | `coinbaseHeightRule` |
 | `checkBlockContext`, `GetBlockWeight` | 620, 951 and 64, 78 | finality, the weight and the order of the checks |
 
-This part is proved on RV64. If `checkBlockSanity` and `checkBlockContext` both
-return nil, then the block meets the fields `header`, `stateless`,
-`coinbaseHeight` and `finality` of `BlockConnects`, or its merkle tree shows a
-collision of SHA-256
-([`BlockPasses`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean)). A block that
-meets these rules and has distinct ids gets nil twice.
+This part is proved on RV64 and on x86-64. If `checkBlockSanity` and
+`checkBlockContext` both return nil, then the block meets the fields `header`,
+`stateless`, `coinbaseHeight` and `finality` of `BlockConnects`, or its merkle
+tree shows a collision of SHA-256
+([RV64](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean),
+[x86-64](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean)). A block that meets
+these rules and has distinct ids gets nil twice.
 
 A block from the network has no list of `btcutil.Tx` structures yet.
 `checkBlockSanity` calls `Block.Transactions`, which makes the list and cuts the
 stored bytes of the block into those of its transactions. The theorem
-[`leads_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean) covers
-this case. If the function accepts the block, then the block has the list that
+`leads_firstSanity` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean)
+and [x86-64](../BtcLean/Impl/ISA/X86/Chain/BtcdFirstSanity.lean) covers this case. If the function accepts the block, then the block has the list that
 `checkBlockContext` needs
 ([`FirstList`](../BtcLean/Impl/ISA/RV64/Chain/Go/FirstList.lean)).
 
@@ -482,10 +506,16 @@ The theorems have these conditions:
 * The state of the deployments CSV and SegWit is a contract
   ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
 
-[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean),
-[`runs_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsFirstSanity.lean) and
-[`runs_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
-show that the conditions of each function can hold at once.
+These theorems show that the conditions of each function can hold at once:
+
+* `runs_blockSanity` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean)
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockSanity.lean),
+* `runs_firstSanity` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsFirstSanity.lean)
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsFirstSanity.lean),
+* `runs_checkWitness` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsCheckWitness.lean)
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsCheckWitness.lean),
+* `runs_blockContext` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockContext.lean).
 
 ### Connecting a block (M3)
 
@@ -837,13 +867,15 @@ as `Fresh G.base m heap [] range`.
 example with such a loop, two calls and a write barrier.
 
 [`X86/Chain/Model`](../BtcLean/Impl/ISA/X86/Chain/Model/Library.lean) is the simple
-program for this machine. It has the functions that the header theorems need. For
-another function of the library, write its body as a function from states to states,
+program for this machine. It has the functions that the theorems about headers and
+about the structure of a block need. For another function of the library, write its body as a function from states to states,
 add it to `table` in `Library.lean` and prove its contract. The code and the constants
 of the binary are in `families` and `constants` in
 [`Images`](../BtcLean/Impl/ISA/X86/Chain/Model/Images.lean). `exists_call` in
 [`ExistsCall`](../BtcLean/Impl/ISA/X86/Chain/Model/ExistsCall.lean) puts them and any
 input into one memory, as
 [`RunsHeaderChoice`](../BtcLean/Impl/ISA/X86/Chain/Model/RunsHeaderChoice.lean) does.
+`exists_boxed` in [`ExistsBoxed`](../BtcLean/Impl/ISA/X86/Chain/Model/ExistsBoxed.lean)
+does the same for a block and its `btcutil.Tx` structures.
 All inputs and all of the heap lie below `2^47` here, because the theorems assume
 canonical addresses.

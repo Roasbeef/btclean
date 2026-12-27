@@ -46,7 +46,7 @@ theorem leads_sanityEach {post : State → Prop} (rt : Runtime G) (lib : BlockLi
     subst left
     xgo_run
     rw [ite_eq_left le_rfl]
-    exact good (by simp) r _ m (by sanity_state) slots_
+    exact good (by simp) r _ m (by xsanity_state) slots_
   | cons tx xs ih =>
     rw [List.length_cons] at left
     have cost : eachCost G V (tx :: xs) =
@@ -69,13 +69,13 @@ theorem leads_sanityEach {post : State → Prop} (rt : Runtime G) (lib : BlockLi
     by_cases ok : tx.CheckTransaction
     · have at0 := verdict.1 ok
       xgo_run 1142
-      refine ih (i := i + 1) (by omega) (by sanity_state) ⟨by xtx_fact, by xtx_fact⟩
+      refine ih (i := i + 1) (by omega) (by xsanity_state) ⟨by xtx_fact, by xtx_fact⟩
         (rows_next tail) (fun tx mem => short tx (.tail _ mem)) (by xtx_fact) ?_ (by xtx_fact)
         (fun h => bad fun all => h fun tx mem => all tx (.tail _ mem))
         (fun h => good (List.forall_mem_cons.mpr ⟨ok, h⟩))
       simp only [↓readPut, BitVec.ofNat_add]
     · have at0 := verdict.2 ok
       xgo_run 1169
-      exact bad (fun all => ok (all tx (.head _))) _ _ _ (by sanity_state) (by xtx_fact)
+      exact bad (fun all => ok (all tx (.head _))) _ _ _ (by xsanity_state) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

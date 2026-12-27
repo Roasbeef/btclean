@@ -18,7 +18,7 @@ structures are at `bs`. The cached values are in the ranges `new`. -/
 structure FirstList (G : Program) (S : Given) (m heap : Memory) (a : Word) (b : BtcLean.Block)
     (d : Word) (bs : List Word) (new : List (Word × Nat)) : Prop where
   /-- The block has a complete list. -/
-  block : BlockBoxAt G (S.keep heap (listRanges a d b.txs.val.length bs)) a b
+  block : BlockBoxAt G (S.keep heap (listedRanges a d b.txs.val.length bs)) a b
   /-- The address of the array. -/
   ptr : readLE heap (a + 72#64) 8 = d
   /-- The addresses of the structures. -/
@@ -26,7 +26,7 @@ structure FirstList (G : Program) (S : Given) (m heap : Memory) (a : Word) (b : 
   /-- The array and the structures are new. -/
   fresh : ∀ s ∈ (d, 8 * b.txs.val.length) :: boxRanges bs, Fresh G m heap [] s
   /-- The caches do not meet the inputs of the caller. -/
-  away : ∀ s ∈ boxCells bs, Away s (listRanges a d b.txs.val.length bs)
+  away : ∀ s ∈ boxCells bs, Away s (listedRanges a d b.txs.val.length bs)
   /-- The caches do not overlap. -/
   apart : (boxCells bs).Pairwise Apart
   /-- The caches. -/

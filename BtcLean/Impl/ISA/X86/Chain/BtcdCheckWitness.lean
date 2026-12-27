@@ -93,7 +93,7 @@ theorem leads_validateWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
       have at48 : u 48 = _ := kept 48 (by decide)
     all_goals simp only [↓readPut] at at4 at5 at14 at46 at47 at48
     · exact reject (rule.not.mpr data) (witnessError_data (more := []) libs.rt libs.gl room
-        (by witness_state))
+        (by xwitness_state))
     · xgo_run
       xgo_return
       exact ⟨.yes (rule.mpr plain) (by xtx_fact), fun _ => ⟨_, boxes.fresh, boxes.caches⟩⟩
@@ -135,7 +135,7 @@ theorem leads_validateWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
     · rw [ite_eq_right alone]
       exact reject (rule.not.mpr (not_commits txs (reserved_none single
         (one_item.not.mp alone)))) (witnessError_count (more := []) libs.rt libs.gl room
-        (by witness_state))
+        (by xwitness_state))
     rw [ite_eq_left alone]
     obtain ⟨item, only⟩ := List.length_eq_one_iff.mp (one_item.mp alone)
     rw [only] at values
@@ -153,7 +153,7 @@ theorem leads_validateWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
       have none' : tx.witnessReservedValue? = Option.none := by
         rw [reserved_one single only, Bytes.ofListExact?, dite_eq_right (wide.not.mp full)]
       exact reject (rule.not.mpr (not_commits txs none')) (witnessError_size (more := []) libs.rt
-        libs.gl room (by witness_state))
+        libs.gl room (by xwitness_state))
     rw [ite_eq_left full]
     replace full := wide.mp full
     have value : tx.witnessReservedValue? = some ⟨item.val, full⟩ := by
@@ -168,7 +168,7 @@ theorem leads_validateWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
         64#64)))
       (v := v) (w := ⟨item.val, full⟩) libs room box rfl at_bs
       (by simp only [txs]; exact Nat.succ_pos _) (by dsimp only; omega) short
-      (by witness_state) commitment text (by xtx_fact) (by xtx_fact) (by xtx_fact) ?_ ?_
+      (by xwitness_state) commitment text (by xtx_fact) (by xtx_fact) (by xtx_fact) ?_ ?_
     · intro bad more u g heap h st held shown some far at0 at3 data len
       have own : Within S.I (q 0, 32) := v.2 ▸ commitment.own
       have shown' : Shown (reads G.p) 1 (q 0, 32) := v.2 ▸ commitment.shown

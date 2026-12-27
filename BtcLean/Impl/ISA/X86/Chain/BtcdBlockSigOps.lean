@@ -49,7 +49,7 @@ theorem leads_sanitySigOps {post : State → Prop} (rt : Runtime G)
     subst left
     xgo_run
     rw [ite_eq_left le_rfl]
-    exact good (by simpa using small) _ _ m (by sanity_state)
+    exact good (by simpa using small) _ _ m (by xsanity_state)
   | cons tx xs ih =>
     rw [List.length_cons] at left
     have cost : countsCost G (tx :: xs) = countCost G tx + countsCost G xs := by
@@ -82,11 +82,11 @@ theorem leads_sanitySigOps {post : State → Prop} (rt : Runtime G)
     by_cases fits : 4 * (done + tx.legacySigOpCount) ≤ 80000
     · rw [ite_eq_left (most.mpr fits)]
       xgo_run 1869
-      refine ih (i := i + 1) (done := done + tx.legacySigOpCount) (by omega) (by sanity_state)
+      refine ih (i := i + 1) (done := done + tx.legacySigOpCount) (by omega) (by xsanity_state)
         ⟨by xtx_fact, by xtx_fact⟩ (rows_next tail) (fun tx mem => short tx (.tail _ mem)) ?_
         (by xtx_fact) (by xtx_fact) fits (fun over => bad (by omega)) (fun all => good (by omega))
       simp only [↓readPut, BitVec.ofNat_add]
     · rw [ite_eq_right (most.not.mpr fits)]
-      exact bad (by omega) _ _ _ (by sanity_state)
+      exact bad (by omega) _ _ _ (by xsanity_state)
 
 end BtcLean.Impl.ISA.X86.Chain

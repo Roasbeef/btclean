@@ -60,14 +60,14 @@ theorem leads_uniqueFind {post : State → Prop} (sets : SetLibrary G V) (room :
     · rw [ite_eq_left dup] at found
       xgo_run
       rw [ite_eq_right (by rw [found]; decide)]
-      have this g := next q g heap ⟨by sanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
+      have this g := next q g heap ⟨by xsanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
         (by xtx_fact) (by xtx_fact) value
       rw [ite_eq_left dup] at this
       exact this _
     · rw [ite_eq_right dup] at found
       xgo_run
       rw [ite_eq_left (by rw [found])]
-      have this g := next q g heap ⟨by sanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
+      have this g := next q g heap ⟨by xsanity_state, ⟨by xtx_fact, by xtx_fact⟩, pool, cross, map⟩
         (by xtx_fact) (by xtx_fact) value
       rw [ite_eq_right dup] at this
       exact this _

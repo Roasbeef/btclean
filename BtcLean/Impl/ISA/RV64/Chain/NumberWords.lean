@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.Symbolic.Spares
   hold for the RV64 code and for the x86-64 code.
 
   Checked claims:
-  * `owned_behind`, `owned_front`, `owned_first`, `shown_front`: a part of a byte array can be
+  * `owned_behind`, `owned_start`, `owned_first`, `shown_front`: a part of a byte array can be
     used like the whole array.
   * `byte_stored`, `byte_loaded`: one byte in memory.
   * `or_byte`, `high_bit`: the sign in the last byte.
@@ -33,7 +33,7 @@ theorem owned_behind {read write : Word → Prop} {a : Word} {c : Nat}
   exact ⟨⟨Nat.mod_one _, span_of .add .base near own.read⟩, span_of .add .base near own.write⟩
 
 /-- The first bytes. -/
-theorem owned_front {read write : Word → Prop} {a : Word} {c : Nat}
+theorem owned_start {read write : Word → Prop} {a : Word} {c : Nat}
     (own : Owned read write 1 (a, c)) (le : n ≤ c) : Owned read write 1 (a, n) := by
   have near : ((0 : Word) - 0).toNat + n ≤ c := by
     change 0 + n ≤ c
