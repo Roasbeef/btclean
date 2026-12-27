@@ -201,7 +201,9 @@ import BtcLean.Impl.ISA.X86.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.X86.Chain.SetCompact
 import BtcLean.Impl.ISA.X86.Chain.UintCompare
 import BtcLean.Impl.ISA.X86.Chain.UintEqual
+import BtcLean.Impl.ISA.X86.Chain.UintMulWord
 import BtcLean.Impl.ISA.X86.Chain.UintShl
+import BtcLean.Impl.ISA.X86.Chain.UintShr
 import BtcLean.Impl.ISA.X86.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Host
