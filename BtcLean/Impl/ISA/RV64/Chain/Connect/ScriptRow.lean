@@ -10,8 +10,10 @@ has a block of its own. The code that returns the blocks reads only the size and
 
 Checked claims:
 
+* `row_next`: the address of the next object, and the test for the last one.
 * `UndoAt.scripts`, `OutputsAt.scripts`: the coins of the undo data and the outputs of the script
   data are such rows.
+* `rowBlocks_apart`: the blocks of the first scripts are apart from the next one.
 * `ScriptHeld.size_now`, `ScriptHeld.block_now`: the code still finds the size and the block of a
   script after it has returned other blocks.
 -/
@@ -25,6 +27,18 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {a b d : Word} {c n s : Nat}
   {rows : List (Word × Nat)} {gone S : List (Word × Nat)} {m heap : Memory}
+
+/-- The next of `k` objects at `b`, one every `s` bytes, and the test for the last one. -/
+theorem row_next {j k : Nat} (some : 0 < s) (wrap : s * k < 2 ^ 64) (more : j < k) :
+    b + BitVec.ofNat 64 (s * j) + BitVec.ofNat 64 s = b + BitVec.ofNat 64 (s * (j + 1)) ∧
+      (b + BitVec.ofNat 64 (s * k) = b + BitVec.ofNat 64 (s * (j + 1)) ↔ j + 1 = k) := by
+  refine ⟨by rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ], fun same => ?_, ?_⟩
+  · have le : s * (j + 1) ≤ s * k := Nat.mul_le_mul_left s more
+    have eq := congrArg BitVec.toNat (add_left_cancel same)
+    rw [toNat_small (a := s * k) (by omega), toNat_small (a := s * (j + 1)) (by omega)] at eq
+    exact (Nat.eq_of_mul_eq_mul_left some eq).symm
+  · rintro rfl
+    rfl
 
 /-- The script object at `a` has `n` bytes. If they are in a block, it is at `d`. -/
 structure ScriptHeld (H : Heap (Data p)) (a d : Word) (n : Nat) (m : Memory) : Prop where
@@ -57,6 +71,29 @@ theorem mem_rowBlocks {g : Word × Nat} (mem : g ∈ rowBlocks rows) :
 theorem rowBlocks_some : ∀ g ∈ rowBlocks rows, 0 < g.2 := fun g mem => by
   obtain ⟨j, lt, long, rfl⟩ := mem_rowBlocks mem
   exact Nat.lt_trans (by decide) long
+
+/-- One more script. -/
+theorem rowBlocks_take {j : Nat} (lt : j < rows.length) :
+    rowBlocks (rows.take (j + 1)) = rowBlocks (rows.take j) ++ scriptBlock rows[j].1 rows[j].2 := by
+  rw [List.take_add_one, List.getElem?_eq_getElem lt]
+  simp only [rowBlocks, List.flatMap_append, Option.toList_some, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil]
+
+/-- The blocks of the first scripts are apart from the row and from the next block. -/
+theorem rowBlocks_apart {q : Word × Nat} {j : Nat} (gaps : (q :: rowBlocks rows).Pairwise Apart)
+    (lt : j < rows.length) : ∀ g ∈ rowBlocks (rows.take j),
+      Apart g q ∧ ∀ x ∈ scriptBlock rows[j].1 rows[j].2, Apart g x := by
+  intro g mem
+  obtain ⟨head, tail⟩ := List.pairwise_cons.mp gaps
+  have split : rowBlocks rows = rowBlocks (rows.take j) ++ rowBlocks (rows.drop j) := by
+    unfold rowBlocks
+    rw [← List.flatMap_append, List.take_append_drop]
+  rw [split] at head tail
+  refine ⟨(head g (List.mem_append_left _ mem)).symm, fun x inside =>
+    (List.pairwise_append.mp tail).2.2 g mem x (List.mem_flatMap.mpr ⟨rows[j], ?_, inside⟩)⟩
+  exact List.mem_iff_getElem.mpr ⟨0, by rw [List.length_drop]; omega, by
+    rw [List.getElem_drop]
+    rfl⟩
 
 /-- A script object in a row. The size word has 32 bits, and a block with nearly all addresses would
 leave no room for the row. -/
