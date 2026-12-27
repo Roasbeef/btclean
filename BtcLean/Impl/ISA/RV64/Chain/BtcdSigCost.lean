@@ -4,8 +4,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCostRest
   # btcd's GetSigOpCost on RV64
 
   Checked claims:
-  * `leads_sigCost`: `GetSigOpCost` returns the signature operation cost of a transaction if the
-    view has its coins.
+  * `leads_sigCost`: `GetSigOpCost` returns `CoinTable.costOf?`, which is the signature operation
+    cost of the transaction if the view has its coins.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -47,7 +47,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     (segwit : r 14 = if flags.witness then 1#64 else 0#64) :
     Leads G.p G.lib ⟨btcdRV64ConnectSigCostBase, r, m⟩
       (Returned G ⟨btcdRV64ConnectSigCostBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs) (sigCost G tx)
-        (CostResult G S V m p bs txs hs t n tx (BitVec.ofNat 64 (t.sigOpCost flags tx)))) := by
+        (CostResult G S V m p bs txs hs t n (t.costOf? flags tx))) := by
   have pool := ready.pool able apart (n := 240) (by omega) rfl
   have ready' := ready.known
   have thread_ := ready.thread
@@ -78,14 +78,15 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
       CostState G S V ⟨r 2, (r 2 + 8#64, 32) :: hs, sigCost G tx, m⟩ (r 2) (r 12) 32
         (G.deep + 632) new k p bs txs hs' t n heap → CostKept r p heap →
       q 2 = r 2 + 18446744073709551376#64 → q 27 = G.thread →
-      q 5 = BitVec.ofNat 64 (scriptCost t flags tx) →
+      q 5 = BitVec.ofNat 64 (t.scriptCost flags tx) →
+      (¬flags.p2sh ∨ tx.Coinbase ∨ t.HasCoins (slots tx)) →
       readLE heap (r 2 + 16#64) 1 = (if tx.Coinbase then 1#64 else 0#64) →
       readLE heap (r 2 + 33#64) 1 = (if flags.witness then 1#64 else 0#64) →
       (∀ s ∈ hs', Fresh G m heap hs s) → Leads G.p G.lib ⟨0x2f799e#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, r, m⟩ ((r 2 + 8#64, 32) :: hs) (sigCost G tx)
-          (CostResult G S V m p bs txs hs t n tx (BitVec.ofNat 64 (t.sigOpCost flags tx)))) := by
-    intro q heap new hs' k cheap state kept top thread at5 one' two' old
-    rw [← scriptCost_add, BitVec.ofNat_add]
+          (CostResult G S V m p bs txs hs t n (t.costOf? flags tx))) := by
+    intro q heap new hs' k cheap state kept top thread at5 ok one' two' old
+    rw [CoinTable.costOf?, ite_eq_right fun no => ok.elim (fun off => off no.1) no.2]
     exact leads_costRest lib gl box one two small many short (by omega) cheap frame args away' view
       link thread_ state kept top thread at5 one' two' old
   by_cases on : flags.p2sh = true
@@ -105,17 +106,18 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
         replace count₂ := count₂ ok
         go_run 0x76
         refine rest _ m₂ [] hs' _ ?_ ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩,
-          connect⟩, now, pool, coins⟩ ⟨?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ old
+          connect⟩, now, pool, coins⟩ ⟨?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ (.inr ok) ?_ ?_ old
         · omega
         case refine_8 =>
           simp only [↓readPut]
-          rw [← BitVec.ofNat_add, shift_four, scriptCost, ite_eq_left on]
+          rw [← BitVec.ofNat_add, shift_four, CoinTable.scriptCost, ite_eq_left on]
         all_goals simp only [↓readPut, readMemory]
         all_goals exact stored_flag _
       · replace verdict := verdict.2 ok
         go_run
         go_return
-        exact ⟨.inl rfl, fun yes => absurd yes ok, hs', coins, old⟩
+        rw [CoinTable.costOf?, ite_eq_left ⟨on, ok⟩]
+        exact ⟨⟨rfl, rfl⟩, hs', coins, old⟩
     case ready =>
       refine now.ready_pool pool ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> try go_side
     case refine_1 => exact (pool.less (qs := [(r 12, 8)]) (by region)).away
@@ -127,8 +129,8 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
   · rw [ite_eq_right on, ite_eq_left (by rfl)]
     refine rest _ m₁ [] hs _ (Nat.le_add_right _ _)
       ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool, coins⟩
-      ⟨?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ (pool.fresh m)
-    case refine_7 => simp only [↓readPut, scriptCost, ite_eq_right on, Nat.add_zero]
+      ⟨?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ (.inl on) ?_ ?_ (pool.fresh m)
+    case refine_7 => simp only [↓readPut, CoinTable.scriptCost, ite_eq_right on, Nat.add_zero]
     all_goals simp only [↓readPut, readMemory]
     all_goals exact stored_flag _
 
