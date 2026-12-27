@@ -135,14 +135,19 @@ theorem HoldRun.hash {j : Nat} (run : HoldRun G V C S H f n s t l W c depth e q 
     (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 8)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q heap => Shown G.p.readable 1 (q 10, 32) ∧
-        Lasting G heap (q 10, 32) ∧ ∀ k (lt : k < B.header.hash.bytes.length),
+        Lasting G heap (q 10, 32) ∧ Away (q 10, 32) (holdRanges H.i H.v f) ∧
+        ∀ k (lt : k < B.header.hash.bytes.length),
           heap (q 10 + BitVec.ofNat 64 k) = B.header.hash.bytes[k].toBitVec) (fun _ _ => c) post) :
-    Leads G.p G.lib ⟨0x2b7490#64, q, m⟩ post :=
-  run.grown lib coins ((undo.hash S q m s.coins c B j (run.ready (qs := []) link sub
+    Leads G.p G.lib ⟨0x2b7490#64, q, m⟩ post := by
+  refine run.grown lib coins ((undo.hash S q m s.coins c B j (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
     ⟨fun _ mem => (nomatch mem), trivial⟩) run.able spill run.coins block code).mono
-      fun _ h => h.imp fun _ _ out => ⟨⟨out.1, out.2.1, out.2.2.1⟩, out.2.2.2⟩)
-    sub fits cheap next
+      fun _ h => h.imp fun _ _ out => ⟨⟨out.1, out.2.1, fun r mem x hit other => ?_,
+        out.2.2.2.1⟩, out.2.2.2.2⟩) sub fits cheap next
+  rcases out.2.2.1 x hit (run.now.held r (List.mem_append_left _ mem) x other).live with own | own
+  · exact (run.now.able r mem x other).2.2 own
+  · obtain ⟨u, one, hit⟩ := own
+    exact run.pool.away u (BestStore.coins_sub one) r (List.mem_append_left _ mem) x hit other
 
 /-- `fetchInputUtxos` looks up the coins that a block spends. -/
 theorem HoldRun.fetch {j : Nat} {p : Word} {vs vs' : List BtcLean.Block}

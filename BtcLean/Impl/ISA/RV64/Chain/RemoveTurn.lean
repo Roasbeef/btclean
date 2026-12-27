@@ -27,6 +27,8 @@ structure RemoveTurn (G : Program) (V : IndexView) (C : CoinView) (S : Given) (H
   chain : c'.chain = xs.drop k ++ F
   /-- The database. -/
   stored : c'.stored = c.stored
+  /-- The loaded blocks stay. -/
+  blocks : ∀ x B n, c.blocks x B n → c'.blocks x B n
   /-- The coin cache fits to the best chain. -/
   settled : c'.ahead = none
   /-- The view. -/

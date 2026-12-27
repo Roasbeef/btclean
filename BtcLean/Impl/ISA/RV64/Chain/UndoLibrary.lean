@@ -61,7 +61,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
           Coins G C S b cs (c.count + B.size) m heap { c with
             spent := fun w B' => c.spent w B' ∨
               w = (readLE heap y 8, readLE heap (y + 8#64) 8) ∧ B' = B })
-  /-- The method `Hash` returns the address of the hash of the block. -/
+  /-- The method `Hash` returns the address of the hash of the block. The hash is an input, a
+  part of the ranges `cs` or a new object. -/
   hash : ∀ (S : Given) (r : Nat → Word) (m : Memory) (cs : List (Word × Nat)) (c : CoinState)
       (B : BtcLean.Block) (n : Nat),
     Ready G S r m [(r 2 + 8#64, 8)] cs C.deep (C.cost (c.count + B.size)) →
@@ -70,6 +71,7 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     Leads G.p G.lib ⟨0x2b7490#64, r, m⟩
       (Returned G ⟨0x2b7490#64, r, m⟩ ((r 2 + 8#64, 8) :: cs) (C.cost (c.count + B.size))
         fun q heap => Shown G.p.readable 1 (q 10, 32) ∧ Lasting G heap (q 10, 32) ∧
+          (∀ x, Hits (q 10, 32) x → G.heap.live m x → S.I x ∨ ∃ s ∈ cs, Hits s x) ∧
           (∀ k (lt : k < B.header.hash.bytes.length),
             heap (q 10 + BitVec.ofNat 64 k) = B.header.hash.bytes[k].toBitVec) ∧
           Coins G C S b cs (c.count + B.size) m heap c)

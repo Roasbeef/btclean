@@ -34,6 +34,8 @@ structure BestChosen (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   status : s'.status = s.status
   /-- The database has the same blocks. -/
   stored : c'.stored = c.stored
+  /-- The loaded blocks stay. -/
+  blocks : ∀ x B n, c.blocks x B n → c'.blocks x B n
   /-- The coin cache fits to the best chain. -/
   settled : c'.ahead = none
   /-- The function has loaded at most this many blocks and coins. -/
@@ -66,7 +68,7 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
   obtain ⟨hs, cs, n, unknown, no, r₁₀, r₁₁, le, after⟩ | ⟨accept, result⟩ := h
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none, count := n }, after, choice.refuse_top known no, rfl,
-      rfl, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl,
+      rfl, fun _ _ _ => id, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl,
       withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
   · have yes : C.accepts (C.after c.chain) B := accept.elim (choice.checked _ _ _ known) id
     obtain ⟨p, k, hs, cs, n, -, r₁₀, r₁₁, le, after⟩ | ⟨no, -⟩ := result
@@ -75,8 +77,8 @@ theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u
           ahead := none
           view := none
           inputs := none
-          count := n }, after, choice.extend known yes, rfl, rfl, rfl, le.trans most, .inl r₁₁,
-        .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
+          count := n }, after, choice.extend known yes, rfl, rfl, fun _ _ _ => id, rfl,
+        le.trans most, .inl r₁₁, .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide)⟩
     · exact absurd (complete _ _ yes) no
 
 /-- The result for another chain with more work. -/
@@ -98,17 +100,19 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
   have valid : Accepted C (bs.drop (bs.length + 1 - j)) := below ▸ choice.valid.drop
   have short : bs.length + 1 - j ≤ bs.length := by omega
   obtain ⟨k, low, bad, r₁₀, r₁₁, hs, cs, after⟩ | ⟨-, pass, exist, r₁₀, r₁₁, s', c', status, dirty,
-    chain, stored, fits, count, after⟩ | ⟨-, k, x, B, here, block, pass, no, r₁₀, r₁₁, s', c',
-    status, dirty, loaded, view, count, after⟩ | ⟨-, pass, k, B, block, no, -⟩ := h
+    chain, stored, loaded, fits, count, after⟩ | ⟨-, k, x, B, here, block, pass, no, r₁₀, r₁₁, s',
+    c', status, dirty, loaded, view, count, after⟩ | ⟨-, pass, k, B, block, no, -⟩ := h
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none }, after, choice.invalid known (by omega) bad, rfl, rfl,
-      settled, few, .inl r₁₁, .inl rfl, raise_marked (climb_sub (by omega)) (by decide)⟩
+      fun _ _ _ => id, settled, few, .inl r₁₁, .inl rfl, raise_marked (climb_sub (by omega))
+        (by decide)⟩
   · rw [whole] at after chain
     rw [← below] at pass
     exact ⟨s', u 11, raise W (climb S (u 11) (bs.length + 1 - j)) 2#64, c',
       by rw [chain]; exact after,
       by rw [chain]; exact choice.switch known short pass valid more, status, stored,
-      fits, count, .inl r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _)) (by decide)⟩
+      loaded, fits, count, .inl r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _))
+        (by decide)⟩
   · rw [← below] at pass no
     have next := choice.refuse known short here block pass no
     have bad : Refuted C bs := by
@@ -117,7 +121,7 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
         omega] at no
       exact ⟨_, B, at_, no⟩
     exact ⟨s', _, _, c', loaded.chain ▸ after, loaded.chain ▸ next, status, loaded.stored,
-      loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain,
+      loaded.blocks, loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain,
       refuse_marked (by omega) here⟩
   · refine absurd (complete _ _ (pass k B ?_ block)) no
     have := (List.getElem?_eq_some_iff.mp block).1

@@ -95,7 +95,8 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
             (List.forall_mem_singleton.mpr (List.mem_append_right (verifyArrays J) inner)) cover
               (List.nil_sublist _) (fun _ mem => nomatch mem) (fun _ mem => nomatch mem)
                 (top.trans at_.symm) thread,
-          out.tip, out.chain, out.stored, out.settled, out.status, out.clean, out.count, out.exist⟩
+          out.tip, out.chain, out.stored, out.blocks, out.settled, out.status, out.clean, out.count,
+          out.exist⟩
       · exact .inr (.inr ⟨some, other, passing, J, j, x, B, s', rfl, rfl,
           was.toHoldState.leave (g := []) (out.state.less (.refl _)
             (fun r mem => ⟨r, List.mem_append_right _ mem, .refl⟩) (by omega))

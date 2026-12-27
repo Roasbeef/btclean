@@ -43,7 +43,8 @@ theorem leads_switchNext (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
           SwitchMissing G V C S H J (switchFrame H.sp J) n s f W ys F depth k x B s'
             (e - connectStepCost G C T) q' o.mem := by
   unfold connectStepCost at cheap ⊢
-  obtain ⟨run, tip, chain, stored, settled, status, clean, count, exist, new, slots, fork⟩ := turn
+  obtain ⟨run, tip, chain, stored, loads, settled, status, clean, count, exist, new, slots,
+    fork⟩ := turn
   have lt' : k < ys.length := up.1 ▸ lt
   have here : J.ws[k]? = some J.ws[k] := List.getElem?_eq_getElem lt
   have at_ : ys[k]? = some ys[k] := List.getElem?_eq_getElem lt'
@@ -64,7 +65,7 @@ theorem leads_switchNext (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
       chain := ys[k] :: ((ys.take k).reverse ++ F)
       view := none
       inputs := none
-      count := j }, head, by rw [next]; exact run, here, next.symm, stored, settled,
+      count := j }, head, by rw [next]; exact run, here, next.symm, stored, loads, settled,
         status₁.trans status, clean₁, ?_, fun i B low some => ?_,
         new.same le_rfl three fun _ _ _ one => one, slots, fork⟩
     · dsimp only

@@ -78,7 +78,8 @@ theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = has
       fun _ => id
     have there := (held.2.2 _ _ _ block).2
     refine leads_serve hash .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl
-      ⟨there.shown, ready.world.lasting there.own, fun k lt => ?_, ?_⟩)
+      ⟨there.shown, ready.world.lasting there.own, fun x hit _ => .inl (there.own x hit),
+        fun k lt => ?_, ?_⟩)
     · exact (ready.world.still _ (there.own _ (hits_offset (B.header.hash.2 ▸ lt)))).trans
         (there.value k lt)
     · exact same_coins held keep rfl le_rfl (Nat.le_add_right _ _) fun _ _ _ => id

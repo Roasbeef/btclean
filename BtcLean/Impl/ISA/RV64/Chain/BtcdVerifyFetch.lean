@@ -58,7 +58,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   hold_facts
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).hash (B := B) (j := i) (T := T) lib coins undo code
-    deep' ?_ ?_ ?_ ?_ ?_ ?_ with [cs, j, q₁, heap] ⟨le, shown₁, last, bytes⟩
+    deep' ?_ ?_ ?_ ?_ ?_ ?_ with [cs, j, q₁, heap] ⟨le, shown₁, last, -, bytes⟩
   have off : Apart (q₁ 10, 32) (H.sp, 408) := run.beside last high
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).equal lib coins blocks ?_ deep B.header.hash

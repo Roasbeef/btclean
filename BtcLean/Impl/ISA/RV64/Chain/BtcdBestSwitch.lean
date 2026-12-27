@@ -142,8 +142,8 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
           fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_
       obtain rfl : u 11 = x := Option.some.inj ((climb_last (by omega)).symm.trans out.tip)
       exact .switched clean (two ▸ passing) out.exist (by rw [r₁₀, z]; rfl) (r₁₁.trans z)
-        { s' with marks := hs', dirty := ∅ } c' out.status rfl out.chain out.stored out.settled
-          out.count ⟨fresh, idx, coins.same out.run.coins cash⟩
+        { s' with marks := hs', dirty := ∅ } c' out.status rfl out.chain out.stored out.blocks
+          out.settled out.count ⟨fresh, idx, coins.same out.run.coins cash⟩
     · refine (leads_bestEnd rt lib db works closure jumps locks index parts (by omega) rest back₂
         chain₂ out.run.toHoldState (by rw [one, two]; omega)).mono fun o back => back.imp
           fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_

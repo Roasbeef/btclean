@@ -36,7 +36,7 @@ set_option maxRecDepth 65536 in
 theorem leads_writeLock (code : Linked G.p BtcdLockRV64.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 8), (r 10, 24)] [] (G.deep + 32) 0)
     (_spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
-    (lock : Owned G.p.readable G.p.writable 8 (r 10, 24)) (free : LockAt m (r 10) 0#64 0#64 0#64) :
+    (lock : Owned G.p.readable G.p.writable 4 (r 10, 24)) (free : LockAt m (r 10) 0#64 0#64 0#64) :
     Leads G.p G.lib ⟨btcdRV64WriteLockBase, r, m⟩
       (Returned G ⟨btcdRV64WriteLockBase, r, m⟩ [(r 2 + 8#64, 8), (r 10, 24)] 0 fun _ heap =>
         LockAt heap (r 10) 1#64 0xc0000000#64 0#64) := by
@@ -51,7 +51,7 @@ set_option maxRecDepth 65536 in
 theorem leads_writeUnlock (code : Linked G.p BtcdLockRV64.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 8), (r 10, 24)] [] (G.deep + 48) 0)
     (_spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8))
-    (lock : Owned G.p.readable G.p.writable 8 (r 10, 24))
+    (lock : Owned G.p.readable G.p.writable 4 (r 10, 24))
     (taken : LockAt m (r 10) 1#64 0xc0000000#64 0#64) :
     Leads G.p G.lib ⟨btcdRV64WriteUnlockBase, r, m⟩
       (Returned G ⟨btcdRV64WriteUnlockBase, r, m⟩ [(r 2 + 8#64, 8), (r 10, 24)] 0 fun _ heap =>
