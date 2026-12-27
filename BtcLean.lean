@@ -599,6 +599,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Tied
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Link
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode.Front
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.InsertNode
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowCut
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
