@@ -35,9 +35,9 @@ open BtcLean.Serialize
 /-- What a caller without cached hashes provides for a Taproot output and a witness that is not
 empty. -/
 structure TaprootLate (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Prop)
-    (m : Memory) (g : Word) (ctx : SpendContext) (items : List Item)
+    (m : Memory) (g sc : Word) (ctx : SpendContext) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) : Prop
-    extends TaprootTools p lib H I m g items cost inner fee need big spare e call most more where
+    extends TaprootTools p lib H I m g sc items cost inner fee need big spare e call most more where
   /-- The signed input has a regular outpoint. -/
   regular : ∀ input, ctx.tx.body.inputs.val[ctx.index]? = some input → ¬NullPoint input.prevout
 
@@ -107,7 +107,7 @@ theorem EngineCaller.taproot_late
     (G : Supplies p lib H S V E tx.body depth cost inner e' sum fee need)
     (P : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e' sum
       inner need deep big)
-    (A : items ≠ [] → ∃ e call most more, TaprootLate p lib H I m (r 27)
+    (A : items ≠ [] → ∃ e call most more, TaprootLate p lib H I m (r 27) (r 16)
       ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare e call most more ∧
         TaprootLong p lib H items fee need big spare call more)
     (stack : need + 256 ≤ a.depth) (rich : 4 * H.charge 24 ≤ spare)

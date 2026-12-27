@@ -36,8 +36,8 @@ def Hashing (p : Permissions) (lib : Library) (live I : Word → Prop)
         more ∧ TaprootLong p lib H items fee need big spare call more)) ∨
   ∃ e toll most method answer, HashesLate p lib live I respond H a room m r old script len cap
     ctx.spentOutputs e toll most method answer ∧
-      (Taproots flags pk → items ≠ [] → ∃ e call most more, TaprootLate p lib H I m (r 27) ctx items
-        cost inner fee need big spare e call most more ∧
+      (Taproots flags pk → items ≠ [] → ∃ e call most more, TaprootLate p lib H I m (r 27) (r 16)
+        ctx items cost inner fee need big spare e call most more ∧
           TaprootLong p lib H items fee need big spare call more)
 
 end BtcLean.Impl.ISA.RV64.NewEngine

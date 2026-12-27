@@ -36,12 +36,14 @@ open BtcLean.Script.Sighash (serializeScriptCode)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 
 /-- The memory holds the output key `key`, the witness `items` at `wit` and the arguments of the
-signature hash. The engine is at `vm`. -/
+signature hash. The engine is at `vm`, and its signature cache is at `sc`. -/
 structure TaprootMemory (p : Permissions) (I J : Word → Prop) (m heap : Memory) (vm wit : Word)
     (space : Nat) (items : List Item) (key : List UInt8) (flags : Script.Flags)
-    (ctx : SpendContext) (most : Nat) : Prop where
+    (ctx : SpendContext) (most : Nat) (sc : Word) : Prop where
   /-- The arguments of the signature hash. -/
   base : LeafBase p J heap vm ctx most
+  /-- The signature cache. -/
+  cache : readLE heap (vm + 88) 8 = sc
   /-- The older inputs keep their values. -/
   older : ∀ x, I x → J x ∧ heap x = m x
   /-- The items of the witness. -/
@@ -66,7 +68,7 @@ variable {p : Permissions} {live I J K : Word → Prop} {respond : State → Opt
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need cost inner fee big spare e e' sum call most more depth deep : Nat}
   {m heap : Memory}
-  {r : Nat → Word} {old vm pair main alt wit g y : Word}
+  {r : Nat → Word} {old vm pair main alt wit g y sc : Word}
   {sig pk key control tapscript : List UInt8} {lib : Library} {inputs : List (List UInt8)}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -99,7 +101,7 @@ theorem EngineCaller.taproot_memory
     (base : LeafBase p (coreInputs K vm) s.mem vm ctx most)
     (one : ∀ x, taken vm pair K x → heap x = s.mem x)
     (two : ∀ x, Hits (vm + 384, 48) x → heap x = s.mem x) :
-    TaprootMemory p I (coreInputs K vm) m heap vm wit space items key flags ctx most := by
+    TaprootMemory p I (coreInputs K vm) m heap vm wit space items key flags ctx most (r 16) := by
   have core (x : Word) (mem : coreInputs K vm x) : taken vm pair K x :=
     mem.imp_right fun hit => .inr ⟨(vm, 128), .head _, hit⟩
   have same (x : Word) (mem : coreInputs K vm x) : heap x = s.mem x := one x (core x mem)
@@ -181,15 +183,16 @@ theorem EngineCaller.taproot_memory
       have flag := ret.flagged
       rw [h.mask] at flag
       exact eq.trans flag
+    cache := (low 88 8 (by decide)).trans ret.caches.1
     plain := ⟨(low 80 2 (by decide)).trans fields.zeros.1, (low 82 1 (by decide)).trans fields.mark⟩
     aligned := ret.lined.1 }
 
 namespace TaprootMemory
 
 /-- verifyWitnessProgram has all that it needs for a signature. -/
-theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
+theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most sc)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootTools p lib H I m g items cost inner fee need big spare e call most more)
+    (A : TaprootTools p lib H I m g sc items cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (enough : e + 1072 ≤ depth) :
     KeyAsked p lib H J heap vm wit depth (e + 88) e call most ctx (items.map Item.bytes).reverse key
@@ -243,7 +246,10 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
       sigAt := ⟨first.size, first.room, first.span, first.bytes⟩
       short := ⟨by have := M.base.most; omega, (serialized sig).trans (short sig mem)⟩
       full := fun _ => M.found
-      cache := M.base.cache
+      cache := by
+        change SigCache.TapCache p lib H e most call J heap (readLE heap (vm + 88) 8)
+        rw [M.cache]
+        exact A.cache.now (fun x mem => sub x mem.2) fun x mem => same x mem.2
       tx := hash.tx
       lined := hash.lined
       index := hash.index
@@ -257,9 +263,9 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
       rwa [show ∀ x : Word, x + 0 = x from BitVec.add_zero] at this }
 
 /-- verifyWitnessProgram has all that it needs for a tapscript. -/
-theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
+theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most sc)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootTools p lib H I m g items cost inner fee need big spare e call most more)
+    (A : TaprootTools p lib H I m g sc items cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs)
     (enough : e + 904 ≤ depth) :

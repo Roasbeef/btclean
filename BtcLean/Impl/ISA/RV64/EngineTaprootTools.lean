@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.RV64.Taproot (BuildTools TreeTools checkCost)
@@ -53,11 +53,11 @@ def TaprootLong (p : Permissions) (lib : Library) (H : GoHeap) (items : List Ite
       spare
 
 /-- What Execute needs for the check of a Taproot output with the witness `items`. The inputs `I`
-have their values in the memory `m`, and the goroutine is at `g`. A call of the runtime or of a
-package may use `e` bytes of the stack and takes at most `call` from the heap, and it accepts
-lengths up to `most`. -/
+have their values in the memory `m`, the goroutine is at `g`, and the signature cache is at `sc`. A
+call of the runtime or of a package may use `e` bytes of the stack and takes at most `call` from the
+heap, and it accepts lengths up to `most`. -/
 structure TaprootTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Prop)
-    (m : Memory) (g : Word) (items : List Item)
+    (m : Memory) (g sc : Word) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) : Prop where
   /-- verifyTaprootKeySpend. -/
   spends : Linked p I m (Taproot.spend, btcdRV64VerifyTaprootKeySpend)
@@ -76,6 +76,8 @@ structure TaprootTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word 
   steady : SteadyCache p lib H
   /-- Every memory with room for an error has a valid cache of type assertions. -/
   cached : ∀ heap, H.charge 24 ≤ H.room heap → writerAssert.Cached p H heap
+  /-- The BIP340 check allows the signature cache. -/
+  cache : SigCache.TapCache p lib H e most call (Seen p I) m sc
   /-- Address zero cannot be read. -/
   null : ¬p.readable 0
   /-- The stack bound of the goroutine is an input. -/
