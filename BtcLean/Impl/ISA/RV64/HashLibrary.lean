@@ -47,7 +47,8 @@ theorem digesting (u : Usable p A) (deep : 840 ≤ depth) (runs : Performs own p
         exact stamp reply.back done
   sha1 I start input s e small size room legal source arg _ :=
     hash_answer runs (.single (.inr (.inr (.inl e.pc))) ⟨by decide, fun pc => absurd
-      (e.pc.symm.trans pc) (by decide)⟩ e.even e.frame (by omega) size room legal source deep) fun t reply => by
+      (e.pc.symm.trans pc) (by decide)⟩ e.even e.frame (by omega) size room legal source deep)
+      fun t reply => by
         have done := reply.sha1 e.pc
         rw [sliced, arg] at done
         exact stamp reply.back done
@@ -65,7 +66,8 @@ theorem hash_services (u : Usable p A) (deep : 840 ≤ depth) (runs : Performs o
 meets all contracts of the hash opcodes. -/
 theorem exists_hash_services (depth : Nat) (deep : 840 ≤ depth) :
     ∃ (own : Library) (p : Permissions) (A : GoBump writerAssert),
-      HashCalls p (library own p A) A.strict depth 32 ∧ ShaCalls p (library own p A) A.strict depth 32 ∧
+      HashCalls p (library own p A) A.strict depth 32 ∧
+        ShaCalls p (library own p A) A.strict depth 32 ∧
         Hashes160 p (library own p A) A.strict depth 32 ∧ CreatesHash p (library own p A) A.strict ∧
         Boxes p (library own p A) A.strict :=
   ⟨_, access, arena, hash_services usable deep (hashing_performs usable) le_rfl⟩

@@ -41,8 +41,10 @@ Further limits on btcd:
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
-* The Go runtime, the hash functions and the secp256k1 package are contracts.
-  The proofs do not run their code. On both machines the proofs do run
+* The Go runtime and the secp256k1 package are contracts. The proofs do not run
+  their code. On x86-64 the hash functions are contracts too. On RV64
+  [`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) runs them from
+  the linked code. On both machines the proofs do run
   `newTxSigHashes`. On x86-64 they also run the other functions that btcd uses
   to build its messages: the methods of `bytes.Buffer`, the writers in `wire`,
   `TaggedHash` and `HashB`.
@@ -79,7 +81,9 @@ contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
 Taproot with witness items of at most 10,000 bytes, and
 [`hashing_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller
-that passes the hashes or nil. For x86-64 see
+that passes the hashes or nil. In
+[`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) the same run
+passes through the linked hash functions. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean) and
 [`engine_agrees_late`](../BtcLean/Impl/ISA/X86/ModelEngineLate.lean), the second
 for a transaction with one input and no cached hashes.
@@ -98,8 +102,9 @@ a machine state remains.
 [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
 both scripts are complete and have at most 10,000 bytes, and the witness has at
 most 2,000 items of at most 10,000 bytes each and one MiB in total. The Go
-runtime, Core's storage functions, the hash functions and secp256k1 are concrete
-libraries that follow their contracts.
+runtime, Core's storage functions and secp256k1 are concrete libraries that
+follow their contracts. So are the hash functions, except those of btcd on RV64,
+where the run passes through the linked code.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.

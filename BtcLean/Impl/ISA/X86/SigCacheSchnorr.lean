@@ -56,7 +56,8 @@ theorem _root_.BtcLean.Impl.ISA.GoFrame.up {p : Permissions} {H : GoHeap} {sp g 
     rw [base]
     omega
   refine ⟨⟨by dsimp only; omega, ?_, ?_, fun x mine => off (f.held.records x mine)⟩, ?_, ⟨?_, ?_⟩,
-    f.guard, by dsimp only; omega, f.mark, fun x mine => off (f.off x mine), f.same, fun x mine => ?_⟩
+    f.guard, by dsimp only; omega, f.mark, fun x mine => off (f.off x mine), f.same,
+    fun x mine => ?_⟩
   · dsimp only
     rw [base]
     exact ⟨by omega, fun i hi => f.held.write.2 i (by dsimp only; omega)⟩

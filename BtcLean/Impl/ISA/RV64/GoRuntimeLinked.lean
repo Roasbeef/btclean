@@ -73,7 +73,8 @@ private theorem Linkage.hires (l : Linkage p I m) (u : Usable p A) :
 
 /-- The linked code of the two writers for a digest gives the facts that their callers need. -/
 theorem Linkage.wires (l : Linkage p I m) (u : Usable p A) (runs : Performs own p A.strict)
-    (deep : 1184 ≤ depth) (price : 32 ≤ fee) : WireRuns p (library own p A) A.strict depth fee I m :=
+    (deep : 1184 ≤ depth) (price : 32 ≤ fee) :
+    WireRuns p (library own p A) A.strict depth fee I m :=
   (l.hires (depth := 840) u).runs (sha u le_rfl runs (fee := 32) (by rw [charge_eq]))
     (l.texts _ (by simp [linkedTexts, Wire.texts])) (by omega) (by rw [charge_eq]; omega)
 

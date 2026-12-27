@@ -20127,5 +20127,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_copy
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_move
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_clear
+#assert_axioms BtcLean.Impl.ISA.RV64.HashMachine.implement
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AgreesLate.implements
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hash_program
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hashing_code
 
 end Tests.AxiomAudit
