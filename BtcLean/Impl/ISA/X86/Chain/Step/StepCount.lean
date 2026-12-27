@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.X86.Chain.Step.StepHere
 
   Checked claims:
   * `run_counted`: the description of the node survives a change in one of its ranges that has a
-    meaning for the rest of the node.
+    meaning for the rest of the node. The rest of the node may get another description.
   * `StepHere.counted`: so does the description of the whole memory.
 -/
 
@@ -28,9 +28,10 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {W : NodeRest
 
 /-- The program has changed the part `q` of a range of the node. The rest of the node has the
 stage `j` now. -/
-theorem run_counted (h : NodeRun (user p) H W K Q rs m i V R E mine new n mid) (own : s ∈ R)
-    (part : Part q s) (step : Changes [q] mid heap) (same : Frozen (user p) mid heap)
-    (holds : W.Holds j V R heap) : NodeRun (user p) H W K Q rs m j V R E mine new n heap := by
+theorem run_counted {W' : NodeRest H} (h : NodeRun (user p) H W K Q rs m i V R E mine new n mid)
+    (own : s ∈ R) (part : Part q s) (step : Changes [q] mid heap)
+    (same : Frozen (user p) mid heap) (holds : W'.Holds j V R heap) :
+    NodeRun (user p) H W' K Q rs m j V R E mine new n heap := by
   have since : Since H [] [q] 0 mid heap := .changes step
     (List.forall_mem_singleton.mpr (used_part (h.node.used s own) part))
   have inside : s ∈ nodeParts K V R := List.mem_append_right _ own

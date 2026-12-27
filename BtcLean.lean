@@ -1059,6 +1059,7 @@ import BtcLean.Impl.ISA.X86.Chain.SanityState
 import BtcLean.Impl.ISA.X86.Chain.SigOpBytes
 import BtcLean.Impl.ISA.X86.Chain.Tip.BlankBlock
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipCalls
+import BtcLean.Impl.ISA.X86.Chain.Tip.TipEnd
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipRun
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipState
@@ -1067,6 +1068,7 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.UndoBlank
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCall
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCheck
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoDone
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoEntry
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoFlush
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoFrame
