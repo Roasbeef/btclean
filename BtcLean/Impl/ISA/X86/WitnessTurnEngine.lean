@@ -37,7 +37,7 @@ structure Closed (j : Job) (w : Turn) (heap : Memory) (v : View) (items : List I
   /-- They are within the limit. -/
   few : items.length ≤ 1000
   /-- They are in the memory. -/
-  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items
+  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items
   /-- The engine with its fields. -/
   engine : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I heap
     j.pl.vm j.pl.main (v.fields j.pl.main)
@@ -84,7 +84,8 @@ theorem programs (h : Ready (j.under 256) w m)
     (version : readLE m (j.pl.vm + 80) 2 = 0) (marked : readLE m (j.pl.vm + 82) 1 = mark)
     (V : InputSlice j.p j.pl.vm i wit count room w.I m)
     (P : Names j.pl.vm prog program.length number cap m) (tap : j.pl.tap = 0)
-    (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
+    (rows : j.pl.rows = 1003) (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost
+      m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) :
     ∃ its,
       Closed j w heap (viewOf j heap mark number prog i cap program.length its.length) its := by
@@ -130,7 +131,8 @@ theorem programs (h : Ready (j.under 256) w m)
       (part (off := 128) 16 8 list (by decide) (by decide)).trans P.2.2.2,
       (part (off := 128) 24 8 list (by decide) (by decide)).trans e.index.1, rfl,
       (fixed (b := 288) (n := 8) (.tail _ (.head _)) 0 8 (by decide)).trans e.main.1, st.1,
-      (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 0 8 (by decide)).trans e.main.2,
+      (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 0 8 (by decide)).trans
+        (e.main.2.trans (congrArg word rows)),
       none, rfl, (part (off := 384) 0 8 fields (by decide) (by decide)).trans P.2.2.1,
       (part (off := 384) 8 8 fields (by decide) (by decide)).trans P.1,
       (part (off := 384) 16 8 fields (by decide) (by decide)).trans P.2.1, rfl,
@@ -144,8 +146,8 @@ theorem programs (h : Ready (j.under 256) w m)
   refine ⟨its, eq, few, st, {
       whole := (source.callee (k := 248) h.frame.held (by omega) fit).grown spent.grown
       own := fun r mem => own ?_
-      table := own (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl))
-      apart := h.holds.rows_engine
+      table := rows ▸ own (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl))
+      apart := rows ▸ h.holds.rows_engine
       fields := holds
       inside := fun q mem => ?_ }⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem

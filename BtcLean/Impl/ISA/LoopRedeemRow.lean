@@ -25,7 +25,7 @@ variable {j : Job} {w : Turn} {m heap : Memory} {need n off k : Nat} {arr b : Wo
   {J : Word → Prop}
 
 /-- A part of a range that was free before is apart from the words of the loop. -/
-theorem Ready.fresh_part (h : Ready j w m) (free : ∀ i < n, ¬j.H.live m (b + word i))
+theorem Primed.fresh_part (h : Primed j w m) (free : ∀ i < n, ¬j.H.live m (b + word i))
     (fits : off + k ≤ n) {q : Word × Nat} (mem : q ∈ stillWords j.pl.vm ∨
       q ∈ cells j.pl w.conds w.room j.ctx.sigVersion) : Apart (b + word off, k) q := by
   have own : GoOwned j.p j.H w.a w.I q.1 q.2 m :=
@@ -46,8 +46,8 @@ theorem redeem_row {text : Word} {cap : Nat} {script : List UInt8} :
   ite_eq_left (show 3 < 4 by decide)
 
 /-- The new list for a P2SH input has a free row. The three rows before it are inputs. -/
-theorem Ready.redeem_spare {text : Word} {cap spare : Nat} {script : List UInt8}
-    {stack : List (List UInt8)} (h : Ready (j.under need) w m)
+theorem Primed.redeem_spare {text : Word} {cap spare : Nat} {script : List UInt8}
+    {stack : List (List UInt8)} (h : Primed (j.under need) w m)
     (array : GoOwned j.p j.H w.a w.I arr 96 heap) (free : ∀ i < 96, ¬j.H.live m (arr + word i))
     (lined : arr.toNat % 8 = 0) (header : readLE heap (j.pl.vm + 144) 8 = 4) :
     Spare (j.relist arr 3 2 text cap script) (w.start (Hits (arr, 72)) stack 0 spare) 4 heap := by
@@ -60,7 +60,7 @@ theorem Ready.redeem_spare {text : Word} {cap spare : Nat} {script : List UInt8}
     obtain rfl := List.mem_singleton.mp one
     have row := owned_part array (off := 72) (k := 24) (by decide)
     refine ⟨{ row with apart := fun x mem => mem.elim (row.apart x) fun hit => ?_ }, fun q mem =>
-      Ready.fresh_part (j := j.under need) h free (show 72 + 24 ≤ 96 by decide) mem⟩
+      Primed.fresh_part (j := j.under need) h free (show 72 + 24 ≤ 96 by decide) mem⟩
     obtain ⟨i, lt, rfl⟩ := Hits.offset (r := (arr, 72)) hit
     dsimp only at lt ⊢
     rw [show arr + word i - (arr + word 72) = word i - word 72 by

@@ -1,10 +1,10 @@
+import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.RV64.ExecuteEqualEnter
 import BtcLean.Impl.ISA.RV64.ExecuteEqualInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteEqualObject
 import BtcLean.Impl.ISA.RV64.ExecuteEqualStore
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
 import BtcLean.Impl.ISA.RV64.ExecutePopTop
-import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.OpCheckSigPops
 import BtcLean.Impl.ISA.RV64.ScriptHashPopped
@@ -217,8 +217,8 @@ theorem popStep {heap : Memory} (f : GoFrame p H a g I m m)
     Spend.rvSlot (off := 8) (own.write.field 288 24 (by decide)) aligned288 (by decide)
       (by decide) (by decide)
   refine Served.block (OpCheckSig.returns_arrive (nipTop (sp := w) (vm := vm + 288)
-    (main := main) (d := d) (value := value) (len := len) (cap := cap) bound
-    (h.frame.mapped nip.2.1 nip.2.2) nip.1 (below136 (nip.2.1.mono f.off))
+    (main := main) (d := d) (value := value) (len := len) (cap := cap)
+    (bound.trans (by decide)) (h.frame.mapped nip.2.1 nip.2.2) nip.1 (below136 (nip.2.1.mono f.off))
     (by simpa using write.field 0 136 (by decide)) aligned
     ⟨aligned, by simpa using reads.field 0 8 (by decide)⟩ (top.trans down.symm)
     (by rw [thread]; exact ⟨f.guard.1, f.guard.2.1⟩)

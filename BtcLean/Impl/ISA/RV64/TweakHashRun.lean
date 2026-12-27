@@ -105,11 +105,11 @@ theorem tweakBody (tools : TreeTools p lib H I start e fee most) (deep : e ≤ d
     rw [← both, ShaReply.argument, List.length_ofFn]
     rfl
   refine .block (tweakMessage code (tools.tags .tweak).1 ht.restart)
-    fun u ⟨hu, u1, u10, u11, u13, u14, u15⟩ => ?_
+    fun u ⟨hu, u1, u10, u11, u13, u14, _⟩ => ?_
   have ⟨own, same⟩ := ht.keeps hu own (by decide)
   have both := (same 64 (by decide) (by decide)).trans both
   have hu := ht.resume hu
-  refine hu.tagged tools .tweak deep (msg := left ++ right) u1 (by decide) u10 u11 u13 ⟨u14, u15⟩
+  refine hu.tagged tools .tweak deep (msg := left ++ right) u1 (by decide) u10 u11 u13 u14
     (off := 152) (by decide) (by decide) (by decide) (.head _)
     (by rw [size]; exact .tail _ (.tail _ (.head _)))
     (.tail _ (.head _)) (by rw [size]; decide) (own _ (.head _)).1 (by rw [size])

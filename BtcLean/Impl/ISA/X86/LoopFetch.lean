@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopScratch
+import BtcLean.Impl.ISA.X86.LoopAtCall
 import BtcLean.Impl.ISA.X86.LoopEvery
 import BtcLean.Impl.ISA.X86.LoopStepCode
 import BtcLean.Impl.ISA.X86.LoopToken
@@ -46,6 +47,10 @@ structure AtStep (j : Job) (w : Turn) (s : State) : Prop where
   /-- The memory is ready for the next opcode. -/
   ready : Ready (j.under 256) w s.mem
 
+/-- The bound on the size of the stack is not necessary for the call. -/
+theorem AtStep.call (h : AtStep j w s) : AtCall j w s :=
+  ⟨h.run, h.canonical, h.user, h.self, h.ready.toPrimed⟩
+
 namespace Stepping
 
 /-- The CALL stores its return address below the frame. -/
@@ -58,7 +63,7 @@ theorem over (sp : Word) (k : Nat) : sp - word 248 + word k = sp - word 256 + wo
   bv_decide
 
 /-- Step reads the next opcode. -/
-theorem fetches (h : AtStep j w s) (deep : 368 ≤ w.a.depth)
+theorem fetches (h : AtCall j w s) (deep : 368 ≤ w.a.depth)
     (few : j.pl.count < 2 ^ 63) (code : ∀ I m, j.extra I m → StepCode j.p I m)
     (lt : w.pos < j.ctx.script.length)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest)) :

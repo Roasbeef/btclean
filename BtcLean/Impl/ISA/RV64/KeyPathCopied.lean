@@ -23,7 +23,8 @@ open BtcLean.Impl.ISA.Taproot (Given)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 
-variable {p : Permissions} {I : Word → Prop} {m : Memory} {r r' : Nat → Word} {copy : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {e fee : Nat} {I : Word → Prop}
+  {m : Memory} {r r' : Nat → Word} {copy : Word}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8} {most i : Nat}
 
 private theorem slices {base : Word} (same : SameHeader m base copy) :
@@ -59,11 +60,11 @@ theorem given_copied {v : Taproot.Args} {kind : UInt8} {outs : List TxOut}
     most := h.most }
 
 /-- The arguments of the key spend with a moved header. -/
-theorem spend_copied (h : KeySpend p I m r ctx witness key sig most)
+theorem spend_copied (h : KeySpend p lib H e fee I m r ctx witness key sig most)
     (same : SameHeader m (r 16) copy) (header : Span (fun x => p.readable x ∧ I x) copy 64)
     (lined : copy.toNat % 8 = 0) (moved : r' 16 = copy)
     (regs : ∀ k ∈ [10, 11, 12, 13, 14, 15, 17, 8, 9, 19, 20], r' k = r k) :
-    KeySpend p I m r' ctx witness key sig most := by
+    KeySpend p lib H e fee I m r' ctx witness key sig most := by
   obtain ⟨⟨ins, row⟩, -⟩ := slices same
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at regs
   obtain ⟨r10, r11, r12, r13, r14, r15, r17, r8, r9, r19, r20⟩ := regs

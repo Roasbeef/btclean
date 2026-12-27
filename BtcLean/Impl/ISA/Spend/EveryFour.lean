@@ -50,7 +50,8 @@ def BtcdX86 (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (inpu
   let sig := input.scriptSig.code.val
   let pk := coin.output.scriptPubKey.code.val
   X86.NewEngine.Agrees X86.Model.permissions (X86.Services.loopLibrary X86.Model.arena)
-    X86.Model.Relied X86.Model.Fixed X86.Model.respond
+    X86.Model.Relied X86.Model.Fixed (X86.OpCheckSig.Lasting X86.Model.Relied X86.Model.old)
+    X86.Model.respond
     (X86.Model.stocked tx.body i input sig pk (tx.inputWitness i)
       (some (coins.map Coin.output, coin.output.value.toBitVec)))
     (X86.Model.asking flags i pk ctx.amount.toBitVec) f X86.Model.old 0 0x400000 0xc000
@@ -90,10 +91,10 @@ theorem agree_every_four (h : SpendInRange coins i tx input coin)
       CoreRV64 flags coins i tx input coin ∧ CoreX86 flags coins i tx input coin g := by
   have total := h.total
   refine ⟨RV64.Model.every_spend h.limits h.selected h.spent h.ordered h.unlocking.1 h.locking.1
-      h.few (by omega) (fun _ => h.each) paired even,
+      h.fits paired even,
     X86.Model.engine_agrees_example h.limits h.ordered h.selected h.spent rfl rfl h.unlocking
-      h.locking paired h.few (by omega) fun _ _ _ _ => ⟨rfl, fun _ _ _ split _ =>
-        ⟨h.tapscript split, by omega⟩⟩,
+      h.locking paired (h.few.trans (by decide)) (by omega) fun _ _ _ _ =>
+        ⟨rfl, fun _ _ _ split _ => ⟨h.tapscript split, by omega⟩⟩,
     RV64.CoreScriptHash.Loaded.exists_every h.loaded h.outputs paired,
     X86.ScriptHash.Loaded.exists_every h.loaded h.outputs paired⟩
 

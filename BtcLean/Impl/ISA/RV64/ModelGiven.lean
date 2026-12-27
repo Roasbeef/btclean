@@ -127,7 +127,7 @@ theorem linked_granted {t : Word × Array (BitVec 8)}
 /-- The code, the tables and the transaction for the signature opcodes. -/
 theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index) :
-    CheckGiven permissions b.scene.hashes silent silent ctx (spot 0) b.scene.index granted
+    CheckGiven permissions b.scene.hashes signing silent ctx (spot 0) b.scene.index granted
       b.memory := by
   obtain ⟨spans, lined, sized, same, many, -⟩ := transaction_moved l
   have L := (loop_image l).steady fun _ h => given_granted h
@@ -147,7 +147,7 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
       have low : btcdRV64Barrier.toNat = 0xa9bd00 := by decide
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    cache := memory_word (k := 11) (by decide)
+    cache := .none signing.bare <| memory_word (k := 11) (by decide)
     index := ⟨memory_word (k := 9) (by decide), index, by rw [many]; exact valid⟩
     tx := spans
     lined := lined
@@ -162,16 +162,15 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
       rcases List.mem_cons.mp mem with rfl | rest
       · obtain ⟨held, eq⟩ := hash_image l here
         exact ⟨⟨given_readable held, .inl held⟩, (memory_same held).trans eq⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at rest
-      subst rest
-      exact here.elim
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at rest
+      rcases rest with rfl | rfl <;> exact False.elim here
     own := ⟨own 9 (by decide), own 11 (by decide)⟩ }
 
 /-- All facts about the inputs of the loop. -/
 theorem loop_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (index : ctx.index = b.scene.index) {pl : Place} (vm : pl.vm = spot 0)
     (table : pl.table = spot 55 ∧ pl.count = 2) :
-    LoopGiven permissions b.scene.hashes silent silent ctx b.scene.index pl b.pair
+    LoopGiven permissions b.scene.hashes signing silent ctx b.scene.index pl b.pair
       (bif b.mark then 1 else 0) granted b.memory where
   image := (loop_image l).steady fun _ h => given_granted h
   checks := vm ▸ check_given l body index

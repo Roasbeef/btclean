@@ -7,9 +7,9 @@ import Mathlib.Data.Nat.Find
   # An allocator that meets the storage contract
 
   The storage contract leaves the allocator abstract. This model shows
-  that the contract can be met. An arena of `2 ^ w` bytes starts with a table
-  of sizes, followed by slots of 64 KiB, at most `2 ^ 30` of them. A block
-  starts at a slot and may extend over the next ones. Its size is in the table.
+  that the contract can be met. An arena of `w` bytes starts with a table of
+  sizes, followed by slots of 64 KiB, at most `2 ^ 31` of them. A block starts
+  at a slot and may extend over the next ones. Its size is in the table.
   A size of zero means that no block starts at the slot. New blocks go behind
   all others. Sizes are stored relative to a given memory, so that the arena can
   start with any contents.
@@ -27,18 +27,22 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 variable {ok : Word → Prop} {arena x : Word} {blank m heap : Memory} {i j k n w : Nat}
   {rs : List (Word × Nat)}
 
-/-- The number of slots in an arena of `2 ^ w` bytes. The table gets as much
-space as the slots. -/
-def slots (w : Nat) : Nat := min (2 ^ w / 131072) (2 ^ 30)
+/-- The number of slots in an arena of `w` bytes. Each one needs eight bytes of
+the table, and the table may leave up to 64 KiB unused. -/
+def slots (w : Nat) : Nat := min ((w - 65536) / 65544) (2 ^ 31)
+
+/-- The size of the table in units of 64 KiB. -/
+def table (w : Nat) : Nat := slots w / 8192 + 1
 
 /-- The table and the slots lie in the arena, and their offsets fit in a
 word. -/
-theorem slots_le (w : Nat) : 131072 * slots w ≤ 2 ^ w ∧ slots w ≤ 2 ^ 30 := by
-  unfold slots
+theorem slots_le (w : Nat) : (slots w = 0 ∨ 65536 * (table w + slots w) ≤ w) ∧
+    8 * slots w ≤ 65536 * table w ∧ table w ≤ 262145 ∧ slots w ≤ 2 ^ 31 := by
+  unfold table slots
   omega
 
 /-- The address of a slot. -/
-def slot (w : Nat) (arena : Word) (i : Nat) : Word := arena + word (65536 * (slots w + i))
+def slot (w : Nat) (arena : Word) (i : Nat) : Word := arena + word (65536 * (table w + i))
 
 /-- The address of the size of a slot. -/
 def label (arena : Word) (i : Nat) : Word := arena + word (8 * i)
@@ -52,7 +56,7 @@ def size (w : Nat) (blank : Memory) (arena : Word) (m : Memory) (i : Nat) : Nat 
 
 /-- A byte is taken unless it is an unused byte of the arena. -/
 def Taken (w : Nat) (blank : Memory) (arena : Word) (m : Memory) (x : Word) : Prop :=
-  (x - arena).toNat < 2 ^ w →
+  (x - arena).toNat < w →
     ∃ i, (x - slot w arena i).toNat < size w blank arena m i ∧ i < slots w
 
 /-- The slots behind all blocks are at least `k`. -/
@@ -89,10 +93,10 @@ theorem distance {d : Nat} (small : d < 2 ^ 48) : (arena + word d - arena).toNat
 /-- The distance from a slot to a place in the arena. -/
 theorem from_slot (d : Nat) (small : d < 2 ^ 48) (lt : i < slots w) :
     (arena + word d - slot w arena i).toNat =
-      if 65536 * (slots w + i) ≤ d then d - 65536 * (slots w + i)
-      else 2 ^ 64 + d - 65536 * (slots w + i) := by
+      if 65536 * (table w + i) ≤ d then d - 65536 * (table w + i)
+      else 2 ^ 64 + d - 65536 * (table w + i) := by
   have bound := slots_le w
-  have at_ : arena + word d - slot w arena i = word d - word (65536 * (slots w + i)) := by
+  have at_ : arena + word d - slot w arena i = word d - word (65536 * (table w + i)) := by
     rw [slot, ← BitVec.sub_sub, BitVec.add_comm arena, BitVec.add_sub_cancel]
   rw [at_, word, word, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   split <;> omega
@@ -134,7 +138,7 @@ theorem room_blank (le : k ≤ slots w) : Room w m arena m k :=
   ⟨le, fun i _ some => by rw [size_blank] at some; omega⟩
 
 /-- The model as an allocator. -/
-def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i < 2 ^ w,
+def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i < w,
     ok (arena + word i)) :
     Heap ok where
   taken := Taken w blank arena
@@ -142,12 +146,21 @@ def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i <
   room := Room w blank arena
   room_less _ _ h := ⟨by have := h.1; omega, fun i lt some => by have := h.2 i lt some; omega⟩
   usable m x h := by
-    have lt : (x - arena).toNat < 2 ^ w := by
+    have lt : (x - arena).toNat < w := by
       by_contra far
       exact h fun near => absurd near far
     have := own _ lt
     rwa [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
       at this
+  lent m a n := by
+    rintro ⟨i, lt, rfl, some, rfl⟩ j small
+    have fits := size_fits some
+    have bytes := units_bytes (n := size w blank arena m i)
+    have bound := (slots_le w).1
+    have at_ : slot w arena i + word j = arena + word (65536 * (table w + i) + j) := by
+      rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+    rw [at_]
+    exact own _ (by omega)
   inside m a n := by
     rintro ⟨i, lt, rfl, -, rfl⟩ j small _
     have most := size_le (w := w) (blank := blank) (arena := arena) (m := m) (i := i)

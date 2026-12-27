@@ -34,10 +34,10 @@ open BtcLean.Impl.ISA.X86.SigParse (Args)
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
   {depth d fee shaFee checkFee askFee index : Nat} {I : Word → Prop} {start : Memory}
   {q : Args} {cur : Cursor} {flags : Script.Flags} {script sig key : List UInt8} {s : State}
-  {ctx : SpendContext}
+  {ctx : SpendContext} {C : Word → Prop}
 
 /-- What the double hash needs. -/
-theorem Calls.hash (calls : Calls p lib H d fee shaFee checkFee askFee I start)
+theorem Calls.hash (calls : Calls p lib H d fee shaFee checkFee askFee I start C)
     (image : Image p I start) : DoubleHash.Needs p lib H d shaFee I start where
   lends := {
     user := image.user
@@ -54,7 +54,7 @@ theorem Calls.hash (calls : Calls p lib H d fee shaFee checkFee askFee I start)
   makes := calls.makes
 
 /-- What calcSignatureHash needs below its frame. -/
-theorem Calls.legacy (calls : Calls p lib H d fee shaFee checkFee askFee I start)
+theorem Calls.legacy (calls : Calls p lib H d fee shaFee checkFee askFee I start C)
     (image : Image p I start) :
     Legacy.Needs p lib H (696 + d) (DoubleHash.cost H shaFee) I start where
   code := image.code _ (by simp [texts])
@@ -85,9 +85,9 @@ theorem Calls.legacy (calls : Calls p lib H d fee shaFee checkFee askFee I start
   hashes := ⟨688 + d, by omega, DoubleHash.hashes_run (calls.hash image) le_rfl⟩
 
 /-- What the opcode needs below its frame. -/
-theorem Calls.needs (calls : Calls p lib H d fee shaFee checkFee askFee I start)
+theorem Calls.needs (calls : Calls p lib H d fee shaFee checkFee askFee I start C)
     (image : Image p I start) (deep : 1144 + d ≤ depth) :
-    Needs p lib H depth fee (DoubleHash.cost H shaFee) checkFee askFee I start where
+    Needs p lib H depth fee (DoubleHash.cost H shaFee) checkFee askFee I start C where
   code := image.code _ (by simp [texts])
   build := ⟨72 + d, by omega, {
     constructor := image.code _ (by simp [texts])
@@ -126,7 +126,9 @@ theorem Calls.needs (calls : Calls p lib H d fee shaFee checkFee askFee I start)
         slices := ⟨d, by omega, calls.slices⟩
         deep := by omega } }⟩
     digest := ⟨696 + d, by omega, calls.legacy image⟩
-    check := ⟨d, by omega, {
+    user := image.user
+    dispatch := image.code _ (by simp [texts])
+    check := ⟨120 + d, by omega, calls.checks {
       user := image.user
       dispatch := image.code _ (by simp [texts])
       check := image.code _ (by simp [texts])
@@ -143,7 +145,7 @@ theorem Calls.needs (calls : Calls p lib H d fee shaFee checkFee askFee I start)
 theorem signatureHash_linked {code : List UInt8} {method : UInt8} {src tx : Word} {cap : Nat}
     (enter : GoEnter p H depth 56 btcdAMD64CalcSignatureHashBase btcdAMD64CalcSignatureHash I
       start s)
-    (calls : Calls p lib H d fee shaFee checkFee askFee I start) (image : Image p I start)
+    (calls : Calls p lib H d fee shaFee checkFee askFee I start C) (image : Image p I start)
     (deep : 936 + d ≤ depth)
     (given : Separators.Given p H ⟨s.regs 4, depth, 56⟩ s.mem src code cap) (ptr : s.regs 0 = src)
     (len : s.regs 3 = word code.length) (capAt : s.regs 1 = word cap)
@@ -164,9 +166,9 @@ theorem signatureHash_linked {code : List UInt8} {method : UInt8} {src tx : Word
 signature check. -/
 theorem checkSig_linked (entry : Entry sp g q sig s)
     (h : Kept p H layout sp g depth I start s.mem (popped q link key) 0 s.mem)
-    (calls : Calls p lib H d fee shaFee checkFee askFee I start) (image : Image p I start)
+    (calls : Calls p lib H d fee shaFee checkFee askFee I start C) (image : Image p I start)
     (deep : 1144 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
-    (given : Given p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index)
+    (given : Given p H ⟨sp, depth, layout.top⟩ s.mem q cur flags script sig key index C)
     (tx : body s.mem (q.vm + 8) = ctx.tx.body) (at_ : index = ctx.index)
     (room : checkCost H fee (DoubleHash.cost H shaFee) checkFee askFee q cur script sig s.mem ≤
       H.room s.mem) :

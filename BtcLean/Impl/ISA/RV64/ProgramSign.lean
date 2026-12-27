@@ -54,7 +54,7 @@ theorem witnessSignRun (boxes : Boxes p lib H) (makes : GoType.Makes p lib H e)
     (size : bytes.length = 25) (byte : bytes[24]'(by omega) = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m m true)
+    (inputs : SignInputs p V I old vm txs flags ctx m m true)
     (plain : readLE m (vm + word 82) 1 = 0) (clean : readLE m (vm + word 0) 4 &&& 32 = 0)
     (keyRead : Span I slices.key key.length ∧ Span p.readable slices.key key.length ∧
       ∀ i (hi : i < key.length), m (slices.key + word i) = key[i].toBitVec)

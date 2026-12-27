@@ -78,7 +78,7 @@ structure TimeCode (p : Permissions) (H : GoHeap) (I : Word → Prop) (start : M
     {s : State}, Kept p H layout sp g depth I start first [(112, 8, vm), (72, 8, link)] cost
       s.mem → 8 ≤ depth → Runs (base + word 35) sp g s → s.regs 6 = vm →
     UserSpan p.readable (vm + 288) 32 → readLE s.mem (vm + 288) 8 = main →
-    readLE s.mem (vm + 296) 8 = word (n + 1) → n < 1003 →
+    readLE s.mem (vm + 296) 8 = word (n + 1) → n + 1 < 2 ^ 31 →
     UserSpan p.readable (main + word (24 * n)) 24 →
     SliceAt s.mem (main + word (24 * n)) ptr len cap → readLE s.mem (vm + 312) 1 = 0 →
     CheckedArrives p s fun u => Enters btcdAMD64MakeScriptNumBase (base + word 197) sp g s.mem u ∧

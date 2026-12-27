@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext SpendError verifyTaproot verifyWitnessProgram)
+open BtcLean.Script (CheckContext SpendError verifyTaprootBy verifyWitnessProgramBy)
 open BtcLean.Script.Taproot (annex? annexTag stripAnnex)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -31,7 +31,7 @@ open Spend (taproot_eq taprootBit oneBesides annexed_eq)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs flagsArg checker vec src : Word} {P : SchnorrPlaces} {rows : List StackRow}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut} {flags : Script.Flags} {program : List UInt8}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut} {flags : Script.Flags} {program : List UInt8}
   {need : Nat} {verdict : Except SpendError Unit}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
@@ -59,11 +59,12 @@ def callPlaces (P : SchnorrPlaces) (C : ProgramCall) (row : StackRow) : SchnorrP
 
 /-- The objects of the spend do not depend on the call. -/
 theorem Spending.places {C : ProgramCall} {row : StackRow}
-    (h : Spending p H S base P ctx input out) (same : C.checker = P.this) :
-    Spending p H S base (callPlaces P C row) ctx input out := by
+    (h : Spending p H lib S base P ctx input out) (same : C.checker = P.this) :
+    Spending p H lib S base (callPlaces P C row) ctx input out := by
   have at_ : (callPlaces P C row).this = P.this := same
   exact { h with
     checker := at_ ▸ h.checker
+    kind := at_ ▸ h.kind
     checkerEven := at_ ▸ h.checkerEven
     first := at_ ▸ h.first
     body := at_ ▸ h.body
@@ -74,7 +75,7 @@ theorem Spending.places {C : ProgramCall} {row : StackRow}
 theorem runs_withoutFlag (input : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (off : flags.taproot = false) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) checker vec 0
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post hash flags' checker setting entry next
   subst hash
   rw [taproot_eq size, off] at next
@@ -84,7 +85,7 @@ theorem runs_withoutFlag (input : WitnessInput p H S base vec src rows)
 The call does not read the prepared hashes. -/
 theorem runs_empty (input : WitnessInput p H S base vec src []) (size : program.length = 32) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) checker vec 0
-      (verifyWitnessProgram flags ctx [] 1 program false) := by
+      (verifyWitnessProgramBy flags ctx [] 1 program false) := by
   cases on : flags.taproot with
   | false => exact runs_withoutFlag input size on
   | true =>
@@ -100,11 +101,11 @@ of the reference rule for every witness with at most one item besides the
 annex. -/
 theorem runs_keySpend (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
-    (spend : Spending p H S base P ctx input out) (items : WitnessInput p H S base vec src rows)
+    (spend : Spending p H lib S base P ctx input out) (items : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
     (key : (stripAnnex (rows.map StackRow.bytes)).length ≤ 1) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec 0
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   intro C mine k u post hash flags' checker setting entry next
   subst hash
   rw [taproot_eq size, on] at next

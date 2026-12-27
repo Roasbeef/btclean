@@ -28,7 +28,7 @@ open BtcLean.Script (Context Token)
 /-- The words that may change between two scripts. -/
 def turnWords (pl : Place) : List (Word × Nat) :=
   [(pl.vm + 128, 40), (pl.vm + 176, 112), (pl.vm + 168, 8), (pl.vm + 296, 8), (pl.vm + 328, 8),
-    (pl.vm + 376, 8), (pl.main, 24 * 1003), (pl.alt, 24 * 1000)]
+    (pl.vm + 376, 8), (pl.main, 24 * pl.rows), (pl.alt, 24 * 1000)]
 
 /-- The words that change in the default case. The main stack is not one of
 them, and neither is the list of scripts. -/
@@ -44,7 +44,7 @@ variable {j : Job} {w : Turn} {m heap : Memory} {cost : Nat} {rs : List (Word ×
   {q : Word × Nat}
 
 /-- An object of the loop that is apart from all changes keeps its bytes. -/
-theorem Ready.kept_apart (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
+theorem Primed.kept_apart (h : Primed j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
     (mem : q ∈ stillWords j.pl.vm ∨ q ∈ cells j.pl w.conds w.room j.ctx.sigVersion)
     (away : ∀ r ∈ rs, Apart q r) : ∀ x, Hits q x → heap x = m x := by
   intro x hit
@@ -57,7 +57,7 @@ theorem Ready.kept_apart (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m
 
 /-- The fields for the witness program are apart from an object of the loop that is
 apart from the words that only the loop changes. -/
-theorem Ready.fields_apart (h : Ready j w m) (own : GoOwned j.p j.H w.a w.I q.1 q.2 m)
+theorem Primed.fields_apart (h : Primed j w m) (own : GoOwned j.p j.H w.a w.I q.1 q.2 m)
     (away : ∀ r ∈ stillWords j.pl.vm, Apart r q) : Apart (j.pl.vm + 384, 48) q := by
   have span := h.holds.fields (P := fun x => ¬Hits q x)
     (fun x mem => Nat.not_lt.mpr (own.apart x mem))
@@ -67,7 +67,7 @@ theorem Ready.fields_apart (h : Ready j w m) (own : GoOwned j.p j.H w.a w.I q.1 
   exact span.2 i lt
 
 /-- They keep their bytes if they are apart from all changes. -/
-theorem Ready.fields_kept (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
+theorem Primed.fields_kept (h : Primed j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
     (away : ∀ r ∈ rs, Apart (j.pl.vm + 384, 48) r) :
     ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by
   have span := h.holds.fields h.frame.safe fun r mem => (h.holds.still r mem).safe
@@ -114,14 +114,14 @@ theorem field_apart {vm : Word} (_ : vm.toNat + 440 ≤ 2 ^ 64) (off n l k : Nat
 
 /-- The words that may change between two scripts are apart from the slice of the
 conditionals and from the fields for the witness program. -/
-theorem Ready.turn_apart (h : Ready j w m) :
+theorem Primed.turn_apart (h : Primed j w m) :
     (∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 352, 24) r) ∧
       ∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 384, 48) r := by
   have fits := h.holds.engine.read.1
   have fields {q : Word × Nat} (mem : q ∈ cells j.pl w.conds w.room j.ctx.sigVersion) :
       Apart (j.pl.vm + 384, 48) q :=
     h.fields_apart (h.holds.owned q mem) fun r one => h.holds.clear r one q mem
-  have stack : Apart (j.pl.vm + 352, 24) (j.pl.main, 24 * 1003) ∧
+  have stack : Apart (j.pl.vm + 352, 24) (j.pl.main, 24 * j.pl.rows) ∧
       Apart (j.pl.vm + 352, 24) (j.pl.alt, 24 * 1000) := by
     · have at_ (i : Nat) (lt : i < 8) :
           i < (cells j.pl w.conds w.room j.ctx.sigVersion).length := by
@@ -156,7 +156,7 @@ theorem Ready.turn_apart (h : Ready j w m) :
 
 /-- The changes between two scripts keep the slice of the conditionals and the
 fields for the witness program. -/
-theorem Ready.turn_kept (h : Ready j w m)
+theorem Primed.turn_kept (h : Primed j w m)
     (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
     (∀ x, Hits (j.pl.vm + 352, 24) x → heap x = m x) ∧
       ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x :=
@@ -165,10 +165,10 @@ theorem Ready.turn_kept (h : Ready j w m)
 
 /-- The changes of the default case also keep the main stack and the list of
 scripts. -/
-theorem Ready.advance_kept (h : Ready j w m)
+theorem Primed.advance_kept (h : Primed j w m)
     (spent : GoSpent j.H w.a.sp (advanceWords j.pl) cost m heap) :
     (∃ items, w.st.stack = items.map Item.bytes ∧
-      Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) ∧
+      Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items) ∧
       ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x := by
   have fits := h.holds.engine.read.1
   have at_ (i : Nat) (lt : i < 8) : i < (cells j.pl w.conds w.room j.ctx.sigVersion).length := by
@@ -180,7 +180,7 @@ theorem Ready.advance_kept (h : Ready j w m)
     (h.holds.clear r mem _ (List.getElem_mem (at_ i lt))).symm
   constructor
   · obtain ⟨items, eq, old⟩ := h.holds.stack
-    have rows : ∀ x, Hits (j.pl.main, 24 * 1003) x → heap x = m x := by
+    have rows : ∀ x, Hits (j.pl.main, 24 * j.pl.rows) x → heap x = m x := by
       refine h.kept_apart spent (.inr (by simp [cells])) fun r mem => ?_
       simp only [advanceWords, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
@@ -254,7 +254,10 @@ theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8
     have := read_part kept (e.read.field off n fits).1 inner
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
   have version : ({ j.ctx with script := script } : Context).sigVersion = .base := base
-  refine h.next wide fresh ⟨rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_
+  have small : w.st.stack.length + 0 ≤ 1000 := by
+    have := h.small
+    omega
+  refine ⟨h.next wide fresh ⟨rfl, rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_, small⟩
   · rw [version]
     nofun
   · rw [version]
@@ -266,7 +269,7 @@ theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8
       (part (off := 352) (n := 24) 16 8 record (by decide) (by decide)).trans old.2.2⟩
   have program := part (off := 384) (n := 48) 8 8 fields (by decide) (by decide)
   exact {
-    engine := e.next grow ⟨rfl, rfl, rfl⟩ rfl
+    engine := e.next grow ⟨rfl, rfl, rfl, rfl⟩ rfl
       ⟨(part (off := 128) (n := 24) 0 8 scripts (by decide) (by decide)).trans e.scripts.1,
         (part (off := 128) (n := 24) 8 8 scripts (by decide) (by decide)).trans e.scripts.2⟩
       index (entry.kept grow)
@@ -275,7 +278,6 @@ theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8
       obtain ⟨items, eq, held⟩ := stack
       exact ⟨items, eq, held.1, held.2.1, held.2.2.1, fun x mem =>
         ⟨(held.2.2.2 x mem).1.mono fun _ s => ⟨s.1, .inl s.2⟩, (held.2.2.2 x mem).2⟩⟩
-    small := by have := h.small; change w.st.stack.length ≤ 1000; omega
     altStack := zeros.1
     count := zeros.2.1
     separator := zeros.2.2
@@ -290,7 +292,9 @@ theorem Ready.advance_new {i cap spare : Nat} {text : Word} {script : List UInt8
       change TapHolds _ _ _ _ _ j.ctx.sigVersion
       rw [base]
       trivial
-    enough := enough }
+    enough := by
+      rw [Job.hoard_other (by change j.ctx.sigVersion ≠ _; rw [base]; decide)]
+      exact enough }
 
 /-- After the stores of the default case the loop is ready for the script with
 the number `i`. -/

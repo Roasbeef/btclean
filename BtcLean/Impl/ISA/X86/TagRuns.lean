@@ -1,4 +1,5 @@
 import BtcLean.Crypto.Secp256k1.TaggedHash
+import BtcLean.Impl.ISA.TagMessage
 import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.X86.GoNew
@@ -23,13 +24,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 namespace TagHash
 
-/-- The only message in the list of slices at `list`. -/
-def Message (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (list : Word)
-    (input : List UInt8) : Prop :=
-  Source p H a m list 24 ∧ readLE m (list + 8) 8 = word input.length ∧
-    input.length ≤ (readLE m (list + 16) 8).toNat ∧
-    Source p H a m (readLE m list 8) input.length ∧
-    ShaReply.argument m (readLE m list 8) (word input.length) = input
+open BtcLean.Impl.ISA.TagHash (Message)
 
 /-- The premises about the arguments of TaggedHash: the bytes of the tag are
 inputs, and the list has one message. -/

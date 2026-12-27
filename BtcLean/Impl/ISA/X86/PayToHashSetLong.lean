@@ -35,7 +35,7 @@ structure Pass (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : W
   /-- The table. -/
   tabled : Tabled p H ⟨sp, depth, Set.layout.top⟩ I first rs vm main cap s.mem
   /-- It is not much longer than necessary. -/
-  bound : cap ≤ 1003 + 2 * n
+  bound : cap = 1003 ∨ cap ≤ 2 * n
   /-- The head of the loop. -/
   run : Runs (Set.here + 75) sp g s
   /-- The registers. -/
@@ -73,7 +73,7 @@ theorem Pass.append {ptr len room : Word}
       (fee + (cap - 1003) * rate) s.mem)
     (t : Tabled p H ⟨sp, depth, Set.layout.top⟩ I first rs vm main cap s.mem)
     (code : Linked p I start (Set.here, btcdAMD64SetStack)) (user : Canonical p)
-    (tables : Opcodes p I start) (mine : (vm + 288, 24) ∈ rs) (bound : cap ≤ 1003 + 2 * n)
+    (tables : Opcodes p I start) (mine : (vm + 288, 24) ∈ rs) (bound : cap = 1003 ∨ cap ≤ 2 * n)
     (free : i < cap) (small : n < 2 ^ 29) (run : Runs (Set.here + 237) sp g s)
     (regs : s.regs 0 = word i ∧ s.regs 1 = word n ∧ s.regs 2 = vm + 288 ∧ s.regs 6 = src)
     (row : s.regs 3 = word (i + 1) ∧ s.regs 12 = main ∧ s.regs 10 = ptr ∧ s.regs 11 = len ∧
@@ -83,7 +83,8 @@ theorem Pass.append {ptr len room : Word}
     CheckedArrives p s fun u => Pass p H sp g depth I start first rs vm src link n rate fee main cap
       (i + 1) u := by
   refine arrives_mono (Set.appends b code user tables run regs.1 regs.2.1 regs.2.2.1 regs.2.2.2
-    row.1 row.2.1 row.2.2.1 row.2.2.2.1 row.2.2.2.2 t.header mine t.table (by omega) t.place)
+    row.1 row.2.1 row.2.2.1 row.2.2.2.1 row.2.2.2.2 t.header mine t.table (by omega)
+    (t.place.imp_left And.left))
     fun u ⟨run, regs, b, m1, eq, slice, writes, grown⟩ => ?_
   have off {k : Nat} (o : Nat) (fits : o + k ≤ 24) :
       Clear [(main + word (24 * i), 24)] (vm + 288 + word o) k := .single
@@ -176,7 +177,7 @@ theorem Pass.next (h : Pass p H sp g depth I start first rs vm src link n rate f
     fun y ⟨run, regs, row, b3, words, effect⟩ => ?_
   have fresh := moved.fresh.before (b.effect.grown.trans k.effect.grown)
   have t2 : Tabled p H ⟨sp, depth, Set.layout.top⟩ I first rs vm (x.regs 0) cap' y.mem :=
-    .renew header2 fresh own used (by have := moved.size.1; omega) effect.grown
+    .renew header2 fresh own moved.lined used (by have := moved.size.1; omega) effect.grown
       ⟨words.1, words.2.1⟩
   have old : Source p H ⟨sp, depth, Set.layout.top⟩ v.mem main (24 * cap) := .owned t.table
   have away : Clear [(vm + 288, 24)] (x.regs 0) (24 * cap') := .single t2.apart

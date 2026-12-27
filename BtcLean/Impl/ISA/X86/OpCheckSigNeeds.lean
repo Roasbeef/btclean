@@ -20,9 +20,10 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 /-- The code and the callees with `depth` bytes of stack below the frame of the
 opcode. One parse call takes at most `fee` from the heap, the double hash at
 most `hashFee`, the ECDSA call at most `checkFee` and errors.As at most
-`askFee`. -/
+`askFee`, with a signature cache that `C` allows. -/
 structure Needs (p : Permissions) (lib : Library) (H : GoHeap)
-    (depth fee hashFee checkFee askFee : Nat) (I : Word → Prop) (start : Memory) : Prop where
+    (depth fee hashFee checkFee askFee : Nat) (I : Word → Prop) (start : Memory)
+    (C : Word → Prop := (· = 0)) : Prop where
   /-- The opcode itself. -/
   code : Linked p I start (btcdAMD64OpcodeCheckSigBase, btcdAMD64OpcodeCheckSig)
   /-- The verifier constructor has enough stack. -/
@@ -30,7 +31,7 @@ structure Needs (p : Permissions) (lib : Library) (H : GoHeap)
   /-- The method that selects a verifier. -/
   dispatch : Linked p I start (btcdAMD64SigVerifierVerifyBase, btcdAMD64SigVerifierVerify)
   /-- The verify method has enough stack. -/
-  verify : ∃ d, 8 + (192 + d) ≤ depth ∧ BaseVerify.Needs p lib H d hashFee checkFee I start
+  verify : ∃ d, 8 + (192 + d) ≤ depth ∧ BaseVerify.Needs p lib H d hashFee checkFee I start C
   /-- The allocation of an object. -/
   make : Linked p I start (btcdAMD64NewObjectBase, btcdAMD64NewObject)
   /-- The descriptor of a script error. -/
@@ -46,15 +47,16 @@ structure Needs (p : Permissions) (lib : Library) (H : GoHeap)
   classifies : ∃ d, 8 + d ≤ depth ∧ Classifies p lib H d askFee I start
 
 variable {p : Permissions} {lib : Library} {H : GoHeap}
-  {depth fee hashFee checkFee askFee : Nat} {I : Word → Prop} {start : Memory}
+  {depth fee hashFee checkFee askFee : Nat} {I : Word → Prop} {start : Memory} {C : Word → Prop}
 
 /-- The addresses are canonical. -/
-theorem Needs.user (h : Needs p lib H depth fee hashFee checkFee askFee I start) : Canonical p :=
+theorem Needs.user (h : Needs p lib H depth fee hashFee checkFee askFee I start C) :
+    Canonical p :=
   let ⟨_, _, needs⟩ := h.build
   needs.parser.user
 
 /-- A CALL has enough stack. -/
-theorem Needs.deep (h : Needs p lib H depth fee hashFee checkFee askFee I start) :
+theorem Needs.deep (h : Needs p lib H depth fee hashFee checkFee askFee I start C) :
     8 ≤ depth := by
   obtain ⟨d, le, _⟩ := h.build
   omega

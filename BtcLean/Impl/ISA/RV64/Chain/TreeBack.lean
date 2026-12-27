@@ -274,8 +274,8 @@ theorem leads_treeBack (code : Linked p CoreTreeRV64.image m) (tree : SetHeader 
     have above := shown _ (planted.parent y mem)
     have go (v : Nat → Word) (v14 : v 14 = y) (kept : Keeps calm v r) :=
       walk (c := c) (xs := xs ++ [x]) (ys := zs) code planted (by simp [before]) inner
-        (fun y mem => shown y (.tail _ mem)) v14 kept (fun z last => ends z (by simpa using last.symm))
-        fun none => by simp at none
+        (fun y mem => shown y (.tail _ mem)) v14 kept
+        (fun z last => ends z (by simpa using last.symm)) fun none => by simp at none
     cases c
     all_goals
       dsimp only [backBase, backImage] at code' go ⊢

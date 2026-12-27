@@ -21,11 +21,11 @@ namespace BtcLean.Impl.ISA.X86.TapCheckSig
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Context ExecState ScriptError SpendContext SpendError)
+open BtcLean.Script (Context ExecState ScriptError SpendChecker SpendError)
 open BtcLean.Script.Interpreter (checkSignature codeSeparatorPosition)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
-variable {c : Context} {s : ExecState} {sig key : List UInt8} {ctx : SpendContext}
+variable {c : Context} {s : ExecState} {sig key : List UInt8} {sc : SpendChecker}
   {annex : Option (List UInt8)} {leaf : Hash256}
 
 /-- The budget after the check. -/
@@ -90,14 +90,14 @@ theorem answer_ok {bit : Bool} (tap : c.sigVersion = .tapscript)
 
 /-- With the Schnorr check the reference has its verdict. -/
 theorem tails_answer (tap : c.sigVersion = .tapscript)
-    (checker : c.checker = ctx.signatureChecker annex (some leaf))
+    (checker : c.checker = sc.signatureChecker annex (some leaf))
     (yes : Tails sig key s.validationWeight) :
     checkSignature c s sig key =
-      match ctx.checkSchnorrSignature annex
+      match sc.checkSchnorr annex
           (some { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition s }) sig
           key with
       | .ok _ => .ok (true, { s with validationWeight := s.validationWeight - 50 })
-      | .error e => .error (SpendContext.schnorrScriptError e) := by
+      | .error e => .error (Script.SpendContext.schnorrScriptError e) := by
   obtain ⟨full, big, size⟩ := yes
   unfold checkSignature
   rw [tap, checker]
@@ -110,17 +110,17 @@ theorem tails_answer (tap : c.sigVersion = .tapscript)
   simp only [this, Bool.not_false, ite_true, Bool.true_and, decide_eq_true_eq, keep, ite_false,
     filled, size, decide_true]
   change (do
-    let _ ← (ctx.checkSchnorrSignature annex
+    let _ ← (sc.checkSchnorr annex
       (some { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition s }) sig
-        key).mapError SpendContext.schnorrScriptError
+        key).mapError Script.SpendContext.schnorrScriptError
     Except.ok (true, { s with validationWeight := s.validationWeight - 50 })) = _
-  generalize ctx.checkSchnorrSignature annex _ sig key = v
+  generalize sc.checkSchnorr annex _ sig key = v
   cases v <;> rfl
 
 /-- The status of a failed Schnorr check. -/
 theorem number_status (e : SpendError) :
     Core.SchnorrVerdict.number e =
-      word (Spend.statusCode (SpendContext.schnorrScriptError e)).toNat := by
+      word (Spend.statusCode (Script.SpendContext.schnorrScriptError e)).toNat := by
   cases e <;> rfl
 
 end BtcLean.Impl.ISA.X86.TapCheckSig

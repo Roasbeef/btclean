@@ -20,14 +20,14 @@ open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (SigVersion SpendContext findAndDelete pushEncoding)
+open BtcLean.Script (SigVersion CheckContext findAndDelete pushEncoding)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m heap : Memory} {fs data old out table tx cache d : Word} {E : EvalCall}
   {mine more rest : List (Word × Nat)} {k j n i c cap room outCap : Nat}
   {code last pat : List UInt8} {rows : List StackRow} {q : Nat → Word} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
+  {post : State → Prop} {ctx : CheckContext} {flags : Script.Flags} {version : SigVersion}
 
 /-- The return link of a call keeps the slots of the frame. -/
 theorem link_keeps {sp g' back target : Word} {o : Word} {i : Nat} {g : Nat → Word} {t : State}
@@ -41,7 +41,7 @@ theorem link_keeps {sp g' back target : Word} {o : Word} {i : Nat} {g : Nat → 
 /-- After a use of the pushed signature its block is freed. -/
 private theorem dropGive
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (mid : Middle H S first E false k data cap code (scriptBlocks d c) u.mem)
     (pushed : HeapScript u.mem (E.sp + 1056#64) d c pat)
     (site : CallSite E.sp fs q (evalEntry + 16951) u) (frame : q 5 = E.sp + 1840#64)
@@ -131,7 +131,7 @@ private theorem dropGive
 /-- One signature is removed from the script code. -/
 private theorem dropOne {e : Nat}
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags .base)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags .base)
     (mid : Middle H S first E false (k + 19) data cap code [] u.mem)
     (limit : slack code.length ≤ heapLimit)
     (site : CallSite E.sp fs q (evalEntry + 16248) u) (frame : q 5 = E.sp + 1840#64)
@@ -263,7 +263,7 @@ def stripped (version : SigVersion) (code sig : List UInt8) : List UInt8 :=
 /-- One round of the loop. -/
 private theorem dropRound {e : Nat}
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version)
     (mid : Middle H S first E false (k + 19) data cap code [] u.mem)
     (limit : slack code.length ≤ heapLimit)
     (site : CallSite E.sp fs q (evalEntry + 16248) u) (frame : q 5 = E.sp + 1840#64)
@@ -301,7 +301,7 @@ private theorem dropRound {e : Nat}
 /-- The loop removes the signatures from the first one on. -/
 theorem dropLoop
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version) :
+    (spend : EvalSpend p H lib S base E table tx cache ctx flags version) :
     ∀ (sigs : List (List UInt8)) {e k : Nat} {data : Word} {cap : Nat} {code : List UInt8}
       {q : Nat → Word} {u : State}, sigs ≠ [] →
     Middle H S first E false (k + 19 * sigs.length) data cap code [] u.mem →

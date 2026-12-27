@@ -28,18 +28,20 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link : Word}
   {depth d fee hashFee checkFee askFee index cost taken : Nat} {I : Word → Prop}
   {start first mid : Memory} {q : Args} {cur : Cursor} {flags : Script.Flags}
-  {script sig key : List UInt8} {s : State} {w bit : Bool}
+  {script sig key : List UInt8} {s : State} {w bit : Bool} {C : Word → Prop}
 
-/-- From the new verifier to the verdict. The memory `mid` is the one at the
-return of the constructor. -/
+/-- From the new verifier to the verdict, for a key that parses and a signature
+cache that `C` allows. The memory `mid` is the one at the return of the
+constructor. -/
 theorem checked_by
     (before : Kept p H layout sp g depth I start first (saved q link sig) taken mid)
     (h : Kept p H layout sp g depth I start mid (saved q link sig) 0 s.mem)
     (mem_ : s.mem = Execute.verifierMoves mid sp)
-    (needs : Needs p lib H depth fee hashFee checkFee askFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee askFee I start C)
     (run : Runs (here + 2318) sp g s)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index)
-    (filled : 0 < sig.length) (tag : readLE mid sp 1 = SigParse.Construct.tag w)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index C)
+    (filled : 0 < sig.length) (keyed : Spend.keyParses key = true)
+    (tag : readLE mid sp 1 = SigParse.Construct.tag w)
     (fields : Holds mid (sp + 8) ((SigParse.Verifier.made q cur).fields (script.drop cur.sep) sig
       key (sig.getLast (List.ne_nil_of_length_pos filled)))) (deep : 8 + d ≤ depth)
     (runs : ∀ t, GoEnter p H d 16 SigVerify.here btcdAMD64SigVerifierVerify I start t →
@@ -50,7 +52,7 @@ theorem checked_by
       readLE t.mem (sp + word 424) 1 = SigParse.Construct.tag w →
       BaseVerify.Given p H ⟨t.regs 4, d, 16⟩ t.mem (sp + word 424 + 8)
         (SigParse.Verifier.made q cur) (script.drop cur.sep) sig key
-        (sig.getLast (List.ne_nil_of_length_pos filled)) index →
+        (sig.getLast (List.ne_nil_of_length_pos filled)) index C →
       Served p lib (fun u => Back t u ∧ (u.regs 0).truncate 8 = (if bit then 1 else 0 : BitVec 8) ∧
         GoEffect p writerAssert H (t.regs 4) [(t.regs 4 + 8, 8)] cost t.mem u.mem) t) :
     Served p lib (Verdict p H sp g depth I start first q link sig bit (taken + cost)) s := by
@@ -92,7 +94,7 @@ theorem checked_by
   have left := (h.entered at1 some').effect.grown.room
   refine (runs t (at1.enter h1.frame needs.dispatch deep (by decide) (by decide)) at1 k1
     (by omega) t0 (k1.lot at1 deep (by decide) (show 424 + 1 ≤ layout.top by decide))
-    ((still 424 1 (by decide)).trans record.1) (lent.verify filled source fields')).bind
+    ((still 424 1 (by decide)).trans record.1) (lent.verify filled keyed source fields')).bind
     fun u ⟨back, bit, effect⟩ => ?_
   have h2 := h1.called at1 some' effect (of_decide_eq_true rfl) (by decide)
   refine Served.block (settle h2 code user (at1.back back)) fun v ⟨tested, mem2⟩ =>

@@ -55,7 +55,7 @@ def checker : SignatureChecker :=
 
 /-- The objects of the loop. -/
 def place : Place :=
-  ⟨0xC0000, 0xD0000, 0xE0000, 0xF0000, 2, 1, 0xF0100, 5, 0⟩
+  ⟨0xC0000, 0xD0000, 0xE0000, 0xF0000, 2, 1, 0xF0100, 5, 0, 1003⟩
 
 /-- The run of the script. An opcode may use 256 bytes of heap and 1024 bytes
 of stack. -/
@@ -229,6 +229,7 @@ private theorem engine : Engine access Fixed job.ctx place memory where
     · exact input (0xC01A0, 8) (by decide) (by decide) (by decide) (by decide)
   flags := by decide +kernel
   main := by decide +kernel
+  wide := by decide
   alt := by decide +kernel
   lax := by decide +kernel
   scripts := by decide +kernel
@@ -287,7 +288,7 @@ theorem given : Given job visit memory where
   frame := frame
   area := by decide
   holds := holds
-  small := by decide
+  small := .of_small _ (by decide) (by decide)
   data := ⟨⟨by decide, fun _ no => absurd no (Nat.not_lt_zero _)⟩,
     fun _ no => absurd no (Nat.not_lt_zero _), by decide, by decide, by decide⟩
   plain _ := rfl
@@ -302,8 +303,8 @@ theorem given : Given job visit memory where
   enabled := by decide
   reached := by decide
   extra := trivial
-  enough := by
-    change 256 ≤ 8 * (arena.size - arena.used memory)
+  rich := by
+    change 256 + 0 ≤ 8 * (arena.size - arena.used memory)
     rw [empty]
     decide
 

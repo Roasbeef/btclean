@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (TapNumbers Tapscript leaf_longest tapEval)
 open BtcLean.Impl.ISA.X86.Eval.Consensus (argument)
-open BtcLean.Script (SpendContext SpendError verifyWitnessProgram witnessSerializedSize)
+open BtcLean.Script (CheckContext SpendError verifyWitnessProgramBy witnessSerializedSize)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 open BtcLean.Secp256k1 (Point)
 open Core.SecpParse (Faithful)
@@ -35,14 +35,14 @@ open CoreWitness
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {cell vec src checker word table tx : Word} {P : SchnorrPlaces}
-  {need least cost : Nat} {rows : List StackRow} {ctx : SpendContext} {input : TxIn}
+  {need least cost : Nat} {rows : List StackRow} {ctx : CheckContext} {input : TxIn}
   {out : TxOut} {flags : Script.Flags} {program : List UInt8} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {verdict : Except SpendError Unit}
 
 /-- Each tapscript that the witness reveals has its run from the call of
 EvalScript, with at most `cost` requests. -/
 def LeafRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (cell checker : Word) (flags : Script.Flags) (ctx : SpendContext)
+    (base : Memory) (cell checker : Word) (flags : Script.Flags) (ctx : CheckContext)
     (rows : List StackRow) (program : List UInt8) (cost : Nat) : Prop :=
   ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
       (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
@@ -60,7 +60,7 @@ def LeafRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × 
 the reference run of one of them stops at a number that is too long, the
 library needs the C++ exception runtime. -/
 theorem leafRuns_every (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (throws : ¬TapNumbers flags ctx (rows.map StackRow.bytes) program → Throws p H lib S base) :
     LeafRuns p H lib S base cell P.this flags ctx rows program
@@ -73,7 +73,7 @@ theorem leafRuns_every (services : Services p H lib S base encode pair)
 /-- The general script loop runs every tapscript that the witness reveals, if
 the reference run of none of them stops at a number that is too long. -/
 theorem leafRuns_loop (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H lib S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (numbers : TapNumbers flags ctx (rows.map StackRow.bytes) program) :
     LeafRuns p H lib S base cell P.this flags ctx rows program
@@ -94,12 +94,12 @@ witness and every set of flags, given that each tapscript that the witness
 reveals has its run from the call of EvalScript. -/
 theorem runs_taproot (sha : lib.Covers (CoreSha.library p))
     (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
-    (rep : Faithful encode pair) (spend : Spending p H S base P ctx input out)
+    (rep : Faithful encode pair) (spend : Spending p H lib S base P ctx input out)
     (tools : Committing p H S base) (tap : TapLinked p H S base)
     (items : WitnessInput p H S base vec src rows) (size : program.length = 32)
     (leaf : LeafRuns p H lib S base cell P.this flags ctx rows program cost) :
     Runs p H lib S base cell program (argument flags) P.this vec (cost + stackUnits rows)
-      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
+      (verifyWitnessProgramBy flags ctx (rows.map StackRow.bytes) 1 program false) := by
   cases on : flags.taproot with
   | false => exact Runs.more (runs_withoutFlag sha items size on) (Nat.zero_le _)
   | true =>

@@ -71,12 +71,12 @@ theorem SplitCondition.observeAt
   have count : readLE out (vm + 296) 8 = word (d + 1) := by
     simpa [BitVec.add_assoc] using header.2.1
   obtain ⟨u, path, arg⟩ :=
-    toPopTop fits check.1 check.2.1 check.2.2.2 write align top
+    toPopTop (by omega) check.1 check.2.1 check.2.2.2 write align top
       (by rw [thread]; exact ctx.access.guard) (by rw [thread]; exact room)
       engine.1.2.1 engine.2.2.1 (separate clear).1 receiver last dest state.plain state.clean count
   rw [thread] at arg
   obtain ⟨_, v, run, _, ret, result⟩ :=
-    arg.stackTop fits pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
+    arg.stackTop (by omega) pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
       ctx.access.guard (separate (free _ _ ctx.guard ctx.apart)).1 room
       engine.1.2.1 engine.2.2.1 engine.2.1
       (items.1.2.1.field (24 * d) 24 (by omega)) slot.2.1

@@ -44,17 +44,23 @@ def codeParts : List Segment :=
     .image Witness.Code.anchor.base Witness.Code.anchor.image]
 
 /-- The caller's memory with the transaction, the witness, the six functions
-and the parts of an exception. -/
-def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
+and the parts of an exception. The method table of the checker is at
+`table`. -/
+def witnessedBy (table : Word) (body : TxBody) (i : Nat) (coin : Coin)
+    (items : List (List UInt8)) : Memory :=
   thrown (Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
-    (dataParts coreAMD64TransactionCheckerSlot body i coin items))
+    (dataParts table body i coin items))
+
+/-- The same with the checker of the generic class. -/
+def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
+  witnessedBy coreAMD64TransactionCheckerSlot body i coin items
 
 /-- The functions do not overlap. -/
 private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +kernel
 
 /-- The addresses of the six functions and of the data. -/
 def freeRanges : List (Nat × Nat) :=
-  (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+  (0x3600000, 0x50000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
 /-- The parts of an exception lie elsewhere. -/
 private theorem codesApart : ∀ s ∈ throwParts, ∀ c ∈ codeParts,
@@ -83,7 +89,7 @@ theorem dataInstalled (small : pk.length ≤ 10000) (limits : WitnessLimits item
   intro s mem j lt
   have place := dataPlace limits s mem
   have at_ := byteAt (by omega) lt
-  exact ((free small (r := (0x3600000, 0x4000000)) List.mem_cons_self (by omega)
+  exact ((free small (r := (0x3600000, 0x50000000)) List.mem_cons_self (by omega)
     (by omega)).trans (thrown_kept (.inr (by omega)))).trans
       (Segment.installedWith (dataOrdered limits) mem j lt)
 

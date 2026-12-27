@@ -41,9 +41,10 @@ theorem low_count (n : Nat) : (word n).truncate 32 = BitVec.ofNat 32 n :=
 
 /-- A method that returned with the items `r` or with an error. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Method.MethodOutcome.shuffled {p : Permissions} {H : GoHeap}
-    {sp vm main : Word} {m : Memory} {t : State} {r : Option (List Item)}
-    (h : MethodOutcome p H sp (vm + 288) main 1003 n m t r) :
-    Shuffled H sp vm main n (H.charge 24) m (t.regs 10) t.mem r := by
+    {sp vm main : Word} {rows : Nat} {m : Memory} {t : State}
+    {r : Option (List Item)}
+    (h : MethodOutcome p H sp (vm + 288) main rows n m t r) :
+    Shuffled H sp vm main rows n (H.charge 24) m (t.regs 10) t.mem r := by
   cases r with
   | none => exact ⟨h.2, h.1.ne_nil⟩
   | some ys => exact ⟨h.2.2.2.wider (fun _ mem => mem) (Nat.zero_le _), h.1, h.2.2.1⟩
@@ -59,12 +60,12 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
     (text : ∀ (v : Visit) m, j.extra v.I m → Linked j.p v.I m (base, image))
     (run : ∀ (v : Visit) (s : State) items, j.extra v.I s.mem → args j.pl.vm
         (Tokenizer.record TokenizerImages.btcdRV64OpcodesBase op) v.data s.regs →
-      GoEnter j.p j.H j.need (8 + n) base image v.I s.mem s → items.length ≤ 1000 →
-      ScriptStack.Owned j.p j.H ⟨s.regs 2, j.need, 8 + n⟩ v.I (j.pl.vm + 288) j.pl.main 1003
+      GoEnter j.p j.H j.need (8 + n) base image v.I s.mem s → items.length + adds op ≤ j.pl.rows →
+      ScriptStack.Owned j.p j.H ⟨s.regs 2, j.need, 8 + n⟩ v.I (j.pl.vm + 288) j.pl.main j.pl.rows
         s.mem →
-      ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items →
+      ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main j.pl.rows items →
       j.H.charge 24 ≤ j.H.room s.mem →
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main j.pl.rows n
         (j.H.charge 24) s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
@@ -92,8 +93,10 @@ theorem drop_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.
         (by rw [a.2, low_count]) some' (by omega) owned holds room).mono
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
+omit few in
 /-- DupN for an opcode that copies the top `n` items. -/
-theorem dup_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem dup_runs (more : n ≤ adds op)
+    (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64DupNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (n - 1) n) mem same
@@ -104,7 +107,8 @@ theorem dup_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.b
         fun _ h => ⟨h.1, h.2.shuffled⟩
 
 /-- OverN for an opcode that copies the `n` items below the top `n`. -/
-theorem over_runs (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
+theorem over_runs (more : n ≤ adds op)
+  (same : ∀ items, shuffle (Opcode.ofByte op) (items.map Item.bytes) =
       (StackMoves.copies (2 * n - 1) n items).map (List.map Item.bytes)) :
     Runs j lib btcdRV64OverNBase (stackArgs n) op :=
   shuffle_leaves (n := 16) (· 10) (StackMoves.copies (2 * n - 1) n) mem same
@@ -164,7 +168,7 @@ theorem methods_run (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p 
       (rules _).2.2.2.1
   · exact dup_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.1
-  · exact over_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
+  · exact over_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.2.1
   · exact rot_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.2.2.2.1
@@ -174,7 +178,7 @@ theorem methods_run (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p 
       (rules _).2.1
   · exact dup_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.1
-  · exact over_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
+  · exact over_runs code deep fee (by decide) (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.1
   · exact rot_runs code deep fee (by decide) (by decide) (by decide) fun _ =>
       (rules _).2.2.2.2.2.2.2.1
@@ -210,7 +214,7 @@ theorem tuck_runs (code : ∀ (v : Visit) m, j.extra v.I m → MethodCode j.p li
     (fun items => (StackMoves.shuffle_methods Item.bytes items).2.2.2.2.2.2.2.2.2.2.2.2)
     (fun _ _ => StackMoves.tuck_mem) (by decide) fee (fun v m x => (code v m x).tuck)
     fun v s _ x a enter few owned holds room =>
-      (Tuck.tuck_run enter (code v _ x).tuck (code v _ x).needs deep a owned holds (by omega)
-        room).mono fun _ h => ⟨h.1, h.2.shuffled⟩
+      (Tuck.tuck_run enter (code v _ x).tuck (code v _ x).needs deep a owned holds
+        (by have : adds 125 = 1 := rfl; omega) room).mono fun _ h => ⟨h.1, h.2.shuffled⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue witnessRule
   flagMasks)
 open CoreSpend hiding Linked
 open CoreEval
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
@@ -31,7 +31,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' table tx cache dst : Word} {R : VerifyCall}
   {mine : List (Word × Nat)} {k cap cap' need rest : Nat} {rows rows' : List StackRow}
-  {u : State} {post : State → Prop} {ctx : SpendContext}
+  {u : State} {post : State → Prop} {ctx : CheckContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8} {last : Except SpendError Unit}
 
@@ -94,7 +94,7 @@ structure RedeemEnds (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : 
 /-- If the redeem script is not a witness program, only the rule for an
 unexpected witness is left. -/
 theorem witnessEnds (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (stack : List (List UInt8)) :
     RedeemEnds p H lib S base start R code stack (witnessRule flags R.items) 0 := by
@@ -231,14 +231,14 @@ private theorem prepare (services : Services p H lib S base encode pair)
 /-- From the third call to the return, for any end after a true top. -/
 theorem runRedeemWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + rest + need) u.mem (heldCells R dst code.length)
       out cap rows out' cap' rows' (heldBlocks dst code.length))
     (held : HeldScript u.mem R dst code)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
     (runs : Runnable (Throws p H lib S base) .base flags ctx need code (stackItems rows))
     (few : rows.length ≤ 1000)
-    (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
+    (ends : ∀ stack, Script.eval flags .base (ctx.spendChecker.signatureChecker none none) 0 code
       (stackItems rows) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start R code stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
@@ -261,7 +261,8 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
   dsimp only at *
   have linked := fixed.linked.work fixed.ses h2.work
   unfold redeemWith at next
-  generalize Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0 code
+  generalize Script.eval flags .base (ctx.spendChecker.signatureChecker Option.none Option.none) 0
+    code
     (stackItems rows) = result at *
   cases result with
   | error e =>

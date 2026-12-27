@@ -64,7 +64,7 @@ structure Closed (j : Job) (w : Turn) (m heap : Memory) (items : List Item) : Pr
   /-- They are within the limit. -/
   few : items.length ≤ 1000
   /-- They are in the memory. -/
-  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items
+  stack : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items
   /-- The engine with its fields. -/
   engine : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I heap
     j.pl.vm j.pl.main ((viewOf heap j.pl.vm items.length).fields j.pl.main)
@@ -83,7 +83,7 @@ structure Closed (j : Job) (w : Turn) (m heap : Memory) (items : List Item) : Pr
 theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
     (closed : w.st.conditions = [])
     (marked : readLE m (j.pl.vm + 82) 1 = 1) (version : readLE m (j.pl.vm + 80) 2 = 0)
-    (tap : j.pl.tap = 0) (top : 64 ≤ w.a.top)
+    (tap : j.pl.tap = 0) (rows : j.pl.rows = 1003) (top : 64 ≤ w.a.top)
     (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) : ∃ items, Closed j w m heap items := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
@@ -128,7 +128,7 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
     clear := (part (off := 176) 72 8 rest (by decide) (by decide)).trans h.token.1.2.2.2.2
     stack := ⟨(fixed (b := 288) (n := 8) (.tail _ (.head _)) 0 8 (by decide)).trans e.main.1,
       st.1, (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 0 8 (by decide)).trans
-        e.main.2⟩
+        (e.main.2.trans (congrArg word rows))⟩
     lax := (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 8 1 (by decide)).trans
       e.lax.1
     altStack := none
@@ -146,8 +146,8 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
   refine ⟨items, eq, few, st, {
       whole := (source.callee (k := 248) h.frame.held (by omega) fit).grown spent.grown
       own := fun r mem => own ?_
-      table := own (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl))
-      apart := h.holds.rows_engine
+      table := rows ▸ own (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl))
+      apart := rows ▸ h.holds.rows_engine
       fields := quiet.fields
       inside := fun q mem => ?_ },
     ⟨(part (off := 128) 0 8 list (by decide) (by decide)).trans e.scripts.1,

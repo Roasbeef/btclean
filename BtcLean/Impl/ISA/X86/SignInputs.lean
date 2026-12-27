@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.TaprootSpent
-import BtcLean.Impl.ISA.X86.TapReturned
 import BtcLean.Impl.ISA.X86.TapPathOpened
+import BtcLean.Impl.ISA.X86.TapReturned
 
 /-!
   # What the signature hash of Taproot reads after NewEngine on x86-64
@@ -50,6 +50,7 @@ variable {p : Permissions} {I J K : Word → Prop} {m heap : Memory} {ctx : Spen
   {x vm pair main alt script len cap prog size wit : Word} {o : Word × Word} {most room : Nat}
   {hash : Bool} {r : Nat → Word} {s : State} {g : ProgramWords} {flags : Script.Flags}
   {key : List UInt8} {items : List Item} {annex : Option (List UInt8)}
+  {sc : Word}
 
 /-- The inputs stay valid if their bytes stay the same. -/
 theorem kept (h : SignInputs p J m ctx x o most) (same : ∀ y, J y → K y ∧ heap y = m y) :
@@ -65,7 +66,7 @@ theorem kept (h : SignInputs p J m ctx x o most) (same : ∀ y, J y → K y ∧ 
 /-- The arguments of the signature hash for every hash type. -/
 theorem args (h : SignInputs p K s.mem ctx x o most)
     (ret : Rested hash I vm pair main alt r x m script len cap s (some g) o)
-    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem) (kind : UInt8) :
+    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem sc) (kind : UInt8) :
     Taproot.Given p K s.mem (engineArgs s.mem vm kind) kind ctx.index ctx.spentOutputs most := by
   have at16 : vm + 8 + 8 = vm + 16 := by rw [BitVec.add_assoc]; rfl
   have outs := ret.outputs
@@ -85,11 +86,10 @@ theorem args (h : SignInputs p K s.mem ctx x o most)
 /-- What the opcodes of a tapscript read from the returned engine. -/
 theorem base (h : SignInputs p K s.mem ctx x o most)
     (ret : Rested hash I vm pair main alt r x m script len cap s (some g) o)
-    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem)
+    (opened : TapOpened p ctx flags vm prog size wit key items room K s.mem sc)
     (long : ∀ y, annex = some y → (Script.Sighash.serializeScriptCode y).length ≤ most)
     (large : 520 ≤ most) : TapBase p K s.mem vm ctx annex most where
   fixed := opened.fixed
-  cache := opened.spend.cache
   tx := opened.spend.tx
   body := opened.spend.body
   long := long

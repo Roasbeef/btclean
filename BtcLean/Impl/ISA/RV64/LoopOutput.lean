@@ -109,12 +109,12 @@ theorem output_runs {Rule : List UInt8 → List (List UInt8) → Prop}
   have rest_ (o k off n : Nat) (mem : (j.pl.vm + word o, k) ∈ restWords j.pl.vm)
       (inner : o ≤ off ∧ off + n ≤ o + k ∧ o + k ≤ 440) :
       readLE m (j.pl.vm + word off) n = readLE s.mem (j.pl.vm + word off) n :=
-    went.rest_read ready off n mem inner
+    went.rest_read ready.toPrimed off n mem inner
   have same := rest_ 384 48 392 8 (by simp [restWords, word]) (by decide)
   have cap1 := (rest_ 128 32 144 8 (by simp [restWords, word]) (by decide)).trans cap
   have extra : j.extra w2.I m := ready1.extra
   have saved1 : Saved j.p w2.I m j.pl.vm q items :=
-    Saved.went (j := (Job.at_ j S 1).under 256) saved went ready
+    Saved.went (j := (Job.at_ j S 1).under 256) saved went ready.toPrimed
   have scripts : readLE m (j.pl.vm + 128) 8 = j.pl.table ∧ readLE m (j.pl.vm + 136) 8 = word 2 := by
     have := ready1.holds.engine.scripts
     rw [← P.two]

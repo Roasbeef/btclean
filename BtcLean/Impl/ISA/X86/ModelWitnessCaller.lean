@@ -25,7 +25,7 @@ open BtcLean.Script (SpendContext)
 
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk bytes : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount a : Word}
-  {f : Flags} {given : Given}
+  {f : Flags} {given : Given} {cache : Word}
 
 /-- No word of the arena is in use at the start. -/
 theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
@@ -65,8 +65,8 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     (own : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (2 ^ 42 - 6081)) :
     EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
-      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount) f old 0 0x400000
-      (pk := pk) (stockedEntry l r) flags ctx := by
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount cache) f old 0
+      0x400000 (pk := pk) (stockedEntry l r) flags ctx := by
   have c := caller (f := f) l left right paired
   obtain ⟨spans, sized, aligned, text, -⟩ := stocked_posted (given := given) l r
   have used := stocked_used (given := given) l r
@@ -90,7 +90,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
       rw [stocked_read r (by decide) (.inr (by decide)), high_zero (by decide) (by decide)]
       decide, by decide⟩
     mask := c.mask
-    nocache := rfl
+    cache := rfl
     size := rfl
     unlocking := script_input r c.unlocking (by change 0x4058 ≤ 0xc000; decide) (by
       have := l.sigSmall

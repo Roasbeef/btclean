@@ -39,14 +39,14 @@ structure TxState (G : Program) (S : Given) (A : Activation) (sp tx self back : 
   arg : readLE heap (sp + 592#64) 8 = self
 
 /-- Prove what a register or a place in the frame holds. -/
-macro "tx_fact" : tactic => `(tactic| first
+macro (name := txFactTactic) "tx_fact" : tactic => `(tactic| first
   | with_reducible assumption
   | (simp only [readMemory]; done)
   | (simp only [↓readPut, BitVec.ofNat_add]; done)
   | (simp only [↓readPut]; with_reducible assumption))
 
 /-- Prove that the state is that of the check between two parts. -/
-macro "tx_state" : tactic => `(tactic|
+macro (name := txStateTactic) "tx_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
     by with_reducible assumption, by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 

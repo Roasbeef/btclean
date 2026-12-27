@@ -275,7 +275,7 @@ theorem dispatch_else (known : ∀ I m, j.extra I m → Dispatches j.p I m)
       · exact low.unflipped shape open_
       · exact low.flip shape
     have code1 := (known _ _ (j.steady _ _ _ m1 given.extra fun x own => ⟨own,
-      ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.1) x own).2⟩)).code
+      ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.spent) x own).2⟩)).code
     refine .block (else_swaps _ _ _ code1.2.2 code1.1) fun t ⟨pc2, sp2, g2, val, mem2⟩ => .done ?_
     refine .lower (by decide +kernel) pc2 (sp2.trans (sp1.trans sp)) (g2.trans (g1.trans g))
       mem2 given ?_
@@ -354,7 +354,7 @@ theorem dispatch_endif (known : ∀ I m, j.extra I m → Dispatches j.p I m)
       rw [endif_rule kind shape, mem1]
       exact low.close shape
     have code1 := (known _ _ (j.steady _ _ _ m1 given.extra fun x own => ⟨own,
-      ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.1) x own).2⟩)).code
+      ((low.holds.inputs (J := v.I) low.frame low.area.2.ge done.spent) x own).2⟩)).code
     refine .block (endif_swaps _ _ _ code1.2.2 code1.1) fun t ⟨pc2, sp2, g2, val, mem2⟩ =>
       .done ?_
     refine .lower (by decide +kernel) pc2 (sp2.trans (sp1.trans sp)) (g2.trans (g1.trans g))

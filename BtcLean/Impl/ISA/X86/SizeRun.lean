@@ -38,6 +38,8 @@ theorem size_runs (deep : 176 + d ≤ j.need)
   obtain ⟨items, o⟩ := e.opened (n := 40) text (by decide)
   have room := o.room
   have few := o.few
+  rw [op, show adds 130 = 1 by decide] at few
+  have wide : j.pl.rows < 2 ^ 31 := g.holds.engine.short
   have user := push.user
   obtain ⟨sp, rfl, run, b, close⟩ := StackStage.place (L := Size.layout) (d := j.need - 48)
     o.enter (show 48 + (j.need - 48) ≤ j.need by omega) (by decide) o.owned o.holds

@@ -14,17 +14,19 @@ import BtcLean.Impl.ISA.X86.ScriptHashResult
 namespace BtcLean.Impl.ISA.Core.SchnorrVerdict
 
 open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
 /-- The Schnorr check has three errors, and Core numbers them alike. -/
-theorem number_eq {ctx : SpendContext} {annex : Option (List UInt8)}
+theorem number_eq {ctx : CheckContext} {annex : Option (List UInt8)}
     {ext : Option ScriptPathExtension} {sig key : List UInt8} {e : SpendError}
     (h : ctx.checkSchnorrSignature annex ext sig key = .error e) :
     number e = spendStatus (.error e : Except SpendError Unit) := by
   have three : e = .schnorrSigSize ∨ e = .schnorrSigHashType ∨ e = .schnorrSig := by
-    unfold SpendContext.checkSchnorrSignature SpendContext.verifySchnorrWith at h
-    split_ifs at h <;> (try split at h) <;> (try split_ifs at h) <;> simp_all
+    rw [CheckContext.checkSchnorrSignature] at h
+    split at h
+    · contradiction
+    · exact ctx.toSpendContext.checkSchnorrSignature_error annex ext sig key h
   rcases three with rfl | rfl | rfl <;> rfl
 
 end BtcLean.Impl.ISA.Core.SchnorrVerdict

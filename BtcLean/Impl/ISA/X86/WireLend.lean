@@ -20,18 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-namespace Port
-
-/-- The writer with the method table `tab` and the object `sink`, without other
-objects. -/
-abbrev bare (tab sink : Word) (kind : Sink := .digest) : Port := ⟨tab, sink, [], kind⟩
-
-/-- The writer and a buffer of `n` bytes. -/
-abbrev lent (tab sink b : Word) (n : Nat) (kind : Sink := .digest) : Port :=
-  ⟨tab, sink, [(b, n)], kind⟩
-
-end Port
+open BtcLean.Impl.ISA.Wire (Port Sink)
 
 namespace Bench
 

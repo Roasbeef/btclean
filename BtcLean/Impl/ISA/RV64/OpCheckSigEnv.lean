@@ -41,8 +41,8 @@ structure Env (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (
   engine : Span (a.Input p H m) c.vm 440
   /-- The kind of the script, and no Taproot context. -/
   route : Execute.Route c.witness c.vm m ∧ readLE m (c.vm + 424) 8 = 0
-  /-- The signature cache is nil. -/
-  cache : readLE m (c.vm + 88) 8 = 0
+  /-- The signature cache is one that the check allows. -/
+  cache : SigCache.Allowed p V.allows (a.Input p H m) m (readLE m (c.vm + 88) 8)
   /-- The signed input. -/
   index : readLE m (c.vm + 72) 8 = word c.index
   /-- The transaction inside the engine. -/
@@ -91,7 +91,9 @@ theorem Env.after (env : Env p H S V E a c flags script sig key m)
     route := ⟨env.route.1.kept fun off at_ =>
         step.read (env.engine.field off 8 (by omega)),
       (step.read (env.engine.field 424 8 (by decide))).trans env.route.2⟩
-    cache := (step.read (env.engine.field 88 8 (by decide))).trans env.cache
+    cache := by
+      rw [show readLE heap (c.vm + 88) 8 = _ from step.read (env.engine.field 88 8 (by decide))]
+      exact env.cache.now (fun _ h => h.after step) fun _ => step.byte
     index := (step.read (env.engine.field 72 8 (by decide))).trans env.index
     tx := Legacy.spans_mono (fun _ h => h.after step) (env.tx.kept fun _ => step.byte)
     lined := Legacy.aligned_after (fun _ => step.byte) env.tx env.lined

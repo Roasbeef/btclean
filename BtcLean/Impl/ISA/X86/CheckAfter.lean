@@ -31,10 +31,10 @@ variable {j : Job} {v : Visit} {m heap : Memory} {ops cost : Nat} {front rest : 
 /-- The change of the opcode is within the bound of the loop. -/
 theorem changed_spent {rs : List (Word × Nat)}
     (eff : GoEffect j.p writerAssert j.H v.a.sp (rs ++ [(v.a.sp + 8, 40)]) cost m heap)
-    (inside : ∀ r ∈ rs, ∃ q ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * 1003)],
+    (inside : ∀ r ∈ rs, ∃ q ∈ [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * j.pl.rows)],
       Inside r q) :
     GoSpent j.H v.a.sp (slots v.a.sp ::
-      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * 1003)]) cost m heap := by
+      [(j.pl.vm + 296, 8), (j.pl.vm + 376, 8), (j.pl.main, 24 * j.pl.rows)]) cost m heap := by
   refine ⟨eff.grown, fun x safe off => eff.kept x safe fun r one => ?_⟩
   rcases List.mem_append.mp one with one | one
   · obtain ⟨q, mem, part⟩ := inside r one
@@ -51,7 +51,7 @@ def changed (pl : Place) (n : Nat) : List (Word × Nat) :=
 the items `front`, and the script has counted `ops` operations. -/
 theorem pushed_after (given : Given j v m)
     (loaded : Handler.Items (Handler.ground j v m) (front ++ rest) m)
-    (few : rest.length < 1000) (nil : t.regs 0 = 0)
+    (few : rest.length < j.pl.rows) (nil : t.regs 0 = 0)
     (depth : readLE t.mem (j.pl.vm + 296) 8 = word (rest.length + 1))
     (count : readLE t.mem (j.pl.vm + 376) 8 = word ops) (limit : ops ≤ 201)
     (pushed : OpCheckSig.Pushed j.p j.H bit (StackPush.slot j.pl.main rest.length) m t.mem)
@@ -64,8 +64,9 @@ theorem pushed_after (given : Given j v m)
     given.holds.owned r (List.mem_of_getElem? eq)
   have total := own 1 (r := (j.pl.vm + 296, 8)) rfl
   have used := own 4 (r := (j.pl.vm + 376, 8)) rfl
-  have rows := own 5 (r := (j.pl.main, 24 * 1003)) rfl
+  have rows := own 5 (r := (j.pl.main, 24 * j.pl.rows)) rfl
   have top := given.area.2
+  have wide : j.pl.rows < 2 ^ 31 := given.holds.engine.short
   have base (b : Word) : b + word 0 = b := BitVec.add_zero _
   -- The new item is one new byte, or it is empty.
   obtain ⟨ptr, row, value⟩ : ∃ ptr, RV64.NewEngine.SliceAt t.mem
@@ -91,13 +92,13 @@ theorem pushed_after (given : Given j v m)
     simp only [changed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at one
     rcases one with rfl | rfl | rfl | rfl
-    · exact given.stage.apart.field off n (by omega)
-    · have clear : DisjointRead (j.pl.vm + 376) 8 j.pl.main (24 * 1003) :=
+    · exact given.stage.apart.field off n (by change _ ≤ 24 * j.pl.rows; omega)
+    · have clear : DisjointRead (j.pl.vm + 376) 8 j.pl.main (24 * j.pl.rows) :=
         (given.holds.cell_apart (i := 4) (k := 5) (by simp [cells, openWords])
           (by simp [cells, openWords]) (by decide)).reads
       exact clear.field off n (by omega)
-    · exact (StackPush.previous j.pl.main (by omega : rest.length < 1003)
-        (by decide)).field off n inner
+    · exact (StackPush.previous j.pl.main few
+        (by omega)).field off n inner
     exact (rows.frame given.frame (off := 8) (l := 40) (by omega)).field off n
       (by dsimp only; omega)
   have still : ∀ y, v.I y → t.mem y = m y := fun y mem =>
@@ -108,9 +109,9 @@ theorem pushed_after (given : Given j v m)
       · exact total.apart y mem
       · exact used.apart y mem
       · exact Nat.le_of_not_lt fun hit => Nat.not_lt.mpr (rows.apart y mem)
-          (Handler.slot_part (by omega : rest.length < 1003) y hit)
+          (Handler.slot_part few wide y hit)
       exact given.frame.spare (l := 8) (by omega) y mem
-  have stacked : Stacked j.p (fun y => v.I y ∨ J y) t.mem (j.pl.vm + 296) j.pl.main 1003
+  have stacked : Stacked j.p (fun y => v.I y ∨ J y) t.mem (j.pl.vm + 296) j.pl.main j.pl.rows
       (x :: rest) := by
     refine ⟨depth, by simp only [List.length_cons]; omega,
       ⟨?_, loaded.2.2.1.below.kept kept⟩, fun y mem => ?_⟩

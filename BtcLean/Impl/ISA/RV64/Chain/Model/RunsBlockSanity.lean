@@ -23,7 +23,7 @@ def scriptCount (txs : List Tx) : Nat :=
 /-- The cost of the block check in the simple program. -/
 theorem sanityCost_le {txs : List Tx} (few : txs.length ≤ 50) (scripts : scriptCount txs ≤ 300)
     (size : (txs.map Tx.strippedSize).sum ≤ 0x100000) :
-    sanityCost simple sets txs ≤ 0x8000000 := by
+    sanityCost simple sets txs ≤ 0x7800000 := by
   have fee : simple.fee = 0x10000 := rfl
   have costs : eachCost simple sets txs ≤ 0x40000 * txs.length + 56 * scriptCount txs ∧
       hashCost simple txs = 0x40000 * txs.length + 2 * (txs.map Tx.strippedSize).sum ∧
@@ -61,7 +61,8 @@ theorem runs_blockSanity (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 2
   obtain ⟨S, r, bs, args, call⟩ := exists_boxed b limit less [] (by omega) small
     (fun k => if k = 10 then 0x0f001000#64 else if k = 11 then 0x0f001068#64 else
       if k = 12 then 0x5d9970#64 else if k = 13 then BitVec.ofNat 64 now else flags)
-    (spill := 40) (depth := 584 + 576) (by decide) (by decide) (sanityCost_le few scripts sum)
+    (spill := 40) (depth := 584 + 576) (by decide) (by decide)
+    ((sanityCost_le few scripts sum).trans (by decide))
   have one : r 10 = 0x0f001000#64 := args 10 (by decide) (by decide) (by decide)
   have two : r 11 = 0x0f001068#64 := args 11 (by decide) (by decide) (by decide)
   have three : r 12 = 0x5d9970#64 := args 12 (by decide) (by decide) (by decide)

@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend
-open BtcLean.Script (Context ExecState Opcode SpendContext)
+open BtcLean.Script (Context ExecState Opcode CheckContext)
 open BtcLean.Script.Interpreter (checkSignature encodeBool)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -36,7 +36,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell : Word} {E : EvalCall} {mine : List (Word × Nat)}
-  {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
+  {P : SchnorrPlaces} {ctx : CheckContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context}
   {encode : Point → Vector UInt8 64}
 

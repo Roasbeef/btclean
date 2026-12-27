@@ -49,7 +49,7 @@ theorem bodyAt (h : Installed m (parts body i coin)) (limits : Spend.TxLimits bo
     have room : (0x2e00000 : Word).toNat + (buffers (unlocking body)).flatten.length <
         2 ^ 64 := by change 0x2e00000 + _ < _; omega
     have idx : j < (unlocking body).length := by simpa [unlocking] using hj
-    have range := (dataRange h (Segment.listed (i := 14) rfl) room size idx).2
+    have range := (dataRange h (Segment.listed (i := 14) rfl) room (by omega) idx).2
     rw [show (unlocking body)[j] = body.inputs.val[j].scriptSig.code.val by
       simp [unlocking]] at range
     have mem : inputs body ∈ parts body i coin := Segment.listed (i := 12) rfl
@@ -59,7 +59,7 @@ theorem bodyAt (h : Installed m (parts body i coin)) (limits : Spend.TxLimits bo
     have room : (0x3000000 : Word).toNat + (buffers (locking body)).flatten.length <
         2 ^ 64 := by change 0x3000000 + _ < _; omega
     have idx : j < (locking body).length := by simpa [locking] using hj
-    have range := (dataRange h (Segment.listed (i := 15) rfl) room size idx).2
+    have range := (dataRange h (Segment.listed (i := 15) rfl) room (by omega) idx).2
     rw [show (locking body)[j] = body.outputs.val[j].scriptPubKey.code.val by
       simp [locking]] at range
     have mem : outputs body ∈ parts body i coin := Segment.listed (i := 13) rfl

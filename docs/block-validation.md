@@ -51,6 +51,15 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `_M_allocate_node` of the coin cache | Core RV64 | [`leads_allocateNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AllocateNode.lean) |
 | `_M_allocate_buckets` of the coin cache | Core RV64 | [`leads_allocateBuckets`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AllocateBuckets.lean) |
 | `_M_rehash` of the coin cache | Core RV64 | [`leads_rehashNodes`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/RehashNodes.lean) |
+| `_M_insert_unique_node` of the coin cache | Core RV64 | [`leads_insertNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/InsertNode.lean) |
+| `_M_erase` of the coin cache | Core RV64 | [`leads_removeNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/RemoveNode.lean) |
+| `erase` of the coin cache | Core RV64 | [`leads_eraseNode`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/EraseNode.lean) |
+| `CCoinsViewCache::FetchCoin`, given `GetCoin` of the view below | Core RV64 | [`leads_fetchCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/FetchCoin.lean) |
+| `CCoinsViewCache::SpendCoin` of the concrete cache | Core RV64 | [`leads_spendCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/SpendCoin.lean) |
+| `CCoinsViewCache::AddCoin` of the concrete cache | Core RV64 | [`leads_storeCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/AddCoin.lean) |
+| `CCoinsViewCache::GetCoin`, for a cache on top of any view with a correct `GetCoin` | Core RV64 | [`cache_gets`](../BtcLean/Impl/ISA/RV64/Chain/Coins/Table/GetCoin.lean) |
+| `CCoinsViewCache::HaveCoin` | Core RV64 | [`leads_haveCoin`](../BtcLean/Impl/ISA/RV64/Chain/Coins/HaveCoin.lean) |
+| The loop over the transactions in `ConnectBlock`, given `CheckInputScripts` | Core RV64 | [`runLoop`](../BtcLean/Impl/ISA/RV64/Chain/Connect/RunLoop.lean) |
 | `CalculateNextWorkRequired` | Core RV64 | [`leads_calculateNextWork`](../BtcLean/Impl/ISA/RV64/Chain/CalculateNextWork.lean) |
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
@@ -68,7 +77,30 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `std::_Rb_tree_increment` | Core RV64 | [`leads_treeNext`](../BtcLean/Impl/ISA/RV64/Chain/TreeNext.lean) |
 | `BlockManager::AddToBlockIndex` | Core RV64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/RV64/Chain/AddToBlockIndex.lean) |
 | `ChainstateManager::AcceptBlockHeader`, given the log | Core RV64 | [`leads_acceptBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/AcceptBlockHeader.lean) |
+| `std::_Rb_tree_decrement` | Core RV64 | [`leads_treeBack`](../BtcLean/Impl/ISA/RV64/Chain/TreeBack.lean) |
+| `_M_get_insert_unique_pos` of the set of candidate tips | Core RV64 | [`leads_tipPlace`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipPlace.lean) |
+| `insert` of this set | Core RV64 | [`leads_tipInsert`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipInsert.lean) |
+| `erase` of this set | Core RV64 | [`leads_tipErase`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipErase.lean) |
+| `Chainstate::FindMostWorkChain`, for a node with all candidate blocks | Core RV64 | [`leads_findMostWork`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/FindMostWork.lean) |
+| `CChain::FindFork`, for a chain with a block | Core RV64 | [`leads_findFork`](../BtcLean/Impl/ISA/RV64/Chain/Active/FindFork.lean) |
+| `_M_default_append` of `vector<CBlockIndex*>` | Core RV64 | [`leads_chainGrow`](../BtcLean/Impl/ISA/RV64/Chain/Active/ChainGrow.lean) |
+| `CChain::SetTip` | Core RV64 | [`leads_setTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/SetTip.lean) |
+| `Chainstate::PruneBlockIndexCandidates` | Core RV64 | [`leads_pruneTips`](../BtcLean/Impl/ISA/RV64/Chain/Active/PruneTips.lean) |
+| `ChainstateManager::ActiveChainstate`, given the lock functions | Core RV64 | [`leads_activeState`](../BtcLean/Impl/ISA/RV64/Chain/Active/ActiveState.lean) |
+| `Chainstate::TryAddBlockIndexCandidate`, for the active chain state | Core RV64 | [`leads_tryAddTip`](../BtcLean/Impl/ISA/RV64/Chain/Active/TryAddTip.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
+| `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
+| `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |
+| `prevector::Unserialize` | Core RV64 | [`leads_readScript`](../BtcLean/Impl/ISA/RV64/Parse/ReadScript.lean) |
+| `Unserialize` of `vector<CTxIn>` | Core RV64 | [`leads_readInputs`](../BtcLean/Impl/ISA/RV64/Parse/ReadInputs.lean) |
+| `Unserialize` of `vector<CTxOut>` | Core RV64 | [`leads_readOutputs`](../BtcLean/Impl/ISA/RV64/Parse/ReadOutputs.lean) |
+| `CTransaction::HasWitness` | Core RV64 | [`leads_hasWitness`](../BtcLean/Impl/ISA/RV64/Parse/HasWitness.lean) |
+| `CTransaction::ComputeHash` | Core RV64 | [`leads_computeTxid`](../BtcLean/Impl/ISA/RV64/Parse/ComputeTxid.lean) |
+| `CTransaction::ComputeWitnessHash` | Core RV64 | [`leads_computeWtxid`](../BtcLean/Impl/ISA/RV64/Parse/ComputeWtxid.lean) |
+| `CTransaction::CTransaction` | Core RV64 | [`leads_takeTx`](../BtcLean/Impl/ISA/RV64/Parse/TakeWhole.lean) |
+| `UnserializeTransaction` | Core RV64 | [`leads_readTx`](../BtcLean/Impl/ISA/RV64/Parse/ReadTx.lean) |
+| `Unserialize` of `vector<CTransactionRef>` | Core RV64 | [`leads_readTxs`](../BtcLean/Impl/ISA/RV64/Parse/ReadTxs.lean) |
+| `CBlock::Unserialize` | Core RV64 | [`leads_readBlock`](../BtcLean/Impl/ISA/RV64/Parse/ReadBlock.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
 | `CTransaction::IsCoinBase` | Core RV64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/RV64/Chain/IsCoinBase.lean) |
@@ -108,6 +140,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `blockIndex.NodeStatus` | btcd RV64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexRead.lean) |
 | `blockIndex.AddNode` | btcd RV64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexAdd.lean) |
 | `blockIndex.flushToDB` | btcd RV64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexFlush.lean) |
+| `blockIndex.SetStatusFlags` | btcd RV64 | [`leads_indexSetStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSetStatus.lean) |
+| `BlockChain.getReorganizeNodes` | btcd RV64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd RV64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd RV64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
@@ -122,6 +156,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `countSigOpsV0` | btcd RV64 | [`leads_countScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountScript.lean) |
 | `CountSigOps` | btcd RV64 | [`leads_countTx`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountTx.lean) |
 | `checkBlockSanity` with a complete `btcutil.Block` | btcd RV64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockSanity.lean) |
+| The first call of `Block.Transactions`, which makes the `btcutil.Tx` list | btcd RV64 | [`leads_newTransactions`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNewTransactions.lean) |
+| `checkBlockSanity` with a new `btcutil.Block` without this list | btcd RV64 | [`leads_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean) |
 | `ExtractWitnessCommitment` | btcd RV64 | [`leads_extractWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdExtractWitness.lean) |
 | `ValidateWitnessCommitment` | btcd RV64 | [`leads_validateWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckWitness.lean) |
 | `IsFinalizedTransaction` | btcd RV64 | [`leads_isFinalized`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIsFinalized.lean) |
@@ -141,8 +177,8 @@ proved here:
 * `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` and `__clzdi2`
   ([`OutsideCalls.lean`](../BtcLean/Impl/ISA/RV64/Chain/OutsideCalls.lean)),
 * `operator new` and `operator delete`,
-* the red-black tree functions `_Rb_tree_decrement` and
-  `_Rb_tree_insert_and_rebalance` of the C++ library
+* the red-black tree functions `_Rb_tree_decrement`, `_Rb_tree_insert_and_rebalance` and
+  `_Rb_tree_rebalance_for_erase` of the C++ library
   ([`TreeLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/TreeLibrary.lean)),
 * the growth policy `_M_need_rehash` of its hash tables
   ([`GrowthLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/HeaderTable/GrowthLibrary.lean)),
@@ -169,6 +205,25 @@ the header afterwards. For every rejection
 [`Refusal`](../BtcLean/Impl/ISA/RV64/Chain/AcceptHeader/Refusal.lean) has the code and the
 reason. The program never writes the fields of a new entry again, so the index holds after
 the call for the rights without these bytes.
+
+`leads_findMostWork` describes the set of candidate tips, the set of changed entries, the
+active chain and the entries with
+[`SelectionAt`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/SelectionAt.lean). The result is
+[`Chosen`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/Choice.lean): the entry that
+`PreferredWithTieBreak` picks among the candidates that the node can follow, or null if there
+is none. A node can follow a candidate if it has stored all blocks from the active chain up to
+it and none of them has the flag of a failed block. The program removes only other candidates,
+and it marks only entries of this kind
+([`Narrowed`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/Narrowed.lean)). The theorem assumes
+that the node has stored the blocks of all candidates, so it does not cover the path for a
+missing block, which only a node with pruned blocks takes.
+
+The next functions move the active chain to the chosen entry. `leads_setTip` replaces the active
+chain by the path to a new entry, for every fork between the two. `leads_tryAddTip` adds an entry
+to the candidates exactly if it does not come before the tip, and `leads_pruneTips` removes exactly
+the candidates that come before the tip. The lock functions of the thread library are a contract
+for a thread that already holds `cs_main`
+([`mutexLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Active/MutexLibrary.lean)).
 
 A theorem with contracts says nothing if the contracts, the code and the memory of
 the caller cannot hold together. For Core on RV64,
@@ -355,6 +410,9 @@ are a contract at first.
 `CBlock::Unserialize` (688, 511), `UnserializeTransaction` (3594, 4299) and the
 variants of `ReadCompactSize` (about 524, 637).
 
+On RV64 this part is done. [`Parse`](../BtcLean/Impl/ISA/RV64/Parse/README.md) states what is
+proved and what it assumes.
+
 ## btcd
 
 ### Headers (M1)
@@ -389,11 +447,18 @@ return nil, then the block meets the fields `header`, `stateless`,
 `coinbaseHeight` and `finality` of `BlockConnects`, or its merkle tree shows a
 collision of SHA-256
 ([`BlockPasses`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean)). A block that
-meets these rules and has distinct ids gets nil twice. The theorems have these
-conditions:
+meets these rules and has distinct ids gets nil twice.
 
-* The `btcutil.Block` already has its list of transactions. The first call of
-  `Block.Transactions`, which makes this list, is open.
+A block from the network has no list of `btcutil.Tx` structures yet.
+`checkBlockSanity` calls `Block.Transactions`, which makes the list and cuts the
+stored bytes of the block into those of its transactions. The theorem
+[`leads_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean) covers
+this case. If the function accepts the block, then the block has the list that
+`checkBlockContext` needs
+([`FirstList`](../BtcLean/Impl/ISA/RV64/Chain/Go/FirstList.lean)).
+
+The theorems have these conditions:
+
 * The time of the block is not in the future, and there are no checkpoints. These
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
@@ -401,7 +466,8 @@ conditions:
 * The state of the deployments CSV and SegWit is a contract
   ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
 
-[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean) and
+[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean),
+[`runs_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsFirstSanity.lean) and
 [`runs_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
 show that the conditions of each function can hold at once.
 
@@ -443,6 +509,14 @@ The theorem has these conditions:
 [`runs_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean)
 shows that these conditions can hold at once. It starts with a chain that only has
 the genesis block, for any network such as the main one, and takes any other header.
+
+Of the part for full blocks, `getReorganizeNodes` is proved on RV64
+([`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean)). It returns the
+blocks above the last common one of both chains. If a block of the new chain is known
+to be invalid, it marks the blocks above that one and returns two empty lists. Then
+`connectBestChain` leaves the chain as it is but returns true.
+[`runs_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsNodes.lean) has a memory
+with two such chains.
 
 ### Parsing (M5)
 

@@ -112,13 +112,14 @@ abbrev keyMem (key : List UInt8) (outs : List TxOut) (wit : Wit) : Memory :=
 
 /-- The heap has enough room for Execute. -/
 theorem key_room (annex : Option (List UInt8)) :
-    arena.strict.charge 9 + arena.strict.charge 24 + keyCost arena.strict 600 annex ≤ 0x7f0000 := by
+    arena.strict.charge 9 + arena.strict.charge 24 + keyCost arena.strict toll annex ≤
+      0x7f0000 := by
   have less : (Taproot.annexChoice 0 annex).length ≤ 1 := by
     cases annex <;> simp [Taproot.annexChoice]
-  have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict 600) less
+  have cost := Nat.mul_le_mul_left (Taproot.annexCost arena.strict toll) less
   have rest : arena.strict.charge 9 + arena.strict.charge 24 + (arena.strict.charge 72 +
-      (Taproot.buildCost arena.strict 600 + (arena.strict.charge 32 + (arena.strict.charge 64 +
-        Taproot.annexCost arena.strict 600 * 1 + Taproot.bodyCost arena.strict 600) + 600) +
+      (Taproot.buildCost arena.strict toll + (arena.strict.charge 32 + (arena.strict.charge 64 +
+        Taproot.annexCost arena.strict toll * 1 + Taproot.bodyCost arena.strict toll) + toll) +
           arena.strict.charge 24)) ≤ 0x7f0000 := by decide +kernel
   exact (Nat.add_le_add_left (Nat.add_le_add_left (Nat.add_le_add_right (Nat.add_le_add_left
     (Nat.add_le_add_right (Nat.add_le_add_left (Nat.add_le_add_right
@@ -227,8 +228,9 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
     (last : WitnessLast (fun x => access.readable x ∧ J x) m 0x40000200 (keyItems sig annex))
     (body : other.body = Spend.TxRead.body m tx)
     (sums : Summed m other.body [coin]) :
-    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
-      ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 := by
+    Taproot.KeySpend access (Responds respond) arena.strict 0x1000 toll J m
+      (askedWith m (keyRegs flags itab obj) 0x40000400 q n) ⟨[coin], 0, other⟩
+      (keyItems sig annex) key sig 600 := by
   have total : (keyLock key).length = 34 := by simp [keyLock, size]
   rw [body] at sums
   have seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x50000000) :
@@ -260,7 +262,7 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
         exact ShaReply.reads rfl (by omega) signature }
     short := ⟨by omega, by omega⟩
     full := fun _ => by change (0x40020000 + 2 : Word) ≠ 0; decide
-    cache := rfl
+    cache := .none (responds ▸ schnorr) rfl
     tx := spans
     lined := lined
     index := ⟨rfl, by change 0 < Spend.TxRead.count m (tx + 8); rw [one]; decide⟩
@@ -373,8 +375,9 @@ theorem key_args {other : Tx} {coin : TxOut} {m : Memory} {J : Word → Prop} {i
     (wide : ∀ x, Input x → J x)
     (known : ∀ kind rest, parsed key sig = some (kind, rest) → anyoneCanPay kind = true →
       Paid J m q n coin) :
-    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
-        ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 ∧
+    Taproot.KeySpend access (Responds respond) arena.strict 0x1000 toll J m
+        (askedWith m (keyRegs flags itab obj) 0x40000400 q n) ⟨[coin], 0, other⟩
+        (keyItems sig annex) key sig 600 ∧
       readLE m (Spend.TxRead.entry m (tx + 8) 0 + 64) 8 = 0x40000400 := by
   have one := none_short
   have two := keyLock_short size

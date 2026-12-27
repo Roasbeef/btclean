@@ -34,7 +34,7 @@ structure Frame (H : GoHeap) (S V : Service) (e : Nat) (a : StackArea) (c : Call
   counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length
   /-- The limit of the operations of a script. -/
   ops : c.ops + c.keys.length ≤ 201
-  /-- The limit of the main stack. -/
-  height : c.below + c.items.length ≤ 1000
+  /-- The operands are in the array of the main stack. -/
+  height : c.below + c.items.length ≤ c.rows ∧ 1003 ≤ c.rows ∧ c.rows < 2 ^ 31
 
 end BtcLean.Impl.ISA.RV64.Multisig

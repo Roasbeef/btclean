@@ -21,7 +21,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core (SchnorrPlaces)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
-open BtcLean.Script (SpendContext SpendError)
+open BtcLean.Script (CheckContext SpendError)
 open BtcLean.Script.Sighash.Taproot (shaAnnex)
 open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
@@ -42,7 +42,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k : Nat} {row : BtcLean.Impl.ISA.Core.StackRow}
   {rows : List BtcLean.Impl.ISA.Core.StackRow} {u : State}
   {post : State → Prop} {annex : Option (List UInt8)}
-  {ctx : SpendContext} {input : TxIn} {out : TxOut}
+  {ctx : CheckContext} {input : TxIn} {out : TxOut}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- The local variables at the key call: the size field of the empty script,
@@ -83,7 +83,7 @@ returns its verdict. The execution data holds the annex. -/
 theorem keyCheck (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src (row :: rows)) (sigAt : P.sig = row.ptr)
     (lenAt : P.len = word row.bytes.length)
     (site : VerifySite (C.marking vec src 1) (programEntry + 1014) u)
@@ -103,11 +103,11 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
   have item := items.now h.work (i := 0) (by simp)
   simp only [Nat.mul_zero, List.getElem_cons_zero] at item
   rw [show src + word 0 = src from BitVec.add_zero src] at item
-  have blockFit : programShape.Fits [(18446744073709502112#64, 49504)] := by decide
-  have part : Part (C.sp + 18446744073709502112#64, 49504) S :=
+  have blockFit : programShape.Fits [(18446744073709502000#64, 49616)] := by decide
+  have part : Part (C.sp + 18446744073709502000#64, 49616) S :=
     fixed.stacked blockFit _ (by simp [spots])
   have work : HeapWork H S base u.mem mine k := by simpa using h.work
-  have go := moves (p := p) (sp := C.sp) (z := (18446744073709502112#64, 49504)) work part
+  have go := moves (p := p) (sp := C.sp) (z := (18446744073709502000#64, 49616)) work part
   have frame := fixed.frame.inside
   have srcAway := ((items.away.mono_right (.head (k := 16) (by simp; omega))).mono frame).reads
   have keyAway := (key.clear _ List.mem_cons_self).reads
@@ -151,7 +151,8 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
   simp only [Nat.mul_zero, List.getElem_cons_zero] at item2
   refine .code path (schnorrCall sha cover rep world spend at_ size h2 asked
     (by rw [len, sigAt]; exact item.source)
-    (by rw [len, sigAt]; exact items.rowAway row (by simp)) exec
+    (by rw [len, sigAt]; exact items.rowAway row (by simp))
+    (by rw [len, sigAt]; exact fun i lt => h2.work.old (items.rowOwned row (by simp) i lt)) exec
     fun v pcV topV kept verdict same value stored keepV => ?_)
   rw [sigAt, lenAt, item2.data] at same
   subst same
@@ -166,9 +167,9 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
   have h3 := (h2.forget (news := (176#64, 8, 0) :: C.cells) (by
       intro v mem
       simp only [keyCells, List.mem_cons] at mem ⊢
-      tauto)).store fixed keepV
-    (List.forall_mem_singleton.mpr ⟨_, List.mem_append_left _ (by simp [ProgramCall.rest]),
-      .refl⟩) (by decide) checkGap checkFit
+      tauto)).quiet fixed keepV
+    (List.forall_mem_singleton.mpr ⟨_, by simp [ProgramCall.rest], .refl⟩) (by decide) checkGap
+      checkFit
   have zero : readLE v.mem (C.sp + 152#64 + 24#64) 8 = 0 := by
     rw [BitVec.add_assoc]
     exact h3.cells (176#64, 8, 0) List.mem_cons_self
@@ -213,7 +214,7 @@ theorem keyCheck (sha : lib.Covers (CoreSha.library p))
 theorem oneSignature (sha : lib.Covers (CoreSha.library p))
     (cover : lib.Covers (XOnly.library p encode)) (rep : Faithful encode pair)
     (world : ProgramSetting p H lib S base start C)
-    (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
+    (spend : Spending p H lib S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src [row]) (sigAt : P.sig = row.ptr)
     (lenAt : P.len = word row.bytes.length)
     (site : VerifySite (C.tap vec src 1) (programEntry + 870) u)

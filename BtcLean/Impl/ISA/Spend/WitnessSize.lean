@@ -10,8 +10,8 @@ import BtcLean.Script.Spend.WitnessProgram
 
   Checked claims:
   * The sum over the items is the size of the serialized witness.
-  * A witness of at most 4,000,000 bytes has at most as many items, and each
-    item is at most as long.
+  * A witness of at most 4,000,000 bytes has at most as many items, and all
+    items together are at most as long.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -115,6 +115,12 @@ theorem item (fits : WitnessFits items) {x : List UInt8} (mem : x ∈ items) :
   have := List.single_le_sum (l := items.map fun item => item.length + 1) (by simp) _
     (List.mem_map_of_mem mem)
   exact (Nat.le_succ _).trans (this.trans fits.total)
+
+/-- The items have at most this many bytes together. -/
+theorem flatten (fits : WitnessFits items) : items.flatten.length ≤ 4000000 := by
+  refine le_trans ?_ fits.total
+  rw [List.length_flatten]
+  exact List.sum_le_sum fun item _ => Nat.le_succ _
 
 end WitnessFits
 

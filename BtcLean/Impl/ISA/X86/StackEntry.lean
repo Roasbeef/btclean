@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.HandlerNumbers
-import BtcLean.Impl.ISA.X86.LoopOpcode
-import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.ScriptStackEngine
+import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.X86.LoopOpcode
 
 /-!
   # The main stack at the entry of an opcode function on x86-64
@@ -27,15 +27,15 @@ structure Opened (j : Job) (v : Visit) (n : Nat) (base : Word) (image : Array (B
   bytes : v.st.stack = items.map Item.bytes
   /-- The stack in the engine. -/
   stack : Items (ground j v s.mem) items s.mem
-  /-- The stack is within the limit. -/
-  few : items.length ≤ 1000
+  /-- The array has room for the opcode. -/
+  few : items.length + adds v.op ≤ j.pl.rows
   /-- The frame of the function. -/
   enter : GoEnter j.p j.H j.need (8 + n) base image v.I s.mem s
   /-- The object of the main stack. -/
-  owned : ScriptStack.Owned j.p j.H ⟨s.regs 4, j.need, 8 + n⟩ v.I (j.pl.vm + 288) j.pl.main 1003
-    s.mem
+  owned : ScriptStack.Owned j.p j.H ⟨s.regs 4, j.need, 8 + n⟩ v.I (j.pl.vm + 288) j.pl.main
+    j.pl.rows s.mem
   /-- The object holds the items. -/
-  holds : ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items
+  holds : ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main j.pl.rows items
   /-- The heap has room for the function. -/
   room : j.fee ≤ j.H.room s.mem
 

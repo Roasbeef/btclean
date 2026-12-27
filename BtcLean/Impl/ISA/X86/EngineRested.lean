@@ -73,13 +73,13 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {old fs ra vm pair main alt script len cap x : Word} {i count : Nat} {sig pk : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {hash : Bool} {g : Option ProgramWords}
   {o : Word × Word}
-  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length} {sc : Word}
 
 namespace EngineBase
 
 /-- The inputs keep their values while NewEngine runs. -/
 theorem same {heap : Memory}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (kept : Preserved live old 296 m heap) (x : Word) (mem : I x) : heap x = m x := by
   obtain ⟨alive, away⟩ := h.inputs x mem
   have one : ∀ j, j < 1 → x + BitVec.ofNat 64 j = x := fun j lt => by
@@ -110,7 +110,7 @@ theorem separate {model heap : Memory}
     (Apart.of_reads (others.apart three)).symm⟩
 
 /-- NewEngine leaves this state if the caller passes the hashes. -/
-theorem rested (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+theorem rested (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (ret : BuiltWith hash p live old fs vm pair main alt r m script len cap s g o) :
     Rested hash I vm pair main alt r (r 10) m script len cap s g o := by
   have ⟨pc, top, _, thread, _, low, high, self, _, r3, r1, items, others, data⟩ := ret

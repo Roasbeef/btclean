@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.X86.Pop (top_slot)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {C : Word → Prop}
   {sp g vm link table ptr : Word} {depth : Nat} {c : Call} {cur : Cursor}
   {index i n d ops cost left len cap fee hashFee checkFee : Nat} {flags : Script.Flags}
   {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word} {x : Item}
@@ -145,7 +145,7 @@ theorem Paused.fileKey (h : Paused p H I sp depth c start first d ops cost
 
 /-- The loop takes the next key. -/
 theorem Taking.pass (at_ : Taking p H I sp depth c start first table cost (left + 1) i s)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (few : c.keys.length ≤ 20) (more : i < c.keys.length)
     (order : c.keys.reverse[i]? = some x) (item : ISA.Multisig.Operand p I c.main start left x) :
     CheckedArrives p s (Taking p H I sp depth c start first table cost left (i + 1)) := by
@@ -166,7 +166,7 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start first table cost (left 
 
 /-- The loop takes the next `n` keys. -/
 theorem Taking.more (at_ : Taking p H I sp depth c start first table cost (left + n) i s)
-    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (few : c.keys.length ≤ 20) (enough : i + n ≤ c.keys.length)
     (ready : ∀ j < n, ∃ x, c.keys.reverse[i + j]? = some x ∧
       ISA.Multisig.Operand p I c.main start (left + (n - (j + 1))) x) :
@@ -187,8 +187,8 @@ theorem Taking.more (at_ : Taking p H I sp depth c start first table cost (left 
 theorem Taking.finish
     (at_ : Taking p H I sp depth c start first table cost
       (c.below + (c.sigs.length + 2) + c.keys.length) 0 s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) :
+    (env : Env p I c cur index flags script start C)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C) :
     CheckedArrives p s (Taking p H I sp depth c start first table cost
       (c.below + (c.sigs.length + 2)) c.keys.length) := by
   have done := at_.more env.toBase needs env.counts.1 (by omega) fun j lt => by

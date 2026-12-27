@@ -59,11 +59,11 @@ theorem CoinSite.next {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {
         simpa using (off _ (List.mem_append_right _ (.head _))).mono part)
   have room : ∃ k, V.room (w 10) heap (k + V.cost) := by
     rw [w10]
-    exact h.room.imp fun _ => V.room_after h.view step same off _
+    exact h.room.imp fun _ => V.room_after h.view step same (by simp) off _
   refine ⟨link, stack, taken_part (step.owned h.taken) low, fun f mem => (h.off f mem).mono_right
     low, ?_, by rw [w11]; exact h.point.copied copy, ?_, room⟩
   · rw [w10]
-    exact V.after h.view step same off
+    exact V.after h.view step same (by simp) off
   · rw [w11]
     refine h.still.imp id fun ⟨mine, off⟩ => ⟨step.owned mine, fun q mem => ?_⟩
     rcases List.mem_append.mp mem with mem | mem

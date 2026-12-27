@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ReorgWalk
   * `ReorgWalk.keep`: the state behind other writes.
   * `ReorgWalk.front`: the state behind `PushFront`.
   * `ReorgWalk.take` and `ReorgWalk.pop`: the state before and behind `Remove`.
-  * `link_apart`: the link that changes meets no other range.
+  * `link_apart` and `link_same`: the link that changes meets no other range.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -32,8 +32,9 @@ theorem ReorgWalk.renew
       (X ++ elements xs) heap)
     (writes : Changes w heap final)
     (sub : Covered w ((more ++ reorgWrites u i v D L) ++ (X ++ elements xs)))
-    (slots : ReorgSlots u i v D L f final) (top : q 2 = u 2 + 18446744073709551528#64)
-    (thread : q 27 = G.thread) (list : ListAt final l ys us)
+    (set : Same (i + 56#64, 8) A.mem final) (slots : ReorgSlots u i v D L f final)
+    (top : q 2 = u 2 + 18446744073709551528#64) (thread : q 27 = G.thread)
+    (list : ListAt final l ys us)
     (part : ∀ s ∈ elements ys, s ∈ more ++ elements xs) (far : ∀ s ∈ more ++ elements xs, Away s X)
     (owned : ∀ s ∈ more ++ elements xs, Owned G.p.readable G.p.writable 8 s)
     (fresh : ∀ s ∈ more ++ elements xs, Fresh G A.mem heap [] s)
@@ -55,7 +56,7 @@ theorem ReorgWalk.renew
     (qs := reorgHolds u i v D L) fun t one => ⟨t, List.mem_append_right _ one, .refl⟩
   refine ⟨⟨now.less (fun t one => ⟨t, List.mem_append_right _ one, .refl⟩)
     (fun t one => ⟨t, List.mem_append_right _ one, .refl⟩) (fun t one => ⟨t, one, .refl⟩) le_rfl
-    le_rfl, top, thread, slots⟩, rest.join ⟨?_, ?_, ?_, ?_⟩, list, ?_, ?_, ?_⟩
+    le_rfl, top, thread, set, slots⟩, rest.join ⟨?_, ?_, ?_, ?_⟩, list, ?_, ?_, ?_⟩
   · exact fun s mem => (here s (part s mem)).able s (.head _)
   · exact fun s mem => (here s (part s mem)).held s (.head _)
   · exact fun s mem => (here s (part s mem)).mine s (.head _)
@@ -71,9 +72,10 @@ theorem ReorgWalk.keep (walk : ReorgWalk G S A u i v D L f new c X l xs vs r m)
     (pool : Pool G S A (u 2 + 18446744073709551528#64) (reorgHolds u i v D L)
       (X ++ elements xs) heap)
     (all : ∀ s ∈ X ++ elements xs, Same s m heap) (object : Same (l, 48) m heap)
-    (slots : ReorgSlots u i v D L f heap) (top : q 2 = u 2 + 18446744073709551528#64)
-    (thread : q 27 = G.thread) : ReorgWalk G S A u i v D L f new e X l xs vs q heap where
-  state := ⟨now, top, thread, slots⟩
+    (index : Same (i + 56#64, 8) m heap) (slots : ReorgSlots u i v D L f heap)
+    (top : q 2 = u 2 + 18446744073709551528#64) (thread : q 27 = G.thread) :
+    ReorgWalk G S A u i v D L f new e X l xs vs q heap where
+  state := ⟨now, top, thread, fun x hit => (index x hit).trans (walk.state.set x hit), slots⟩
   pool := pool
   list := walk.list.same object fun s mem => all s (List.mem_append_right _ mem)
   far := walk.far
@@ -95,6 +97,14 @@ theorem link_apart {s t : Word × Nat} (slot : Covered [s] ((l, 48) :: elements 
   · exact one.mono part
   · exact (two q mem).mono part
 
+/-- It stays as long as they all do. -/
+theorem link_same {s : Word × Nat} (slot : Covered [s] ((l, 48) :: elements xs))
+    (one : Same (l, 48) m heap) (two : ∀ q ∈ elements xs, Same q m heap) : Same s m heap := by
+  obtain ⟨q, mem, part⟩ := slot _ (.head _)
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact fun x hit => one x (part x hit)
+  · exact fun x hit => two q mem x (part x hit)
+
 /-- The state behind `PushFront`. The new element is at `y`. -/
 theorem ReorgWalk.front (walk : ReorgWalk G S A u i v D L f new c X L xs vs r m)
     (now : Now G S A (u 2 + 18446744073709551528#64) (G.deep + 88)
@@ -104,8 +114,9 @@ theorem ReorgWalk.front (walk : ReorgWalk G S A u i v D L f new c X L xs vs r m)
     (all : ∀ s ∈ X ++ elements xs, Same s m heap) (apart : Away (y, 40) (reorgHolds u i v D L))
     (made : Fresh G A.mem heap [] (y, 40)) (mine : Owned G.p.readable G.p.writable 8 (y, 40))
     (writes : Changes [(xs.headD L + 8#64, 8), (L, 48), (y, 40)] heap final)
-    (slots : ReorgSlots u i v D L f final) (top : q 2 = u 2 + 18446744073709551528#64)
-    (thread : q 27 = G.thread) (one : readLE final L 8 = y)
+    (index : Same (i + 56#64, 8) m final) (slots : ReorgSlots u i v D L f final)
+    (top : q 2 = u 2 + 18446744073709551528#64) (thread : q 27 = G.thread)
+    (one : readLE final L 8 = y)
     (two : readLE final (xs.headD L + 8#64) 8 = y)
     (count : readLE final (L + 40#64) 8 = readLE m (L + 40#64) 8 + 1#64)
     (next : readLE final y 8 = xs.headD L) (prev : readLE final (y + 8#64) 8 = L)
@@ -125,7 +136,8 @@ theorem ReorgWalk.front (walk : ReorgWalk G S A u i v D L f new c X L xs vs r m)
     refine (same_off writes ?_ x hit).trans (all s mem' x hit)
     exact away_cons (link_apart slot (clear s mem').symm fun q one => walk.far q one s mem).symm
       (away_cons (clear s mem') (away_cons (near s mem') away_nil))
-  refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_ slots top thread
+  refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_
+    (fun x hit => (index x hit).trans (walk.state.set x hit)) slots top thread
     (grown final a (fun t mem x hit => ?_) one two count next prev value last)
     (fun s mem => mem) ?_ ?_ ?_ ?_, old⟩
   · refine List.forall_mem_cons.mpr ⟨?_, List.forall_mem_cons.mpr
@@ -177,8 +189,9 @@ theorem ReorgWalk.pop (walk : ReorgWalk G S A u i v D L f new c X L (y :: xs) (a
       (X ++ elements xs) heap)
     (all : ∀ s ∈ X ++ elements xs, Same s m heap)
     (writes : Changes [(xs.headD L + 8#64, 8), (L, 48), (y, 40)] heap final)
-    (slots : ReorgSlots u i v D L f final) (top : q 2 = u 2 + 18446744073709551528#64)
-    (thread : q 27 = G.thread) (one : readLE final L 8 = xs.headD L)
+    (index : Same (i + 56#64, 8) m final) (slots : ReorgSlots u i v D L f final)
+    (top : q 2 = u 2 + 18446744073709551528#64) (thread : q 27 = G.thread)
+    (one : readLE final L 8 = xs.headD L)
     (two : readLE final (xs.headD L + 8#64) 8 = L)
     (count : readLE final (L + 40#64) 8 = readLE m (L + 40#64) 8 - 1#64)
     (last : xs ≠ [] → readLE final (L + 8#64) 8 = readLE m (L + 8#64) 8) :
@@ -195,7 +208,8 @@ theorem ReorgWalk.pop (walk : ReorgWalk G S A u i v D L f new c X L (y :: xs) (a
     refine (same_off writes ?_ x hit).trans (all s mem' x hit)
     have link := link_apart slot (clear s mem').symm fun q one => walk.far q (more q one) s mem
     exact away_cons link.symm (away_cons (clear s mem') (away_cons (near s mem') away_nil))
-  refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_ slots top thread
+  refine ⟨ReorgWalk.renew (more := [(y, 40)]) now pool writes ?_
+    (fun x hit => (index x hit).trans (walk.state.set x hit)) slots top thread
     (grown final (fun t mem x hit => ?_) one two count last)
     (fun s mem => more s mem) walk.far walk.owned ?_ ?_, old⟩
   · refine List.forall_mem_cons.mpr ⟨?_, List.forall_mem_cons.mpr

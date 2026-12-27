@@ -75,7 +75,7 @@ theorem Saved.kept (h : Saved p I m vm q items) (same : ∀ x, I x → J x ∧ h
 
 /-- The run of a script keeps the copy. -/
 theorem Saved.went (h : Saved j.p w.I m j.pl.vm q items) (went : Went j w w' cost m heap)
-    (ready : Ready j w m) : Saved j.p w'.I heap j.pl.vm q items :=
+    (ready : Primed j w m) : Saved j.p w'.I heap j.pl.vm q items :=
   h.kept (fun x mem => ⟨(went.inputs x).mpr (.inl mem),
       (ready.stretch (loop_stretch went.spent)).1 x mem⟩)
     (went.rest ready (j.pl.vm + 264, 24) (.tail _ (.head _))) ready.holds.engine.read.1
