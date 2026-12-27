@@ -31,10 +31,10 @@ set_option maxRecDepth 65536 in
 theorem leads_undoRead (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T cell r m i V R ts us ⟨V.active, none, none, []⟩ V
       ((s, 168) :: undoParts r) (units 168) mid)
-    (regs : UndoRegs K T cell r e s T.verdict u) (u1 : u 1 = coreRV64DisconnectTipBase + 384#64)
+    (regs : UndoRegs K T.pool cell r e s T.verdict u) (u1 : u 1 = coreRV64DisconnectTipBase + 384#64)
     (u10 : u 10 = K.manager) (u11 : u 11 = s + 56#64) (u12 : u 12 = e)
     (blank : BlankBlock p s mid) (live : H.block mid s 168)
-    (next : ∀ q heap, UndoRegs K T cell r e s T.verdict q → q 9 = (undoView r).1 →
+    (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q → q 9 = (undoView r).1 →
       UndoState p lib H C K T cell r m i V R ts us
         ⟨V.active, undoLayer r V.active, undoHeld e s 1, []⟩ V
           (undoRest r) (units 168 + c + c + c + c) heap →
@@ -55,21 +55,21 @@ theorem leads_undoRead (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
   rv_run code'
   rw [ite_eq_right good]
   rv_run code'
-  refine leads_undoBare (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 394#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 394#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.clock ready) fun q heap regs _ state _ _ => ?_
   have ⟨u2, u8, u18, u19, u20, u21, u22, u23, kept⟩ := regs
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoBare (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 402#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 402#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.coins ready (by rv_fact)) fun q heap regs _ state q10 _ => ?_
   have ⟨u2, u8, u18, u19, u20, u21, u22, u23, kept⟩ := regs
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoCall (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 418#64) entry
+  refine leads_undoCall (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 418#64) entry
     (as := [undoLow r, undoPair r, undoVector r, undoBest r, undoHash r]) (X := [undoView r])
     (bs := [(r 2 - 640#64, 64), (r 2 - 1048576#64, 3184)]) state
     (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>

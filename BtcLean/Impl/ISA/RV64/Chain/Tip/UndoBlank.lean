@@ -21,10 +21,11 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H} {
   {own us : List (Word × Nat)} {mid heap : Memory} {post : State → Prop} {a : Word}
 
 /-- The registers while the program has the block at `s`. The register S4 has the value `g`.
-This is first the address of the verdict and then the result of the function. -/
-def UndoRegs (K : ChainPlace) (T : TipPlace) (cell : Word) (r : Nat → Word) (e s g : Word)
+This is first the address of the verdict and then the result of the function. The register S5 has
+the value `w`. This is first the address of the pool for the transactions of disconnected blocks. -/
+def UndoRegs (K : ChainPlace) (w cell : Word) (r : Nat → Word) (e s g : Word)
     (u : Nat → Word) : Prop :=
-  u 2 = r 2 - 912#64 ∧ u 8 = s ∧ u 18 = K.state ∧ u 19 = e ∧ u 20 = g ∧ u 21 = T.pool ∧
+  u 2 = r 2 - 912#64 ∧ u 8 = s ∧ u 18 = K.state ∧ u 19 = e ∧ u 20 = g ∧ u 21 = w ∧
     u 22 = cell ∧ u 23 = s + 56#64 ∧ Keeps [3, 4] u r
 
 /-- The program clears one of the two hashes in the header of the block. -/
@@ -172,7 +173,7 @@ private theorem blank_second (entry : UndoEntry p lib H C K T cell c most m0 r m
     (block : Owned p.readable p.writable 16 (s, 168)) (regs : BlankRegs K T cell r e s u)
     (u9 : u 9 = s + 92#64) (u23 : u 23 = s + 56#64) (u25 : u 25 = s + 60#64)
     (u26 : u 26 = s + 124#64) (front : BlankFront s mid)
-    (next : ∀ q heap, UndoRegs K T cell r e s T.verdict q →
+    (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       q 1 = coreRV64DisconnectTipBase + 384#64 → q 10 = K.manager → q 11 = s + 56#64 → q 12 = e →
         BlankBlock p s heap →
         UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap →
@@ -234,7 +235,7 @@ theorem leads_undoBlank (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
     (state : UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n mid)
     (block : Owned p.readable p.writable 16 (s, 168)) (regs : OpenedRegs K T cell r e u)
     (u10 : u 10 = s)
-    (next : ∀ q heap, UndoRegs K T cell r e s T.verdict q →
+    (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       q 1 = coreRV64DisconnectTipBase + 384#64 → q 10 = K.manager → q 11 = s + 56#64 → q 12 = e →
         BlankBlock p s heap →
         UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap →
