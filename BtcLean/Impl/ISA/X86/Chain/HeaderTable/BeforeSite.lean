@@ -17,8 +17,8 @@ open Wide
 
 /-- What the function needs. The table at `h` has the array `b` with `n` buckets and the
 nodes `ks`. The function looks for the block hash `k`. -/
-structure BeforeSite (p : Permissions) (lib : Library) (H : Heap (UserData p)) (h b : Word)
-    (n : Nat) (ks : List Word) (name : Word → Hash256) (k : Hash256) (fs : Word)
+structure BeforeSite (p : Permissions) (lib : Library) {ok : Word → Prop} (H : Heap ok)
+    (h b : Word) (n : Nat) (ks : List Word) (name : Word → Hash256) (k : Hash256) (fs : Word)
     (r : Nat → Word) (m : Memory) : Prop where
   /-- The guard and the library. -/
   host : Host p lib fs

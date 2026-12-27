@@ -23,8 +23,8 @@ open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
-variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {h b fs : Word} {n : Nat}
-  {ks xs ys mine after : List Word} {name : Word → Hash256} {k : Hash256} {y : Word}
+variable {p : Permissions} {lib : Library} {ok : Word → Prop} {H : Heap ok} {h b fs : Word}
+  {n : Nat} {ks xs ys mine after : List Word} {name : Word → Hash256} {k : Hash256} {y : Word}
   {m heap : Memory} {r u : Nat → Word} {f g : Flags}
 
 /-- The result of the call. -/

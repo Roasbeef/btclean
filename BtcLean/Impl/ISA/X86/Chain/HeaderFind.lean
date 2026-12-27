@@ -18,8 +18,9 @@ open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
-variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {h b fs : Word} {n : Nat}
-  {ks : List Word} {name : Word → Hash256} {k : Hash256} {m : Memory} {r : Nat → Word} {f : Flags}
+variable {p : Permissions} {lib : Library} {ok : Word → Prop} {H : Heap ok} {h b fs : Word}
+  {n : Nat} {ks : List Word} {name : Word → Hash256} {k : Hash256} {m : Memory} {r : Nat → Word}
+  {f : Flags}
 
 set_option maxRecDepth 65536 in
 /-- `find` returns the node with the block hash at RSI in the table RDI. -/
@@ -69,7 +70,7 @@ theorem leads_headerFind (host : Host p lib fs) (code : Linked p CoreIndexAMD64.
       obtain ⟨own, q, mem, part⟩ := table.front order
       exact ⟨own, (gap q mem).mono_right part, (table.row.chain.next order).1⟩
     have step : Since H [] [(r 4 - 32#64, 32)] 0 m heap :=
-      .changes changes (by simpa using taken_part stackTaken part)
+      .changes changes (by simpa using used_part stackTaken part)
     have table := table.since step same (fun zero => null zero.2) fun s mem q inside => by
       rw [List.mem_singleton.mp mem]
       exact (gap q inside).mono part
