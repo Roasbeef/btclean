@@ -79,7 +79,8 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (W : N
     r 10 = K.state → r 11 = A.verdict → r 12 = e → r 14 = A.trace → r 15 = A.pool →
       VerdictAt p H A.verdict 0#64 0#64 ts m → V.active.getLast? = some d → e ∈ K.known →
         K.tree.prev e = d → Sound V.status e → V.active.length + 1 < 2 ^ 31 →
-          k ≤ 2 ^ 30 → z < 2 ^ 31 → Shown p.readable 8 (r 13, 16) → H.Owned m (r 13) 16 →
+          k ≤ 2 ^ 30 → 48 * (z + 1) ≤ largeLimit → Shown p.readable 8 (r 13, 16) →
+            H.Owned m (r 13) 16 →
             (∀ s ∈ callStack 1048576 r :: (verdictParts A.verdict ts ++ nodeParts K V R),
               Apart s (r 13, 16)) → readLE m (r 13) 8 = x → readLE m (r 13 + 8#64) 8 = y →
               (x = 0#64 ∧ y = 0#64 ∨ x = A.block ∧ y = A.control ∧ y ≠ 0#64 ∧ e = A.most) →

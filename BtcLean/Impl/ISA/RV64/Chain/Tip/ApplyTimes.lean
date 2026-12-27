@@ -16,7 +16,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e b t g : Word} {c k z n : Nat}
   {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
   {R ts us own : List (Word × Nat)} {f : TipPhase} {post : State → Prop}

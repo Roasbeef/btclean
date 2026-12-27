@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.Tip.Settled
+import BtcLean.Impl.ISA.RV64.Chain.Tip.RangesKept
 import BtcLean.Impl.ISA.RV64.Chain.Tip.TipRun
 
 /-!
@@ -27,7 +27,7 @@ theorem TipRun.within (h : TipRun p lib H W K cell r m Q rs i V R own n mid)
     (step : Changes S mid heap) (inside : ∀ q ∈ S, Span p.writable q.1 q.2 ∧ ∃ s ∈ R, Part q s)
     (holds : W.Holds i V R heap) :
     TipRun p lib H W K cell r m Q rs i V R own n heap ∧
-      Settled H (topPart r :: own) mid heap := by
+      RangesKept H (topPart r :: own) mid heap := by
   have node := h.run.node
   have same : Frozen p mid heap := changes_frozen step fun q mem => (inside q mem).1
   have since : Since H [] S 0 mid heap := .changes step fun q mem =>
@@ -38,7 +38,7 @@ theorem TipRun.within (h : TipRun p lib H W K cell r m Q rs i V R own n mid)
     obtain ⟨_, t, mine, part⟩ := inside s other
     exact ((h.run.own q mem).2 t (.tail _ (List.mem_append_right _
       (List.mem_append_right _ mine)))).mono part
-  have settled : Settled H (topPart r :: own) mid heap :=
+  have settled : RangesKept H (topPart r :: own) mid heap :=
     since.settled (by simp) (fun q mem => (h.run.own q mem).1) away
   refine ⟨⟨h.saved.copied same (settled.copies _ (.head _)), ⟨h.run.later.frozen same,
     ⟨node.chain.aside since fun q mem => .inr fun s other => ?_, node.blame, holds, fun q mem =>

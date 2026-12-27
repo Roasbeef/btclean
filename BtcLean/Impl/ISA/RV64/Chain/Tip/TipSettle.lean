@@ -29,7 +29,7 @@ theorem leads_tipSettle (calls : TipCalls p lib H C K T m0 c)
     (u10 : u 10 = K.state + 88#64) (u11 : u 11 = e)
     (next : ∀ q heap W, q 2 = u 2 → Keeps saved q u → W.active = f.coins → Alike K V W →
       TipState p lib H C K cell r m Q rs f i W own (n + c) heap →
-        Settled H (topPart r :: own) mid heap → Leads p lib ⟨u 1, q, heap⟩ post) :
+        RangesKept H (topPart r :: own) mid heap → Leads p lib ⟨u 1, q, heap⟩ post) :
     Leads p lib ⟨3332688#64, u, mid⟩ post := by
   obtain ⟨V', R, calm, run⟩ := state
   have form : own ++ ([] ++ []) = own := by simp

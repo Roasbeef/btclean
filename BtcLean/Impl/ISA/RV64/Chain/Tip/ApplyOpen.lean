@@ -16,7 +16,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e : Word} {c k z : Nat} {m0 m : Memory}
   {r : Nat → Word} {V : ChainView} {R ts : List (Word × Nat)} {post : State → Prop}
 
@@ -30,7 +30,7 @@ set_option maxRecDepth 65536 in
 /-- The program saves the registers and compares the tip with the entry before the new one. -/
 private theorem apply_prologue
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
-    (next : ∀ u heap, EarlyRegs K T cell r e u → u 1 = coreRV64ConnectTipBase + 122#64 →
+    (next : ∀ u heap, ApplyEarly K T cell r e u → u 1 = coreRV64ConnectTipBase + 122#64 →
       SelectSaved p lib cell r heap → Changes [topPart r] m heap →
         Leads p lib ⟨8791374#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64ConnectTipBase, r, m⟩ post := by
@@ -70,7 +70,7 @@ private theorem apply_prologue
 /-- The start of the function. The program has asked for the time. -/
 theorem leads_applyOpen
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
-    (next : ∀ u heap, EarlyRegs K T cell r e u →
+    (next : ∀ u heap, ApplyEarly K T cell r e u →
       ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
         ⟨V.active, none, none, []⟩ V (applyParts r) c heap → Later p m0 heap →
           Leads p lib ⟨coreRV64ConnectTipBase + 122#64, u, heap⟩ post) :

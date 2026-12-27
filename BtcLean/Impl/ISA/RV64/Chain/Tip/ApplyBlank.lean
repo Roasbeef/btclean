@@ -20,7 +20,7 @@ open CoreSha (saved)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e s mode code : Word} {c k z n : Nat}
   {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
   {R ts us own : List (Word × Nat)} {f : TipPhase} {post : State → Prop}
@@ -99,8 +99,8 @@ theorem leads_blankOpen
     (entry : ApplyEntry p lib H C B K T fits lang cell c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
       ⟨V.active, none, none, []⟩ V (applyParts r) c mid) (later : Later p m0 mid)
-    (regs : EarlyRegs K T cell r e u) (null : x = 0#64)
-    (next : ∀ q heap s, EarlyRegs K T cell r e q → q 10 = s → s ≠ 0#64 →
+    (regs : ApplyEarly K T cell r e u) (null : x = 0#64)
+    (next : ∀ q heap s, ApplyEarly K T cell r e q → q 10 = s → s ≠ 0#64 →
       Owned p.readable p.writable 16 (s, 168) → H.block heap s 168 →
         ApplyState p lib H C K T cell r m V R ts ⟨k, true, z⟩ 0#64 0#64 ts
           ⟨V.active, none, none, []⟩ V ((s, 168) :: applyParts r) (c + units 168) heap →
@@ -129,7 +129,7 @@ theorem leads_blankOpen
       (List.forall_mem_singleton.mpr (.inl low)))
   have ⟨⟨host, _⟩, later⟩ := state'.base entry.ready.later
   have block := granted_own grant
-  exact next q out _ (by early_regs) rfl (host.live (by region)) block grant.live state' later
+  exact next q out _ (by apply_early) rfl (host.live (by region)) block grant.live state' later
 
 set_option maxRecDepth 65536 in
 /-- The program writes the first words and clears the hashes. -/
@@ -138,7 +138,7 @@ theorem leads_blankFirst
     (state : ApplyState p lib H C K T cell r m V R ts i mode code us f W
       ((s, 168) :: applyParts r) n mid) (later : Later p m0 mid)
     (block : Owned p.readable p.writable 16 (s, 168)) (live : H.block mid s 168)
-    (nonzero : s ≠ 0#64) (regs : EarlyRegs K T cell r e u) (u10 : u 10 = s)
+    (nonzero : s ≠ 0#64) (regs : ApplyEarly K T cell r e u) (u10 : u 10 = s)
     (next : ∀ q heap, BlankRegs K T cell r e s q → q 27 = s + 92#64 → q 26 = s + 56#64 →
       q 19 = s + 60#64 →
         ApplyState p lib H C K T cell r m V R ts i mode code us f W ((s, 168) :: applyParts r) n
@@ -157,7 +157,8 @@ theorem leads_blankFirst
   have live := blank_live live nonzero (state.1.owned (b := (s, 168)) (.head _)) step
   have state := state.stored step (List.forall_mem_singleton.mpr ⟨by region, _, .head _, .refl⟩)
   have ⟨_, later⟩ := state.base entry.ready.later
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1276#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1276#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy _ _ => ?_
   have front := front.copied copy
@@ -165,7 +166,8 @@ theorem leads_blankFirst
   have ⟨⟨host, _⟩, _⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .connectTip
   rv_run code'
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1300#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1300#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy _ _ => ?_
   have front := front.copied copy
@@ -211,7 +213,8 @@ theorem leads_blankAgain
   have state := state.stored step (List.forall_mem_singleton.mpr
     ⟨low, applyWords r, by simp, part⟩)
   have ⟨_, later⟩ := state.base entry.ready.later
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1326#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1326#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy _ copy' => ?_
   have front := front.copied copy
@@ -227,7 +230,8 @@ theorem leads_blankAgain
   rv_run code'
   rw [store_same (by rv_fact)]
   have ⟨_, later⟩ := state.base entry.ready.later
-  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1352#64) state later block live nonzero deep
+  refine leads_blankHash (ret := coreRV64ConnectTipBase + 1352#64) state later block live nonzero
+    deep
     (by rv_fact) (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state later live copy _ copy' => ?_
   exact next q heap (by blank_regs) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) state later

@@ -24,7 +24,7 @@ abbrev timeSlots : List Word :=
 
 /-- The function has found that the block of the entry `e` does not fit. The entry has the flag of
 a failed block and is no candidate. The other flags and candidates are the same. -/
-def Failed (K : ChainPlace) (V : ChainView) (e : Word) (V' : ChainView) : Prop :=
+def TipFailed (K : ChainPlace) (V : ChainView) (e : Word) (V' : ChainView) : Prop :=
   V'.active = V.active ∧ V'.tips.list.map V'.key = (V.tips.list.map V.key).filter (· ≠ e) ∧
     (∀ x ∈ K.known, x ≠ e → V'.status x &&& 104#64 = V.status x &&& 104#64) ∧
       V'.status e &&& 32#64 ≠ 0#64
@@ -32,7 +32,7 @@ def Failed (K : ChainPlace) (V : ChainView) (e : Word) (V' : ChainView) : Prop :
 /-- The functions that `ConnectTip` calls, and what it needs to know about the parts of the node.
 The parts without the list of connected blocks are `B xs` if this list has the records `xs`. -/
 structure ApplyCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : TipRest H)
-    (B : List HeldBlock → TipRest H) (K : ChainPlace) (T : TipPlace)
+    (B : List TipBlock → TipRest H) (K : ChainPlace) (T : TipPlace)
     (fits : List Word → Word → Prop) (m0 : Memory) (c : Nat) : Prop
     extends TipCalls p lib H C K T m0 c where
   /-- The function adds a reference to the block of the caller. The node has some references to this
@@ -67,7 +67,7 @@ structure ApplyCalls (p : Permissions) (lib : Library) (H : Heap (Data p)) (C : 
     f.layer = some ⟨v, none⟩ → h.entry ∈ K.known → r 10 = K.state → r 11 = h.entry →
       r 12 = T.verdict →
         Performs p lib H (C.at f) K c 1044480 V R (verdictParts T.verdict ts) 2970852#64 r m
-          fun _ i' V' _ E heap => i' = i ∧ Failed K V h.entry V' ∧
+          fun _ i' V' _ E heap => i' = i ∧ TipFailed K V h.entry V' ∧
             ∃ us, E = verdictParts T.verdict us ∧ VerdictAt p H T.verdict 1#64 code us heap
   /-- `CTxMemPool::removeForBlock` removes the transactions of the block, and those that do not fit
   them, from the pool of waiting transactions. -/

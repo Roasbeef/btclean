@@ -67,7 +67,8 @@ private theorem test_entry (path : StepPath p K A m V bs a) (at_ : bs.path[n]? =
     (pos : 0 < n)
     (state : Climbing p lib H W K A fits cell r m j V R ts x y t bs a n bound b cap xs S u heap) :
     ∃ d, S.view.active.getLast? = some d ∧ e ∈ K.known ∧ K.tree.prev e = d ∧
-      Sound S.view.status e ∧ S.view.active.length + 1 < 2 ^ 31 := by
+      Sound S.view.status e ∧ S.view.active.length + 1 < 2 ^ 31 ∧
+        48 * (S.view.active.length + 1) ≤ largeLimit := by
   have advanced := state.advanced
   have known := path.known e (List.mem_of_getElem? at_)
   have lt := (List.getElem?_eq_some_iff.mp at_).1
@@ -75,7 +76,7 @@ private theorem test_entry (path : StepPath p K A m V bs a) (at_ : bs.path[n]? =
   have short := path.short
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero pos.ne'
   obtain ⟨d, before⟩ := path_get (bs := bs) (i := n) (by omega)
-  refine ⟨d, ?_, known, ?_, ?_, ?_⟩
+  refine ⟨d, ?_, known, ?_, ?_, ?_, ?_⟩
   · rw [advanced.active, List.take_add_one, before]
     simp
   · have prev := path_previous (path.branch.frozen state.here.run.later)
@@ -90,6 +91,9 @@ private theorem test_entry (path : StepPath p K A m V bs a) (at_ : bs.path[n]? =
     generalize V.status e = w at *
     bv_decide
   · rw [advanced.active, List.length_take, path_length]
+    omega
+  · have many := path.few
+    rw [advanced.active, List.length_take, path_length]
     omega
 
 /-- The program calls `ConnectTip`. -/
@@ -107,7 +111,7 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   have ⟨u8, u20, u26, u27, aim⟩ := regs
   obtain ⟨one, two, pair⟩ := picked
   have stack := entry.stack
-  obtain ⟨d, last, known, prev, sound, small⟩ := test_entry path at_ pos state
+  obtain ⟨d, last, known, prev, sound, small, many⟩ := test_entry path at_ pos state
   have ready := state.here.ready (c := c) u2 (by rw [u1]; decide) stack (room_less room
     (Nat.le_trans (Nat.add_le_add_right state.cost c) enough))
   obtain ⟨z', stage, le⟩ := state.stage
@@ -125,8 +129,8 @@ private theorem test_call (entry : StepEntry p lib H W K A fits cell c r m k V R
     h.2.2.2.2 ▸ entry.few
   refine leads_handed (entry.calls.connects (x := v) (y := w) ready u10 u11 u12 u14 u15 reason
     last known prev sound small few (by omega) (by rw [u13]; region) (used_part own.1 part)
-      (fun s mem => ?_) (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep fun q out q2 saves keeps
-        ⟨i', V', R', E', step⟩ same => ?_
+      (fun s mem => ?_) (by rw [u13]; exact one) two' ?_) state.here.saved.1.keep
+        fun q out q2 saves keeps ⟨i', V', R', E', step⟩ same => ?_
   · rw [callee_stack u2] at mem
     exact (own.2 s mem).mono_right part
   · exact pair.imp (fun h => ⟨h.1, h.2.1⟩) fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩

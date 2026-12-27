@@ -16,13 +16,13 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e b t : Word} {c k z n : Nat}
   {m0 m mid : Memory} {r u : Nat → Word} {V : ChainView} {R ts : List (Word × Nat)}
   {post : State → Prop}
 
 /-- The program has the block at `b` and one reference to it. The references are counted at `t`. -/
-abbrev applyHeld (e b t : Word) : Option HeldBlock := some ⟨e, b, t, 1⟩
+abbrev applyHeld (e b t : Word) : Option TipBlock := some ⟨e, b, t, 1⟩
 
 /-- The coin view in the frame shows the coins after the chain `ys`. -/
 abbrev applyLayer (r : Nat → Word) (ys : Option (List Word)) : Option CoinLayer :=

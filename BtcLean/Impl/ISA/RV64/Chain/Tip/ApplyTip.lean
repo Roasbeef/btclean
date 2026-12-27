@@ -17,7 +17,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e b t g : Word} {c k z n : Nat}
   {m0 m mid heap : Memory} {r u : Nat → Word} {i : Stage} {V W : ChainView}
   {R ts us own : List (Word × Nat)} {f : TipPhase} {post : State → Prop}
@@ -70,7 +70,8 @@ private theorem tip_settle
     (regs : ApplyRegs K T cell r e b t u) (u9 : u 9 = g) (u1 : u 1 = ret) (link : ret.toNat % 2 = 0)
     (coins : f.coins = V.active ++ [e]) (enough : n + c ≤ applyRoom c z)
     (u10 : u 10 = K.state + 88#64) (u11 : u 11 = e)
-    (next : ∀ q heap W, ApplyRegs K T cell r e b t q → q 9 = g → W.active = V.active ++ [e] → Alike K V W →
+    (next : ∀ q heap W, ApplyRegs K T cell r e b t q → q 9 = g →
+      W.active = V.active ++ [e] → Alike K V W →
       ApplyState p lib H C K T cell r m V R ts i mode code us f W own (n + c) heap →
         Later p m0 heap → Leads p lib ⟨ret, q, heap⟩ post) :
     Leads p lib ⟨3332688#64, u, mid⟩ post := by
@@ -90,7 +91,8 @@ theorem leads_applyTip
     (state : ApplyState p lib H C K T cell r m V R ts i mode code us f V own n mid)
     (later : Later p m0 mid) (regs : ApplyRegs K T cell r e b t u) (u9 : u 9 = g)
     (coins : f.coins = V.active ++ [e]) (enough : n + 2 * c ≤ applyRoom c z)
-    (next : ∀ q heap W, ApplyRegs K T cell r e b t q → q 9 = g → W.active = V.active ++ [e] → Alike K V W →
+    (next : ∀ q heap W, ApplyRegs K T cell r e b t q → q 9 = g →
+      W.active = V.active ++ [e] → Alike K V W →
       ApplyState p lib H C K T cell r m V R ts i mode code us f W own (n + 2 * c) heap →
         Later p m0 heap → Leads p lib ⟨coreRV64ConnectTipBase + 1916#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64ConnectTipBase + 1898#64, u, mid⟩ post := by
@@ -98,7 +100,8 @@ theorem leads_applyTip
   have code' := (entry.act.frozen later) .connectTip
   rv_run code'
   refine tip_settle (ret := coreRV64ConnectTipBase + 1908#64) (b := b) (t := t) entry state
-    (by apply_regs) (g := g) (by rv_fact) (by rv_fact; rfl) (by decide) coins (by omega) (by rv_fact) (by rv_fact)
+    (by apply_regs) (g := g) (by rv_fact) (by rv_fact; rfl) (by decide) coins
+      (by omega) (by rv_fact) (by rv_fact)
       fun q heap W regs q9 active alike state later => ?_
   have ⟨u2, u8, u18, u20, u23, u24, u25, u26, kept⟩ := regs
   have code' := (entry.act.frozen later) .connectTip

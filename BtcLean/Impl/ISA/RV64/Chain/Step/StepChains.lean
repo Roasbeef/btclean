@@ -35,8 +35,9 @@ structure StepChains (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Mem
   top : A.most ∈ V.candidates
   /-- The entries are known. -/
   known : ∀ e ∈ bs.path, e ∈ K.known
-  /-- The best candidate is not so high that a height overflows. -/
-  short : bs.length + 32 ≤ 2 ^ 31
+  /-- The best candidate is not too high. If all its blocks are new, the list of connected blocks
+  still fits a block of the allocator, also after the list has doubled its size. -/
+  few : 48 * (bs.length + 1) ≤ largeLimit
   /-- The first block is the same. -/
   first : (bs.below 0).tip = (as.below 0).tip
   /-- The entries outside the active chain are sound. -/
@@ -47,6 +48,12 @@ structure StepChains (p : Permissions) (K : ChainPlace) (A : StepPlace) (m : Mem
 
 variable {p : Permissions} {K : ChainPlace} {A : StepPlace} {m : Memory} {V : ChainView}
   {as bs : Branch} {f : Word}
+
+/-- The heights of the entries do not overflow. -/
+theorem StepChains.short (h : StepChains p K A m V as bs) : bs.length + 32 ≤ 2 ^ 31 := by
+  have few := h.few
+  unfold largeLimit at few
+  omega
 
 /-- The active chain has a last entry, and it is known. -/
 theorem StepChains.last (h : StepChains p K A m V as bs) :
@@ -68,7 +75,7 @@ theorem StepChains.path (h : StepChains p K A m V as bs) (fork : ForkOf bs V.act
   have low := common.some
   have high := common.right
   have at_ : bs.path[a - 1]? = Option.some (bs.below (a - 1)).tip := path_at (by omega)
-  refine ⟨a, ⟨h.new, h.tip, h.top, h.known, h.short, h.active ▸ common, fun j e le one => ?_,
+  refine ⟨a, ⟨h.new, h.tip, h.top, h.known, h.few, h.active ▸ common, fun j e le one => ?_,
     h.climbs⟩, at_, ?_⟩
   · have less := (List.getElem?_eq_some_iff.mp one).1
     rw [path_length] at less

@@ -68,6 +68,14 @@ private theorem TrySaved.copied (saved : TrySaved p lib cell e r m) (same : Froz
 private def TryRegs (cell : Word) (K : ChainPlace) (r u : Nat → Word) : Prop :=
   u 2 = r 2 - 128#64 ∧ u 8 = K.state ∧ u 9 = cell ∧ Keeps [3, 4, 23, 24, 25, 26, 27] u r
 
+/-- The last entry of a vector is 8 bytes before its end. -/
+private theorem last_place (first last : Word) :
+    first + (last - first + 18446744073709551608#64) = last - 8#64 := by bv_decide
+
+/-- An address in the frame. -/
+private theorem frame_place (top : Word) : top + 18446744073709551488#64 = top - 128#64 := by
+  bv_decide
+
 set_option maxRecDepth 65536 in
 /-- The return of the function. -/
 private theorem try_exit (link : (r 1).toNat % 2 = 0)
@@ -392,7 +400,7 @@ theorem leads_tryAddTip {f g : Word} (host : Host p lib cell m) (code : ChainCod
     obtain rfl : end_ = x := last.symm.trans ending
     rw [ite_eq_right (Ne.symm more)]
     have low : Part (r 2 - 128#64 - 96#64, 96) (r 2 - 4272#64, 4272) := by region
-    have place : V.array + (end_ - V.array + 18446744073709551608#64) = end_ - 8#64 := by bv_decide
+    have place := last_place V.array end_
     obtain ⟨y, ending, _, _, valueTip, _⟩ := state.tip tail
     have keeps : Copy m heap (K.state + 72#64) (K.state + 72#64) 32 := changes_copy wide
       (List.forall_mem_singleton.mpr off)
@@ -417,7 +425,7 @@ theorem leads_tryAddTip {f g : Word} (host : Host p lib cell m) (code : ChainCod
     rv_run code'
     rv_call (leads_rankCompare (one := (state.entries e known).rank)
       (two := (state.entries k inside).rank)) host code.header code.uint with v out step result
-    rw [show r 2 + 18446744073709551488#64 = r 2 - 128#64 by bv_decide] at step
+    rw [frame_place] at step
     have compared : Span p.writable (r 2 - 128#64 - 96#64) 96 := by region
     have kept : Frozen p heap out := changes_frozen step (List.forall_mem_singleton.mpr compared)
     replace saved := saved.copied kept

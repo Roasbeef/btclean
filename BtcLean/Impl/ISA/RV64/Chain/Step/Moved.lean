@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Slices
   keep their bytes, and that they are apart from the new ranges of the callee.
 
   Checked claims:
+  * `copy_part`: a part of a range that keeps its bytes keeps its bytes.
   * `Moved.trans`: steps compose.
   * `Moved.away`: a range of the caller is apart from the new ranges.
   * `Since.moved`: a step with a fixed list of ranges is of this kind.
@@ -24,6 +25,13 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {ok : Word → Prop} {H : Heap ok} {rs qs news more gone S : List (Word × Nat)}
   {m mid heap : Memory} {a : Word} {c d n : Nat}
+
+/-- A part of a range has the same bytes if the range has them. -/
+theorem copy_part {q s : Word × Nat} (copy : Copy mid heap s.1 s.1 s.2) (part : Part q s) :
+    Copy mid heap q.1 q.1 q.2 := fun i lt => by
+  obtain ⟨j, less, same⟩ := (part _ (hits_offset lt)).offset
+  have := copy j less
+  rwa [show s.1 + BitVec.ofNat 64 j = q.1 + BitVec.ofNat 64 i from same] at this
 
 /-- Only the ranges `rs` and bytes that were not in use have changed. The ranges `news` belong to
 the callee afterwards. The step costs at most `c` units of the room. -/

@@ -33,7 +33,7 @@ private theorem shell_chunks (entry : UndoEntry p lib H C K T cell c most m0 r m
     (u24 : u 24 = r 2 - 512#64)
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q → q 24 = r 2 - 512#64 →
       ChunkRun p lib H W K cell r m (undoDeep r) rs i V' R' [] bs n (undoView r).1 (ds ++ cs) [] a
-        (r 2 - 512#64) heap → Settled H bs mid heap →
+        (r 2 - 512#64) heap → RangesKept H bs mid heap →
           Leads p lib ⟨coreRV64DisconnectTipBase + 820#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 802#64, u, mid⟩ post := by
   induction cs generalizing ds b u mid with
@@ -84,7 +84,7 @@ private theorem shell_nodes (entry : UndoEntry p lib H C K T cell c most m0 r m 
     (u24 : u 24 = r 2 - 512#64)
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       TipRun p lib H W K cell r m (undoDeep r) rs i V' R' (undoView r :: bs) n heap →
-        Settled H bs mid heap →
+        RangesKept H bs mid heap →
           Leads p lib ⟨coreRV64DisconnectTipBase + 844#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 826#64, u, mid⟩ post := by
   induction cs generalizing b u mid with
@@ -161,7 +161,7 @@ private theorem shell_memory (entry : UndoEntry p lib H C K T cell c most m0 r m
     simp
   rw [form] at run
   have h := shell.chunkRun run
-  have own (heap : Memory) (settled : Settled H (bs ++ verdictParts T.verdict us) mid heap) :=
+  have own (heap : Memory) (settled : RangesKept H (bs ++ verdictParts T.verdict us) mid heap) :=
     reason.settled (settled.mono fun q mem => List.mem_append_right _ mem)
   obtain ⟨a, start⟩ : ∃ a, readLE mid (r 2 - 576#64 + 64#64) 8 = a := ⟨_, rfl⟩
   have walk : ChunkWalk p H mid (r 2 - 576#64 + 64#64) a cs := start ▸ shell.walk

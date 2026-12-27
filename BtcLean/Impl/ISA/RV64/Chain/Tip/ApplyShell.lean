@@ -20,7 +20,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C : TipRest H} {W : NodeRest H}
-  {B : List HeldBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
+  {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e a b mode code : Word} {c k z n o : Nat}
   {m0 m mid heap : Memory} {r u v q : Nat → Word} {i : Stage} {V V' Z : ChainView}
   {R R' ts us rs bs : List (Word × Nat)} {cs ds : List (Word × (Word × Nat))} {f : TipPhase}
@@ -63,7 +63,7 @@ private theorem shell_chunks
       mid) (some : cs ≠ []) (u2 : u 2 = r 2 - 1760#64) (uo : u o = b) (u9 : u 9 = r 2 - 512#64)
     (next : ∀ q heap, ShellKept o q u → q 9 = r 2 - 512#64 →
       ChunkRun p lib H W K cell r m (applyDeep r) rs i V' R' [] bs n (applyView r).1 (ds ++ cs) []
-        a (r 2 - 512#64) heap → Settled H bs mid heap →
+        a (r 2 - 512#64) heap → RangesKept H bs mid heap →
           Leads p lib ⟨rest, q, heap⟩ post) :
     Leads p lib ⟨chunks, u, mid⟩ post := by
   induction cs generalizing ds b u mid with
@@ -118,7 +118,7 @@ private theorem shell_nodes
     (some : cs ≠ []) (u2 : u 2 = r 2 - 1760#64) (uo : u o = b) (u9 : u 9 = r 2 - 512#64)
     (next : ∀ q heap, ShellKept o q u →
       TipRun p lib H W K cell r m (applyDeep r) rs i V' R' (applyView r :: bs) n heap →
-        Settled H bs mid heap → Leads p lib ⟨after, q, heap⟩ post) :
+        RangesKept H bs mid heap → Leads p lib ⟨after, q, heap⟩ post) :
     Leads p lib ⟨nodes, u, mid⟩ post := by
   induction cs generalizing b u mid with
   | nil => exact absurd rfl some
@@ -198,7 +198,7 @@ private theorem shell_memory
     simp
   rw [form] at run
   have h := shell.chunkRun run
-  have own (heap : Memory) (settled : Settled H (bs ++ verdictParts T.verdict us) mid heap) :=
+  have own (heap : Memory) (settled : RangesKept H (bs ++ verdictParts T.verdict us) mid heap) :=
     reason.settled (settled.mono fun q mem => List.mem_append_right _ mem)
   obtain ⟨a, start⟩ : ∃ a, readLE mid (r 2 - 576#64 + 64#64) 8 = a := ⟨_, rfl⟩
   have walk : ChunkWalk p H mid (r 2 - 576#64 + 64#64) a cs := start ▸ shell.walk
