@@ -47,11 +47,13 @@ theorem HoldRun.enter (h : HoldRun G V C S H f n s t l W c depth e q m) (lib : I
     (link : Canonical (readLE m' H.sp 8)) : HoldCall G V C S H f n s t l W c depth e q' m' :=
   ⟨HoldCore.stores h.toHoldRun lib coins stores, h.high, regs, link⟩
 
-/-- The callee returns to the function. -/
-theorem HoldCall.back (h : HoldCall G V C S H f n s t l W c depth e q m)
-    (core : HoldCore G V C S H f n s t l W c depth k m') (top : q' 4 = q 4 + 8#64)
+/-- The callee returns to the function. The state of the memory may be another one. -/
+theorem HoldCall.back {f' n' : List (Word × Nat)} {s' : BestStore} {t' : Word}
+    {l' : List BlockHeader} {W' : Word → Word} {c' : CoinState} {d : Nat}
+    (h : HoldCall G V C S H f n s t l W c depth e q m)
+    (core : HoldCore G V C S H f' n' s' t' l' W' c' d k m') (top : q' 4 = q 4 + 8#64)
     (same : Keeps savedGo q' q) (forward : Forward q') :
-    HoldRun G V C S H f n s t l W c depth k q' m' :=
+    HoldRun G V C S H f' n' s' t' l' W' c' d k q' m' :=
   ⟨core, h.high, h.regs.back top same forward⟩
 
 /-- A range of the function is one of its ranges. -/
@@ -76,13 +78,13 @@ theorem HoldCall.ready (h : HoldCall G V C S H f n s t l W c depth e q m) (sub :
 
 /-- The callee uses the BlockChain. It writes the ranges `rs`, and it reads those of `qs` and
 some of the storage. -/
-theorem HoldCall.start {ks : List (Word × Nat)} (h : HoldCall G V C S H f n s t l W c depth e q m)
-    (args : Covered [holdArgs H.sp] f)
-    (sub : Covered rs (holdRanges H.i H.v [holdArgs H.sp]))
-    (use : Covered qs (holdRanges H.i H.v [holdArgs H.sp])) (part : ∀ r ∈ ks, r ∈ s.ranges)
+theorem HoldCall.start {z : Word × Nat} {ks : List (Word × Nat)}
+    (h : HoldCall G V C S H f n s t l W c depth e q m) (args : Covered [z] f)
+    (sub : Covered rs (holdRanges H.i H.v [z])) (use : Covered qs (holdRanges H.i H.v [z]))
+    (part : ∀ r ∈ ks, r ∈ s.ranges)
     (free : Away (H.sp, 8) rs) (deep : d ≤ depth) (cheap : k ≤ e) (separate : Separate rs qs) :
     Ready G S q m rs (qs ++ ks) d k := by
-  have wide {rs : List (Word × Nat)} (sub : Covered rs (holdRanges H.i H.v [holdArgs H.sp])) :
+  have wide {rs : List (Word × Nat)} (sub : Covered rs (holdRanges H.i H.v [z])) :
       Covered rs (holdRanges H.i H.v f) := fun r mem => by
     obtain ⟨u, one, part⟩ := sub r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -144,14 +146,14 @@ theorem HoldCall.turn {out' : (Nat → Word) → Memory → CoinState}
   · exact (new' r mem).off now.first fun o one => h.index.off o (BestStore.coins_sub one)
 
 /-- A callee that only uses the locks keeps the best chain. -/
-theorem HoldCall.call (h : HoldCall G V C S H f n s t l W c depth e q m) (lib : IndexLibrary G V)
-    (coins : CoinLibrary G V C H.b) (args : Covered [holdArgs H.sp] f)
+theorem HoldCall.call {z : Word × Nat} (h : HoldCall G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (args : Covered [z] f)
     (call : Leads G.p G.lib ⟨pc, q, g, m, fs⟩ (Returned G ⟨pc, q, g, m, fs⟩ rs k out))
-    (sub : Covered rs [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)])
+    (sub : Covered rs [z, (H.i + 24#64, 24), (H.v, 4)])
     (locks : ∀ q heap, Spares [(H.i + 24#64, 24), (H.v, 4)] rs m heap → out q heap →
       LockAt heap (H.i + 24#64) 0#64 0#64 0#64 ∧ readLE heap H.v 4 = 0#64) (cheap : k ≤ e)
     (next : ∀ q' g' heap, out q' heap → HoldRun G V C S H f n s t l W c depth (e - k) q' heap →
-      Spares f [holdArgs H.sp] m heap → Frozen (user G.p) m heap →
+      Spares f [z] m heap → Frozen (user G.p) m heap →
       Leads G.p G.lib ⟨readLE m H.sp 8, q', g', heap, fs⟩ post) :
     Leads G.p G.lib ⟨pc, q, g, m, fs⟩ post := by
   obtain ⟨one, two, three, far⟩ := h.fixed args
@@ -175,12 +177,12 @@ theorem HoldCall.call (h : HoldCall G V C S H f n s t l W c depth e q m) (lib : 
     fun q' g' heap top same' forward _ now _ spares ⟨pool, bytes, result⟩ frozen => ?_
   rw [h.regs.top]
   have spares' : Spares (holdRanges H.i H.v f ++ H.kept)
-      [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)] m heap :=
+      [z, (H.i + 24#64, 24), (H.v, 4)] m heap :=
     fun r mem x hit away => spares r mem x hit (outside_iff.mpr fun r' one other => by
       obtain ⟨r'', two, part⟩ := sub r' one
       exact outside_iff.mp away r'' two (part x other))
   have same {r : Word × Nat} (mem : r ∈ holdRanges H.i H.v f ++ H.kept)
-      (away : Away r [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)]) : Same r m heap :=
+      (away : Away r [z, (H.i + 24#64, 24), (H.v, 4)]) : Same r m heap :=
     fun x hit => spares' r mem x hit (outside_iff.mpr fun u one other => away u one x hit other)
   have near {r : Word × Nat} (mem : r ∈ H.kept) (u : Word × Nat) (at_ : u ∈ holdRanges H.i H.v f) :
       Apart r u := h.clear r mem u at_
@@ -190,15 +192,19 @@ theorem HoldCall.call (h : HoldCall G V C S H f n s t l W c depth e q m) (lib : 
     · obtain rfl := List.mem_singleton.mp mem
       exact spares (H.v, 32) (List.mem_append_left _ (.tail _ (.tail _ (.head _)))) x
         ((show Part (H.v, 4) (H.v, 32) by region) x hit) away) result
+  have off : Apart (H.v + 8#64, 24) z := fun x hit other =>
+    three _ (.head _) x ((show Part (H.v + 8#64, 24) (H.v, 32) by region) x hit) other
   have view : Same (H.v + 8#64, 24) m heap := fun x hit => by
     refine spares' (H.v, 32) (List.mem_append_left _ (.tail _ (.tail _ (.head _)))) x
       ((show Part (H.v + 8#64, 24) (H.v, 32) by region) x hit)
       (outside_iff.mpr fun u one other => ?_)
-    have : Away (H.v + 8#64, 24) [holdArgs H.sp, (H.i + 24#64, 24), (H.v, 4)] := by region
+    have : Away (H.v + 8#64, 24) [z, (H.i + 24#64, 24), (H.v, 4)] :=
+      away_cons off (by region)
     exact this u one x hit other
   refine next q' g' heap result (h.back (HoldCore.next h.toHoldRun lib coins now pool h.apart
       h.clear (fun r mem => same (List.mem_append_right _ mem) ?_) bytes lock
-    (same (List.mem_append_left _ (.tail _ (.head _))) (by region)) view free) top same' forward)
+    (same (List.mem_append_left _ (.tail _ (.head _))) (away_cons (two _ (.head _))
+      (by region))) view free) top same' forward)
     (fun r mem x hit away => ?_) frozen
   · have at_ := near mem
     exact away_cons (far r mem _ (.head _)) (away_cons (at_ _ (.head _)) (away_cons

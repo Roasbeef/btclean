@@ -108,7 +108,7 @@ theorem HoldRun.met_scratch (run : HoldRun G V C S H f n s t l W c depth e q m)
 /-- A call of the write barrier returns free places of its buffer. -/
 theorem HoldCall.barrier (run : HoldCall G V C S H f n s t l W c depth e r m)
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (entry : Barrier G pc k)
-    (args : Covered [holdArgs H.sp] f) (deep : G.deep + 512 ≤ depth)
+    (args : Covered [(H.sp, 8)] f) (deep : G.deep + 512 ≤ depth)
     (next : ∀ q g heap, Keeps barrierKeeps q r →
       Owned (reads G.p) (writes G.p) 8 (q 11, k) → Scratch G.base heap (q 11, k) →
       HoldRun G V C S H f n s t l W c depth e q heap → Spares f [] m heap →
