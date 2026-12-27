@@ -36,7 +36,7 @@ def BlockTail (G : Program) (S : Given) (pool : Nat → Word) (o : Word) : Prop 
     (∀ x, G.heap.live M x → Outside given x → ¬Hits (p, 8) x) →
     readLE m (r 2 + 18446744073709551440#64) 8 = e → G.fee ≤ k →
     u 2 = r 2 + 18446744073709551320#64 → u 27 = G.thread →
-    (∀ q heap, q 10 = e → (∀ s ∈ hs, Same s m heap) →
+    (∀ q heap, q 10 = e → Still S.I S.start heap → (∀ s ∈ hs, Same s m heap) →
       (∀ s ∈ hs, ∀ x, Hits s x → G.heap.live heap x) → out q heap) →
     Leads G.p G.lib ⟨btcdRV64BlockDecodeBase + o, u, m⟩
       (Gave G ⟨btcdRV64BlockDecodeBase, r, M⟩ ws given cost out)
@@ -67,7 +67,7 @@ macro (name := blockTail) "block_tail " w:term : tactic => `(tactic| (
     go_run
     refine Leads.mono ?_ fun _ h => Returned.gave h []
     go_return
-    exact next _ _ (by rv_fact) bytes hold.live
+    exact next _ _ (by rv_fact) now.world.still bytes hold.live
   all_goals first | rv_fact | region))
 
 set_option maxRecDepth 65536 in

@@ -42,7 +42,7 @@ theorem BlockTail.refuse (tail : BlockTail G S pool o) (lib : BlockLibrary G S p
     fun s mem => apart s (List.mem_singleton.mp mem ▸ .head _))
   refine Leads.mono (tail r u m₀ m m₀ p e cost cost k _ [] [] _ out lib frame ready both.drop_pool
     hold (fun _ mem => nomatch mem) buf (new.off now.first fun _ mem => nomatch mem)
-    (fun x live _ hit => ?_) result paid u2 u27 fun q heap q10 _ _ => next q heap (q10 ▸ bad))
+    (fun x live _ hit => ?_) result paid u2 u27 fun q heap q10 _ _ _ => next q heap (q10 ▸ bad))
     fun _ => Gave.returned
   obtain ⟨_, mem, _⟩ := (new x hit).2.2.2 live
   cases mem

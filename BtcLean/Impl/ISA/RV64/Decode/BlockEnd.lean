@@ -33,7 +33,7 @@ def BlockEnd (G : Program) (S : Given) (pool : Nat → Word) (o : Word)
     Ready G S r m₀ (blockRanges r) [] (blockDepth G + 296) cost₀ →
     BlockHeld G S r m₀ ⟨r 2, ws, cost, M⟩ given p a d n s N k m → 10 * G.fee ≤ k →
     u 2 = r 2 + 18446744073709551320#64 → u 27 = G.thread →
-    (∀ q heap, q 10 = e u → (∀ s ∈ blockKept r d n N, Same s m heap) →
+    (∀ q heap, q 10 = e u → Still S.I S.start heap → (∀ s ∈ blockKept r d n N, Same s m heap) →
       (∀ s ∈ blockKept r d n N, ∀ x, Hits s x → G.heap.live heap x) → out q heap) →
     Leads G.p G.lib ⟨btcdRV64BlockDecodeBase + o, u, m⟩
       (Gave G ⟨btcdRV64BlockDecodeBase, r, M⟩ ws given cost out)
@@ -123,8 +123,8 @@ macro (name := blockEnd) "block_end " w:term:max tail:term : tactic => `(tactic|
     have lower : Same (r 2 + 8#64, 32) m heap := bytes _ (.tail _ (.tail _ (.head _)))
     refine $tail r q m₀ heap heap p _ cost₀ _ _ _ _ _ _ _ lib (vars.same code jumps (by region)
       (by region) (by region) (by region) (by region) lower) ready now' hold' ?_ buf
-        (off _ (.tail _ (.tail _ (.head _)))) ?_ ?_ (by omega) top thread fun w heap' w10 same live =>
-          next w heap' w10 (fun t mem x hit => (same t mem x hit).trans (bytes t (.tail _ mem) x
+        (off _ (.tail _ (.tail _ (.head _)))) ?_ ?_ (by omega) top thread fun w heap' w10 still same live =>
+          next w heap' w10 still (fun t mem x hit => (same t mem x hit).trans (bytes t (.tail _ mem) x
             hit)) live
     · intro t mem
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem
