@@ -256,3 +256,4 @@ CoreParseRV64	coreRV64	HashTx	_Z20SerializeTransactionI12ParamsStreamIR10HashWri
 CoreParseRV64	coreRV64	MostInputs	-	0x8fb480	8
 CoreParseRV64	coreRV64	MostOutputs	-	0x8f44b0	8
 CoreParseRV64	coreRV64	MostItems	-	0x8f7358	8
+CoreTxHashRV64	coreRV64	WriteCompact	_Z16WriteCompactSizeI12ParamsStreamIR10HashWriter20TransactionSerParamsEEvRT_m	-	-
