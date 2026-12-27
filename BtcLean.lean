@@ -1157,6 +1157,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Exists
 import BtcLean.Impl.ISA.RV64.Chain.Model.Grows
 import BtcLean.Impl.ISA.RV64.Chain.Model.Images
 import BtcLean.Impl.ISA.RV64.Chain.Model.Library
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsSliceMap
 import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 import BtcLean.Impl.ISA.RV64.Chain.Model.Take
