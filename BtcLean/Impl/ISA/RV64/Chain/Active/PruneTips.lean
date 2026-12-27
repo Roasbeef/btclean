@@ -305,7 +305,8 @@ private theorem prune_loop (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 
   induction ys generalizing x T u heap with
   | nil => exact prune_round cover link stack part last known round u18 order fun eq => nomatch eq
   | cons y zs loop =>
-    refine prune_round cover link stack part last known round u18 order fun eq order' u18' more => ?_
+    refine prune_round cover link stack part last known round u18 order
+      fun eq order' u18' more => ?_
     obtain ⟨rfl, rfl⟩ := List.cons.inj eq
     exact loop more u18' order'
 
