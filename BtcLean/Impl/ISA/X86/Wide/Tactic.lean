@@ -201,7 +201,7 @@ macro (name := xSimpTactic) "x_simp" : tactic => `(tactic|
     { decide := true, maxSteps := 1000000, implicitDefEqProofs := false }) only [
     Stretch.owes, Allowed, Reaches, Modifies, Vector, Pushes,
     wide_effect, turn, double, putHalves, low,
-    after_some, after_none, after_map, after_if, after_filled, after_copied,
+    after_some, after_none, after_map, after_if, after_unless, after_filled, after_copied,
     canonical_if, canonical_literal,
     read_64, read_32, read_16, read_8,
     putReg_64, putReg_32, putReg_16, putReg_8,
