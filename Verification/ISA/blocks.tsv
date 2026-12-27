@@ -188,6 +188,7 @@ BtcdIndexRV64	btcdRV64	MapStartJump	runtime.mapIterStart-tramp1	-	-
 BtcdIndexRV64	btcdRV64	MapNextJump	runtime.mapIterNext-tramp1	-	-
 BtcdIndexRV64	btcdRV64	MapSmallJump	runtime.makemap_small-tramp1	-	-
 BtcdAcceptRV64	btcdRV64	AcceptHeader	github.com/btcsuite/btcd/blockchain.(*BlockChain).maybeAcceptBlockHeader	-	-
+BtcdAcceptRV64	btcdRV64	ConvTFlatJump	runtime.convTnoptr-tramp1	-	-
 BtcdAcceptRV64	btcdRV64	FourValuesType	-	0x4aae00	48
 BtcdBestRV64	btcdRV64	BestConnect	github.com/btcsuite/btcd/blockchain.(*BlockChain).connectBestChain	-	-
 BtcdBestRV64	btcdRV64	BestNodes	github.com/btcsuite/btcd/blockchain.(*BlockChain).getReorganizeNodes	-	-

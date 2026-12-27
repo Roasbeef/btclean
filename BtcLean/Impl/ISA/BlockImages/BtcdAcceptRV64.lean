@@ -193,6 +193,13 @@ def btcdRV64AcceptHeader : Array (BitVec 8) := #[
     0x97, 0xb5, 0x2f, 0x00, 0x93, 0x85, 0x45, 0x9e, 0x2a, 0x86, 0x01, 0x45,
     0x82, 0x60, 0x13, 0x01, 0x81, 0x0f, 0x67, 0x80, 0x00, 0x00]
 
+/-- Linked address of runtime.convTnoptr-tramp1. -/
+def btcdRV64ConvTFlatJumpBase : BitVec 64 := 0x24d038
+
+/-- Bytes of runtime.convTnoptr-tramp1 in increasing address order. -/
+def btcdRV64ConvTFlatJump : Array (BitVec 8) := #[
+    0x97, 0xaf, 0xdd, 0xff, 0x67, 0x80, 0x0f, 0xbb]
+
 /-- Linked address of the constant. -/
 def btcdRV64FourValuesTypeBase : BitVec 64 := 0x4aae00
 
@@ -207,9 +214,12 @@ def btcdRV64FourValuesType : Array (BitVec 8) := #[
 inductive BtcdAcceptRV64 where
   /-- See `btcdRV64AcceptHeader`. -/
   | acceptHeader
+  /-- See `btcdRV64ConvTFlatJump`. -/
+  | convTFlatJump
 
 /-- The image of each function. -/
 def BtcdAcceptRV64.image : BtcdAcceptRV64 → CodeImage
   | .acceptHeader => ⟨btcdRV64AcceptHeaderBase, btcdRV64AcceptHeader⟩
+  | .convTFlatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 end BtcLean.Impl.ISA.BlockImages

@@ -35,7 +35,7 @@ theorem logger (at_ : serve 0x2bb4a0#64 = silent) (small : bytes.size ≤ 0x1000
   method := Pinned.read_words (l := [0x2bb4a0#64]) (logMethod_loaded small).mapped (i := 0)
     (by decide)
   even := by decide
-  debugf S r m l k _ _ _ _ _ _ _ _ :=
+  call S r m l k _ _ _ _ _ _ _ _ :=
     leads_serve at_ .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl trivial)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

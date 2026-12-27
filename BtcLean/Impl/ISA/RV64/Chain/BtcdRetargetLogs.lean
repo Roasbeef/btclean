@@ -90,7 +90,7 @@ private theorem leads_logTimespans (rt : Runtime G) (jumps : Linked G.p BtcdJump
   go_meet 0x2e86fe [13, 10] with u₆ heap
   go_run
   rw [even_target _ logger.even]
-  go_call logger.debugf _ _ _ [(u₁ 10, 8), (u₃ 10, 8), (u₅ 10, 8)] 3 with v heap ⟨⟩
+  go_call logger.call _ _ _ [(u₁ 10, 8), (u₃ 10, 8), (u₅ 10, 8)] 3 with v heap ⟨⟩
   · change Shown G.p.readable 8 (_, 48)
     region
   · intro i lt
@@ -148,7 +148,7 @@ private theorem leads_logNew (rt : Runtime G) (big : BigLibrary G)
   go_meet 0x2e860e [5 ↦ q 10, 10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
-  go_call logger.debugf _ _ _ [(u₁ 10, 4), (q 10, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
+  go_call logger.call _ _ _ [(u₁ 10, 4), (q 10, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
   · change Shown G.p.readable 8 (_, 32)
     region
   · intro i lt
@@ -218,7 +218,7 @@ private theorem leads_logOld (rt : Runtime G) (big : BigLibrary G)
   go_meet 0x2e8578 [5 ↦ b, 10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
-  go_call logger.debugf _ _ _ [(u₁ 10, 4), (b, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
+  go_call logger.call _ _ _ [(u₁ 10, 4), (b, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
   · change Shown G.p.readable 8 (_, 32)
     region
   · intro i lt
@@ -288,7 +288,7 @@ theorem leads_logHeight (rt : Runtime G) (big : BigLibrary G)
   go_meet 0x2e84ec [10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
-  go_call logger.debugf _ _ _ [(u₁ 10, 4)] 1 with v' heap ⟨⟩
+  go_call logger.call _ _ _ [(u₁ 10, 4)] 1 with v' heap ⟨⟩
   · change Shown G.p.readable 8 (_, 16)
     region
   · intro i lt
