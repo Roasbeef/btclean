@@ -120,7 +120,7 @@ theorem judged_first (h : Judged p H fs x R d [] r code s v m heap)
   have now := h.now
   simp only [subLiteral] at s2
   have code' := now.frame.code.index .acceptBlockHeader
-  ask_log now site cover all s2 code' out2 stay
+  x_ask_log now site cover all s2 code' out2 stay
   have h := h.next (vs := []) now stay
   x_run code'
   refine leads_branch (fun _ => ?_) fun _ => ?_
