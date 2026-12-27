@@ -29,7 +29,7 @@ open BtcLean.Consensus.Pow
 open Wide
 
 variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat → Word}
-  {u : Nat → Word} {heap : Memory} {params : PowParams} {last first : BlockHeader} {rest es : Branch}
+  {u : Nat → Word} {heap : Memory} {params : PowParams} {last first : BlockHeader} {rest : Branch}
 
 /-- What the function saved and the registers that it keeps. -/
 private structure Frame (cell : Word) (r : Nat → Word) (m : Memory) (span : Nat)
@@ -241,8 +241,8 @@ private theorem scale {base span : Nat} (host : Host p lib cell m) (link : (r 1)
       product)
     (number_word (by omega) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))
 
-/-- The ancestor at the start of the period is the first header. -/
-private theorem first_entry {w : Word} (lead : 0 < params.interval)
+/-- The ancestor at the start of a period is the entry of the first header. -/
+theorem first_entry {w : Word} (lead : 0 < params.interval)
     (period : params.interval ≤ rest.length + 1)
     (start : (last :: rest.headers)[params.interval - 1]? = some first) :
     ∃ a older, Branch.below ((w, last) :: rest) (rest.length + 1 - params.interval) =
