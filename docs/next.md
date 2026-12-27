@@ -18,7 +18,7 @@ and stores the code of the reference error.
 
 | Binary | Theorem | Limits |
 | --- | --- | --- |
-| btcd RV64 | [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
+| btcd RV64 | [`EngineCaller.agrees_hashing`](../BtcLean/Impl/ISA/RV64/EngineLateAgrees.lean) | Scripts that parse, have at most 10,000 bytes and are not both empty. The other spends have [their](../BtcLean/Impl/ISA/RV64/EngineRefusesLong.lean) [own](../BtcLean/Impl/ISA/RV64/EngineRefusesParse.lean) [theorems](../BtcLean/Impl/ISA/RV64/EngineResult.lean). |
 | btcd x86-64 | [`EngineCaller.agrees`, `ScriptCaller.agrees`](../BtcLean/Impl/ISA/X86/EngineAgrees.lean) | `ScriptCaller.agrees` covers all pairs of scripts, also the ones that do not parse. |
 | Core RV64 | [`agree_every`](../BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean) | WITNESS implies P2SH. At most 4,000,000 witness items of at most 4,000,000 bytes each, which [every witness in a block](../BtcLean/Impl/ISA/Spend/WitnessWeight.lean) meets. |
 | Core x86-64 | [`agree_every`](../BtcLean/Impl/ISA/X86/EverySpendVerify.lean) | The same. |
@@ -32,11 +32,12 @@ Further limits on btcd:
 * If the caller passes cached transaction hashes, then for version 0 they are
   the hashes of the transaction. btcd passes nil if no input of the transaction
   has a witness. NewEngine then computes the hashes itself, from the source of
-  the spent outputs. On x86-64 `EngineCaller.agrees` covers this. For a Taproot
-  spend the signed input must then not have the null outpoint, which only a
-  coinbase input has. On RV64
-  [`EngineCaller.agrees_late`](../BtcLean/Impl/ISA/RV64/EngineLateAgrees.lean)
-  covers it, and there a Taproot output has an empty witness.
+  the spent outputs. The theorems in the table cover both callers. For a Taproot
+  spend with a witness and a caller that passes nil, the signed input must not
+  have the null outpoint, which only a coinbase input has. On RV64
+  [`EngineCaller.agrees`](../BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean) says
+  more for a caller that passes the hashes: one library of answers is enough for
+  the whole run of NewEngine.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
 * There is no signature cache.
@@ -62,8 +63,8 @@ Further limits on Core:
 contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
 Taproot with witness items of at most 10,000 bytes, and
-[`late_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller that
-passes nil for the hashes. For x86-64 see
+[`hashing_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller
+that passes the hashes or nil. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean) and
 [`engine_agrees_late`](../BtcLean/Impl/ISA/X86/ModelEngineLate.lean), the second
 for a transaction with one input and no cached hashes.
@@ -88,9 +89,7 @@ merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. One theorem on btcd RV64 for callers with and without cached hashes, as on
-   x86-64.
-2. The signature caches of btcd and Core.
+1. The signature caches of btcd and Core.
 
 ## ISA proofs up to December 24, 2026 (UTC)
 
