@@ -1804,6 +1804,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdBestAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdBlockContextRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdCheckpointAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdContextAMD64
+import BtcLean.Impl.ISA.BlockImages.BtcdDecodeAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdIndexAMD64
