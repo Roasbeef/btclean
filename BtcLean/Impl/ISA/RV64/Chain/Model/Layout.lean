@@ -140,9 +140,11 @@ theorem Holds.number (h : Holds S a (le n v)) (small : n ≤ 8) (lt : v < 2 ^ (8
 /-- A slice header. -/
 theorem Holds.slice (h : Holds S a (sliceBytes c n)) (hc : c < 2 ^ 63) (hn : n < 2 ^ 63) :
     S.data (BitVec.ofNat 64 a) = BitVec.ofNat 64 c ∧ Slice S (BitVec.ofNat 64 a) n := by
-  refine ⟨h.left.number (by decide) (by omega), ?_, hn⟩
-  have := h.right.left.number (by decide) (by omega)
-  rwa [le_length, BitVec.ofNat_add] at this
+  refine ⟨h.left.number (by decide) (by omega), ?_, hn, n, ?_, le_rfl, hn⟩
+  · have := h.right.left.number (by decide) (by omega)
+    rwa [le_length, BitVec.ofNat_add] at this
+  · have := h.right.right.number (by decide) (by omega)
+    rwa [le_length, le_length, Nat.add_assoc, BitVec.ofNat_add] at this
 
 /-- Padded bytes end at a multiple of eight. -/
 theorem padded_even (bytes : List UInt8) : (padded bytes).length % 8 = 0 := by
