@@ -69,7 +69,7 @@ private theorem leads_lowTarget (rt : Runtime G)
   go_call rt.convT _ _ _ 24 8 with q heap ⟨fresh', error, copy⟩
   go_run
   go_return
-  refine ⟨rfl, made _ (.head _), error, ?_⟩
+  refine .fail rfl (made _ (.head _)) error ?_
   simp only [↓readPut, readMemory]
 
 set_option maxRecDepth 65536 in
@@ -124,7 +124,7 @@ private theorem leads_highTarget (rt : Runtime G)
   go_call rt.convT _ _ _ 24 8 with q heap ⟨fresh', error, copy⟩
   go_run
   go_return
-  refine ⟨rfl, made _ (.head _), error, ?_⟩
+  refine .fail rfl (made _ (.head _)) error ?_
   simp only [↓readPut, readMemory]
 
 set_option maxRecDepth 65536 in
@@ -174,7 +174,7 @@ private theorem leads_highHash (rt : Runtime G)
   go_call rt.convT _ _ _ 24 8 with q heap ⟨fresh', error, copy⟩
   go_run
   go_return
-  refine ⟨rfl, made _ (.head _), error, ?_⟩
+  refine .fail rfl (made _ (.head _)) error ?_
   simp only [↓readPut, readMemory]
 
 private theorem flag_and (x : Word) :
@@ -316,10 +316,10 @@ theorem leads_checkPow (rt : Runtime G) (big : BigLibrary G) (hashes : HashLibra
         rw [ite_eq_right fun both => below both.2]
         go_run
         go_return
-        exact ⟨rfl, rfl⟩
+        exact .pass rfl rfl
     · go_run
       go_return
       rw [ite_eq_right (by simp [skip])]
-      exact ⟨rfl, rfl⟩
+      exact .pass rfl rfl
 
 end BtcLean.Impl.ISA.RV64.Chain

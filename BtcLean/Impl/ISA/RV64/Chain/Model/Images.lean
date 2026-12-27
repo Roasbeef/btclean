@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
+import BtcLean.Impl.ISA.RV64.Chain.BtcdGlobals
+import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
@@ -15,8 +17,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
   Checked claims:
   * `images_fit`: these ranges do not overlap.
   * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
-    `bigIntType_constant`, `wordType_constant` and `types_loaded`: the memory
-    has the code and the constants.
+    `time_linked`, `bigIntType_constant`, `wordType_constant`, `types_loaded`,
+    `tables_loaded` and `globals_loaded`: the memory has the code, the
+    constants and the global variables.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -49,10 +52,18 @@ def header : List BtcdHeaderRV64 := [
 def sizes : List BtcdSizesRV64 := [
   .txBaseSize, .txSize, .blockBaseSize, .blockSize, .blockWeight]
 
+/-- The functions of BtcdTimeRV64. -/
+def time : List BtcdTimeRV64 := [
+  .timeAfter, .timeBefore, .timeEqual, .timeAdd, .timeAddSec]
+
 /-- All functions. -/
 def codes : List CodeImage :=
   jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
-    (header.map BtcdHeaderRV64.image ++ sizes.map BtcdSizesRV64.image))
+    (header.map BtcdHeaderRV64.image ++ (sizes.map BtcdSizesRV64.image ++
+      time.map BtcdTimeRV64.image)))
+
+/-- The variable `time.Local`. -/
+def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
 
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
@@ -60,9 +71,12 @@ def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
     [(btcdRV64BigIntTypeBase, btcdRV64BigIntType), (btcdRV64WordTypeBase, btcdRV64WordType),
       (btcdRV64RuleErrorTypeBase, btcdRV64RuleErrorType), (btcdRV64HashTypeBase, btcdRV64HashType),
       (btcdRV64TimeTypeBase, btcdRV64TimeType), (btcdRV64BlockNodeTypeBase, btcdRV64BlockNodeType),
-      guard, (input, bytes)]
+      (btcdRV64MedianTimeTableBase, btcdRV64MedianTimeTable),
+      (btcdRV64BlockNodeTableBase, btcdRV64BlockNodeTable),
+      (btcdRV64ChainTableBase, btcdRV64ChainTable),
+      (btcdRV64BillionInverseBase, btcdRV64BillionInverse), zone, guard, (input, bytes)]
 
-variable {bytes : Array (BitVec 8)}
+variable {bytes : Array (BitVec 8)} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
 private theorem sizes_eq : Pinned.sizes (parts bytes) =
     Pinned.sizes ((parts #[]).dropLast) ++ [(input.toNat, bytes.size)] := by
@@ -118,7 +132,15 @@ theorem header_linked (small : bytes.size ≤ 0x100000) :
 theorem sizes_linked (small : bytes.size ≤ 0x100000) :
     Linked access BtcdSizesRV64.image (first (parts bytes)) := fun k =>
   loaded small (List.mem_append_right _ (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_map_of_mem (by cases k <;> simp [sizes])))))
+    (List.mem_append_right _
+      (List.mem_append_left _ (List.mem_map_of_mem (by cases k <;> simp [sizes]))))))
+
+/-- The functions of BtcdTimeRV64 are loaded. -/
+theorem time_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdTimeRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_map_of_mem (by cases k <;> simp [time]))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -134,25 +156,41 @@ private theorem constant (small : bytes.size ≤ 0x100000) {t : Word × Array (B
     (mem : t ∈ parts bytes) : Constant (given (parts bytes)) t.1 t.2 :=
   start_constant (images_fit small) mem
 
+private theorem item {t : Word × Array (BitVec 8)} {i : Nat}
+    (at_ : ((parts bytes).drop codes.length)[i]? = some t) : t ∈ parts bytes :=
+  List.mem_of_mem_drop (List.mem_of_getElem? at_)
+
 /-- The type descriptors are loaded. -/
 theorem types_loaded (small : bytes.size ≤ 0x100000) : BtcdTypes (given (parts bytes)) where
-  bigInt := constant small (List.mem_append_right _ (.head _))
-  word := constant small (List.mem_append_right _ (.tail _ (.head _)))
-  ruleError := constant small (List.mem_append_right _ (.tail _ (.tail _ (.head _))))
-  hash := constant small (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.head _)))))
-  time := constant small (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
-  blockNode :=
-    constant small (List.mem_append_right _
-      (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
+  bigInt := constant small (item (i := 0) rfl)
+  word := constant small (item (i := 1) rfl)
+  ruleError := constant small (item (i := 2) rfl)
+  hash := constant small (item (i := 3) rfl)
+  time := constant small (item (i := 4) rfl)
+  blockNode := constant small (item (i := 5) rfl)
+
+/-- The tables are loaded. -/
+theorem tables_loaded (small : bytes.size ≤ 0x100000) :
+    BtcdTables (program serve) (given (parts bytes)) where
+  medianTime := ⟨constant small (item (i := 6) rfl), by decide, by decide, fun _ _ => trivial⟩
+  blockNode := ⟨constant small (item (i := 7) rfl), by decide, by decide, fun _ _ => trivial⟩
+  chain := ⟨constant small (item (i := 8) rfl), by decide, by decide, fun _ _ => trivial⟩
+  billionInverse := ⟨constant small (item (i := 9) rfl), by decide, by decide, fun _ _ => trivial⟩
+
+/-- The global variables have their values. -/
+theorem globals_loaded (small : bytes.size ≤ 0x100000) :
+    BtcdGlobals (program serve) (given (parts bytes)) where
+  zone_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
+  zone_own := (constant (t := zone) small (item (i := 10) rfl)).own
+  zone := Pinned.read_words (l := [localZone])
+    (constant (t := zone) small (item (i := 10) rfl)).mapped (i := 0) (by decide)
 
 /-- The bound of the stack is in memory. -/
-theorem guard_mem : guard ∈ parts bytes :=
-  List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
+theorem guard_mem : guard ∈ parts bytes := item (i := 11) rfl
 
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (List.mem_append_right _
-    (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
+  constant small (item (i := 12) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

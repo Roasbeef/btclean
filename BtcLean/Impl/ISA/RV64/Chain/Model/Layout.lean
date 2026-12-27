@@ -280,7 +280,8 @@ theorem Holds.input (i : SegwitInput) (ha : a % 8 = 0) (h : Holds S a (inputByte
   have h2 := h1.right.right
   have h3 := h2.right
   have h4 := h3.right
-  have h5 := h4.right.right
+  have zone := h4.right
+  have h5 := zone.right
   have h6 := h5.right
   simp only [hash, le_length, sliceBytes_length, Nat.add_assoc, Nat.reduceAdd] at h1 h2 h3 h4 h5 h6
   obtain ⟨few, stack⟩ := Holds.items (serve := serve) i.witness.val (by omega) h6
@@ -365,12 +366,13 @@ theorem Holds.block (b : BtcLean.Block) (ha : a % 8 = 0) (h : Holds S a (blockBy
   have h2 := h1.right
   have h3 := h2.right.right
   have h4 := h3.right
-  have h5 := h4.right.right
+  have zone := h4.right
+  have h5 := zone.right
   have h6 := h5.right
   have h7 := h6.right
   have h8 := h7.right
   simp only [one, two, le_length, sliceBytes_length, Nat.add_assoc, Nat.reduceAdd]
-    at h1 h2 h3 h4 h5 h6 h7 h8
+    at h1 h2 h3 h4 zone h5 h6 h7 h8
   have big : 128 ≤ (blockBytes a b).length := by
     simp only [blockBytes, List.length_append, one, two, le_length, sliceBytes_length]; omega
   have room := h8.1
@@ -380,13 +382,14 @@ theorem Holds.block (b : BtcLean.Block) (ha : a % 8 = 0) (h : Holds S a (blockBy
     b.txs.val (by omega) h8
   rw [← data] at txs
   refine ⟨h.shown ha big, h.within big, ⟨h.shown ha (by omega), h.within (by omega),
-    h.left.number (by decide) b.header.version.toNat_lt, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    h.left.number (by decide) b.header.version.toNat_lt, ?_, ?_, ?_, ?_, .inl ?_, ?_, ?_⟩, ?_, ?_⟩
   all_goals rw [← BitVec.ofNat_add]
   · exact h1.left.map
   · exact h2.left.map
   · exact h3.left.number (by decide) (by decide)
   · have := b.header.time.toNat_lt
     exact h4.left.number (by decide) (by rw [epoch]; omega)
+  · exact zone.left.number (by decide) (by decide)
   · exact h5.left.number (by decide) b.header.bits.toNat_lt
   · exact h6.left.number (by decide) b.header.nonce.toNat_lt
   · exact slice

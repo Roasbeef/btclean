@@ -17,6 +17,9 @@ open BtcLean.Impl.ISA.Symbolic
 /-- The seconds between the year 1 and the Unix epoch. -/
 def epoch : Nat := 62135596800
 
+/-- The address of the local time zone. -/
+abbrev localZone : Word := 0xa79a60#64
+
 /-- The structure at `a` is this header. -/
 structure HeaderAt (G : Program) (S : Given) (a : Word) (h : BlockHeader) : Prop where
   /-- The structure can be read. -/
@@ -33,6 +36,8 @@ structure HeaderAt (G : Program) (S : Given) (a : Word) (h : BlockHeader) : Prop
   nanos : readLE S.start (a + 72#64) 8 = 0#64
   /-- The seconds of the time. -/
   time : readLE S.start (a + 80#64) 8 = BitVec.ofNat 64 (h.time.toNat + epoch)
+  /-- The time zone is UTC or the local one. -/
+  zone : readLE S.start (a + 88#64) 8 = 0#64 ∨ readLE S.start (a + 88#64) 8 = localZone
   /-- The compact target. -/
   bits : readLE S.start (a + 96#64) 4 = BitVec.ofNat 64 h.bits.toNat
   /-- The nonce. -/

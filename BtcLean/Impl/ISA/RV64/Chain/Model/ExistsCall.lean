@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Model.Called
 import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsBlock
 
 /-!
@@ -24,17 +25,13 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     {spill depth calls : Nat} (words : spill ≤ 0x1000) (deep : depth ≤ 0x100000)
     (cheap : calls ≤ 0x400) :
     ∃ (S : Given) (q : Nat → Word) (m : Memory),
-      (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧
-      Linked simple.p BtcdJumpsRV64.image m ∧ Linked simple.p BtcdWorkRV64.image m ∧
-      Linked simple.p BtcdHeaderRV64.image m ∧ BtcdTypes S ∧
-      Ready simple S q m [(q 2 + 8#64, spill)] [] (simple.deep + depth) (calls * simple.fee) ∧
-      Owned simple.p.readable simple.p.writable 8 (q 2 + 8#64, spill) ∧
-      Holds S 0x0f001000 l := by
+      (∀ k, k ≠ 1 → k ≠ 2 → k ≠ 27 → q k = r k) ∧ Called S q m l spill depth calls := by
   have small' : l.toArray.size ≤ 0x100000 := by simpa using small
   refine ⟨given (parts l.toArray),
     fun k => if k = 1 then 0#64 else if k = 2 then 0x28000000#64 else if k = 27 then
       0x0f000000#64 else r k, first (parts l.toArray), fun k one two thread => ?_,
-    jumps_linked small', work_linked small', header_linked small', types_loaded small',
+    jumps_linked small', work_linked small', header_linked small', sizes_linked small',
+    time_linked small', types_loaded small', tables_loaded small', globals_loaded small',
     start_ready (images_fit small') guard_mem (show (0 : Word).toNat % 2 = 0 by decide) rfl
       ⟨?_, show 0x28000000 ≤ 0x30000000 by decide, show 0x28000000 % 8 = 0 by decide⟩ ?_
       (by simp) ?_,

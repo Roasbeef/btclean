@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Model.Clock
 import BtcLean.Impl.ISA.RV64.Chain.Model.HashLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
 
@@ -23,7 +24,8 @@ def table : List (Word × (State → State)) :=
   [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b60#64, barrier),
     (0x7e078#64, makeSlice), (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4),
     (0x7a0a0#64, boxWord 8), (0x81cd8#64, move), (0xcc9c8#64, print), (0x11bf30#64, setBytes),
-    (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x299510#64, headerHash)]
+    (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x299510#64, headerHash),
+    (0x2e8a80#64, adjustedTime)]
 
 /-- The program with this library. -/
 def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -37,6 +39,9 @@ theorem simple_bigLibrary : BigLibrary simple := bigLibrary rfl rfl rfl
 
 /-- It meets the contracts of the hash functions. -/
 theorem simple_hashLibrary : HashLibrary simple := hashLibrary rfl
+
+/-- It has a clock for each time. -/
+theorem simple_clock (p : Word) : Clock simple p (· = p.toNat % 2 ^ 40) := clock rfl p
 
 /-- One program meets all contracts. -/
 theorem exists_library : ∃ G : Program, Runtime G ∧ BigLibrary G ∧ HashLibrary G :=
