@@ -26,7 +26,7 @@ open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {v : Word}
   {r : Nat → Word} {coins coins' : UtxoSet} {S Q : Word × Nat} {F F' F'' T : List (Word × Nat)}
-  {spent k : Nat} {m heap out : Memory}
+  {R : Memory → Nat → Prop} {spent k : Nat} {m heap out : Memory}
 
 /-- The view at `v` stands for `coins`. The function uses the stack `S`. -/
 structure Watching (V : CoinView p H) (S : Word × Nat) (v : Word) (coins : UtxoSet)
@@ -37,7 +37,7 @@ structure Watching (V : CoinView p H) (S : Word × Nat) (v : Word) (coins : Utxo
   /-- It was apart from the view. -/
   off : ∀ f ∈ F, Apart f S
   /-- So far only the view, the stack and new blocks have changed. -/
-  step : Through H F [S] spent m heap
+  step : Through H (V.room v) F [S] spent m heap
   /-- Fixed bytes have their old values. -/
   same : Frozen p m heap
   /-- The ranges of the view. -/
@@ -51,8 +51,10 @@ theorem Watching.start (taken : H.Owned m S.1 S.2) (off : ∀ f ∈ F, Apart f S
     (part : Part Q S) : Watching V S v coins F m 0 F heap := by
   have own : H.Owned m Q.1 Q.2 := taken_part taken part
   have step := Since.changes (H := H) stores (by simpa using own)
-  exact ⟨taken, off, (step.parts (T := [S]) (by simpa using part)).beside, still, .refl,
-    V.after view step still (by simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm)⟩
+  have clear : ∀ q ∈ [] ++ [Q], ∀ f ∈ F, Apart q f := by
+    simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm
+  exact ⟨taken, off, (step.parts (T := [S]) (by simpa using part)).beside
+    (V.room_after view step still clear), still, .refl, V.after view step still clear⟩
 
 /-- The stack is apart from the view. -/
 theorem Watching.away (h : Watching V S v coins F m spent F' heap) : ∀ f ∈ F', Apart f S :=
@@ -64,7 +66,8 @@ theorem Watching.mine (h : Watching V S v coins F m spent F' heap) : H.Owned hea
 
 /-- A call that may change the view. -/
 theorem Watching.access (h : Watching V S v coins F m spent F' heap)
-    (step : Through H F' T k heap out) (same : Frozen p heap out) (grown : Grown H heap F' F'')
+    (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
+    (grown : Grown H heap F' F'')
     (view : V.holds v coins' F'' out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins' F m (spent + k) F'' out where
   taken := h.taken
@@ -83,7 +86,7 @@ theorem Watching.fresh {B : List (Word × Nat)} (h : Watching V S v coins F m sp
 /-- A call that takes over the blocks `B` of the caller, which were not in use at the
 start. -/
 theorem Watching.absorb {B : List (Word × Nat)} (h : Watching V S v coins F m spent F' heap)
-    (fresh : Grown H m F B) (step : Through H (F' ++ B) T k heap out)
+    (fresh : Grown H m F B) (step : Through H (V.room v) (F' ++ B) T k heap out)
     (same : Frozen p heap out) (grown : Grown H heap (F' ++ B) F'')
     (view : V.holds v coins' F'' out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins' F m (spent + k) F'' out := by
@@ -101,17 +104,17 @@ theorem Watching.release {B : List (Word × Nat)} (h : Watching V S v coins F m 
     (off : ∀ b ∈ B, ∀ f ∈ F', Apart f b) (step : Since H B T k heap out)
     (same : Frozen p heap out) (parts : ∀ q ∈ T, Part q S) :
     Watching V S v coins F m (spent + k) F' out := by
-  refine h.absorb fresh (step.through (fun g mem => ⟨g, List.mem_append_right _ mem, .refl⟩) some)
-    same (fun x _ out => outside_iff.mpr fun q mem =>
-      outside_iff.mp out q (List.mem_append_left _ mem)) ?_ parts
-  refine V.after h.view step same fun q mem f inside => ?_
-  rcases List.mem_append.mp mem with mem | mem
-  · exact (off q mem f inside).symm
-  · exact ((h.away f inside).mono_right (parts q mem)).symm
+  have clear : ∀ q ∈ B ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside => by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact (off q mem f inside).symm
+    · exact ((h.away f inside).mono_right (parts q mem)).symm
+  exact h.absorb fresh (step.through (fun g mem => ⟨g, List.mem_append_right _ mem, .refl⟩) some
+    (V.room_after h.view step same clear)) same (fun x _ out => outside_iff.mpr fun q mem =>
+      outside_iff.mp out q (List.mem_append_left _ mem)) (V.after h.view step same clear) parts
 
 /-- The bytes `Q` of the stack stay when the call uses other bytes. -/
 theorem Watching.copy (h : Watching V S v coins F m spent F' heap)
-    (step : Through H F' T k heap out) (part : Part Q S) (parts : ∀ q ∈ T, Apart q Q) :
+    (step : Through H R F' T k heap out) (part : Part Q S) (parts : ∀ q ∈ T, Apart q Q) :
     Copy heap out Q.1 Q.1 Q.2 :=
   step.copy (taken_part h.mine part) fun q mem => by
     rcases List.mem_append.mp mem with mem | mem
@@ -121,19 +124,22 @@ theorem Watching.copy (h : Watching V S v coins F m spent F' heap)
 /-- A call that leaves the view alone. -/
 theorem Watching.beside (h : Watching V S v coins F m spent F' heap)
     (step : Since H [] T k heap out) (same : Frozen p heap out) (parts : ∀ q ∈ T, Part q S) :
-    Watching V S v coins F m (spent + k) F' out :=
-  h.access step.beside same .refl (V.after h.view step same fun q mem f inside =>
-    ((h.away f inside).mono_right (parts q (by simpa using mem))).symm) parts
+    Watching V S v coins F m (spent + k) F' out := by
+  have clear : ∀ q ∈ [] ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside =>
+    ((h.away f inside).mono_right (parts q (by simpa using mem))).symm
+  exact h.access (step.beside (V.room_after h.view step same clear)) same .refl
+    (V.after h.view step same clear) parts
 
 /-- A larger number of requests. -/
 theorem Watching.less (h : Watching V S v coins F m spent F' heap) (le : spent ≤ k) :
-    Watching V S v coins F m k F' heap := { h with step := h.step.less le }
+    Watching V S v coins F m k F' heap := { h with step := h.step.less (fun _ => V.room_less) le }
 
 /-- Room at the start is room now. -/
 theorem Watching.room {total : Nat} (h : Watching V S v coins F m spent F' heap)
-    (all : ∃ k, H.room m (k + total)) (few : spent + k ≤ total) : ∃ k', H.room heap (k' + k) := by
+    (all : ∃ k, V.room v m (k + total)) (few : spent + k ≤ total) : ∃ k', V.room v heap
+    (k' + k) := by
   obtain ⟨k', all⟩ := all
-  refine ⟨k', h.step.room _ (room_fewer (n := total - (spent + k)) ?_)⟩
+  refine ⟨k', h.step.room _ (rooms_fewer (fun _ => V.room_less) (n := total - (spent + k)) ?_)⟩
   rwa [show k' + k + spent + (total - (spent + k)) = k' + total by omega]
 
 /-- The arguments of a call for one coin. -/
@@ -142,7 +148,7 @@ theorem Watching.site {total n : Nat} {w : Nat → Word} {o : OutPoint}
     (stack : Owned p.readable p.writable 16 (w 2 - BitVec.ofNat 64 n, n))
     (part : Part (w 2 - BitVec.ofNat 64 n, n) S) (link : (w 1).toNat % 2 = 0) (w10 : w 10 = v)
     (point : OutPointAt p (w 11) o heap) (fixed : Fixed p.writable (w 11, 36))
-    (all : ∃ k, H.room m (k + total)) (few : spent + V.cost ≤ total) :
+    (all : ∃ k, V.room v m (k + total)) (few : spent + V.cost ≤ total) :
     CoinSite V n w coins F' o heap where
   link := link
   stack := stack
@@ -151,6 +157,6 @@ theorem Watching.site {total n : Nat} {w : Nat → Word} {o : OutPoint}
   view := w10 ▸ h.view
   point := point
   still := .inl fixed
-  room := h.room all few
+  room := w10 ▸ h.room all few
 
 end BtcLean.Impl.ISA.RV64.Chain

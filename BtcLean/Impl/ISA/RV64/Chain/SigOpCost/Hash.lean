@@ -31,7 +31,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
 theorem hashAll (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (site : CostSite V r (r 2 - 65648#64, 65648) tx utxos coins F m) (plain : ¬tx.Coinbase)
     (start : readLE m (r 10) 8 = b)
-    (room : ∃ k, H.room m (k + tx.sumOverInputs (hashRoom V) coins)) {t : State} {k : Nat}
+    (room : ∃ k, V.room (r 11) m (k + tx.sumOverInputs (hashRoom V) coins)) {t : State} {k : Nat}
     (rest : i + k = tx.body.inputs.val.length) (lt : i < tx.body.inputs.val.length)
     (now : HashLoop V lib cell r b tx utxos coins F m i t) :
     Leads p lib t (HashBack V r utxos F (tx.sumOverInputs (hashRoom V) coins)
@@ -50,7 +50,7 @@ theorem leads_getP2SHSigOpCount (host : Host p lib cell m)
     (code : Linked p CoreConnectRV64.image m) (callees : Linked p CoreBlockRV64.image m)
     (cover : lib.Covers (heapLibrary H)) (access : AccessesCoins V lib m)
     (site : CostSite V r (r 2 - 65648#64, 65648) tx utxos coins F m)
-    (room : ∃ k, H.room m (k + tx.sumOverInputs (hashRoom V) coins)) :
+    (room : ∃ k, V.room (r 11) m (k + tx.sumOverInputs (hashRoom V) coins)) :
     Leads p lib ⟨coreRV64GetP2SHSigOpCountBase, r, m⟩
       (HashBack V r utxos F (tx.sumOverInputs (hashRoom V) coins)
         (tx.payToScriptHashSigOpCount coins) m) := by

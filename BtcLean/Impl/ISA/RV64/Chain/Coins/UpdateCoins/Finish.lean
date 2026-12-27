@@ -24,10 +24,11 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H}
   {r u : Nat → Word} {cell a : Word} {tx : Tx} {coins coins' : UtxoSet}
-  {F F' G T : List (Word × Nat)} {spent height k : Nat} {m heap out : Memory}
+  {R : Memory → Nat → Prop} {F F' G T : List (Word × Nat)} {spent height k : Nat}
+  {m heap out : Memory}
 
 /-- The undo data survives a step of a view that is apart from it. -/
-theorem UndoMade.through (h : UndoMade p H a tx coins G heap) (step : Through H F' T k heap out)
+theorem UndoMade.through (h : UndoMade p H a tx coins G heap) (step : Through H R F' T k heap out)
     (header : Copy heap out a a 24) (off : ∀ g ∈ G, ∀ q ∈ F' ++ T, Apart q g) :
     UndoMade p H a tx coins G out := by
   rcases h with ⟨coinbase, none, first, last, limit⟩ | ⟨plain, b, cs, rfl, head, undo, spent⟩
@@ -88,13 +89,12 @@ theorem updateEnd (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
       by rw [w2]; exact fun f mem => away f (List.mem_append_left _ mem),
       by rw [w10]; exact now.view, by rw [w11]; exact site.object.frozen now.same,
       site.inverses.frozen now.same, w12.trans site.tall, site.high, w13, site.count, site.short,
-      site.amounts, fresh, now.room site.room ?_⟩
-    unfold updateRoom
-    omega
+      site.amounts, fresh,
+      w10 ▸ now.room site.room (by unfold updateRoom; omega)⟩
   refine ((leads_addCoins host code cover (add.frozen now.same) call).frozen keep).mono ?_
   rintro t ⟨⟨⟨at_, top, kept⟩, -, step, F'', grown, view⟩, same⟩
   dsimp only at at_ top kept step grown same
-  rw [w2] at step
+  rw [w2, w10] at step
   rw [w10, rule] at view
   have next := (now.move (B := []) step same (by rwa [List.append_nil]) view (fun q mem =>
     ⟨_, List.mem_append_right _ (.head _), by

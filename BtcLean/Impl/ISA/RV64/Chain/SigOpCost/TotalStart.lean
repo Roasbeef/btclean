@@ -79,17 +79,19 @@ theorem totalStart (host : Host p lib cell m) (code : Linked p CoreConnectRV64.i
   have part : Part (r 2 - 112#64, 112) (r 2 - 65760#64, 65760) := by region
   have still := changes_frozen (p := p) stores (by simpa using by region)
   have step := Since.changes (H := H) stores (by simpa using taken_part taken part)
+  have clear : ∀ q ∈ [] ++ [(r 2 - 112#64, 112)], ∀ f ∈ F, Apart q f := by
+    simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm
   have now : Viewing V lib cell r (r 2 - 65760#64, 65760) (r 11) utxos F m 0 F mid := {
     frame := by region
     taken := taken
     off := off
     saved := saved
     step := (step.parts (T := [(r 2 - 65760#64, 65760)]) (by simpa using part)).beside
+      (V.room_after view step still clear)
     same := still
     grown := .refl
-    view := V.after view step still (by
-      simpa using fun a n mem => ((off (a, n) mem).mono_right part).symm) }
-  clear stores step view
+    view := V.after view step still clear }
+  clear stores step view clear
   replace object := total.site.object.frozen still
   have code'' := now.saved.code
   rv_call (leads_legacySigOpCount (tx := tx) now.saved.host now.saved.callees) with q out changes

@@ -46,7 +46,7 @@ def SpendBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : List 
     (o : OutPoint) (coin : Coin) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64SpendCoinBase, r, m⟩ (F ++ [(r 2 - 65568#64, 65568), (r 12, 48)])
     fun q heap => q 10 = 1#64 ∧
-      Through H F [(r 2 - 65568#64, 65568), (r 12, 48)] V.cost m heap ∧
+      Through H (V.room (r 10)) F [(r 2 - 65568#64, 65568), (r 12, 48)] V.cost m heap ∧
       ∃ F' d, Grown H m F (F' ++ coinBlock d coin) ∧ V.holds (r 10) (coins.erase o) F' heap ∧
         TempCoin p H (r 12) coin d heap ∧ ∀ b ∈ coinBlock d coin, ∀ f ∈ F', Apart f b
 
@@ -65,7 +65,7 @@ theorem leads_spend (spend : SpendsCoins V lib m₀) (later : Frozen p m₀ m)
     (site : SpendSite V r coins F o coin m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (k : ∀ q heap F' d, q 2 = r 2 → Keeps CoreSha.saved q r → Frozen p m heap → q 10 = 1#64 →
-      Through H F [(r 2 - 65568#64, 65568), (r 12, 48)] V.cost m heap →
+      Through H (V.room (r 10)) F [(r 2 - 65568#64, 65568), (r 12, 48)] V.cost m heap →
       Grown H m F (F' ++ coinBlock d coin) → V.holds (r 10) (coins.erase o) F' heap →
       TempCoin p H (r 12) coin d heap → (∀ b ∈ coinBlock d coin, ∀ f ∈ F', Apart f b) →
       Leads p lib ⟨r 1, q, heap⟩ post) : Leads p lib ⟨coreRV64SpendCoinBase, r, m⟩ post := by

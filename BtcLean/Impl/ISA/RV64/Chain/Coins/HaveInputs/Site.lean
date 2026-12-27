@@ -40,13 +40,13 @@ structure HaveSite (V : CoinView p H) (r : Nat → Word) (tx : Tx) (utxos : Utxo
   /-- The number of inputs has 31 bits. -/
   count : tx.body.inputs.val.length < 2 ^ 31
   /-- There is room for the coins. -/
-  room : ∃ k, H.room m (k + tx.body.inputs.val.length * V.cost)
+  room : ∃ k, V.room (r 10) m (k + tx.body.inputs.val.length * V.cost)
 
 /-- What the function returns: one if every input has a coin. -/
 def HaveBack (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (Word × Nat))
     (cost : Nat) (all : Bool) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64HaveInputsBase, r, m⟩ (F ++ [(r 2 - 65600#64, 65600)]) fun q heap =>
-    q 10 = (if all then 1#64 else 0#64) ∧ Through H F [(r 2 - 65600#64, 65600)] cost m heap ∧
-      ∃ F', Grown H m F F' ∧ V.holds (r 10) utxos F' heap
+    q 10 = (if all then 1#64 else 0#64) ∧ Through H (V.room (r 10)) F
+      [(r 2 - 65600#64, 65600)] cost m heap ∧ ∃ F', Grown H m F F' ∧ V.holds (r 10) utxos F' heap
 
 end BtcLean.Impl.ISA.RV64.Chain

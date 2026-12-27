@@ -154,7 +154,7 @@ theorem putCall (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
         exact gap
     refine { link := by rw [w1]; decide, stack := ?_, taken := ?_, off := ?_,
              view := by rw [w10]; exact now.view, point := by rw [w11]; exact point,
-             still := .inr ?_, room := now.room site.room (more.trans_le most),
+             still := .inr ?_, room := by rw [w10]; exact now.room site.room (more.trans_le most),
              object := by rw [w12]; exact coin, apart := ?_, block := ?_, fresh := ?_ }
     · rw [below]
       region
@@ -185,7 +185,7 @@ theorem putCall (cover : lib.Covers (heapLibrary H)) (add : AddsCoins V lib m)
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := id saved.host
   refine leads_add add now.same call keep ?_
   intro q fin F'' q2 kept' still step grown view left
-  rw [below, w12] at step
+  rw [below, w10, w12] at step
   rw [w12] at left
   rw [w10, ← putFirst_next lt] at view
   have copy {a : Word} {k : Nat} (inside : Part (a, k) (r 2 - 16688#64, 16688))

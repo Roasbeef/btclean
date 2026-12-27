@@ -80,7 +80,7 @@ structure UpdateSite (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : Ut
   fresh : ¬tx.Coinbase → ∀ i < tx.body.outputs.val.length,
     coins.lookup (madePoint tx i) = Option.none
   /-- There is room for the coins. -/
-  room : ∃ k, H.room m (k + updateRoom V tx)
+  room : ∃ k, V.room (r 11) m (k + updateRoom V tx)
 
 /-- The vector at `a` holds the undo data of the transaction in the ranges `G`: the spent
 coins, or nothing for a coinbase. -/
@@ -98,7 +98,7 @@ undo data holds the spent coins. Its ranges are new or belonged to the view. -/
 def UpdateBack (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoSet) (height : Nat)
     (F : List (Word × Nat)) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64UpdateCoinsBase, r, m⟩ (F ++ updateRanges r) fun _ heap =>
-    Through H F (updateRanges r) (updateRoom V tx) m heap ∧
+    Through H (V.room (r 11)) F (updateRanges r) (updateRoom V tx) m heap ∧
       ∃ F' G, Grown H m F (F' ++ G) ∧
         V.holds (r 11) (coins.applyCore (tx.blockProvenance height) tx.body) F' heap ∧
         UndoMade p H (r 12) tx coins G heap ∧ ∀ g ∈ G, ∀ f ∈ F', Apart f g

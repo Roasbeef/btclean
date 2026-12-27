@@ -27,7 +27,7 @@ def FeePaid (V : CoinView p H) (r : Nat → Word) (utxos : UtxoSet) (F : List (W
     (cost fee : Nat) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64CheckTxInputsBase, r, m⟩ (F ++ [(r 2 - 66384#64, 66384), (r 14, 8)])
     fun q heap => q 10 = 1#64 ∧ readLE heap (r 14) 8 = BitVec.ofNat 64 fee ∧
-      Through H F [(r 2 - 66384#64, 66384), (r 14, 8)] cost m heap ∧
+      Through H (V.room (r 12)) F [(r 2 - 66384#64, 66384), (r 14, 8)] cost m heap ∧
       ∃ F', Grown H m F F' ∧ V.holds (r 12) utxos F' heap
 
 set_option maxRecDepth 65536 in
@@ -61,7 +61,7 @@ theorem feePay (site : FeeSite V r tx utxos height F m) {t : State}
   have step := Since.changes (H := H) changes (by simpa using own)
   have frame : Part (r 2 - 784#64, 784) (r 2 - 66384#64, 66384) := by region
   have copy : Copy heap out (r 2 - 784#64) (r 2 - 784#64) 784 :=
-    now.copy step.beside frame (by simpa using by region)
+    now.copy step.plain frame (by simpa using by region)
   replace saved := saved.copied still copy
   replace flag : Flagged r 1#64 out := by
     unfold Flagged at flag ⊢
@@ -114,15 +114,17 @@ theorem feePay (site : FeeSite V r tx utxos height F m) {t : State}
     rintro fin ⟨stores, saved, flag, paid⟩
     have still := changes_frozen (p := p) stores (by simpa using by region)
     have step := Since.changes (H := H) stores (by simpa using mine)
-    have all : Through H F [(r 2 - 66384#64, 66384), (r 14, 8)]
+    have clear : ∀ q ∈ [] ++ [(r 14, 8)], ∀ f ∈ F', Apart q f := by
+      simpa using fun a n mem => (away (a, n) mem).symm
+    have all : Through H (V.room (r 12)) F [(r 2 - 66384#64, 66384), (r 14, 8)]
         (2 * (tx.body.inputs.val.length * V.cost)) m fin :=
       ((now ()).step.parts (T := [(r 2 - 66384#64, 66384), (r 14, 8)]) (by
-        simpa using .inl .refl)).join (d := 0) step.beside (now ()).grown
+        simpa using .inl .refl)).join (d := 0) (step.beside
+          (V.room_after (now ()).view step still clear)) (now ()).grown
           fun q mem => .inl ⟨q, by simp [List.mem_singleton.mp mem], .refl⟩
-    have view := V.after (now ()).view step still (by simpa using fun a n mem => (away (a, n)
-      mem).symm)
+    have view := V.after (now ()).view step still clear
     have grown := (now ()).grown
-    clear stores still step now
+    clear stores still step now clear
     replace all := fun _ : Unit => all
     replace view := fun _ : Unit => view
     obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, sg, feeAt, host, code,
@@ -134,7 +136,7 @@ theorem feePay (site : FeeSite V r tx utxos height F m) {t : State}
     refine (handed_back (H := H) (pc := coreRV64CheckTxInputsBase) (m := m)
       (rs := F ++ [(r 2 - 66384#64, 66384), (r 14, 8)])
       (out := fun q heap => q 10 = 1#64 ∧ readLE heap (r 14) 8 = BitVec.ofNat 64 fee ∧
-        Through H F [(r 2 - 66384#64, 66384), (r 14, 8)]
+        Through H (V.room (r 12)) F [(r 2 - 66384#64, 66384), (r 14, 8)]
           (2 * (tx.body.inputs.val.length * V.cost)) m heap ∧
         ∃ F', Grown H m F F' ∧ V.holds (r 12) utxos F' heap)
       site.link rfl ?_ ?_ (all ()).keeps ⟨?_, paid, all (), F', grown, view ()⟩).mono fun _ done =>

@@ -21,7 +21,7 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {a b d : Word} {n i k : Nat} {coin : Coin}
-  {cs : List (Coin × Word)} {F T : List (Word × Nat)} {m heap : Memory}
+  {cs : List (Coin × Word)} {F T : List (Word × Nat)} {R : Memory → Nat → Prop} {m heap : Memory}
 
 /-- The blocks of the scripts. -/
 def undoBlocks (cs : List (Coin × Word)) : List (Word × Nat) :=
@@ -90,7 +90,7 @@ theorem UndoAt.taken (h : UndoAt p H b n cs m) : ∀ g ∈ undoRanges b n cs, H.
 
 /-- The coins survive a step of a view that is apart from them. The step may change the
 part of the block behind the coins. -/
-theorem UndoAt.through (h : UndoAt p H b n cs m) (step : Through H F T k m heap)
+theorem UndoAt.through (h : UndoAt p H b n cs m) (step : Through H R F T k m heap)
     (off : ∀ g ∈ undoRanges b n cs, ∀ f ∈ F, Apart f g)
     (coins : ∀ q ∈ T, Apart q (b, 48 * cs.length))
     (blocks : ∀ g ∈ undoBlocks cs, ∀ q ∈ T, Apart q g) :

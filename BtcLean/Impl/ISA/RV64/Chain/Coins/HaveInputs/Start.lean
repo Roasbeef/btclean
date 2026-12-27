@@ -41,7 +41,8 @@ theorem haveEnd {all : Bool} {cost : Nat} (link : (r 1).toNat % 2 = 0)
   replace now := fun _ : Unit => now
   rv_run code'
   rv_run code'
-  refine handed_back link rfl ?_ ?_ (now ()).step.keeps ⟨?_, (now ()).step.less few, F',
+  refine handed_back link rfl ?_ ?_
+    (now ()).step.keeps ⟨?_, (now ()).step.less (fun _ => V.room_less) few, F',
     (now ()).grown, (now ()).view⟩
   · rv_fact
   · rv_keeps

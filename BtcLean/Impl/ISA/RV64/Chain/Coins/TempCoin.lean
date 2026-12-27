@@ -23,7 +23,8 @@ open CoreSpend (Data)
 open Wide
 
 variable {p : Permissions} {H : Heap (Data p)} {a d : Word} {coin : Coin}
-  {F T : List (Word × Nat)} {k n : Nat} {b : Word × Nat} {m heap : Memory}
+  {F T : List (Word × Nat)} {R : Memory → Nat → Prop}
+  {k n : Nat} {b : Word × Nat} {m heap : Memory}
 
 /-- The block at `d` for a script of `n` bytes. A script of 28 bytes or less is inside its
 object and has no block. -/
@@ -64,7 +65,7 @@ structure TempCoin (p : Permissions) (H : Heap (Data p)) (a : Word) (coin : Coin
 
 /-- A script object survives a step of a view that is apart from it. -/
 theorem TempScript.through {bytes : List UInt8} (h : TempScript p H a bytes d m)
-    (taken : H.Owned m a 32) (step : Through H F T k m heap) (one : ∀ q ∈ F ++ T, Apart q (a, 32))
+    (taken : H.Owned m a 32) (step : Through H R F T k m heap) (one : ∀ q ∈ F ++ T, Apart q (a, 32))
     (two : ∀ b ∈ scriptBlock d bytes.length, ∀ q ∈ F ++ T, Apart q b)
     (valid : ∀ b ∈ scriptBlock d bytes.length, b.1 ≠ 0#64) : TempScript p H a bytes d heap := by
   obtain ⟨size, place, wrap, same⟩ := h
@@ -86,10 +87,10 @@ theorem TempScript.after {bytes : List UInt8} (h : TempScript p H a bytes d m)
     (taken : H.Owned m a 32) (step : Since H [] T k m heap) (one : ∀ q ∈ T, Apart q (a, 32))
     (two : ∀ b ∈ scriptBlock d bytes.length, ∀ q ∈ T, Apart q b)
     (valid : ∀ b ∈ scriptBlock d bytes.length, b.1 ≠ 0#64) : TempScript p H a bytes d heap :=
-  h.through (F := []) taken step.beside one two valid
+  h.through (F := []) taken step.plain one two valid
 
 /-- The coin survives a step of a view that is apart from it. -/
-theorem TempCoin.through (h : TempCoin p H a coin d m) (step : Through H F T k m heap)
+theorem TempCoin.through (h : TempCoin p H a coin d m) (step : Through H R F T k m heap)
     (one : ∀ q ∈ F ++ T, Apart q (a, 48)) (two : ∀ b ∈ coinBlock d coin, ∀ q ∈ F ++ T, Apart q b) :
     TempCoin p H a coin d heap := by
   obtain ⟨object, taken, value, unspent, script, valid, origin, high⟩ := h
@@ -104,6 +105,6 @@ theorem TempCoin.through (h : TempCoin p H a coin d m) (step : Through H F T k m
 /-- The coin survives changes of other ranges. -/
 theorem TempCoin.after (h : TempCoin p H a coin d m) (step : Since H [] T k m heap)
     (one : ∀ q ∈ T, Apart q (a, 48)) (two : ∀ b ∈ coinBlock d coin, ∀ q ∈ T, Apart q b) :
-    TempCoin p H a coin d heap := h.through (F := []) step.beside one two
+    TempCoin p H a coin d heap := h.through (F := []) step.plain one two
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -45,7 +45,8 @@ theorem Viewing.mine (h : Viewing V lib cell r S v coins F m spent F' heap) :
 
 /-- A call that may change the view. -/
 theorem Viewing.access (h : Viewing V lib cell r S v coins F m spent F' heap)
-    (step : Through H F' T k heap out) (same : Frozen p heap out) (grown : Grown H heap F' F'')
+    (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
+    (grown : Grown H heap F' F'')
     (view : V.holds v coins F'' out)
     (parts : ∀ q ∈ T, Part q S ∧ Apart q (r 2 - 104#64, 104)) :
     Viewing V lib cell r S v coins F m (spent + k) F'' out where
@@ -60,7 +61,7 @@ theorem Viewing.beside (h : Viewing V lib cell r S v coins F m spent F' heap)
     Viewing V lib cell r S v coins F m (spent + k) F' out where
   toWatching := h.toWatching.beside step same fun q mem => (parts q mem).1
   frame := h.frame
-  saved := h.saved.copied same (h.toWatching.copy step.beside h.frame fun q mem =>
+  saved := h.saved.copied same (h.toWatching.copy step.plain h.frame fun q mem =>
     (parts q mem).2)
 
 /-- A larger number of requests. -/

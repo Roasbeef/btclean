@@ -58,14 +58,14 @@ structure PutSite (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoS
   /-- The outputs of a transaction that is not a coinbase have no older coins. -/
   fresh : ¬tx.Coinbase → ∀ i < tx.body.outputs.val.length, coins.lookup (madePoint tx i) = none
   /-- There is room for the coins. -/
-  room : ∃ k, H.room m (k + putRoom V tx.body.outputs.val.length)
+  room : ∃ k, V.room (r 10) m (k + putRoom V tx.body.outputs.val.length)
 
 /-- What the function does: the view stands for the set with the coins of all outputs. -/
 def PutBack (V : CoinView p H) (r : Nat → Word) (tx : Tx) (coins : UtxoSet) (height : Nat)
     (F : List (Word × Nat)) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64AddCoinsBase, r, m⟩ (F ++ [(r 2 - 16688#64, 16688)]) fun _ heap =>
-    Through H F [(r 2 - 16688#64, 16688)] (putRoom V tx.body.outputs.val.length) m heap ∧
-      ∃ F', Grown H m F F' ∧
+    Through H (V.room (r 10)) F [(r 2 - 16688#64, 16688)]
+      (putRoom V tx.body.outputs.val.length) m heap ∧ ∃ F', Grown H m F F' ∧
         V.holds (r 10) (putFirst coins tx height tx.body.outputs.val.length) F' heap
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -36,7 +36,7 @@ structure CoinSite {p : Permissions} {H : Heap (Data p)} (V : CoinView p H) (n :
   still : Fixed p.writable (r 11, 36) ∨ H.Owned m (r 11) 36 ∧
     ∀ q ∈ F ++ [(r 2 - BitVec.ofNat 64 n, n)], Apart q (r 11, 36)
   /-- There is room for one coin. -/
-  room : ∃ k, H.room m (k + V.cost)
+  room : ∃ k, V.room (r 10) m (k + V.cost)
 
 /-- A function that gets this call makes the call for the same coin itself. It has
 stored its frame `Q`. -/
@@ -50,16 +50,20 @@ theorem CoinSite.next {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {
     (w11 : w 11 = r 11) : CoinSite V k w coins F o heap := by
   have own : H.Owned m Q.1 Q.2 := taken_part h.taken part
   have step := Since.changes (H := H) stores (by simpa using own)
+  have off : ∀ q ∈ [] ++ [Q], ∀ f ∈ F, Apart q f := by
+    simpa using fun a n mem => ((h.off (a, n) mem).mono_right part).symm
   have copy : Copy m heap (r 11) (r 11) 36 := by
     rcases h.still with fixed | ⟨mine, off⟩
     · exact fixed_copy same fixed
     · exact step.copy mine (by
         simpa using (off _ (List.mem_append_right _ (.head _))).mono part)
+  have room : ∃ k, V.room (w 10) heap (k + V.cost) := by
+    rw [w10]
+    exact h.room.imp fun _ => V.room_after h.view step same off _
   refine ⟨link, stack, taken_part (step.owned h.taken) low, fun f mem => (h.off f mem).mono_right
-    low, ?_, by rw [w11]; exact h.point.copied copy, ?_, h.room.imp fun _ => step.room _⟩
+    low, ?_, by rw [w11]; exact h.point.copied copy, ?_, room⟩
   · rw [w10]
-    exact V.after h.view step same (by simpa using fun a n mem =>
-      ((h.off (a, n) mem).mono_right part).symm)
+    exact V.after h.view step same off
   · rw [w11]
     refine h.still.imp id fun ⟨mine, off⟩ => ⟨step.owned mine, fun q mem => ?_⟩
     rcases List.mem_append.mp mem with mem | mem

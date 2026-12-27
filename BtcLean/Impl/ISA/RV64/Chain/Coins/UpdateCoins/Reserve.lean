@@ -57,7 +57,7 @@ theorem updateReserve (cover : lib.Covers (heapLibrary H))
   rw [times_forty_eight]
   obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, _⟩ := id saved.host
   have enough : ∃ k, H.room heap (k + units (48 * tx.body.inputs.val.length)) := by
-    refine (now ()).room site.room ?_
+    refine ((now ()).room site.room ?_).imp fun _ => V.room_heap
     unfold updateRoom spendRoom
     omega
   have pos : 0 < 48 * tx.body.inputs.val.length := by omega

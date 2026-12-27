@@ -62,7 +62,8 @@ def AddBack (V : CoinView p H) (r : Nat → Word) (coins : UtxoSet) (F : List (W
     (o : OutPoint) (coin : Coin) (d : Word) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64AddCoinBase, r, m⟩
     (F ++ coinBlock d coin ++ [(r 2 - 16384#64, 16384), (r 12, 48)]) fun _ heap =>
-    Through H (F ++ coinBlock d coin) [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap ∧
+    Through H (V.room (r 10)) (F ++ coinBlock d coin)
+      [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap ∧
       ∃ F', Grown H m (F ++ coinBlock d coin) F' ∧ V.holds (r 10) (putCoin coins o coin) F' heap ∧
         CoinLeft H (r 12) coin d F' heap
 
@@ -81,7 +82,8 @@ theorem leads_add (add : AddsCoins V lib m₀) (later : Frozen p m₀ m)
     (site : AddSite V r coins F o coin d m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (k : ∀ q heap F', q 2 = r 2 → Keeps CoreSha.saved q r → Frozen p m heap →
-      Through H (F ++ coinBlock d coin) [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap →
+      Through H (V.room (r 10)) (F ++ coinBlock d coin)
+        [(r 2 - 16384#64, 16384), (r 12, 48)] V.cost m heap →
       Grown H m (F ++ coinBlock d coin) F' → V.holds (r 10) (putCoin coins o coin) F' heap →
       CoinLeft H (r 12) coin d F' heap → Leads p lib ⟨r 1, q, heap⟩ post) :
     Leads p lib ⟨coreRV64AddCoinBase, r, m⟩ post := by

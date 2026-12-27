@@ -107,7 +107,7 @@ theorem updateRound (spend : SpendsCoins V lib m) (site : UpdateSite V r tx coin
   rw [size, at_] at behind
   have less : Part (a, 48 * cs.length) (a, 48 * tx.body.inputs.val.length) :=
     .head (by omega)
-  replace undo := undo.through (F := []) step.beside (by simp)
+  replace undo := undo.through (F := []) step.plain (by simp)
     (by simpa using ⟨size ▸ behind, ((blockHeader.mono_right field).mono less).symm⟩)
     (fun g mem => by simpa using ⟨(blocksAway g mem).mono blockPart,
       ((headerAway g (.tail _ mem)).mono_right field).symm⟩)
@@ -137,7 +137,7 @@ theorem updateRound (spend : SpendsCoins V lib m) (site : UpdateSite V r tx coin
   have call : SpendSite V w (spendFirst coins tx i) F' tx.body.inputs.val[i].prevout coin fin := by
     refine { link := by rw [w1]; decide, stack := ?_, taken := ?_, off := ?_,
              view := by rw [w10]; exact now.view, point := by rw [w11]; exact row.point,
-             still := .inl ?_, room := now.room site.room ?_,
+             still := .inl ?_, room := w10 ▸ now.room site.room ?_,
              found := (spendFirst_later site.once (Nat.le_refl _) lt).trans found,
              object := by rw [w12]; exact object, objectTaken := ?_, apart := ?_,
              empty := by rw [w12]; exact empty }
@@ -163,7 +163,7 @@ theorem updateRound (spend : SpendsCoins V lib m) (site : UpdateSite V r tx coin
         exact elementStack.symm.mono low
   refine leads_spend (spend ()) now.same call keep ?_
   intro q out F'' d q2 kept' still q10 step grown view moved off
-  rw [below, w12] at step
+  rw [below, w10, w12] at step
   rw [w12] at moved
   rw [w10, ← spendFirst_next lt] at view
   have elementAway (g : Word × Nat) (mem : g ∈ undoBlocks cs) : Apart (e, 48) g :=

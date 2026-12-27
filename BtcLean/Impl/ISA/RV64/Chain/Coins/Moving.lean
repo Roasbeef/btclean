@@ -34,7 +34,7 @@ structure Moving (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins :
   /-- They were apart from the view. -/
   off : ∀ s ∈ S, ∀ f ∈ F, Apart f s
   /-- So far only the view, the ranges `S` and new blocks have changed. -/
-  step : Through H F S spent m heap
+  step : Through H (V.room v) F S spent m heap
   /-- Fixed bytes have their old values. -/
   same : Frozen p m heap
   /-- The ranges of the view and of the function are new or belonged to the view. -/
@@ -47,7 +47,8 @@ structure Moving (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins :
 /-- Nothing has happened. -/
 theorem Moving.start (taken : ∀ s ∈ S, H.Owned m s.1 s.2) (off : ∀ s ∈ S, ∀ f ∈ F, Apart f s)
     (view : V.holds v coins F m) : Moving V S v coins F m 0 F [] m :=
-  ⟨taken, off, Since.refl.beside, .refl, by rw [List.append_nil]; exact .refl, view, by simp⟩
+  ⟨taken, off, Since.refl.beside fun _ => id, .refl, by rw [List.append_nil]; exact .refl, view,
+    by simp⟩
 
 /-- The ranges `S` are apart from the view and from the ranges of the function. -/
 theorem Moving.away (h : Moving V S v coins F m spent F' G heap) :
@@ -60,7 +61,7 @@ theorem Moving.mine (h : Moving V S v coins F m spent F' G heap) : ∀ s ∈ S,
 
 /-- A call that may change the view. It hands over the blocks `B`. -/
 theorem Moving.move (h : Moving V S v coins F m spent F' G heap)
-    (step : Through H F' T k heap out) (same : Frozen p heap out)
+    (step : Through H (V.room v) F' T k heap out) (same : Frozen p heap out)
     (grown : Grown H heap F' (F'' ++ B)) (view : V.holds v coins' F'' out)
     (parts : ∀ q ∈ T, ∃ s ∈ G ++ S, Part q s) (mine : ∀ g ∈ G, H.Owned heap g.1 g.2)
     (gap : ∀ b ∈ B, ∀ f ∈ F'', Apart f b) :
@@ -105,27 +106,29 @@ theorem Moving.beside (h : Moving V S v coins F m spent F' G heap) (step : Since
     (mine : ∀ g ∈ G, H.Owned heap g.1 g.2) (new : ∀ b ∈ B, Unused H heap b) :
     Moving V S v coins F m (spent + k) F' (G ++ B) out := by
   have own := V.taken h.view
-  refine h.move step.beside same (fun x own' out => outside_iff.mpr fun f mem hit => ?_)
-    (V.after h.view step same fun q mem f inside => ?_) parts mine fun b mem f inside =>
-      ((new b mem).apart (a := f.1) (n := f.2) (own f inside)).symm
-  · rcases List.mem_append.mp mem with mem | mem
-    · exact outside_iff.mp out f mem hit
-    · exact new f mem x hit own'
-  · obtain ⟨s, mem, part⟩ := parts q (by simpa using mem)
+  have clear : ∀ q ∈ [] ++ T, ∀ f ∈ F', Apart q f := fun q mem f inside => by
+    obtain ⟨s, mem, part⟩ := parts q (by simpa using mem)
     refine (Apart.mono_right ?_ part).symm
     rcases List.mem_append.mp mem with mem | mem
     · exact h.gap s mem f inside
     · exact h.away s mem f (List.mem_append_left _ inside)
+  refine h.move (step.beside (V.room_after h.view step same clear)) same (fun x own' out =>
+    outside_iff.mpr fun f mem hit => ?_) (V.after h.view step same clear) parts mine
+      fun b mem f inside => ((new b mem).apart (a := f.1) (n := f.2) (own f inside)).symm
+  rcases List.mem_append.mp mem with mem | mem
+  · exact outside_iff.mp out f mem hit
+  · exact new f mem x hit own'
 
 /-- A larger number of requests. -/
 theorem Moving.less (h : Moving V S v coins F m spent F' G heap) (le : spent ≤ k) :
-    Moving V S v coins F m k F' G heap := { h with step := h.step.less le }
+    Moving V S v coins F m k F' G heap := { h with step := h.step.less (fun _ => V.room_less) le }
 
 /-- Room at the start is room now. -/
 theorem Moving.room {total : Nat} (h : Moving V S v coins F m spent F' G heap)
-    (all : ∃ k, H.room m (k + total)) (few : spent + k ≤ total) : ∃ k', H.room heap (k' + k) := by
+    (all : ∃ k, V.room v m (k + total)) (few : spent + k ≤ total) : ∃ k', V.room v heap
+    (k' + k) := by
   obtain ⟨k', all⟩ := all
-  refine ⟨k', h.step.room _ (room_fewer (n := total - (spent + k)) ?_)⟩
+  refine ⟨k', h.step.room _ (rooms_fewer (fun _ => V.room_less) (n := total - (spent + k)) ?_)⟩
   rwa [show k' + k + spent + (total - (spent + k)) = k' + total by omega]
 
 end BtcLean.Impl.ISA.RV64.Chain
