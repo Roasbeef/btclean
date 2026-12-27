@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.MultisigJudge
 
   Checked claims:
   * The record holds the slices of the key, of the signature without its hash
-    type and of the signature hash.
+    type twice, the second time as the signature for the cache, and of the
+    signature hash. CheckSignature gets the cache of the engine.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Multisig
@@ -23,12 +24,13 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp g : Word}
   {depth : Nat} {c : Call} {i j cost : Nat} {start first : Memory} {t : Taken}
-  {key sig : Item} {s : State} {kind : BitVec 32} {w : Nat → Word}
+  {key sig : Item} {s : State} {kind : BitVec 32} {w : Nat → Word} {sc : Word}
 
 /-- The words of the record at the offset 400 of the frame. -/
 abbrev recordWords (key sig : Item) (msgAt : Word) : Segwit.Fields :=
   [(400, 1, 0), (408, 8, key.ptr), (416, 8, word key.bytes.length), (424, 8, word key.cap),
     (432, 8, sig.ptr), (440, 8, word (sig.bytes.length - 1)), (448, 8, word sig.cap),
+    (456, 8, sig.ptr), (464, 8, word (sig.bytes.length - 1)), (472, 8, word sig.cap),
     (480, 8, msgAt), (488, 8, 32), (496, 8, 32)]
 
 /-- The walk clears the record. -/
@@ -61,10 +63,10 @@ theorem fillRecord (h : Kept p H layout sp g depth I start first
     (deep : 8 ≤ depth) (run : Runs (here + 3259) sp g s) (len : s.regs 3 = 32)
     (room : s.regs 1 = 32) (at_ : s.regs 2 = sp + word 400)
     (cache : ∀ m l, Kept p H layout sp g depth I start first l cost m →
-      UserSpan p.readable (c.vm + 88) 8 ∧ readLE m (c.vm + 88) 8 = 0) :
+      UserSpan p.readable (c.vm + 88) 8 ∧ readLE m (c.vm + 88) 8 = sc) :
     CheckedArrives p s fun u => ∃ m, Kept p H layout sp g depth I start first
         (recordWords key sig (s.regs 0) ++ (passWords c t i j ++ buffers w)) cost m ∧
-      Enters btcdAMD64CheckSignatureBase (here + 3423) sp g m u ∧ u.regs 0 = 0 ∧
+      Enters btcdAMD64CheckSignatureBase (here + 3423) sp g m u ∧ u.regs 0 = sc ∧
       u.regs 3 = sp + word 400 := by
   have ex := code.1
   have text := code.now h.frame

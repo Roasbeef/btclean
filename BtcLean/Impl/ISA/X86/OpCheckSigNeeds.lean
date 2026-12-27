@@ -31,6 +31,7 @@ structure Needs (p : Permissions) (lib : Library) (H : GoHeap)
   dispatch : Linked p I start (btcdAMD64SigVerifierVerifyBase, btcdAMD64SigVerifierVerify)
   /-- The verify method has enough stack. -/
   verify : ∃ d, 8 + (192 + d) ≤ depth ∧ BaseVerify.Needs p lib H d hashFee checkFee I start
+    (· = 0)
   /-- The allocation of an object. -/
   make : Linked p I start (btcdAMD64NewObjectBase, btcdAMD64NewObject)
   /-- The descriptor of a script error. -/
