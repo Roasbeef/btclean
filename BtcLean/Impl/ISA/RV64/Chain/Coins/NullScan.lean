@@ -60,12 +60,14 @@ theorem leads_nullEnd (round : ∀ i < 8, ∀ w, Keeps kept w u → w cur = b + 
       Leads p lib ⟨next, w, m⟩ (ScanRound next out stop b cur kept i w m))
     (start : u cur = b) : Leads p lib ⟨next, u, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
       ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
-        t.pc = stop ∧ t.regs cur = b + 32#64 ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) := by
+        t.pc = stop ∧ t.regs cur = b + 32#64 ∧
+          ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) := by
   suffices claim : ∀ k i, i + k = 7 → ∀ w, Keeps kept w u → w cur = b + BitVec.ofNat 64 (4 * i) →
       (∀ j < 4 * i, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) →
       Leads p lib ⟨next, w, m⟩ fun t => t.mem = m ∧ Keeps kept t.regs u ∧
         ((out t ∧ ∃ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 ≠ 0#64) ∨
-          t.pc = stop ∧ t.regs cur = b + 32#64 ∧ ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) by
+          t.pc = stop ∧ t.regs cur = b + 32#64 ∧
+            ∀ j < 32, readLE m (b + BitVec.ofNat 64 j) 1 = 0#64) by
     exact claim 7 0 rfl u (fun _ _ => rfl) (by rw [start]; exact (BitVec.add_zero b).symm)
       fun j no => absurd no (Nat.not_lt_zero j)
   intro k

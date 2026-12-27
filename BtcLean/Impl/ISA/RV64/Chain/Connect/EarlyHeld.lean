@@ -1,0 +1,86 @@
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyFrame
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyOpen
+
+/-!
+# Calls in the second part of `ConnectBlock`
+
+Between the comparison with the best block and the loop, a call changes only the stack below the
+frame and local objects that the function does not need any more.
+
+Checked claims:
+
+* `EarlyHeld.turn`: the values survive code that changes other registers only.
+* `EarlyOpen.returned`: everything that the function needs survives such a call.
+* `EarlyOpen.pointer`: the pointer to the manager keeps its value.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Chain
+
+open BtcLean.Consensus (ChainState)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Symbolic
+open CoreSpend (Data)
+open Wide
+
+variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H} {B : BestView V}
+  {K : ScriptCaches p H} {r u w q : Nat → Word} {cell n c : Word} {pow : Consensus.PowParams}
+  {s : ChainState} {b : BtcLean.Block} {e : Word × BlockHeader} {rest : Branch} {t : FlagTree}
+  {F F' G T : List (Word × Nat)} {x : Option Hash256} {y : Hash256} {spent : Nat}
+  {m heap out : Memory} {site : ConnectSite B K r pow s b e rest n c t F m}
+
+/-- The option to check the scripts is on. -/
+def ScriptsOn (r : Nat → Word) (heap : Memory) : Prop := readLE heap (r 2 - 3000#64) 8 = 1#64
+
+/-- There are no worker threads, the local variables have their values, and the function checks the
+scripts. -/
+def EarlyHeld (r : Nat → Word) (c : Word) (y : Hash256) (u : Nat → Word) (heap : Memory) : Prop :=
+  u 21 = u 22 ∧ EarlyFrame r c y heap ∧ ScriptsOn r heap
+
+/-- The values survive code that changes other registers only. -/
+theorem EarlyHeld.turn (h : EarlyHeld r c y u heap) (one : w 21 = u 21) (two : w 22 = u 22) :
+    EarlyHeld r c y w heap := ⟨one.trans (h.1.trans two.symm), h.2⟩
+
+/-- A range that such a call may change. -/
+def Loose (r : Nat → Word) (q : Word × Nat) : Prop :=
+  Part q (r 2 - 1051696#64, 1048576) ∨ Part q (r 2 - 2072#64, 1952)
+
+/-- Such a range is one that a step before the loop may change. -/
+theorem Loose.early {q : Word × Nat} (h : Loose r q) : Early r [(n + 1696#64, 64)] q :=
+  h.elim (fun part => early_calls (part.trans (.head (by decide))))
+    fun part => early_locals (part.trans (by region))
+
+/-- It is apart from the variables. -/
+theorem Loose.apart {q : Word × Nat} (h : Loose r q) :
+    ∀ z ∈ (r 2 - 3000#64, 8) :: earlyFrame r, Apart q z := by
+  rcases h with part | part
+  · refine fun z mem => Apart.mono ?_ part
+    revert z
+    unfold earlyFrame
+    rv_each ⟨by region, by region, by region, by region, by region⟩
+  · refine fun z mem => Apart.mono ?_ part
+    revert z
+    unfold earlyFrame
+    rv_each ⟨by region, by region, by region, by region, by region⟩
+
+/-- Everything that the function needs survives such a call. -/
+theorem EarlyOpen.returned (now : EarlyOpen site lib cell x spent F' G heap) (regs : EarlyRegs r w)
+    (held : EarlyHeld r c y w heap) (top : q 2 = w 2) (kept : Keeps CoreSha.saved q w)
+    (stores : Changes T heap out) (still : Frozen p heap out) (parts : ∀ z ∈ T, Loose r z) :
+    EarlyRegs r q ∧ EarlyHeld r c y q out ∧ EarlyOpen site lib cell x spent F' G out := by
+  refine ⟨regs.after (by rv_keeps), ⟨?_, ?_, ?_⟩,
+    now.stores stores still fun z mem => (parts z mem).early⟩
+  · exact (kept 21 (by decide)).trans (held.1.trans (kept 22 (by decide)).symm)
+  · exact held.2.1.changes stores fun z mem => fun q' inside => (parts z mem).apart q'
+      (.tail _ inside)
+  · unfold ScriptsOn
+    rw [read_copied (changes_copy stores fun z mem => (parts z mem).apart _ (.head _))]
+    exact held.2.2
+
+/-- The pointer to the manager keeps its value. -/
+theorem EarlyOpen.pointer {site : ConnectSite B K r pow s b e rest n c t F m}
+    (now : EarlyOpen site lib cell x spent F' [] heap) : readLE heap (r 10 + 80#64) 8 = n := by
+  have := site.pointer
+  have := fixed_copy now.state.over.same site.manager.2
+  rv_fact
+
+end BtcLean.Impl.ISA.RV64.Chain

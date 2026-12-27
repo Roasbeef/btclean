@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyAssumed
 import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyBench
-import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyFrame
+import BtcLean.Impl.ISA.RV64.Chain.Connect.EarlyHeld
 import BtcLean.Impl.ISA.RV64.Chain.SameBytes
 
 /-!
@@ -27,13 +27,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {K : ScriptCaches p H} {r u : Nat → Word} {cell n c : Word} {pow : Consensus.PowParams}
   {s : ChainState} {b : BtcLean.Block} {e : Word × BlockHeader} {rest : Branch} {t : FlagTree}
   {F F' : List (Word × Nat)} {x : Option Hash256} {spent : Nat} {m heap : Memory}
-
-/-- The pointer to the manager keeps its value. -/
-theorem EarlyOpen.pointer {site : ConnectSite B K r pow s b e rest n c t F m}
-    (now : EarlyOpen site lib cell x spent F' [] heap) : readLE heap (r 10 + 80#64) 8 = n := by
-  have := site.pointer
-  have := fixed_copy now.state.over.same site.manager.2
-  rv_fact
 
 set_option maxRecDepth 65536 in
 /-- The block is not the genesis block. -/
@@ -112,9 +105,6 @@ theorem connectGenesis (tools : EarlyTools B lib m)
   refine leads_branch (fun zero => absurd zero other) fun _ => ?_
   exact .done ⟨rfl, regs, ⟨⟨idle, q8⟩, frame⟩, F', now⟩
 
-/-- The option to check the scripts is on. -/
-def ScriptsOn (r : Nat → Word) (heap : Memory) : Prop := readLE heap (r 2 - 3000#64) 8 = 1#64
-
 set_option maxRecDepth 65536 in
 /-- The function decides to check the scripts. Then it measures the time. The log does not want the
 result. -/
@@ -124,7 +114,7 @@ theorem connectOption (tools : EarlyTools B lib m)
     (now : EarlyOpen site lib cell x spent F' [] heap) :
     Leads p lib ⟨coreRV64ConnectBlockBase + 702#64, u, heap⟩
       (EarlyAt site lib cell x 862#64 spent [] fun u heap =>
-        u 21 = u 22 ∧ EarlyFrame r c b.header.hash heap ∧ ScriptsOn r heap) := by
+        EarlyHeld r c b.header.hash u heap) := by
   have stack := site.stack
   have node := site.node.frozen now.state.over.same
   refine (connectAssumed now.state.saved.code node u8).bind ?_

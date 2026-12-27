@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockImages.CoreIndexRV64
 import BtcLean.Impl.ISA.RV64.Chain.CheckBlock
 import BtcLean.Impl.ISA.RV64.Chain.Coins.HaveCoin
 import BtcLean.Impl.ISA.RV64.Chain.Connect.BenchLibrary
@@ -32,5 +33,7 @@ structure EarlyTools (B : BestView V) (lib : Library) (m : Memory) : Prop where
   best : GetsBest B lib m
   /-- `FetchCoin`. -/
   fetch : FetchesCoins V lib m
+  /-- The code of the block index. -/
+  indexes : Linked p BlockImages.CoreIndexRV64.image m
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -34,6 +34,10 @@ def connectRepeats : CodeImage :=
 def connectFrames : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 1316#64, code_bytes% coreRV64ConnectBlock 1316 494⟩
 
+/-- The test for the height from which the check for old outputs is on again. -/
+def connectLimits : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 5146#64, code_bytes% coreRV64ConnectBlock 5146 24⟩
+
 /-- The end of the search for a nonzero byte in the hash of the assumed valid block. -/
 def connectNulls : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 6338#64, code_bytes% coreRV64ConnectBlock 6338 26⟩
@@ -54,6 +58,11 @@ theorem connectBests_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) 
 theorem connectRepeats_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
     Loaded p connectRepeats m :=
   h.part 862 (by decide) rfl (by decide +kernel) (by decide +kernel)
+
+/-- So is the test for the height. -/
+theorem connectLimits_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectLimits m :=
+  h.part 5146 (by decide) rfl (by decide +kernel) (by decide +kernel)
 
 /-- So is the end of the search. -/
 theorem connectNulls_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
