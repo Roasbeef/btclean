@@ -455,7 +455,7 @@ BtcdCoinsRV64	btcdRV64	CoinEntryType	-	0x531ec0	48
 BtcdCoinsRV64	btcdRV64	OutPointType	-	0x51b7e0	48
 BtcdCoinsRV64	btcdRV64	SpentOutType	-	0x531f80	48
 BtcdCoinsRV64	btcdRV64	HashMapType	-	0x4dbe60	48
-BtcdCoinsRV64	btcdRV64	ConvTStringJump	runtime.convTstring-tramp1	-	-
+BtcdCoinsRV64	btcdRV64	CoinConvTStringJump	runtime.convTstring-tramp1	-	-
 BtcdCoinsRV64	btcdRV64	BlockBoxHash	github.com/btcsuite/btcd/btcutil/v2.(*Block).Hash	-	-
 BtcdConnectRV64	btcdRV64	ConnectRepeats	github.com/btcsuite/btcd/blockchain.bip0030CheckNeeded	-	-
 BtcdConnectRV64	btcdRV64	ConnectNoRepeats	github.com/btcsuite/btcd/blockchain.(*BlockChain).checkBIP0030	-	-

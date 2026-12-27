@@ -35,7 +35,7 @@ theorem rest_test (four : 4 ≤ n) (few : n ≤ 42) :
   omega
 
 /-- The program subtracts `k` from another number. -/
-theorem length_off {n k c : Nat} (sum : k + c = 2 ^ 64) (small : n < 2 ^ 32) (low : k < 2 ^ 32)
+theorem length_off {n k c : Nat} (sum : k + c = 2 ^ 64) (small : n < 2 ^ 63) (low : k < 2 ^ 32)
     (off : n ≠ k) : ¬BitVec.ofNat 64 n + BitVec.ofNat 64 c = 0#64 := by
   intro eq
   have := congrArg BitVec.toNat eq
