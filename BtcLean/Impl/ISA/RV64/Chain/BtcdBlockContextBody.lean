@@ -111,7 +111,6 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   · tx_fact
   · tx_fact
   · simp only [↓readPut, Nat.mul_zero, BitVec.add_zero]
-    exact list
   · rw [same]
     tx_fact
   · exact error.mono fun s back => back.imp fun q heap table =>

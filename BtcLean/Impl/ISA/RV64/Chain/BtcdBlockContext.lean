@@ -136,8 +136,8 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
       have rules := (ruleCode_eq_none_iff.mp fine).2
       have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
         not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
-      refine (leads_contextTime (e := 0) (p := P.pow) (v := P.version) (more := []) libs state state'
-        room box ctxs (by rwa [ctxs] at at_bs) size txs base null net versions new chain.1
+      refine (leads_contextTime (e := 0) (p := P.pow) (v := P.version) (more := []) libs state
+        state' room box ctxs (by rwa [ctxs] at at_bs) size txs base null net versions new chain.1
         (by context_state)).mono fun s back => back.imp fun q heap ⟨verdict', caches⟩ => ?_
       by_cases ok : BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
