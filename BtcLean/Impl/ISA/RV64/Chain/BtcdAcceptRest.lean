@@ -41,7 +41,7 @@ theorem leads_acceptCompare (rt : Runtime G) (big : BigLibrary G) (blocks : Bloc
     (clean : s.dirty = ∅) (other : h.prevBlockHash ≠ H) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v D T H h 0x2da10e#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da10e#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
@@ -121,7 +121,7 @@ theorem leads_acceptChoice (rt : Runtime G) (big : BigLibrary G) (blocks : Block
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (known : T h.hash ≠ []) (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v D T H h 0x2da056#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da056#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
@@ -183,7 +183,7 @@ theorem leads_acceptRest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLi
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (known : T h.hash ≠ []) (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 10 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s.dirty T H h 0x2da048#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s s.dirty T H h 0x2da048#64 q m := by
   have state := run
   have site := places
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
@@ -242,6 +242,6 @@ theorem leads_acceptRest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLi
     have done := state.store
     have new := state.fresh
     go_return
-    exact ⟨_, H, new, done, .inl ⟨rfl, some, rfl, rfl, bit⟩⟩
+    exact ⟨_, H, new, done, rfl, rfl, .inl ⟨rfl, some, rfl, rfl, bit⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

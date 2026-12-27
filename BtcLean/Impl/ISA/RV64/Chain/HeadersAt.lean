@@ -55,4 +55,7 @@ structure HeadersAt (G : Program) (V : IndexView) (P : HeaderChainParams) (S : G
   /-- No range of the storage is on the stack. -/
   off : ∀ r ∈ s.ranges, Off G r
 
+/-- The database does not have the block `K` yet. -/
+def HeaderStore.waits (s : HeaderStore) (K : Hash256) : Prop := s.node (hashKey K) ∈ s.dirty
+
 end BtcLean.Impl.ISA.RV64.Chain

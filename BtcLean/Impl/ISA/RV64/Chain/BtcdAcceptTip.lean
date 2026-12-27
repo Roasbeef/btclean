@@ -37,7 +37,7 @@ theorem leads_acceptTip (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLibrar
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e)
     (place : at_ = 0x2da0f2#64 ∨ at_ = 0x2da4da#64) :
-    Settles G V P S m₀ rs cost old u i v D T H h at_ q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h at_ q m := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   obtain ⟨link, thread', frame, spill, away, away₁, away₂, away₃, away₄, away₅⟩ := rest
@@ -65,7 +65,7 @@ theorem leads_acceptTip (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLibrar
     refine ⟨{ s with array := p', room := cap' }, h.hash, ?_, ⟨?_, ?_, store.pointer, ?_, ?_,
       store.dirty, store.tree, store.heads, view', known, few', array', ?_, store.apart',
       List.forall_mem_cons.mpr ⟨grown.off ground fun o mem => List.mem_singleton.mp mem ▸
-        store.off _ (.head _), fun r mem => store.off r (.tail _ mem)⟩⟩, .inr
+        store.off _ (.head _), fun r mem => store.off r (.tail _ mem)⟩⟩, rfl, rfl, .inr
       ⟨rfl, rfl, clean, .inl ⟨follows, rfl, rfl⟩⟩⟩
     · refine List.forall_mem_cons.mpr ⟨grown.chain (fun o mem => ?_) before, fun r mem =>
         (fresh r (.tail _ mem)).last (pool.held r mem)⟩

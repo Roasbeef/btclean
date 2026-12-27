@@ -28,16 +28,18 @@ variable {G : Program} {S : Given} {V : IndexView} {P : HeaderChainParams} {u q 
   {l : List BlockHeader}
 
 /-- The function has reached the call of `flushToDB`. The index has a node for the
-header `h`. The objects `N` are new and never change again. The rest is a run of
-its own. -/
+header `h`. The block `K` has the status `status K`. The objects `N` are new and
+never change again. The rest is a run of its own. -/
 def AcceptGrown (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given) (m₀ : Memory)
     (rs : List (Word × Nat)) (cost : Nat) (old : List (Word × Nat)) (u : Nat → Word) (i v p : Word)
-    (s : HeaderStore) (T : Hash256 → List BlockHeader) (H : Hash256) (h : BlockHeader) (e : Nat)
-    (t : State) : Prop :=
+    (s : HeaderStore) (T : Hash256 → List BlockHeader) (status : Hash256 → Word) (H : Hash256)
+    (h : BlockHeader) (e : Nat) (t : State) : Prop :=
   t.pc = 0x2da048#64 ∧ ∃ N s', (∀ r ∈ N, Fresh G m₀ t.mem [] r) ∧
     (∀ r ∈ s'.ranges, Away r N) ∧ (∀ r ∈ s'.ranges, Fresh G m₀ t.mem old r) ∧
-    Extends S (S.keep t.mem N) ∧
-    s'.dirty ⊆ insert (s'.node (hashKey h.hash)) s.dirty ∧
+    Extends S (S.keep t.mem N) ∧ (∀ x, G.heap.live m₀ x → G.heap.live t.mem x) ∧
+    (∀ K, T K ≠ [] → statusOf (S.keep t.mem N) s'.node K = status K) ∧
+    (∀ x ∈ s'.dirty, x ∈ s.dirty ∨ x = s'.node (hashKey h.hash) ∧ status h.hash = 16#64) ∧
+    (∀ K ≠ h.hash, s'.node (hashKey K) = s.node (hashKey K)) ∧ s'.count ≤ s.count + 1 ∧
     AcceptRun G V P (S.keep t.mem N) ⟨u 2, ((u 2 + 18446744073709551368#64, 248) ::
       acceptRanges u i v s'.array s'.room) ++ (s'.map ++ s'.marks), e, t.mem⟩ s'.ranges u i v p
       (s'.node (hashKey h.hash)) s' T H e t.regs t.mem ∧
@@ -53,7 +55,7 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (known : T h.hash ≠ []) (cheap : k ≤ e) :
     Leads G.p G.lib ⟨0x2da014#64, q, m⟩
-      (AcceptGrown G V P S m₀ rs cost old u i v p s T H h k) := by
+      (AcceptGrown G V P S m₀ rs cost old u i v p s T (statusOf S s.node) H h k) := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   have rest' := rest
@@ -75,11 +77,12 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     (fun _ mem => (nomatch mem)) (by delta acceptRanges; region) (by delta acceptRanges; region)
     (fun _ _ => none) fun _ _ => none
   have more : Extends S (S.keep _ []) := extends_keep after.world.still
-  refine .done ⟨rfl, [], s, fun _ mem => (nomatch mem), fun _ _ => none, ?_, more, ?_, ?_, finish⟩
+  refine .done ⟨rfl, [], s, fun _ mem => (nomatch mem), fun _ _ => none, ?_, more, after.live,
+    fun _ some => more.status store.tree some, fun _ => .inl, fun _ _ => rfl, Nat.le_succ _, ?_,
+    finish⟩
   · refine List.forall_mem_cons.mpr ⟨(fresh _ (.head _)).last (after.held _ ?_), fun r mem =>
       (fresh r (.tail _ mem)).last (pool'.held r mem)⟩
     simp
-  · exact Finset.subset_insert _ _
   · refine ⟨own, pool', ?_, rest', ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       (store.same lib ?_ ?_ ?_ ?_ ?_).more more⟩
     all_goals dsimp only
@@ -137,7 +140,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
     (cheap : 11 * G.fee + (V.total s.count + V.total s.dirty.card) ≤ e) :
     Leads G.p G.lib ⟨0x2da014#64, q, m⟩
       (AcceptGrown G V P S m₀ rs cost old u i v (s.node (hashKey h.prevBlockHash)) s
-        (growTree T h) H h (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
+        (growTree T h) (Function.update (statusOf S s.node) h.hash 16#64) H h
+        (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   have rest' := rest
@@ -228,7 +232,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
       fun r mem t one => pool.away r mem t (.tail _ (List.mem_append_left _ (part t one)))
     · refine .done ⟨rfl, [(q₁ 10, 120), (w, 32), (d, 8 * cap)],
         ⟨Function.update s.node (hashKey h.hash) (q₁ 10), s.count + 1, ms', insert (q₁ 10) s.dirty,
-          hs', s.array, s.room⟩, ?_, ?_, ?_, extends_keep after.world.still, ?_, ?_, finish⟩
+          hs', s.array, s.room⟩, ?_, ?_, ?_, extends_keep after.world.still, after.live, ?_,
+        ?_, fun K ne => node_of_ne ne, le_rfl, ?_, finish⟩
       all_goals dsimp only [HeaderStore.ranges]
       · exact fun r mem => after.made r (part r mem)
       · refine List.forall_mem_cons.mpr ⟨by region, fun r mem t one =>
@@ -236,7 +241,19 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
       · refine List.forall_mem_cons.mpr ⟨(fresh _ (.head _)).last (after.held _ ?_), fun r mem =>
           ((news r mem).last (pool.held r mem)).trace fun o mem => fresh o (.tail _ mem)⟩
         simp
-      · rw [Function.update_self]
+      · intro K some
+        by_cases eq : K = h.hash
+        · subst eq
+          rw [Function.update_self, statusOf, Function.update_self]
+          change readLE (Btcd.RiscV.storeLE _ _ _ _) _ _ = _
+          simp only [readMemory]
+          rfl
+        · rw [Function.update_of_ne eq, statusOf, node_of_ne eq]
+          rw [growTree_of_ne eq] at some
+          exact (extends_keep after.world.still).status tree some
+      · intro x mem
+        refine (Finset.mem_insert.mp mem).symm.imp_right fun eq => ⟨?_, Function.update_self ..⟩
+        rw [eq, Function.update_self]
       · have more : Extends S (S.keep _ [(q₁ 10, 120), (w, 32), (d, 8 * cap)]) :=
           extends_keep after.world.still
         have other : H ≠ h.hash := fun eq => some (eq ▸ new)

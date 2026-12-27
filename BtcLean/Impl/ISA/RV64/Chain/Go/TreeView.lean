@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTree
   chains that end with these nodes.
 
   Checked claims:
+  * `TreeAt.injective`: two known blocks do not share a node.
   * `TreeAt.walk`: the steps along the parents reach the node of each block of
     a chain.
   * `TreeAt.same_root`: all chains start with the same node.
@@ -32,6 +33,19 @@ theorem same_hash (one : ChainAt G S a (x :: l)) (two : ChainAt G S a (y :: r)) 
     x.hash = y.hash := by
   refine Subtype.ext (List.ext_getElem (x.hash.2.trans y.hash.2.symm) fun j lt lt' => ?_)
   exact UInt8.toBitVec_inj.mp ((one.1.hash.value j lt).symm.trans (two.1.hash.value j lt'))
+
+/-- Two known blocks do not share a node. -/
+theorem TreeAt.injective (at_ : TreeAt G S f T) (tree : HeaderTree P T) (some : T H' ≠ [])
+    (same : f (hashKey H) = f (hashKey H')) : H = H' := by
+  have one := at_.chain H
+  have two := at_.chain H'
+  rw [same] at one
+  have known : T H ≠ [] := one.nil_iff.not.mp (two.nil_iff.not.mpr some)
+  obtain ⟨x, l, eq⟩ := List.exists_cons_of_ne_nil known
+  obtain ⟨y, r, eq'⟩ := List.exists_cons_of_ne_nil some
+  rw [eq] at one
+  rw [eq'] at two
+  rw [← tree.hash H x l eq, ← tree.hash H' y r eq', same_hash one two]
 
 /-- The steps along the parents reach the node of each block of a chain. -/
 theorem TreeAt.walk (at_ : TreeAt G S f T) (tree : HeaderTree P T) (eq : T H = l ++ x :: r) :

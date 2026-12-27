@@ -32,7 +32,7 @@ theorem leads_acceptDirect (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 4 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v D T H h 0x2da07a#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da07a#64 q m := by
   have chain := run.store.tree.chain h.hash
   obtain ⟨x, l, eq⟩ := List.exists_cons_of_ne_nil known
   rw [eq] at chain
@@ -61,7 +61,7 @@ theorem leads_acceptSwitch (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v D T H h 0x2da3a6#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da3a6#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
