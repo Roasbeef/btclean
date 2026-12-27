@@ -2334,4 +2334,7 @@ set_option maxRecDepth 65536
 			log.Fatalf("%s differs from pinned ELF data", path)
 		}
 	}
+	if err := checkBlockImages(flag.Arg(0), *write); err != nil {
+		log.Fatal(err)
+	}
 }
