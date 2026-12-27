@@ -46,7 +46,7 @@ structure JoinCostRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum : 
 set_option maxRecDepth 65536 in
 /-- The loop goes on with the transaction `j`. Those before have the cost `sum`. -/
 theorem leads_joinCosts (lib : CoinRuntime G V) (gl : CoinInputs G S)
-    (deep : G.deep + 872 ≤ depth)
+    (deep : G.deep + 872 ≤ depth) {rest : Nat} (enough : 4 * G.fee ≤ rest)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 40))
     (view : Shown G.p.readable 8 (u 13, 8))
@@ -57,14 +57,14 @@ theorem leads_joinCosts (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (short : ∀ tx ∈ txs, ShortSpends t tx) (r : Nat) :
     ∀ (j sum k : Nat) (q : Nat → Word) (heap : Memory) (new hs : List (Word × Nat)),
     j + r = txs.length → sum ≤ maxBlockSigOpsCost →
-    ((txs.drop j).map (sigCost G)).sum + 4 * G.fee ≤ k →
+    ((txs.drop j).map (sigCost G)).sum + rest ≤ k →
     JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t n m₁
       heap →
     JoinKept u p heap → JoinSetup u d txs.length flags.p2sh flags.witness heap →
     JoinCostRegs G u d txs.length j sum flags.p2sh flags.witness q →
     (∀ q last, JoinError G start ks m₁ q last → ¬t.CostsOk flags (txs.drop j) sum →
       claim q last) →
-    (∀ q last new hs k, t.CostsOk flags (txs.drop j) sum → 4 * G.fee ≤ k →
+    (∀ q last new hs k, t.CostsOk flags (txs.drop j) sum → rest ≤ k →
       JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t n m₁
         last → JoinKept u p last → JoinSetup u d txs.length flags.p2sh flags.witness last →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread → q 6 = d →
