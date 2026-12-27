@@ -21,10 +21,11 @@ open Wide
 variable {p : Permissions} {H : Heap (Data p)}
 
 /-- The room for the undo data and for one call for each input. -/
-def spendRoom (V : CoinView p H) (n : Nat) : Nat := units (48 * n) + n * V.cost
+def spendRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (n : Nat) : Nat :=
+  units (48 * n) + n * V.cost
 
 /-- The room for the whole transaction. -/
-def updateRoom (V : CoinView p H) (tx : Tx) : Nat :=
+def updateRoom {missing haveCoin : Word} (V : ViewModel missing haveCoin p H) (tx : Tx) : Nat :=
   spendRoom V tx.body.inputs.val.length + putRoom V tx.body.outputs.val.length
 
 /-- The ranges that `UpdateCoins` changes besides the view: its stack and the vector. -/

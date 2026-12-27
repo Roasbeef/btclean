@@ -602,6 +602,16 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.SpendCoin.Frame
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.SpendCoin.Move
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.SpendCoin.Site
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.SpendCoin.Start
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Finish
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Locals
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Regs
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Reserve
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Round
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Saved
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Scan
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.UpdateCoins.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.Viewing
 import BtcLean.Impl.ISA.X86.Chain.Coins.WatchSite
 import BtcLean.Impl.ISA.X86.Chain.CompareBytes

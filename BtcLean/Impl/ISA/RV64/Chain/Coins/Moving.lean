@@ -22,13 +22,14 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {V : CoinView p H} {v : Word}
+variable {p : Permissions} {H : Heap (Data p)} {missing haveCoin : Word}
+  {V : ViewModel missing haveCoin p H} {v : Word}
   {coins coins' : UtxoSet} {S F F' F'' G B T : List (Word × Nat)}
   {spent k : Nat} {m heap out : Memory}
 
 /-- The view at `v` stands for `coins`, and the function has the ranges `G`. -/
-structure HandingOver (V : CoinView p H) (S : List (Word × Nat)) (v : Word) (coins : UtxoSet)
-    (F : List (Word × Nat)) (m : Memory) (spent : Nat) (F' G : List (Word × Nat))
+structure HandingOver (V : ViewModel missing haveCoin p H) (S : List (Word × Nat)) (v : Word)
+    (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) (spent : Nat) (F' G : List (Word × Nat))
     (heap : Memory) : Prop where
   /-- The ranges `S` were in use at the start. -/
   taken : ∀ s ∈ S, H.Owned m s.1 s.2
