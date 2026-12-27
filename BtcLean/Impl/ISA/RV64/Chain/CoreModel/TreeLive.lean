@@ -82,7 +82,8 @@ theorem treeLibrary_live (p : Permissions) (s : State) (ready : (treeLibrary p).
       exact absurd mem (by decide)
     · exact Before.unique
         (Planted.before step.tree.tree (nodup (List.pairwise_cons.mp step.own.apart).2) step.order)
-        (Planted.before other.tree.tree (nodup (List.pairwise_cons.mp other.own.apart).2) other.order)
+        (Planted.before other.tree.tree (nodup (List.pairwise_cons.mp other.own.apart).2)
+          other.order)
   · obtain ⟨away, inner⟩ := List.pairwise_cons.mp step.own.apart
     obtain ⟨far, inner⟩ := List.pairwise_cons.mp inner
     rw [step.order] at inner far away
