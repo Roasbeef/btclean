@@ -153,7 +153,8 @@ theorem leads_receivedParent (calls : ReceivedCalls p lib H K c) (host : Host p 
   have cell' : q 25 = cell := (saves 25 (by decide)).trans (by rv_fact)
   refine exit some zero q heap (.inl ⟨clean, valid, t', n, xs, zs, split, order, low, high,
     fresh.since step, map', whole⟩)
-    ((changes_frozen own (List.forall_mem_singleton.mpr stack.write)).trans same) copy (q2.trans (by rv_fact)) cell' ?_
+    ((changes_frozen own (List.forall_mem_singleton.mpr stack.write)).trans same) copy
+      (q2.trans (by rv_fact)) cell' ?_
   intro j mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl

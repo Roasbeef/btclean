@@ -82,7 +82,8 @@ theorem leads_receivedUpdate {T : Word → Word} (host : Host p lib cell m) (cod
           absurd (correct.trans (congrArg (· + T prev) low.symm)) wrong
         exact go _ (by
           rw [summed some]
-          refine Eq.trans (b := BitVec.signExtend 64 (BitVec.setWidth 32 ntx) <<< 32 >>> 32 + T prev)
+          refine Eq.trans
+            (b := BitVec.signExtend 64 (BitVec.setWidth 32 ntx) <<< 32 >>> 32 + T prev)
             (by rv_fact) (by rw [low])) (by rv_fact) (by rv_fact) (by rv_keeps)
   intro v total v9 v19 kept
   have code' := code.chain .receivedBlock
