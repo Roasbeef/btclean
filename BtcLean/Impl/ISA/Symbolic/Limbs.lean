@@ -10,7 +10,9 @@ import BtcLean.Impl.ISA.Symbolic.Words
 
   Checked claims:
   * `read_store_word`, `limb_store`: a store changes one word of a number.
-  * `total_store`: it does not change the sum of the words below.
+  * `total_store`, `total_update`: what the store does to the sum of the words.
+  * `carry_step`: one step of an addition or a multiplication with carry.
+  * `or_bit`: setting a bit that is not set adds its weight.
   * `limb_changes`: changes elsewhere keep every word.
 -/
 
@@ -60,5 +62,45 @@ theorem total_store (m : Memory) (a v : Word) (hi : i < 2 ^ 30) (le : k ≤ i) :
 theorem limb_changes (c : Changes rs m heap)
     (h : Clear rs (a + BitVec.ofNat 64 (4 * i)) 4) : limb heap a i = limb m a i := by
   rw [limb, limb, read_changes c h]
+
+/-- A new word `i` changes the sum by the difference of the two words. -/
+theorem total_update (m : Memory) (a v : Word) (lt : i < k) (hk : k < 2 ^ 30) :
+    total (limb (storeLE 4 m (a + BitVec.ofNat 64 (4 * i)) v) a) k + limb m a i * 2 ^ (32 * i) =
+      total (limb m a) k + v.toNat % 2 ^ 32 * 2 ^ (32 * i) := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [total, total]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp lt with lt | rfl
+    · rw [limb_store m a v (by omega) (by omega), ite_eq_right (by omega)]
+      have := ih lt (by omega)
+      omega
+    · rw [total_store m a v (by omega) le_rfl, limb_store m a v (by omega) (by omega),
+        ite_eq_left rfl]
+      omega
+
+/-- One step of an addition with carry. `v` is the exact sum so far, `x` the sum of the
+next words, `t` the written part and `c` the carry. -/
+theorem carry_step {t c x v i : Nat} (done : t + c * 2 ^ (32 * i) = v) :
+    t + (c + x) % 2 ^ 32 * 2 ^ (32 * i) + (c + x) / 2 ^ 32 * 2 ^ (32 * (i + 1)) =
+      v + x * 2 ^ (32 * i) := by
+  have pow : 2 ^ (32 * (i + 1)) = 2 ^ 32 * 2 ^ (32 * i) := by rw [← pow_add]; congr 1; omega
+  have split := Nat.div_add_mod (c + x) (2 ^ 32)
+  have right : v + x * 2 ^ (32 * i) = t + (c + x) * 2 ^ (32 * i) := by rw [← done]; ring
+  rw [pow, right]
+  generalize (c + x) / 2 ^ 32 = up at *
+  generalize (c + x) % 2 ^ 32 = low at *
+  rw [← split]
+  ring
+
+/-- Setting a bit that is not set. -/
+theorem or_bit {x t : Nat} (h : x / 2 ^ t % 2 = 0) : x ||| 2 ^ t = x + 2 ^ t := by
+  have low : x % 2 ^ t < 2 ^ t := Nat.mod_lt _ (by positivity)
+  have split := Nat.div_add_mod x (2 ^ t)
+  obtain ⟨y, hy⟩ : ∃ y, x / 2 ^ t = 2 * y := ⟨x / 2 ^ t / 2, by omega⟩
+  have e : x = 2 ^ (t + 1) * y + x % 2 ^ t := by rw [pow_succ, Nat.mul_assoc, ← hy, split]
+  have small : x % 2 ^ t + 2 ^ t < 2 ^ (t + 1) := by rw [pow_succ]; omega
+  rw [e, Nat.two_pow_add_eq_or_of_lt (by omega), Nat.or_assoc, Nat.or_two_pow_eq_add_of_lt low,
+    ← Nat.two_pow_add_eq_or_of_lt small, ← Nat.two_pow_add_eq_or_of_lt (by omega), Nat.add_assoc]
 
 end BtcLean.Impl.ISA.Symbolic
