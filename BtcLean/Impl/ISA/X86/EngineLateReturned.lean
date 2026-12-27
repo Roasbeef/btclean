@@ -78,9 +78,9 @@ theorem EngineBase.returns_late
       p live old fs vm pair m r script len cap main alt w) (program : g.ptr ≠ 0) :
     Served p lib (fun t => ∃ q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len
       cap g outs most ctx.tx.body q x t) w := by
-  obtain ⟨arrival, enough⟩ := L.later _ _ _ _ _ _ path rest
   obtain ⟨⟨pc, top, base, thread, -, low, high, self, items, others, data⟩, tx, -⟩ := ready
   have same := h.same data.kept
+  obtain ⟨arrival, enough⟩ := L.later _ _ _ _ _ _ path rest same
   have separate := EngineBase.separate data items others
   have F := arrival.frame
   have deep := L.deep

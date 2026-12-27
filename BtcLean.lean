@@ -12475,3 +12475,6 @@ import BtcLean.Impl.ISA.X86.WitnessStartStowed
 import BtcLean.Impl.ISA.X86.WitnessTurnFollows
 import BtcLean.Impl.ISA.X86.WitnessTurnHeaped
 import BtcLean.Impl.ISA.X86.WitnessTurnMoved
+import BtcLean.Impl.ISA.X86.ModelEngineLate
+import BtcLean.Impl.ISA.X86.ModelLateHashes
+import BtcLean.Impl.ISA.X86.ModelLateServices

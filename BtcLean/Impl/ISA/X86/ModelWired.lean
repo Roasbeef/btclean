@@ -273,7 +273,7 @@ theorem Wired.witness (e : Wired E M i sig.length pk.length mark amount)
       rw [record, WitnessFixture.things_length]
       exact WitnessFixture.slice_at (ledge_installed r few)
     witness := WitnessFixture.witnessed r (ledge_installed r few) (ledge_above few)
-    few := by rw [WitnessFixture.things_length]; exact many
+    few := by rw [WitnessFixture.things_length]; exact many.trans (by decide)
     small := by rw [WitnessFixture.things_length]; omega
     bytes := bytes
     some := ⟨some, size⟩ }
