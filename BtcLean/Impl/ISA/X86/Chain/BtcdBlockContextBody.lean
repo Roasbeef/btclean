@@ -66,7 +66,102 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   xgo_run
   xgo_boxes leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
   xgo_run 320
-  trace_state
-  sorry
+  have next : BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 l.length) + 1#32) =
+      BitVec.ofNat 64 (l.length + 1) := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  rw [next] at work header context points time_ code witness merkle sizes ⊢
+  have whole : BodyContext b (l.length + 1) time v.bip34Height segwit ↔
+      (∀ tx ∈ c.txs, FinalAt tx (l.length + 1) time) ∧
+        (v.bip34Height ≤ l.length + 1 →
+          coinbaseHeightPrefix (l.length + 1) <+: b.firstScriptSig) ∧
+        WitnessPart b (l.length + 1) segwit := by
+    rw [same]
+    exact bodyContext_parts
+  have few := box.count.small
+  have bound := count_le_size b
+  have fail (no : ¬BodyContext b (l.length + 1) time v.bip34Height segwit) {q : Nat → Word}
+      {heap : Memory} (table : q 0 = ruleErrorTable) :
+      ContextBodyVerdict G c (BodyContext b (l.length + 1) time v.bip34Height segwit) q heap :=
+    ⟨.no no table, fun yes => absurd yes no⟩
+  refine leads_contextFinal (a := S.data (c.u 3 + 72#64)) (e := contextBodyCost G c.txs + e)
+    (height := l.length + 1) (time := time) (more := more) (f := f) (i := 0) libs room (same ▸ box.txs)
+    (same ▸ at_bs) (same ▸ few) (fun tx mem => ?_) (fun tx mem => idCost_le mem) low soon
+    (Nat.zero_le _) ⟨by context_state, by xtx_fact, ?_, ?_, by xtx_fact, by xtx_fact, by xtx_fact,
+      by xtx_fact, by xtx_fact, ?_⟩ (by simp) (fun no q g heap error => ?_)
+    fun final q g heap st level at1 => ?_
+  · have := tx_size_le (same ▸ mem)
+    have := b.strippedSize_le_size
+    omega
+  · rw [same]
+    xtx_fact
+  · simp only [readMemory]
+    rw [BitVec.ushiftRight_zero, narrow_ofNat, wide_small (by omega)]
+  · rw [same]
+    xtx_fact
+  · exact error.mono fun s back => back.imp fun q heap table =>
+      fail (fun all => no (whole.mp all).1) table
+  refine leads_contextHeight (e := witnessCost G c.txs + 4 * G.fee + e) (p := p) (more := more)
+    (v := v) libs room box net versions low new txs base
+    (st.cheaper (by rw [contextBodyCost]; omega)) level at1
+    (fun no s back => back.imp fun q heap table => fail (fun all => no (whole.mp all).2.1) table)
+    fun height q g heap st at0 => ?_
+  refine (leads_contextWitness libs state room box same at_bs size txs base null st at0).mono
+    fun s back => back.imp fun q heap ⟨verdict, new⟩ => ?_
+  have rest : BodyContext b (l.length + 1) time v.bip34Height segwit ↔
+      WitnessPart b (l.length + 1) segwit :=
+    whole.trans ⟨fun all => all.2.2, fun last => ⟨final, height, last⟩⟩
+  rw [ContextBodyVerdict, rest]
+  exact ⟨verdict, new⟩
+
+set_option maxRecDepth 65536 in
+/-- The function asks for the first deployment at `0x7c41da`. -/
+theorem leads_contextTime (libs : BlockContextLibs G S)
+    (state : Deployment G S (c.u 0) (c.u 1) 2#64 (csv ≤ l.length + 1))
+    (state' : Deployment G S (c.u 0) (c.u 1) 3#64 (segwit ≤ l.length + 1))
+    (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.u 3) b) (same : c.txs = b.txs.val)
+    (at_bs : ∀ i < b.txs.val.length,
+      c.bs[i]? = some (S.data (S.data (c.u 3 + 72#64) + BitVec.ofNat 64 (8 * i))))
+    (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
+    (base : tx.Coinbase) (null : ¬S.I 0#64) (net : NetworkAt G.base S (c.u 0) p)
+    (versions : VersionsAt S (readLE S.start (c.u 0 + 48#64) 8) v)
+    (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
+    (list : ChainAt G.base S (c.u 1) (h' :: l)) {more : List (Word × Nat)} {r : Nat → Word}
+    {g : Flags} {m : Memory}
+    (st : BlockContextState G S c more (4 * G.fee + 176 + (contextBodyCost G c.txs + e)) r m) :
+    Leads G.p G.lib ⟨0x7c41da#64, r, g, m, fs⟩
+      (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
+        (ContextBodyVerdict G c (BodyContext b (l.length + 1)
+          (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
+            v.bip34Height segwit))) := by
+  have body {time : Nat} (soon : time < 2 ^ 62) {e : Nat} {more : List (Word × Nat)}
+      {r : Nat → Word} {g : Flags} {m : Memory}
+      (st : BlockContextState G S c more (contextBodyCost G c.txs + e) r m) :=
+    leads_contextBody (p := p) (v := v) (f := f) (fs := fs) (g := g) libs state' room box same
+      at_bs size txs base null net versions new list soon st
+  context_open room st
+  have shown : Shown (reads G.p) 8 _ := box.msg.header.shown
+  have own := box.msg.header.own
+  have nanos := box.msg.header.nanos
+  have seconds := box.msg.header.time
+  xgo_run
+  xgo_boxes state.state with q heap ⟨fine, active⟩
+  xgo_run
+  by_cases on : csv ≤ l.length + 1
+  · rw [ite_eq_left (active.mpr on), ite_eq_left on]
+    xgo_run
+    xgo_boxes leads_medianTime (h := h') (l := l) libs.witness.rt libs.witness.sort header
+      libs.witness.types libs.tables libs.globals with q heap ⟨wall, ext, loc⟩
+    · exact ⟨list, (ite_eq_right (by cases ·)).symm⟩
+    have middle : medianTimePast (h' :: l) < 2 ^ 32 := by
+      obtain ⟨x, -, eq⟩ := medianTimePast_mem (previous := h' :: l) (by simp)
+      exact eq ▸ x.time.toNat_lt
+    xgo_run 206
+    exact body (by omega) (e := e) (more := more) (by context_state) (by xtx_fact) (by xtx_fact)
+  · rw [ite_eq_right (active.not.mpr on), ite_eq_right on]
+    have := b.header.time.toNat_lt
+    exact body (by omega) (e := 3 * G.fee + 176 + e) (more := more) (by context_state)
+      (by xtx_fact) (by xtx_fact)
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -41,7 +41,7 @@ theorem leads_contextEntry {post : State → Prop} (code : BlockContextCode G m)
       BlockContextState G S (contextCall r m bs b.txs.val hs cost) [] cost q heap →
       readLE heap (r 0 + 240#64) 8 = readLE m (r 0 + 240#64) 8 →
       readLE heap (r 0 + 248#64) 8 = readLE m (r 0 + 248#64) 8 →
-      (readLE heap (r 4 + 32#64) 4).setWidth 32 = (r 7).setWidth 32 →
+      readLE heap (r 4 + 32#64) 4 = ((r 7).setWidth 32).setWidth 64 →
       HeaderCall S r q →
       Leads G.p G.lib ⟨0x7c41ba#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64BlockContextBase, r, f, m, fs⟩ post := by
