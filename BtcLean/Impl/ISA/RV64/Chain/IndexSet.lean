@@ -134,15 +134,16 @@ private theorem join_node {k y : Word} {xs ys : List Word} (host : Host p lib ce
       (((away _ (node x mem)).mono slice).mono_right (.head (by decide))))
   rw [Side] at side
   have order := place.1
-  rv_call (leads_graft (t := t) (h := M + 128#64) (x := a) (xs := xs) (ys := ys) cover.trees) with q2 fin linked grown
+  rv_call (leads_graft (t := t) (h := M + 128#64) (x := a) (xs := xs) (ys := ys) cover.trees)
+    with q2 fin linked grown
   obtain ⟨t', tree', order'⟩ := grown
   have code' := code .addToBlockIndex
   rv_run code' 100
   refine leads_pause (known := fun e => Changes [(M + 128#64 + 32#64, 8)] fin e ∧
     Later p heap e) ⟨by region, by assumption⟩ ?_
   rintro e ⟨counted, same⟩
-  obtain ⟨joined, total, perm⟩ := set.grown order place.2.1 place.2.2.1 grant stores value linked counted
-    tree' order' taken fun q mem => (gap q mem).mono low
+  obtain ⟨joined, total, perm⟩ := set.grown order place.2.1 place.2.2.1 grant stores value linked
+    counted tree' order' taken fun q mem => (gap q mem).mono low
   exact reached ⟨⟨t', _, joined, perm⟩, total.parts (List.forall_mem_cons.mpr
     ⟨⟨_, .head _, by region⟩, fun q mem => ⟨q, .tail _ mem, .refl⟩⟩), same, by rv_fact, by rv_fact,
       by rv_fact, by rv_keeps⟩
@@ -206,8 +207,9 @@ theorem index_set (frame : IndexFrame p lib cell r heap) (cover : IndexCover p l
     have code' := code .addToBlockIndex
     rv_run code'
     have next (w : Nat → Word) {flag : Word} (side : Side t (M + 128#64) (q 11) flag xs ys e)
-        (w9 : w 9 = flag) (w2 : w 2 = r 2 - 320#64) (w8 : w 8 = q 11) (w18 : w 18 = M) (w19 : w 19 = M + 128#64)
-        (w20 : w 20 = cell) (w21 : w 21 = z + 40#64) (kept : Keeps [3, 4, 26, 27] w r) :
+        (w9 : w 9 = flag) (w2 : w 2 = r 2 - 320#64) (w8 : w 8 = q 11) (w18 : w 18 = M)
+        (w19 : w 19 = M + 128#64) (w20 : w 20 = cell) (w21 : w 21 = z + 40#64)
+        (kept : Keeps [3, 4, 26, 27] w r) :
         Leads p lib ⟨coreRV64AddToBlockIndexBase + 618#64, w, e⟩
           (Reached (coreRV64AddToBlockIndexBase + 100#64) fun v out =>
             Joined p H (M + 128#64) t key (z + 40#64) out ∧
@@ -215,8 +217,9 @@ theorem index_set (frame : IndexFrame p lib cell r heap) (cover : IndexCover p l
                 LastRegs cell z r v) := by
       obtain ⟨k, room⟩ := room
       refine (join_node host code cover stack (first.owned stackTaken) set2 gap place w2 w8
-        (w9.symm ▸ side) w18 w19 w20 w21 kept ⟨k, first.room _ room⟩).mono fun s ⟨at_, ⟨t', key', joined, perm⟩, since,
-          same', regs⟩ => ⟨at_, ⟨t', key', joined, .inr ⟨new, perm⟩⟩, ?_, same.trans same', regs⟩
+        (w9.symm ▸ side) w18 w19 w20 w21 kept ⟨k, first.room _ room⟩).mono
+          fun s ⟨at_, ⟨t', key', joined, perm⟩, since, same', regs⟩ =>
+            ⟨at_, ⟨t', key', joined, .inr ⟨new, perm⟩⟩, ?_, same.trans same', regs⟩
       exact ((first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans since (by simp)
         fun q mem => .inl ⟨q, mem, .refl⟩).less (by decide)
     have member (inside : q 11 ∈ t.list) (flag : Word)

@@ -128,7 +128,9 @@ theorem index_sum (site : IndexSite p lib H M b n ks name t key x rest best cell
   have run := scratch (stores.parts (List.forall_mem_singleton.mpr ⟨_, .head _, by region⟩)) run
   have status : readLE e (z + 128#64) 4 = 0#64 := by rv_fact
   refine sum_loop (cell := cell) (M := M) (z := z) host code stack
-    ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact) (i := 0) (k := 0) (by rv_fact) (by rv_fact)
+    ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
+    (by rv_fact)
+    (by rv_fact) (i := 0) (k := 0) (by rv_fact) (by rv_fact)
     (by rv_fact) (by decide) (fun _ _ => rfl) .start fun v heap2 code regs v16 since sum => ?_
   rw [one, two] at sum
   have run := scratch (since.parts (List.forall_mem_singleton.mpr ⟨_, .head _, by region⟩)) run

@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
 
   Checked claims:
   * `EntryRun.clear`: the caller's other memory is apart from the new table.
-  * `EntryRun.entryClear`: the new index entry is apart from the links of the table.
+  * `EntryRun.nodeClear`: the new node behind its link is apart from the links of the table.
   * `EntryRun.kept`, `EntryRun.late`: the caller's other memory and the new entry are in use.
   * `EntryRun.stays`: the table survives a step that changes the stack, the new entry, the
     pointer to the best entry and the set of changed entries.
@@ -84,12 +84,12 @@ theorem EntryRun.clear (run : EntryRun p lib H M b n ks name t x cell r m z c n'
     · exact (run.fresh.apart own).symm
     · exact gap _ (by simp [tableParts, mem])
 
-/-- The new index entry is apart from the links of the table. -/
-theorem EntryRun.entryClear
+/-- The new node behind its link is apart from the links of the table. -/
+theorem EntryRun.nodeClear
     (run : EntryRun p lib H M b n ks name t x cell r m z c n' ks' gone d heap) :
-    ∀ s ∈ linkParts (M + 480#64) c n' ks', Apart (z + 40#64, 152) s := by
+    ∀ s ∈ linkParts (M + 480#64) c n' ks', Apart (z + 8#64, 192) s := by
   have mine : z ∈ ks' := run.perm.mem_iff.mpr (.head _)
-  have entry : Part (z + 40#64, 152) (z, 200) := by region
+  have entry : Part (z + 8#64, 192) (z, 200) := by region
   obtain ⟨first, second, rest⟩ := by
     simpa only [tableParts, List.pairwise_cons] using run.table.apart
   intro s mem
@@ -182,7 +182,7 @@ theorem EntryRun.stays (run : EntryRun p lib H M b n ks name t x cell r m z c n'
     obtain ⟨q, inside, part⟩ := inside s mem
     refine Apart.mono ?_ part
     rcases site.late inside with rfl | ⟨own, gap, _⟩
-    · exact run.entryClear a link
+    · exact (run.nodeClear a link).mono (by region)
     · obtain ⟨b, inside, part⟩ := link_part link
       exact (run.clear own gap b inside).mono_right part
   have apart (q : Word × Nat) (mem : q ∈ (r 12, 8) :: indexParts M b n ks t) :
