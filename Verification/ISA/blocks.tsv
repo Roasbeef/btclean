@@ -236,6 +236,8 @@ BtcdBlockRV64	btcdRV64	BlockProcess	github.com/btcsuite/btcd/blockchain.(*BlockC
 BtcdBlockRV64	btcdRV64	BlockProcessUnlock	github.com/btcsuite/btcd/blockchain.(*BlockChain).ProcessBlock.deferwrap1	-	-
 BtcdBlockRV64	btcdRV64	BlockExists	github.com/btcsuite/btcd/blockchain.(*BlockChain).blockExists	-	-
 BtcdBlockRV64	btcdRV64	BlockOrphans	github.com/btcsuite/btcd/blockchain.(*BlockChain).processOrphans	-	-
+BtcdProcessRV64	btcdRV64	BlockHash	github.com/btcsuite/btcd/btcutil/v2.(*Block).Hash	-	-
+BtcdProcessRV64	btcdRV64	QueryClosureType	-	0x519140	48
 BtcdTimeRV64	btcdRV64	TimeAfter	time.Time.After	-	-
 BtcdTimeRV64	btcdRV64	TimeBefore	time.Time.Before	-	-
 BtcdTimeRV64	btcdRV64	TimeEqual	time.Time.Equal	-	-
