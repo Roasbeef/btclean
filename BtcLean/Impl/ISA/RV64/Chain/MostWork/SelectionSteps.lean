@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
   # The single steps of the choice of the best chain in Core on RV64
 
   Checked claims:
-  * `SelectionAt.quiet`: a function used the stack.
+  * `SelectionAt.aside`, `SelectionAt.quiet`: a function used the stack or other memory.
   * `SelectionAt.blamed`: the program stored the best failed entry.
   * `SelectionAt.marked`: the program stored the status of an entry.
   * `SelectionAt.noted`: the program added an entry to the set of changed entries.
@@ -31,28 +31,54 @@ private theorem count_part {h : Word} : Part (h + 192#64, 8) (h + 160#64, 40) :=
 private theorem status_part {e : Word} : Part (e + 88#64, 4) (e, 152) :=
   .at_ (s := (e, 152)) 88#64 4 (Nat.le_of_ble_eq_true rfl)
 
-/-- A function that uses a part of the stack changes nothing. -/
-theorem SelectionAt.quiet (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
-    (inside : ∀ q ∈ W, Part q S) : SelectionAt p H S K V heap := by
-  obtain ⟨_, _, s3, s4, s5, s6⟩ := h.below
-  have copy {a : Word} {n : Nat} (own : H.Owned m a n) (gap : Apart S (a, n)) :
-      Copy m heap a a n := step.copy own fun q mem => gap.mono (inside q mem)
-  refine h.step (T := V.tips) (D := V.changed) (key := V.changedKey) (s := V.status)
-    (best := V.worst) step ?_ (by simp) (h.tips.since step fun q mem r own =>
-      (s4 r own).mono (inside q mem)) (.refl _) ?_ (h.changed.since step fun q mem r own =>
-      (s5 r own).mono (inside q mem)) (fun y mem => .inl mem) (fun e mem => ?_) ?_ h.worstAt
-  · exact fun q mem => ⟨S, .head _, inside q mem⟩
-  · have := copy (used_part h.tips.taken count_part) ((s4 _ (.head _)).mono_right count_part)
+/-- A function that uses a part of the stack and ranges outside the state changes nothing. -/
+theorem SelectionAt.aside (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
+    (inside : ∀ q ∈ W, Part q S ∨ ∀ r ∈ selectionParts S K V, Apart q r) :
+    SelectionAt p H S K V heap := by
+  obtain ⟨s1, s2, s3, s4, s5, s6⟩ := h.below
+  have off {r : Word × Nat} (gap : Apart S r) (mem : r ∈ selectionParts S K V) (q : Word × Nat)
+      (within : q ∈ W) : Apart q r :=
+    (inside q within).elim (fun part => gap.mono part) fun other => other r mem
+  have tips (r : Word × Nat) (own : r ∈ setParts (K.state + 160#64) V.tips.list) :
+      r ∈ selectionParts S K V := by simp [selectionParts, own]
+  have dirty (r : Word × Nat) (own : r ∈ setParts (K.manager + 128#64) V.changed.list) :
+      r ∈ selectionParts S K V := by simp [selectionParts, own]
+  have known (e : Word) (own : e ∈ K.known) : (e, 152) ∈ selectionParts S K V := by
+    simp [selectionParts, own]
+  have copy {a : Word} {n : Nat} (own : H.Owned m a n) (gap : ∀ q ∈ W, Apart q (a, n)) :
+      Copy m heap a a n := step.copy own gap
+  refine h.moved (T := V.tips) (tip := V.key) (D := V.changed) (key := V.changedKey)
+    (s := V.status) (best := V.worst) step ?_ (by simp) (h.tips.since step fun q mem r own =>
+      off (s4 r own) (tips r own) q mem) (fun y mem => .inl mem) h.sorted h.known ?_
+    (h.changed.since step fun q mem r own => off (s5 r own) (dirty r own) q mem)
+    (fun y mem => .inl mem) (fun q mem => (h.beside.2.2.2.1 q mem).1) (fun e mem => ?_) ?_
+    h.worstAt
+  · intro q mem f still
+    simp only [stillParts, List.mem_cons, List.mem_append, List.mem_map] at still
+    rcases still with rfl | rfl | ⟨e, own, rfl⟩ | ⟨e, own, rfl⟩
+    · exact off s1 (by simp [selectionParts]) q mem
+    · exact off s2 (by simp [selectionParts]) q mem
+    · exact (off (s6 e own) (known e own) q mem).mono_right (.head (by decide))
+    · exact (off (s6 e own) (known e own) q mem).mono_right
+        (.at_ (s := (e, 152)) 92#64 60 (Nat.le_of_ble_eq_true rfl))
+  · have := copy (used_part h.tips.taken count_part) fun q mem =>
+      (off (s4 _ (.head _)) (tips _ (.head _)) q mem).mono_right count_part
     have old := h.count
     rv_fact
-  · have := copy (used_part (h.used (e, 152) (by simp [selectionParts, mem])) status_part)
-      ((s6 e mem).mono_right status_part)
+  · have := copy (used_part (h.used (e, 152) (known e mem)) status_part) fun q own =>
+      (off (s6 e mem) (known e mem) q own).mono_right status_part
     have old := (h.entries e mem).status
     rv_fact
   · have : Copy m heap (K.chainman + 24#64) (K.chainman + 24#64) 8 :=
-      copy (h.used (K.chainman + 24#64, 8) (by simp [selectionParts])) s3
+      copy (h.used (K.chainman + 24#64, 8) (by simp [selectionParts])) fun q mem =>
+        off s3 (by simp [selectionParts]) q mem
     have old := h.worst
     rv_fact
+
+/-- A function that uses a part of the stack changes nothing. -/
+theorem SelectionAt.quiet (h : SelectionAt p H S K V m) (step : Since H [] W c m heap)
+    (inside : ∀ q ∈ W, Part q S) : SelectionAt p H S K V heap :=
+  h.aside step fun q mem => .inl (inside q mem)
 
 /-- The program stores the known entry `x` as the best failed entry. -/
 theorem SelectionAt.blamed (h : SelectionAt p H S K V m)

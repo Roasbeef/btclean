@@ -14053,6 +14053,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.TipClear
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipCover
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipInsert
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipJoined
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipPlace
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipRange
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipSearch
@@ -14088,6 +14089,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Active.MainLock
 import BtcLean.Impl.ISA.RV64.Chain.Active.MutexLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Active.PruneTips
 import BtcLean.Impl.ISA.RV64.Chain.Active.ActiveState
+import BtcLean.Impl.ISA.RV64.Chain.Active.ActiveSite
+import BtcLean.Impl.ISA.RV64.Chain.Active.AddedTip
+import BtcLean.Impl.ISA.RV64.Chain.Active.TryAddTip
 import BtcLean.Impl.ISA.Core.CompactPieces
 import BtcLean.Impl.ISA.Core.ShaDigest
 import BtcLean.Impl.ISA.Core.ShaPieces

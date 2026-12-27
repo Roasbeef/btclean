@@ -1,7 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Grown
-import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
-import BtcLean.Impl.ISA.RV64.Chain.Tips.TipCover
-import BtcLean.Impl.ISA.RV64.Chain.Tips.TipPlace
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipJoined
 
 /-!
   # The insertion of a candidate tip in Core on RV64
@@ -24,14 +21,6 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {h cell k x y b :
 /-- What the function may change. -/
 abbrev tipInsertParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × Nat) :=
   (r 2 - 4208#64, 4208) :: setParts h t.list
-
-/-- The set with the entry `k`. -/
-def TipAdded (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key : Word → Word)
-    (R : Ranks) (k : Word) (S : List (Word × Nat)) (m fin : Memory) : Prop :=
-  ∃ t' key', (k ∈ t.list.map key ∧ t' = t ∧ key' = key ∨
-      k ∉ t.list.map key ∧ Extended H m t key k t' key') ∧
-    NodesAt p H h t' key' fin ∧ (t'.list.Pairwise fun x y => R.Less (key' x) (key' y)) ∧
-      readLE fin (h + 32#64) 8 = BitVec.ofNat 64 t'.list.length ∧ Since H [] S 1 m fin
 
 /-- The saved registers. -/
 private def AddSaved (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word)
@@ -60,13 +49,8 @@ set_option maxRecDepth 65536 in
 private theorem add_exit (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4208#64, 4208))
     (stackTaken : H.Owned m (r 2 - 4208#64) 4208) (saved : AddSaved p lib cell r heap)
-    (regs : AddRegs cell r u) {t' : Shape} {key' : Word → Word}
-    (gap : ∀ q ∈ setParts h t'.list, Apart (r 2 - 4208#64, 4208) q)
-    (answer : k ∈ t.list.map key ∧ t' = t ∧ key' = key ∨
-      k ∉ t.list.map key ∧ Extended H m t key k t' key') (nodes : NodesAt p H h t' key' heap)
-    (sorted : t'.list.Pairwise fun x y => R.Less (key' x) (key' y))
-    (count : readLE heap (h + 32#64) 8 = BitVec.ofNat 64 t'.list.length)
-    (since : Since H [] (tipInsertParts h t r) 1 m heap) :
+    (regs : AddRegs cell r u) (gap : ∀ q ∈ setParts h t.list, Apart (r 2 - 4208#64, 4208) q)
+    (added : TipAdded p H h t key R k (tipInsertParts h t r) m heap) :
     Leads p lib ⟨coreRV64TipInsertBase + 102#64, u, heap⟩
       (Handed H ⟨coreRV64TipInsertBase, r, m⟩ (tipInsertParts h t r) fun _ fin =>
         TipAdded p H h t key R k (tipInsertParts h t r) m fin) := by
@@ -77,24 +61,16 @@ private theorem add_exit (link : (r 1).toNat % 2 = 0)
   refine leads_pause (known := fun f => Changes [(r 2 - 96#64, 1)] heap f) (by region) ?_
   rintro fin stores
   have byte : Part (r 2 - 96#64, 1) (r 2 - 4208#64, 4208) := by region
-  have last : Since H [] [(r 2 - 96#64, 1)] 0 heap fin :=
-    .changes stores (List.forall_mem_singleton.mpr (since.owned (used_part stackTaken byte)))
+  replace added := added.quiet stores byte stackTaken gap ⟨_, .head _, .refl⟩
   replace saved := saved.copied (changes_frozen stores (by simpa using by region))
     (changes_copy stores (by simpa using by region))
   obtain ⟨host, code, s1, s8, s9, s18, s19, s20, s21, s22, sg⟩ := saved
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
-  have total : Since H [] (tipInsertParts h t r) 1 m fin :=
-    since.trans last (by simp) (List.forall_mem_singleton.mpr (.inl ⟨_, .head _, byte⟩))
-  have number : Copy heap fin (h + 32#64) (h + 32#64) 8 := changes_copy stores (by
-    simpa using ((gap _ (.head _)).mono byte).mono_right
-      (.at_ (s := (h, 40)) 32#64 8 (Nat.le_of_ble_eq_true rfl)))
-  have added : TipAdded p H h t key R k (tipInsertParts h t r) m fin :=
-    ⟨t', key', answer, nodes.since last (List.forall_mem_singleton.mpr fun q mem =>
-      (gap q mem).mono byte), sorted, by rv_fact, total⟩
-  clear number last stores
+  clear stores
   have code' := code.chain .tipInsert
   rv_run code'
   rv_run code'
+  have ⟨_, _, _, _, _, _, total⟩ := added
   exact handed_back link rfl (by rv_fact) (by rv_keeps) total.keeps added
 
 set_option maxRecDepth 65536 in
@@ -149,49 +125,15 @@ private theorem add_node (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0)
     readLE e (a + 32#64) 8 = k ∧ Host p lib cell e ∧ ChainCode p e ∧
     Later p heap e) ⟨by region, by rv_fact, by assumption, by assumption, by assumption⟩ ?_
   rintro mid ⟨stores, value2, host, code, same⟩
-  have set1 : NodesAt p H (r 10 + 8#64) t key out := nodes.since step
-    (List.forall_mem_singleton.mpr fun q mem => (gap q mem).mono low)
-  have away (q : Word × Nat) (mem : q ∈ setParts (r 10 + 8#64) t.list) : Apart (a, 40) q :=
-    fresh.apart (nodes.used q mem)
-  have slice : Part (a + 32#64, 8) (a, 40) := by region
-  have copies (x : Word) (mem : x ∈ t.list) : Copy heap mid x x 40 :=
-    copy_keep (step.copy (nodes.used _ (node_part mem)) (List.forall_mem_singleton.mpr
-      ((gap _ (node_part mem)).mono low))) stores (List.forall_mem_singleton.mpr
-        ((away _ (node_part mem)).mono slice))
-  obtain ⟨order, before, after, side⟩ := spot
-  replace side := side_copied side order copies
-  have movable : Movable p (r 2 - 112#64 - 4096#64, 4096) (a :: (r 10 + 8#64) :: t.list) := by
-    refine movable_cons (nodes.movable fun q mem => (gap q mem).mono low) (by region)
-      ((fresh.apart taken).symm.mono_right (.head (by decide))) fun b mem => ?_
-    have mem : (b, 40) ∈ setParts (r 10 + 8#64) t.list := by
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact .head _
-      · exact node_part mem
-    exact ((away _ mem).mono (.head (by decide))).mono_right (.head (by decide))
-  have tree : SetHeader mid (r 10 + 8#64) t := set1.tree.copied
-    (changes_copy stores (List.forall_mem_singleton.mpr
-      (((away _ (.head _)).mono slice).mono_right (.head (by decide)))))
-    fun x mem => changes_copy stores (List.forall_mem_singleton.mpr
-      (((away _ (node_part mem)).mono slice).mono_right (.head (by decide))))
+  have clearLow := fun q mem => (gap q mem).mono low
+  obtain ⟨movable, tree, side⟩ := tip_ready nodes clearLow taken grant stores spot
   rw [Side] at side
-  have wide1 : Copy heap out (r 10 + 8#64) (r 10 + 8#64) 40 := step.copy nodes.taken
-    (List.forall_mem_singleton.mpr ((gap _ (.head _)).mono low))
-  have wide2 : Copy out mid (r 10 + 8#64) (r 10 + 8#64) 40 := changes_copy stores
-    (List.forall_mem_singleton.mpr ((away _ (.head _)).mono slice))
+  have order := spot.1
   rv_call (leads_graft (t := t) (h := r 10 + 8#64) (x := a) (xs := xs) (ys := ys) cover.trees)
     with q2 fin linked grown
   obtain ⟨t', tree', order'⟩ := grown
   have code' := code.chain .tipInsert
-  have rest : Part (r 10 + 8#64 + 32#64, 8) (r 10 + 8#64, 40) := by region
-  have wide3 : Copy mid fin (r 10 + 8#64 + 32#64) (r 10 + 8#64 + 32#64) 8 := by
-    refine changes_copy linked fun q mem => ?_
-    simp only [List.map_cons, List.mem_cons, List.mem_map] at mem
-    rcases mem with rfl | rfl | rfl | ⟨x, mem, rfl⟩
-    · exact ((gap _ (.head _)).mono low).mono_right rest
-    · exact ((away _ (.head _)).mono (.head (by decide))).mono_right rest
-    · region
-    · exact ((((List.pairwise_cons.mp nodes.apart).1 _ (List.mem_map_of_mem mem)).mono
-        rest).mono_right (.head (by decide))).symm
+  have wide3 := tip_number nodes clearLow grant stores linked
   rw [place] at count wide3
   rv_run code' 102
   refine leads_pause (known := fun e => Changes [(r 10 + 8#64 + 32#64, 8)] fin e ∧
@@ -200,36 +142,16 @@ private theorem add_node (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0)
   · rw [BitVec.ofNat_add]
     rv_fact
   rintro e ⟨counted, same, count1⟩
-  obtain ⟨joined, total, perm, other⟩ := nodes.grown order grant stores value2 linked
-    counted tree' order' taken fun q mem => (gap q mem).mono low
-  have sorted' := sorted_grown (S := fun x y => R.Less x y) (order ▸ sorted) before after
-    (order ▸ other)
+  obtain ⟨added, total⟩ := tip_joined (S := tipInsertParts (r 10 + 8#64) t r)
+    (first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)) nodes clearLow taken sorted
+      spot grant stores value2 linked counted tree' order' (by rwa [place])
+        (List.forall_mem_cons.mpr ⟨⟨_, .head _, low⟩, fun q mem => ⟨q, .tail _ mem, .refl⟩⟩)
   have clear (s : Word × Nat) (part : Part s (r 2 - 4208#64, 4208))
       (off : Apart (r 2 - 112#64 - 4096#64, 4096) s) : Copy heap e s.1 s.1 s.2 :=
     total.copy (used_part (first.owned stackTaken) part) (List.forall_mem_cons.mpr ⟨off,
       fun q mem => ((gap q mem).mono part).symm⟩)
   have saved := saved.copied same (clear (r 2 - 72#64, 72) (by region) (by region))
-  have clear (q : Word × Nat) (mem : q ∈ setParts (r 10 + 8#64) t'.list) :
-      Apart (r 2 - 4208#64, 4208) q := by
-    simp only [setParts, List.mem_cons, List.mem_map, order', List.mem_append] at mem
-    rcases mem with rfl | ⟨b, mem | rfl | mem, rfl⟩
-    · exact gap _ (.head _)
-    · exact gap _ (node_part (by simp [order, mem]))
-    · exact (fresh.apart (first.owned stackTaken)).symm
-    · exact gap _ (node_part (by simp [order, mem]))
-  have new : k ∉ t.list.map key := fun mem => by
-    obtain ⟨x, mem, same⟩ := List.mem_map.mp mem
-    rw [order] at mem
-    rcases List.mem_append.mp mem with mem | mem
-    · exact R.less_irrefl (same ▸ before x mem)
-    · exact R.less_irrefl (same ▸ after x mem)
-  exact add_exit link stack stackTaken saved ⟨by rv_fact, by rv_fact, by rv_keeps⟩ clear
-    (.inr ⟨new, perm.since first⟩) joined (order' ▸ sorted') (by
-      rw [place, count1, order', order]
-      simp [Nat.add_assoc]) ((first.parts
-        (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans total (by simp)
-          (List.forall_mem_cons.mpr ⟨.inl ⟨_, .head _, low⟩, fun q mem =>
-            .inl ⟨q, .tail _ mem, .refl⟩⟩))
+  exact add_exit link stack stackTaken saved ⟨by rv_fact, by rv_fact, by rv_keeps⟩ gap added
 
 set_option maxRecDepth 65536 in
 /-- `insert` adds the entry with its address at A1 to the set at A0. -/
@@ -292,8 +214,8 @@ theorem leads_tipInsert {a sp : Word} (host : Host p lib cell m) (code : ChainCo
   · rw [ite_eq_left none]
     rv_run code' 102
     exact add_exit link stack stackTaken saved ⟨by rv_fact, by rv_fact, by rv_keeps⟩ site.gap
-      (.inl ⟨List.mem_map.mpr ⟨_, mem, same⟩, rfl, rfl⟩) site.nodes sorted count
-      ((first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).less (by decide))
+      ⟨t, key, .inl ⟨List.mem_map.mpr ⟨_, mem, same⟩, rfl, rfl⟩, site.nodes, sorted, count,
+        (first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).less (by decide)⟩
   · rw [ite_eq_right some]
     have ⟨order, before, after, side⟩ := spot
     replace side := side_copied side order copies
