@@ -892,6 +892,12 @@ as `Fresh G.base m heap [] range`.
 [`BtcdHashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) is a short
 example with such a loop, two calls and a write barrier.
 
+The functions for btcd's coins also call the maps, the map slice of the coin cache,
+`fetchEntries` and the functions for errors.
+[`CacheProgram`](../BtcLean/Impl/ISA/X86/Chain/Model/CacheProgram.lean) adds models of
+them to the library, and `exists_cacheLibraries` shows that one program meets all these
+contracts at once. Its `fetchEntries` has an empty database.
+
 [`X86/Chain/Model`](../BtcLean/Impl/ISA/X86/Chain/Model/Library.lean) is the simple
 program for this machine. It has the functions that the theorems about headers and
 about the structure of a block need. For another function of the library, write its body as a function from states to states,

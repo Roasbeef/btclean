@@ -20669,5 +20669,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheSpendAll
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheConnectTx
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheConnectAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.cacheProgram_runtime
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.exists_cacheLibraries
 
 end Tests.AxiomAudit
