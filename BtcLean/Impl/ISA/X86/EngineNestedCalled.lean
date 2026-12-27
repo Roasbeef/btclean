@@ -47,7 +47,7 @@ theorem nested_shape {redeem program : List UInt8} {ver : Nat}
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt c : Word}
   {i count ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext} {s : State} {o : Word × Word}
+  {ctx : SpendContext} {s : State} {o : Word × Word} {x : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- NewEngine returns an engine that holds the witness program of the redeem script. -/
@@ -84,7 +84,7 @@ theorem EngineBase.nested_called {extra : (Word → Prop) → Memory → Prop}
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (ver, program))
-    (ret : BuiltWith true p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested true I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some (nestedWords at_.script c ver program.length)) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (checker : SignatureChecker)

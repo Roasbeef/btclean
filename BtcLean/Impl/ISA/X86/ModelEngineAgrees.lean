@@ -27,6 +27,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.WitnessFixture (Room)
 open BtcLean.Impl.ISA.X86.NewEngine
+open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 open BtcLean.Script
 open BtcLean.Script.Taproot (stripAnnex)
 
@@ -75,8 +76,8 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
             (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs →
               earlyVerdict key control script = none →
                 script.length ≤ 10000 ∧ (tx.inputWitness i).flatten.length ≤ 16000000) :
-    Agrees permissions (Services.loopLibrary arena) Relied Fixed respond
-      (stocked tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk
+    Agrees permissions (Services.loopLibrary arena) Relied Fixed (Lasting Relied old)
+      respond (stocked tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) f old 0 0x400000 0xc000
       (word sig.length) sig (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left first.1 second.1
@@ -89,9 +90,9 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   obtain ⟨g, more⟩ := witness_supplies_at (given := given) 16 l r
   have few' := stocked_few r
   refine h.agrees g more (script_errors l r) (spend_services l r)
-    (fun _ => ⟨stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _),
-      stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
-    (fun _ ver _ => stocked_hashes r small ver) (fun key on nil size eq => ?_)
+    (fun _ => stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _))
+    (fun _ ver _ => .inl ⟨stocked_hashes r small ver,
+      stocked_fetching l r (by decide) (by unfold levy; decide)⟩) (fun key on nil size eq _ => ?_)
     (fun n few => (charged _).trans (by omega))
     (fun more => absurd few' (Nat.not_le.mpr more)) ⟨.few few', .few few'⟩ nested_reserve
     ordered selected spent left right

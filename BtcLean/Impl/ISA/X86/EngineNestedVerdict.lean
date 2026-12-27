@@ -22,7 +22,7 @@ namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
@@ -35,7 +35,7 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra : Word}
   {i count room : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
   {lib : Library} {fee : Fees} {base F need spare c : Nat} {wit : Word} {items : List Item}
-  {J : Word → Prop} {vm pair main alt cap : Word} {s : State} {o : Word × Word}
+  {J : Word → Prop} {vm pair main alt cap : Word} {s : State} {o : Word × Word} {x : Word}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
 
 /-- For a spend of a P2SH output with a version-zero witness program as its redeem script, Execute
@@ -47,7 +47,7 @@ theorem EngineBase.nested_runs
       ⟨coins.map Coin.output, i, tx⟩)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
-    (hashes : HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ 0)
+    (hashes : x ≠ 0 ∧ CachedHashes (Seen p J) s.mem x tx.body)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
     (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
@@ -57,7 +57,7 @@ theorem EngineBase.nested_runs
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (0, program)) (active : flags.witness = true)
-    (ret : BuiltWith true p live old fs vm pair main alt r m at_.script (word sig.length) at_.cap s
+    (ret : Rested true I vm pair main alt r x m at_.script (word sig.length) at_.cap s
       (some (nestedWords at_.script cap 0 program.length)) o)
     (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (enough : 10000 * F + spare ≤ H.room s.mem) :
@@ -74,8 +74,8 @@ theorem EngineBase.nested_runs
         1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w (fun _ => hashes) ret arrival wide
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl
+      rfl fun _ => hashes)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
@@ -120,7 +120,9 @@ theorem EngineCaller.nested_spends
     code arguments answers
   have marked : (flags.p2sh && isPayToScriptHash pk) = true := by rw [p2sh, lock]; rfl
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ (marked.symm ▸ ret)
-  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w hashes copy long small rich
-    ordered selected spent left right only lock found active ret.done arrival (fun _ h => h) enough⟩
+  have rested := h.rested ret.done
+  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w
+    (hashes.after rested.same fun _ h => h) copy long small rich ordered selected spent left right
+    only lock found active rested arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineDecides
 import BtcLean.Impl.ISA.X86.EngineFetcher
+import BtcLean.Impl.ISA.X86.EngineLateVerdict
 import BtcLean.Impl.ISA.X86.EngineLaterVerdict
 import BtcLean.Impl.ISA.X86.EngineNativeVerdict
 import BtcLean.Impl.ISA.X86.EngineNestedVerdict
@@ -7,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineProgramGiven
 import BtcLean.Impl.ISA.X86.EngineRefusesEmpty
 import BtcLean.Impl.ISA.X86.EngineRefusesScripts
 import BtcLean.Impl.ISA.X86.EngineRefusesSpends
+import BtcLean.Impl.ISA.X86.EngineServices
 import BtcLean.Impl.ISA.X86.EngineTaproot
 
 /-!
@@ -22,6 +24,9 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
   * The two scripts can be any scripts, and a witness program can have any version. The witness can
     have any number of items, and a spend can run a tapscript. The theorem has one condition on
     the spend: a P2WSH script starts with at most 1,000 items on its stack.
+  * The caller can pass the hashes of the transaction, or it can pass nil. btcd's block validation
+    passes nil for a transaction without witness data. If an input of such a transaction spends a
+    witness program, then NewEngine computes the hashes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -37,31 +42,11 @@ open BtcLean.Impl.ISA.X86.Loop (Fees)
 open BtcLean.Script
 open BtcLean.Serialize
 
-/-- What the linked program and the runtime provide for every kind of spend, besides the
-supplies of Execute. -/
-structure SpendServices (p : Permissions) (live : Word → Prop) (respond : State → Option State)
-    (m : Memory) (r : Nat → Word) (f : Flags) (old fs : Word) (pk : List UInt8) : Prop where
-  /-- The calls for a redeem script need a deeper stack. -/
-  deep : RedeemStack p live respond m r f old fs
-  /-- The runtime can copy the error for two empty scripts. -/
-  nothing : Runtime p respond live ⟨btcdAMD64NewEngineBase, r, f, m, fs⟩
-  /-- The functions that look for a witness program. -/
-  helpers : WitnessImage p live m old
-  /-- The runtime can copy an error of the witness rule. -/
-  box : RefusalRuntime p live respond old fs r f m
-  /-- The function that builds a push, and memequal. -/
-  code : PushCode p live m old
-  /-- The runtime answers the requests of this function. -/
-  answers : ∀ src n, n ≤ 75 → PushRuntime p live respond old fs r f m src n
-  /-- The address of a locking script that is not empty is not nil. -/
-  present : pk ≠ [] → r 0 ≠ 0
-  /-- Memory is readable in blocks of 256 bytes. -/
-  blocks : Blocks p
-
 /-- What the caller of btcd sees. Either NewEngine returns an engine and Execute returns the
 verdict, or NewEngine returns an error. If the caller passes a fetcher, then NewEngine may have
-asked it for the spent output. -/
-def Agrees (p : Permissions) (lib : Library) (live protect : Word → Prop)
+asked it for the spent output. If the caller passes no hashes, then NewEngine may have computed
+them. -/
+def Agrees (p : Permissions) (lib : Library) (live protect I : Word → Prop)
     (respond : State → Option State) (m : Memory) (r : Nat → Word) (f : Flags)
     (old fs ra script cap : Word) (sig : List UInt8) (verdict : Bool) : Prop :=
   (∃ hash vm pair main alt s g, Created hash p live respond old fs vm pair main alt r f m script
@@ -69,7 +54,26 @@ def Agrees (p : Permissions) (lib : Library) (live protect : Word → Prop)
     (∃ k, Refuses k p live respond old fs r f m verdict) ∨
       RejectedPush p live respond old fs m r f script cap sig verdict ∨
         RejectedEmpty p live respond old fs m r f verdict ∨
-          RejectedScript p live protect respond old fs r f m verdict
+          RejectedScript p live protect respond old fs r f m verdict ∨
+            JudgedLate p lib live I respond m r f old fs ra script (word sig.length) cap verdict
+
+/-- Where the engine gets the hashes of the transaction for a witness program of the version `ver`.
+The caller passes them, and it passes nil or a fetcher. Or the caller passes nil for the hashes and
+a fetcher that knows all spent outputs. NewEngine then computes the hashes. In this second case a
+Taproot output must have an empty witness. btcd passes the hashes of every transaction with witness
+data, so its block validation meets this condition. -/
+def Hashing (p : Permissions) (lib : Library) (live I : Word → Prop)
+    (respond : State → Option State) (H : GoHeap) (a : StackArea) (room : Nat) (m : Memory)
+    (r : Nat → Word) (f : Flags) (old fs : Word) (hash : Bool) (script len cap : Word)
+    (flags : Script.Flags) (ctx : SpendContext) (pk : List UInt8) (items : List Item)
+    (ver : Nat) : Prop :=
+  (HashArguments p I m r ctx ver ∧
+      Fetching p live I respond H a room m r f old fs hash script len cap) ∨
+    (flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
+        items = []) ∧
+      ∃ e cost most method answer,
+        HashesLate p lib live I respond H a room m r f old fs ctx.spentOutputs e cost most method
+          answer
 
 variable {p : Permissions} {live protect I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra wit : Word}
@@ -80,7 +84,8 @@ variable {p : Permissions} {live protect I : Word → Prop} {respond : State →
     sig.length}
 
 /-- For two good scripts, btcd accepts a spend if and only if the full Script check does. The
-caller passes nil or a fetcher for spent outputs. For a Taproot output it passes a fetcher. -/
+caller passes nil or a fetcher for spent outputs. For a Taproot output it passes a fetcher. If the
+caller passes no hashes, then it also passes a fetcher. -/
 theorem EngineCaller.agrees
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
@@ -88,13 +93,13 @@ theorem EngineCaller.agrees
     (errors : ScriptErrors p live protect respond m r f old fs at_.script at_.cap sig)
     (services : SpendServices p live respond m r f old fs pk)
     (w : flags.witness = true →
-      WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room ∧
-        Fetching p live I respond H a (10000 * F + spare) m r f old fs
-          (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap)
+      WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
     (hashes : flags.witness = true → ∀ ver, Finds sig pk ver →
-      HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ ver)
+      Hashing p lib live I respond H a (10000 * F + spare) m r f old fs
+        (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap flags
+        ⟨coins.map Coin.output, i, tx⟩ pk items ver)
     (tap : ∀ key, flags.witness = true ∧ flags.taproot = true → sig = [] → key.length = 32 →
-      pk = Spend.versionOneScript key →
+      pk = Spend.versionOneScript key → r 10 ≠ 0 →
         TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
           at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
@@ -104,7 +109,7 @@ theorem EngineCaller.agrees
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk) :
-    Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+    Agrees p lib live protect I respond m r f old fs ra at_.script at_.cap sig
       (scriptCheck flags coins i tx) := by
   have enough : 543 * F + H.charge 96 + 6 * H.charge 24 + c ≤ spare ∧
       10000 * F + 3 * H.charge 24 ≤ spare ∧
@@ -128,7 +133,7 @@ theorem EngineCaller.agrees
   -- a spend without a witness and without a witness program
   have plain (free : flags.witness = true → tx.inputWitness i = [] ∧ witnessProgram? pk = none ∧
       (isPayToScriptHash pk = true → witnessProgram? (FinalData.last sig).data = none)) :
-      Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+      Agrees p lib live protect I respond m r f old fs ra at_.script at_.cap sig
         (scriptCheck flags coins i tx) := by
     by_cases redeem : flags.p2sh = true ∧ isPayToScriptHash pk = true
     · obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.redeems g more.calls.scripts more.image copy
@@ -177,26 +182,32 @@ theorem EngineCaller.agrees
       next nil =>
       obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
       subst nil
-      obtain ⟨args, fetch⟩ := w on
-      have cached := hashes on ver (.inl ⟨rfl, program, found⟩)
+      have args := w on
       have present := services.present fun none => by rw [none] at found; cases found
+      rcases hashes on ver (.inl ⟨rfl, program, found⟩) with
+        ⟨cached, fetch⟩ | ⟨empty, e, cost, most, method, answer, late⟩
+      swap
+      · exact .inr (.inr (.inr (.inr (.inr (h.native_late late empty g more args copy long short.1
+          rich ordered selected spent left right found on present)))))
       by_cases taproot : flags.taproot = true ∧ ver = 1 ∧ program.length = 32
       · obtain ⟨rule, rfl, size⟩ := taproot
         obtain rfl := versionOne_shape found size
         obtain ⟨vm, pair, main, alt, s, w', ret, run⟩ := h.toEngineBase.taproot_spends ⟨on, rule⟩
-          size present cached.present (tap program ⟨on, rule⟩ rfl size rfl) (by omega) args
-          selected spent ordered left right
+          size present cached.present (tap program ⟨on, rule⟩ rfl size rfl cached.present)
+          (by omega) args selected spent ordered left right
         exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
       rw [program_ordinary found, Bool.and_false] at fetch
       obtain ⟨vm, pair, main, alt, s, J, o, ret, built, arrival, wide, left'⟩ :=
         h.opens_program found on present cached.present fetch
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
+      have rested := h.rested built
       by_cases zero : ver = 0
       · subst zero
-        exact h.native_runs g more args cached copy long (short.1 _ found) enough.2.2 ordered
-          selected spent left right found on built arrival wide left'
+        exact h.native_runs g more args (cached.after rested.same wide) copy long
+          (short.1 _ found) enough.2.2 ordered selected spent left right found on rested arrival
+          wide left'
       exact h.later_runs g more args (by omega) ordered selected spent left right found on zero
-        taproot built arrival wide left'
+        taproot rested arrival wide left'
     next none' =>
     rw [Option.not_isSome_iff_eq_none] at none'
     split at reason
@@ -208,19 +219,25 @@ theorem EngineCaller.agrees
       next only =>
       obtain ⟨lock, found⟩ := found
       obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
-      obtain ⟨args, fetch⟩ := w on
-      have cached := hashes on ver (.inr ⟨lock, _, program, only, found⟩)
+      have args := w on
+      rcases hashes on ver (.inr ⟨lock, _, program, only, found⟩) with
+        ⟨cached, fetch⟩ | ⟨-, e, cost, most, method, answer, late⟩
+      swap
+      · exact .inr (.inr (.inr (.inr (.inr (h.wrapped_late late g more services args copy long
+          short.2 rich ordered selected spent left right only lock found on)))))
       rw [both, lock] at fetch
       obtain ⟨vm, pair, main, alt, s, J, o, c', ret, built, arrival, wide, left'⟩ :=
         h.opens_nested only lock found (.inr services.blocks) on services.deep services.code
           (services.answers _ _ ((nested_shape found).1.2.trans (by decide))) cached.present fetch
       refine .inl ⟨_, vm, pair, main, alt, s, _, ret, ?_⟩
+      have rested := h.rested built
       by_cases zero : ver = 0
       · subst zero
-        exact h.nested_runs g more args cached copy long (short.2 _ found) rich ordered selected
-          spent left right only lock found on built arrival wide left'
+        exact h.nested_runs g more args (cached.after rested.same wide) copy long
+          (short.2 _ found) rich ordered selected spent left right only lock found on rested arrival
+          wide left'
       exact h.later_nested_runs g more args copy rich ordered selected spent left right only lock
-        found on zero built arrival wide left'
+        found on zero rested arrival wide left'
     next other =>
     split at reason
     swap
@@ -239,13 +256,13 @@ theorem ScriptCaller.agrees
       EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
         ⟨coins.map Coin.output, i, tx⟩ ∧ SpendServices p live respond m r f old fs pk ∧
       (flags.witness = true →
-        WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room ∧
-          Fetching p live I respond H a (10000 * F + spare) m r f old fs
-            (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap) ∧
+        WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room) ∧
       (flags.witness = true → ∀ ver, Finds sig pk ver →
-        HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ ver) ∧
+        Hashing p lib live I respond H a (10000 * F + spare) m r f old fs
+          (flags.p2sh && isPayToScriptHash pk) at_.script (word sig.length) at_.cap flags
+          ⟨coins.map Coin.output, i, tx⟩ pk items ver) ∧
       ∀ key, flags.witness = true ∧ flags.taproot = true → sig = [] → key.length = 32 →
-        pk = Spend.versionOneScript key →
+        pk = Spend.versionOneScript key → r 10 ≠ 0 →
           TaprootSpend p lib live I respond H a fee (10000 * F + spare) m r f old fs at_.script
             at_.cap ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
@@ -256,7 +273,7 @@ theorem ScriptCaller.agrees
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk) :
-    Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+    Agrees p lib live protect I respond m r f old fs ra at_.script at_.cap sig
       (scriptCheck flags coins i tx) := by
   by_cases good : Good sig ∧ Good pk
   · obtain ⟨caller, services, w, hashes, tap⟩ := h good.1 good.2
@@ -265,6 +282,6 @@ theorem ScriptCaller.agrees
   subst left right
   rcases e.refuses errors ordered selected spent good with refused | refused
   · exact .inr (.inr (.inl refused))
-  · exact .inr (.inr (.inr (.inr refused)))
+  · exact .inr (.inr (.inr (.inr (.inl refused))))
 
 end BtcLean.Impl.ISA.X86.NewEngine

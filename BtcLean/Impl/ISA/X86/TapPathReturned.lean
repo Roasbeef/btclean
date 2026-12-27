@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopKeyRule
+import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineProgramCalled
 import BtcLean.Impl.ISA.X86.EngineVerdict
 import BtcLean.Impl.ISA.X86.TapPathCaller
@@ -69,13 +70,33 @@ theorem cell_eq (index : r 6 = word i) : cell r q = q + word (8 * i) := by
   simp only [word, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
-/-- The bytes of the program follow two opcodes in the output script. -/
-private theorem script_program (size : key.length = 32) (j : Nat) (lt : j < key.length) :
-    ∃ h : 2 + j < (versionOneScript key).length, (versionOneScript key)[2 + j] = key[j] := by
-  refine ⟨by rw [key_length size]; omega, ?_⟩
-  simp [versionOneScript, Script.pushEncoding, size, Nat.add_comm 2 j]
+/-- Every returned engine for a Taproot output holds the spend. -/
+theorem tap_opened {J : Word → Prop} {x : Word} {o : Word × Word}
+    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_
+      flags ctx) (size : key.length = 32)
+    (slice : RV64.NewEngine.SliceAt m (Spend.TxRead.entry m (r 7 + 8) ctx.index + 64) wit
+      (word items.length) (word wcap)) (held : Witnessed p I m wit items)
+    (small : items.length < 2 ^ 29)
+    (ret : Rested false I vm pair main alt r x m at_.script (word ([] : List UInt8).length) at_.cap
+      s (some (nativeWords r 1 key.length)) o)
+    (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (cover : Covers vm pair I K) :
+    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem := by
+  obtain ⟨⟨text, read⟩, some'⟩ := h.native_text (witnessProgram_versionOne size)
+  refine ⟨h.spending_in ret arrival cover,
+    h.witness_held_in slice held small ret arrival cover text read some', ret.words, size, ?_, ?_,
+    ?_⟩
+  · have fits := h.locking.fits
+    rw [key_length size] at fits
+    have : (r 1 + -2).toNat = (r 1).toNat - 2 := by
+      bv_omega
+    omega
+  · have field := arrival.engine.read.field 0 128 (by decide)
+    rw [show vm + BitVec.ofNat 64 0 = vm from BitVec.add_zero vm] at field
+    exact ⟨field.1, fun j lt => cover.first _ (hits_offset lt)⟩
+  · rw [ret.arguments.1, h.mask]
+    rfl
 
-/-- The returned engine holds the spend, and the older inputs keep their values. -/
+/-- The returned engine holds the spend. -/
 theorem TapCaller.opened
     (h : TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit
       items wcap key at_ flags ctx)
@@ -83,71 +104,8 @@ theorem TapCaller.opened
       (nativeWords r 1 key.length) n row obj method out q s)
     (arrival : Loop.Arrival p H a (r 14) (withCell r q I) vm pair main alt s.mem)
     (cover : Covers vm pair I K) :
-    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem := by
-  have done := (fetched_done ret).1
-  have same : ∀ x, I x → K x ∧ s.mem x = m x := fun x mem => ⟨cover.old x mem, h.same done x mem⟩
-  have byte : ∀ x, Seen p I x → s.mem x = m x := fun x mem => (same x mem.2).2
-  have spend : SpendGiven p ctx vm K s.mem := h.spending_in done arrival cover
-  have index := h.body.2
-  have small : ctx.index < 2 ^ 60 := by
-    have one := h.look.inside
-    have two := h.look.few
-    have three := at_.valid
-    have four := at_.fits
-    rw [at_.index, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at one
-    omega
-  have both := h.scripts.2
-  rw [key_length h.program] at both
-  have shifted (j : Nat) : r 0 + 2 + word j = r 0 + word (2 + j) := by
-    rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
-    rfl
-  have start : r 0 + 2 ≠ 0 := fun zero => by
-    have eq := congrArg BitVec.toNat zero
-    rw [BitVec.toNat_add] at eq
-    change ((r 0).toNat + 2) % 2 ^ 64 = 0 at eq
-    have := both.1
-    omega
-  refine ⟨spend, {
-      tx := spend.tx
-      lined := spend.lined
-      index := ⟨by simpa using spend.own.field 0 8 (by decide), spend.index⟩
-      slice := by
-        have lt : i < Spend.TxRead.count m (r 7 + 8) := by
-          have := spend.index.2
-          rwa [← Spend.TxRead.body_inputs, ← h.body.1, spend.body, Spend.TxRead.body_inputs, index,
-            BitVec.add_assoc]
-        have list : readLE s.mem (vm + 16) 8 = readLE m (r 7 + 8) 8 := done.arguments.2.2.2 1
-        have row : Spend.TxRead.entry s.mem (vm + 16) ctx.index =
-            Spend.TxRead.entry m (r 7 + 8) i := by
-          rw [Spend.TxRead.entry, Spend.TxRead.entry, list, index]
-          exact Spend.TxRead.Spans.keep byte (h.spans.ins.field (8 * ctx.index) 8 (by omega))
-        have field (off : Nat) (fits : off + 8 ≤ 24) :=
-          Spend.TxRead.Spans.keep byte (((h.spans.input i lt).field 64 24 (by decide)).field off 8
-            fits)
-        rw [row]
-        exact ⟨(field 0 (by decide)).trans h.slice.1, (field 8 (by decide)).trans h.slice.2.1,
-          (field 16 (by decide)).trans h.slice.2.2⟩
-      witness := h.held.kept same
-      small := h.small
-      bytes := by
-        have part := both.field 2 key.length (by rw [h.program])
-        refine ⟨⟨part.1, fun j lt => ⟨?_, (same _ (part.2 j lt)).1⟩⟩, fun j lt => ?_⟩
-        · obtain ⟨inner, -⟩ := script_program h.program j lt
-          have user := ((h.locking.access.lookup (2 + j) inner).2.2.1.2 (2 + j) inner).2
-          rwa [← shifted j] at user
-        · obtain ⟨inner, eq⟩ := script_program h.program j lt
-          rw [shifted, ← eq]
-          exact (same _ (h.scripts.2.2 (2 + j) inner)).2.trans (h.locking.contents (2 + j) inner)
-      some := ⟨start, by rw [h.program]; decide⟩ }, done.words, h.program, ?_, ?_, ?_⟩
-  · have fits := h.locking.fits
-    rw [key_length h.program] at fits
-    have : (r 1 + -2).toNat = (r 1).toNat - 2 := by
-      bv_omega
-    omega
-  · have field := arrival.engine.read.field 0 128 (by decide)
-    rw [show vm + BitVec.ofNat 64 0 = vm from BitVec.add_zero vm] at field
-    exact ⟨field.1, fun j lt => cover.first _ (hits_offset lt)⟩
-  · rw [done.arguments.1, h.mask]
-    rfl
+    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem :=
+  tap_opened h.toEngineBase h.program (h.body.2 ▸ h.slice) h.held h.small
+    (h.rested (fetched_done ret).1) arrival cover
 
 end BtcLean.Impl.ISA.X86.WitnessTap

@@ -42,7 +42,8 @@ theorem SignCaller.args
     (same : ∀ x, I x → K x ∧ s.mem x = m x) (slot : ∀ x, Hits (cell r q, 8) x → K x)
     (kind : UInt8) :
     Taproot.Given p K s.mem (engineArgs s.mem vm kind) kind ctx.index ctx.spentOutputs most := by
-  obtain ⟨done, entry, table, even⟩ := fetched_done ret
+  obtain ⟨built, entry, table, even⟩ := fetched_done ret
+  have done := h.rested built
   have seen : ∀ x, Seen p I x → Seen p K x ∧ s.mem x = m x :=
     fun x mem => ⟨⟨mem.1, (same x mem.2).1⟩, (same x mem.2).2⟩
   have index := h.body.2

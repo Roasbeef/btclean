@@ -89,15 +89,15 @@ theorem LeafSupplies.spends
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
   obtain ⟨arrival, room⟩ := h.later vm pair main alt q s ret
-  have done := (fetched_done ret).1
+  have done := h.rested (fetched_done ret).1
   have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
-  have cover := headless_covers arrival (EngineBase.separate done) fun _ => id
+  have cover := headless_covers arrival done.separate fun _ => id
   have thin : ∀ x, headless vm (taken vm pair (withCell r q I)) x →
       taken vm pair (withCell r q I) x ∧ s.mem x = s.mem x := fun _ mem => ⟨mem.1, rfl⟩
   have above : Covers vm pair I (headless vm (taken vm pair (withCell r q I))) :=
     { cover with old := fun x mem => cover.old x (wide x mem) }
   have same : ∀ x, I x → headless vm (taken vm pair (withCell r q I)) x ∧ s.mem x = m x :=
-    fun x mem => ⟨above.old x mem, h.same done x mem⟩
+    fun x mem => ⟨above.old x mem, done.same x mem⟩
   have opened := h.opened ret arrival above
   have base_ := h.base ret opened same (fun x hit => cover.old x (.inr hit)) g.items
   have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most

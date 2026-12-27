@@ -55,33 +55,33 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
   {lib : Library} {fee : Fees} {base F need spare c : Nat} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin} {hash : Bool} {s : State} {g : Option ProgramWords}
-  {o : Word × Word}
+  {o : Word × Word} {x : Word}
 
 /-- The first script that is not empty. -/
 theorem given_first (script cap : Word) (r : Nat → Word) :
     nextIndex (given sig pk script cap r) 0 2 = if sig = [] then 1 else 0 := by
   by_cases nil : sig = [] <;> simp [nextIndex, given, nil]
 
+/-- The inputs of NewEngine are inputs of Execute, with the same values. -/
+theorem Rested.carry (ret : Rested hash I vm pair main alt r x m at_.script
+    (word sig.length) at_.cap s g o) (wide : ∀ x, I x → J x) :
+    ∀ x, I x → taken vm pair J x ∧ s.mem x = m x :=
+  fun x mem => ⟨.inl (wide x mem), ret.same x mem⟩
+
 namespace EngineBase
 
 variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
 include h
 
-/-- The inputs of NewEngine are inputs of Execute, with the same values. -/
-theorem carry (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
-    (word sig.length) at_.cap s g o) (wide : ∀ x, I x → J x) :
-    ∀ x, I x → taken vm pair J x ∧ s.mem x = m x :=
-  fun x mem => ⟨.inl (wide x mem), h.same ret x mem⟩
-
 /-- The engine and its inputs hold the spend. The inputs `K` of Execute are any that cover it. -/
 theorem facts_in {K : Word → Prop} (image : LoopImage p I m)
-    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
     (cover : Loop.Covers vm pair I K) (pl : Place)
     (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
     SpendInputs p ctx pl (given sig pk at_.script at_.cap r) K s.mem
       (bif hash then 1 else 0) where
-  image := image.steady fun x mem => ⟨cover.old x mem, h.same ret x mem⟩
+  image := image.steady fun x mem => ⟨cover.old x mem, ret.same x mem⟩
   spend := by
     rw [at₁]
     exact h.spending_in ret arrival cover
@@ -91,7 +91,7 @@ theorem facts_in {K : Word → Prop} (image : LoopImage p I m)
 
 /-- The engine and its inputs hold the spend. -/
 theorem facts (image : LoopImage p I m)
-    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) (pl : Place)
     (at₁ : pl.vm = vm) (at₂ : pl.table = pair) (two : pl.count = 2) :
@@ -165,18 +165,19 @@ theorem EngineCaller.redeems
     (fun on => ⟨scriptHash_plain lock, (plain on).1⟩)
   obtain ⟨arrival, room⟩ := h.later vm pair main alt s none ret
   rw [marked] at ret
+  have rested := h.rested ret.done
   have top : s.regs 4 = old + 208 := by
-    rw [ret.done.top, h.top]
+    rw [rested.top, h.top]
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
     (extra := RedeemInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
-    (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) ret.done arrival
+    (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
-    ⟨h.facts g.image ret.done arrival (fun _ h => h) _ rfl rfl rfl,
-      image.steady (h.carry ret.done fun _ h => h)⟩ (.inl rfl)
+    ⟨h.facts g.image rested arrival (fun _ h => h) _ rfl rfl rfl,
+      image.steady (rested.carry fun _ h => h)⟩ (.inl rfl)
   · refine (execute_scriptHash_spend (base := base) (F := F) (need := need) (c := c)
       (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
       (w := opening a r vm pair I spare) g.runtime grows rfl rfl ?_ g.more copy ordered selected
@@ -186,10 +187,10 @@ theorem EngineCaller.redeems
       have := h.inputs.spend.body
       rw [← at₁] at this
       exact this.symm
-    · exact (h.spares arrival top 392 8 (by decide)).trans ret.done.pointer
+    · exact (h.spares arrival top 392 8 (by decide)).trans rested.pointer
     · refine (h.spares arrival top 144 8 (by decide)).trans ?_
       exact (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
-        ret.done.headers.1.2.2
+        rested.headers.1.2.2
     · exact h.judged done.run done.verdict
   exact h.enough room _
 
@@ -214,17 +215,18 @@ theorem EngineCaller.spends
     (fun on => bare.2.resolve_left fun off => absurd (off.symm.trans on) (by decide))
   obtain ⟨arrival, room⟩ := h.later vm pair main alt s none ret
   rw [marked] at ret
+  have rested := h.rested ret.done
   have top : s.regs 4 = old + 208 := by
-    rw [ret.done.top, h.top]
+    rw [rested.top, h.top]
     bv_omega
   refine ⟨vm, pair, main, alt, s, ret, ?_⟩
   have ready := h.called (k := if sig = [] then 1 else 0) (fee := F) (need := need + 248)
     (extra := SpendInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r))
-    (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) ret.done arrival
+    (steady := fun _ _ _ _ h same => h.steady same) (spare := spare) rested arrival
     (fun _ h => h)
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) rfl g.deep ?_
-    (h.facts g.image ret.done arrival (fun _ h => h) _ rfl rfl rfl) (.inl rfl)
+    (h.facts g.image rested arrival (fun _ h => h) _ rfl rfl rfl) (.inl rfl)
   · refine (execute_bare_spend (base := base) (F := F) (need := need)
       (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
       (w := opening a r vm pair I spare) g.runtime rfl rfl (fun k lt => ?_) g.more (fun k lt => ?_)
@@ -241,7 +243,7 @@ theorem EngineCaller.spends
       have two := Nat.mul_le_mul_right F h.short.2
       change _ ≤ spare
       omega
-    · exact (h.spares arrival top 392 8 (by decide)).trans ret.done.pointer
+    · exact (h.spares arrival top 392 8 (by decide)).trans rested.pointer
     · exact h.judged done.run done.verdict
   exact h.enough room _
 

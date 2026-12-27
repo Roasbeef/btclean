@@ -32,27 +32,7 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {old fs ra vm pair main alt prog cap wit : Word} {i count room ver : Nat}
   {sig pk redeem program : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {lib : Library}
   {fee : Fees} {base F need spare c : Nat} {items : List Multisig.Item} {coins : List Coin}
-  {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool} {s : State} {o : Word × Word}
-
-/-- The program follows two opcodes in the output script. -/
-theorem EngineBase.native_text
-    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
-    (found : witnessProgram? pk = some (ver, program)) :
-    (Span (Seen p I) (r 0 + 2) program.length ∧
-      ∀ j (lt : j < program.length), m (r 0 + 2 + word j) = program[j].toBitVec) ∧
-      r 0 + 2 ≠ 0 ∧ program.length < 2 ^ 63 := by
-  obtain ⟨op, shape, low, high⟩ := version_shape found
-  have fits := h.scripts.2.1
-  refine ⟨?_, fun zero => ?_, by omega⟩
-  · have whole : Span (Seen p I) (r 0) pk.length := ⟨fits, fun j lt =>
-      ⟨((h.locking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.2.2 j lt⟩⟩
-    exact tail_text (front := [op, UInt8.ofNat program.length]) shape whole h.locking.contents
-  · have := congrArg BitVec.toNat zero
-    rw [BitVec.toNat_add] at this
-    change ((r 0).toNat + 2) % 2 ^ 64 = 0 at this
-    have size : pk.length = program.length + 2 := congrArg List.length shape
-    omega
+  {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool} {s : State} {o : Word × Word} {x : Word}
 
 /-- When Execute starts, the engine holds the program with its version and the witness, and the
 list of scripts is full. -/
@@ -60,7 +40,7 @@ theorem EngineBase.later_at
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (w : WitnessArguments p I m r ctx wit items room)
-    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some ⟨word ver, prog, word program.length, cap⟩) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (text : Span (Seen p I) prog program.length)
@@ -99,7 +79,7 @@ theorem EngineBase.later_runs
     (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
     (later : ver ≠ 0) (other : ¬(flags.taproot = true ∧ ver = 1 ∧ program.length = 32))
-    (ret : BuiltWith false p live old fs vm pair main alt r m at_.script
+    (ret : Rested false I vm pair main alt r x m at_.script
       (word ([] : List UInt8).length) at_.cap s (some (nativeWords r ver program.length)) o)
     (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (enough : 10000 * F + spare ≤ H.room s.mem) :
@@ -112,8 +92,8 @@ theorem EngineBase.later_runs
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w False.elim ret arrival wide
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl
+      rfl False.elim)
     (steady := fun _ _ _ _ h same => h.thin same)
   have starts : Unstarted flags ver program false := ⟨later, fun one size _ =>
     Bool.eq_false_iff.mpr fun on => other ⟨on, one, size⟩⟩
@@ -145,7 +125,7 @@ theorem EngineBase.later_nested_runs
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program)) (active : flags.witness = true)
     (later : ver ≠ 0)
-    (ret : BuiltWith true p live old fs vm pair main alt r m at_.script (word sig.length) at_.cap s
+    (ret : Rested true I vm pair main alt r x m at_.script (word sig.length) at_.cap s
       (some (nestedWords at_.script cap ver program.length)) o)
     (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (enough : 10000 * F + spare ≤ H.room s.mem) :
@@ -157,8 +137,8 @@ theorem EngineBase.later_nested_runs
         1 False) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w False.elim ret arrival wide
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (h.witness_facts g.image more w ret arrival wide ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl
+      rfl False.elim)
     (steady := fun _ _ _ _ h same => h.thin same)
   obtain ⟨input, full⟩ := h.later_at (ra := ra) w ret arrival wide text read some'
   refine (execute_later_nested_accepts (base := base) (F := F) (need := need) (c := c)
