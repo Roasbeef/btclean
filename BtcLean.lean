@@ -892,6 +892,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Shape.Shape
 import BtcLean.Impl.ISA.RV64.Chain.Shape
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Movable
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Stepping
+import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Unlink
+import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary.Unlinking
 import BtcLean.Impl.ISA.RV64.Chain.TreeLibrary
 import BtcLean.Impl.ISA.RV64.Chain.KeyOrder
 import BtcLean.Impl.ISA.RV64.Chain.KeySet.Holds
@@ -13277,6 +13279,7 @@ import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Grown
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinFrame
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.JoinSite
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.NodesAt
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Shrunk
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Frame
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.Cover
 import BtcLean.Impl.ISA.RV64.Chain.IndexAdd.EntryLinked
@@ -13589,5 +13592,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.RankAt
 import BtcLean.Impl.ISA.RV64.Chain.Tips.RankCompare
 import BtcLean.Impl.ISA.RV64.Chain.Tips.Cutting
 import BtcLean.Impl.ISA.RV64.Chain.Tips.ChainCode
+import BtcLean.Impl.ISA.RV64.Chain.Tips.Dropped
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipClear
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipCover
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipRange
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipSearch

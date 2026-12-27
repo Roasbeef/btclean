@@ -274,8 +274,9 @@ private theorem range_walk
     rintro ⟨_, v4, heap4⟩ ⟨rfl, state4, nodes4, kept4⟩
     replace kept4 : Keeps _ v4 _ := kept4
     dsimp only at state4 nodes4 ⊢
-    refine (upper_walk (ys := ys) stack state4 ((around two fun y mem => by simp [order, mem]).copied
-      fun y mem => copy_head (nodes4 y (by simp [order, mem])) (by decide))
+    refine (upper_walk (ys := ys) stack state4 ((around two fun y mem => by
+      simp [order, mem]).copied fun y mem => copy_head
+        (nodes4 y (by simp [order, mem])) (by decide))
       (fun y mem => by simp [order, mem]) (fun y mem => high y (List.mem_append_left _ mem))
       ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩ (by rv_fact) (by rv_fact)).mono ?_
     rintro ⟨_, v5, fin⟩ ⟨rfl, state5, kept5, final⟩
@@ -290,14 +291,16 @@ private theorem range_walk
 set_option maxRecDepth 65536 in
 /-- `equal_range` searches the entry with its address at A1 in the set at A0. It returns the node
 with the entry and the node behind it, or the first later node twice. -/
-theorem leads_tipRange (host : Host p lib cell m) (code : ChainCode p m)
+theorem leads_tipRange {sp : Word} (host : Host p lib cell m) (code : ChainCode p m)
     (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 192#64, 192))
-    (site : TipSearch p H (r 2 - 192#64, 192) (r 10 + 8#64) t key R k (r 11) m)
-    (sorted : t.list.Pairwise fun x y => R.Less (key x) (key y)) :
+    (site : TipSearch p H (sp - 192#64, 192) h t key R k a m)
+    (sorted : t.list.Pairwise fun x y => R.Less (key x) (key y)) (r2 : r 2 = sp)
+    (r10 : r 10 + 8#64 = h) (r11 : r 11 = a) :
     Leads p lib ⟨coreRV64TipRangeBase, r, m⟩
       (Returned ⟨coreRV64TipRangeBase, r, m⟩ [(r 2 - 192#64, 192)] fun q _ =>
-        Enclosed R (r 10 + 8#64) t key k (q 10) (q 11)) := by
+        Enclosed R h t key k (q 10) (q 11)) := by
+  subst r2 r10 r11
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code.chain .tipRange
   have object := site.nodes.object

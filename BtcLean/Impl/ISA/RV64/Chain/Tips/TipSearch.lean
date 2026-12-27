@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.EntrySet.NodesAt
+import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.TableAt
 import BtcLean.Impl.ISA.RV64.Chain.Tips.RankAt
 
 /-!
@@ -6,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.RankAt
 
   Checked claims:
   * `TipSearch.changed`: the facts about a search survive changes of the stack.
+  * `TipSearch.part`: a function that uses less of the stack can use the facts, too.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -61,5 +63,15 @@ theorem TipSearch.changed (s : TipSearch p H S h t key R k a m) (step : Changes 
     rank := s.rank.changed step s.away
     value := by rv_fact
     taken := since.owned s.taken }
+
+/-- The facts hold for a part of the stack. -/
+theorem TipSearch.part {T : Word × Nat} (s : TipSearch p H S h t key R k a m) (part : Part T S) :
+    TipSearch p H T h t key R k a m :=
+  { s with
+    taken := used_part s.taken part
+    gap := fun q mem => (s.gap q mem).mono part
+    far := fun x mem => (s.far x mem).mono part
+    away := s.away.mono part
+    clear := s.clear.mono part }
 
 end BtcLean.Impl.ISA.RV64.Chain
