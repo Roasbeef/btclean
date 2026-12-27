@@ -42,7 +42,7 @@ theorem input_slice {hash : Bool} {g : Fin 4 → Word}
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ y, I y → K y := by exact fun _ mem => mem) :
     ∃ wit some' space, InputSlice p vm i wit some' space (taken vm pair K) s.mem := by
-  have checks := (h.inside ret arrival wide).checks
+  have checks := (h.inside ret arrival wide (taken_covers wide)).checks
   have whole (v : Word) : v = word v.toNat := by rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have slot : vm + 8 + 8 = vm + 16 := BitVec.add_assoc vm 8 8
   have index := checks.index
@@ -99,10 +99,11 @@ theorem runs_later
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨wit, some', space, input⟩ := h.later_input found U.1 ret arrival wide
-  have code : ∀ J heap, (∀ x, taken vm pair K x → J x ∧ heap x = s.mem x) →
+  have cover := headless_covers arrival ret.separate wide
+  have code : ∀ J heap, (∀ x, headless vm (taken vm pair K) x → J x ∧ heap x = s.mem x) →
       Linked p J heap (btcdRV64VerifyWitnessProgramBase, btcdRV64VerifyWitnessProgram) :=
-    fun J heap same => ⟨verify.1, verify.2.1.mono fun x mem => (same x (.inl (wide x mem))).1,
-      fun k lt => ((same _ (.inl (wide _ (verify.2.1.2 k lt)))).2.trans
+    fun J heap same => ⟨verify.1, verify.2.1.mono fun x mem => (same x (cover.old x mem)).1,
+      fun k lt => ((same _ (cover.old _ (verify.2.1.2 k lt))).2.trans
         (ret.same _ (verify.2.1.2 k lt))).trans (verify.2.2 k lt)⟩
   exact ((h.needs G ret arrival wide).later_accepts code
     ⟨h.called ret arrival (by rw [none']; rfl) deep

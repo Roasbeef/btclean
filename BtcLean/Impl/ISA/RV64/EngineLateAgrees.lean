@@ -78,7 +78,9 @@ theorem EngineCaller.agrees_late
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (slim : items.length ≤ 1001)
+      inner need deep big)
+    (many : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
     (empty : Taproots flags pk → items = [])
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -142,7 +144,7 @@ theorem EngineCaller.agrees_late
     obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
     split at reason
     · next none' =>
-      exact (h.native_late L G A slim empty stack rich ordered selected spent left right none' on
+      exact (h.native_late L G A many empty stack rich ordered selected spent left right none' on
         found T.native T.present).agrees
     · cases reason
   next plain =>
@@ -154,7 +156,7 @@ theorem EngineCaller.agrees_late
     obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
     split at reason
     · next only =>
-      exact (h.nested_late L G A slim stack rich ordered selected spent left right only lock found
+      exact (h.nested_late L G A many stack rich ordered selected spent left right only lock found
         on T.push T.native (T.answers _ _ (FinalToken.nested_shape found).1.2)).agrees
     · cases reason
   next none' =>

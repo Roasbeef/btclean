@@ -87,7 +87,8 @@ theorem pushStage {n : Word} (w : World p H I m old g vm pair main depth)
     have := header.2.2
     rwa [BitVec.add_assoc] at this
   have first : readLE m (vm + 288) 8 = main := by simpa using header.1
-  exact ⟨two, aligned, own.read, fixed, ⟨first, limit, mode⟩, (by decide : 1003 ≤ 1003 ∧ 1003 < 2 ^ 31),
+  exact ⟨two, aligned, own.read, fixed, ⟨first, limit, mode⟩,
+    (by decide : 1003 ≤ 1003 ∧ 1003 < 2 ^ 31),
     depth', rows',
     apart.flip.storeField 296 8 (by decide)⟩
 

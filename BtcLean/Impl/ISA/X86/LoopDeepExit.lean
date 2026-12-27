@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoSpentPast
 import BtcLean.Impl.ISA.X86.LoopPressedRound
 import BtcLean.Impl.ISA.X86.LoopWitnessExit
 import BtcLean.Impl.ISA.X86.WitnessTurnFollows
@@ -30,19 +31,6 @@ set_option maxRecDepth 65536
 variable {j : Job} {lib : Library} {w : Turn} {v : View} {m mid : Memory}
   {link new text table : Word} {t q : State} {d e cost room cap spare bulk : Nat}
   {script : List UInt8} {rest : List Item} {ex more : List (Word × Nat)} {good : Prop}
-
-/-- Changes after others, in ranges that were free before or that the others already have. -/
-theorem _root_.BtcLean.Impl.ISA.GoSpent.past {H : GoHeap} {sp : Word} {qs rs : List (Word × Nat)}
-    {one two : Nat} {heap out : Memory} (first : GoSpent H sp qs one m heap)
-    (second : GoSpent H sp rs two heap out)
-    (sub : ∀ r ∈ rs, ∀ x, Hits r x → ¬H.live m x ∨ ∃ q ∈ qs, Hits q x) :
-    GoSpent H sp qs (one + two) m out := by
-  refine ⟨first.grown.trans second.grown, fun x safe away => ?_⟩
-  refine (second.kept x (safe.grown first.grown) fun r mem => ?_).trans (first.kept x safe away)
-  by_contra! inside
-  rcases sub r mem x inside with free | ⟨q, one, hit⟩
-  · exact free safe.live
-  · exact Nat.not_lt.mpr (away q one) hit
 
 /-- The return of the loop with the other table is a return of the loop. -/
 theorem Over.unmoved (L : Over (movedJob j new text room script table cap)

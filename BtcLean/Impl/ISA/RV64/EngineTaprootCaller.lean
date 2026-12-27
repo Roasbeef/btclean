@@ -162,7 +162,8 @@ theorem TaprootCaller.base
       simpa using (h.inputs x input).1
     obtain ⟨j, lt, rfl⟩ := own.offset
     exact word_bytes (tab.entry.trans (readLE_store64 ..).symm) _ lt
-  have checks := (h.inside ret arrival fun _ => .inl).checks
+  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
+  have checks := (h.inside ret arrival wide (taken_covers wide)).checks
   have moved : Spend.TxRead.SameHeader s.mem (r 13) (vm + 8) := fun k => by
     have lt := k.isLt
     refine Eq.trans ?_ (Spend.TxRead.Spans.keep byte

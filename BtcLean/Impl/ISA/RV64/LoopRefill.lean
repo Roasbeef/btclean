@@ -159,7 +159,8 @@ theorem Longer.refills {t0 : State} (h : Longer j w back link q x rest cost m he
     rw [BitVec.add_assoc] at this
     exact this.trans list.2.2
   · obtain ⟨_, _, rows, items⟩ := M.saved.stack
-    exact ⟨count1, (by omega : rest.length ≤ 1003).trans M.ready.holds.engine.wide.1, rows.2.copied placed,
+    exact ⟨count1, (by omega : rest.length ≤ 1003).trans M.ready.holds.engine.wide.1, rows.2.copied
+      placed,
       fun y mem => item_kept (items y (.tail _ mem)) fun z one => ⟨one, same2 z one⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

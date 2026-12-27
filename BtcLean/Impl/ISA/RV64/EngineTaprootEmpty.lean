@@ -54,7 +54,8 @@ theorem EngineCaller.runs_vacant
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   have N := h.needs G ret arrival wide
-  have W := A.call_needs (flags := flags) (pk := pk) (fee := fee) (need := need) ret wide
+  have W := A.call_needs (flags := flags) (pk := pk) (fee := fee) (need := need) ret arrival
+    wide
   have tight := A.stack
   have shape : pk = 0x51 :: 0x20 :: key := by
     have := (later_shape found (by decide)).1
@@ -62,6 +63,7 @@ theorem EngineCaller.runs_vacant
     exact this
   have fields := ret.fields
   have read := arrival.engine.read
+  have list := arrival.list.read
   have ptr : readLE s.mem (vm + 392) 8 = r 10 + 2 := fields.program 1
   have nonnil : r 10 + 2 ≠ 0 := by
     have low := (h.locking.access.lookup 0 (by rw [shape]; exact Nat.succ_pos _)).2.2.1.1
@@ -79,11 +81,16 @@ theorem EngineCaller.runs_vacant
       (none' ▸ left) (shape ▸ right))
   have run := h.finish (count := 0) (price := H.charge 24) (ok := False) (space := space)
     (wit := wit) N ⟨rfl, rfl⟩ shape size active {
+    freed := ⟨fun J heap extra y mem => ⟨⟨(extra y mem).1, mem.2⟩, (extra y mem).2⟩,
+      guard_headless arrival⟩
     input := h.witness_slice A ret arrival wide
     found := ptr.trans_ne nonnil
-    table := ret.lined.2.1
+    free := ⟨(congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
+        fields.list.1.2.2, ⟨ret.lined.2.1, list.1⟩,
+      ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
+      .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩
     deep := by change 640 ≤ a.depth; omega
-    answer := fun w' m' heap link cost r' sa sg more pass one two_ ret' st th args left' => by
+    answer := fun w' m' heap link cost r' sa sg more pass _ one two_ ret' st th args left' => by
       have low (off k : Nat) (fits : off + k ≤ 128) :
           readLE heap (vm + word off) k = readLE s.mem (vm + word off) k :=
         read_kept (keep := Hits (vm, 128))

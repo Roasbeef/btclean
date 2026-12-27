@@ -101,7 +101,8 @@ theorem push_step {obj : Word} (code : DigestCode G.p base img q type entry)
   have depthFrame : DisjointRead (G.vm + 296) 8 f (q.size + 48) := by
     have := (e.depth.frame fr (off := 0) (l := q.size + 48) (by dsimp only; omega)).flip
     rwa [show f + word 0 = f from BitVec.add_zero _] at this
-  exact code.push (text.now fr) sp vm slot reg read fr.aligned e.read lined header few e.wide.2 update row
+  exact code.push (text.now fr) sp vm slot reg read fr.aligned e.read lined header few e.wide.2
+    update row
     (by rw [place]; omega) access ((fr.read own).trans off0)
     (fun i hi => e.depth.apart _ (own.2 i hi)) far' depthFrame rowFrame'
 
@@ -118,7 +119,8 @@ theorem push_run {a : StackArea} {J : Word → Prop} {obj : Word} {bytes : List 
     (live : ∀ y, J y → G.H.live heap y ∧ ¬G.H.live m y)
     (k : ∀ t : State, t.pc = link → t.regs 2 = f + word q.size → t.regs 27 = G.g →
       t.regs 10 = 0 →
-      GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m t.mem →
+      GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m
+      t.mem →
       Pushed G items bytes m t.mem → Served G.p lib out t) :
     Served G.p lib out ⟨base + word q.copied, r, heap⟩ := by
   obtain ⟨low, high, even8, small⟩ := code.fits
@@ -173,7 +175,8 @@ def Continues (G : Ground) (lib : Library) (out : State → Prop) (hash : List U
     (q : DigestLayout) (f link : Word) (m : Memory) (cost : Nat) (x : Item) (rest : List Item) :
     Prop :=
   ∀ t : State, t.pc = link → t.regs 2 = f + word q.size → t.regs 27 = G.g → t.regs 10 = 0 →
-    GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m t.mem →
+    GoSpent G.H (f + word q.size) (spots G.vm G.main G.rows (f + word (q.size + 8)) 40) cost m t.mem
+    →
     Pushed G rest (hash x.bytes) m t.mem → Served G.p lib out t
 
 /-- The function from the return of the hash function to its own return. The
@@ -421,7 +424,8 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
     exact Body.enter_items (args := 40) e (by decide) (by omega) even8 cover st
   have finish (cost : Nat) (le : cost ≤ j.fee) (at_ : Word) (t : State) (pc : t.pc = r 1)
       (sp : t.regs 2 = f + word q.size) (g : t.regs 27 = v.g)
-      (spent : GoSpent j.H (f + word q.size) (spots j.pl.vm j.pl.main j.pl.rows (f + word (q.size + 8)) 40)
+      (spent : GoSpent j.H (f + word q.size)
+      (spots j.pl.vm j.pl.main j.pl.rows (f + word (q.size + 8)) 40)
         cost m t.mem)
       (answer : Answer (ground j v m) m (hashStack hash (items.map Item.bytes)) (t.regs 10) t.mem) :
       Back ⟨at_, r, m⟩ t ∧ Loop.StackAfter j v m (hashStack hash v.st.stack) (t.regs 10) t.mem := by
@@ -471,7 +475,8 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
     have st1 := b0.stage.popped (front := [x]) (o := 8) (n := 0) st0
       (spent.wider (by simp) le_rfl) (by dsimp only; omega) count
     exact item_run ready text needs e even sp1 (g1.trans thread0) (by omega) b1 st1
-      (by change _ < j.pl.rows; change _ ≤ j.pl.rows at bound; omega) (b0.stage.item b1.stage (Stage.peek st0)) ptr1 len1 cap1 fine1
+      (by change _ < j.pl.rows; change _ ≤ j.pl.rows at bound; omega)
+      (b0.stage.item b1.stage (Stage.peek st0)) ptr1 len1 cap1 fine1
       (cost.trans enough) fun t pc sp g err spent push => .done (finish _ cost _ t pc sp g spent
         (by rw [err]; exact push.answer))
 

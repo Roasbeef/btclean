@@ -90,7 +90,8 @@ theorem publish (frame : Frame p H S V E a c script sig key)
   have top := frame.top
   obtain ⟨⟨_, r1, m1⟩, path1, pc1, sp1, g1, vm1, len1, main1, depth1, ptr1, mem1⟩ :=
     from_pc pc (sigRoom (r := s.regs) (slots := c.rows) image ex engine
-      (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space (by have := room.wide; omega))
+      (env.engine.mono fun _ h => h.read) lined.2.2 room.header room.space
+      (by have := room.wide; omega))
   dsimp only at pc1 sp1 g1 vm1 len1 main1 depth1 ptr1 mem1
   subst pc1 mem1
   obtain ⟨⟨_, r2, m2⟩, path2, pc2, sp2, g2, mem2⟩ := storeSig (r := r1) (d := d) image ex

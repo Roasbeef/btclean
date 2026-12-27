@@ -100,10 +100,11 @@ theorem runs_later_nested
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨wit, some', space, input⟩ := h.nested_input only found U.1 ret arrival wide
-  have code : ∀ J heap, (∀ x, taken vm pair K x → J x ∧ heap x = s.mem x) →
+  have cover := headless_covers arrival ret.separate wide
+  have code : ∀ J heap, (∀ x, headless vm (taken vm pair K) x → J x ∧ heap x = s.mem x) →
       Linked p J heap (btcdRV64VerifyWitnessProgramBase, btcdRV64VerifyWitnessProgram) :=
-    fun J heap same => ⟨verify.1, verify.2.1.mono fun x mem => (same x (.inl (wide x mem))).1,
-      fun k lt => ((same _ (.inl (wide _ (verify.2.1.2 k lt)))).2.trans
+    fun J heap same => ⟨verify.1, verify.2.1.mono fun x mem => (same x (cover.old x mem)).1,
+      fun k lt => ((same _ (cover.old _ (verify.2.1.2 k lt))).2.trans
         (ret.same _ (verify.2.1.2 k lt))).trans (verify.2.2 k lt)⟩
   have filled : sig ≠ [] := by
     rw [only, (nested_shape found).2.1]

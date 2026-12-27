@@ -70,7 +70,9 @@ theorem native_late
       (word sig.length) at_.cap (coins.map Coin.output) below call most method answer)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (slim : items.length ≤ 1001)
+      inner need deep big)
+    (many : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
     (empty : Taproots flags pk → items = [])
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -88,7 +90,7 @@ theorem native_late
   have own := List.mem_map_of_mem (f := Coin.output) (List.mem_of_getElem? spent)
   by_cases zero : ver = 0
   · subst zero
-    exact h.runs_native G A slim R.some (R.hashes _ own (right ▸ no_tap found)) stack (by omega)
+    exact h.runs_native G A many R.some (R.hashes _ own (right ▸ no_tap found)) stack (by omega)
       ordered selected spent left right none' found on R.rested R.arrival wide R.left
   by_cases taproot : ver = 1 ∧ program.length = 32 ∧ flags.taproot = true
   · obtain ⟨rfl, size, active⟩ := taproot
@@ -109,7 +111,9 @@ theorem nested_late
       (word sig.length) at_.cap (coins.map Coin.output) below call most method answer)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big) (slim : items.length ≤ 1001)
+      inner need deep big)
+    (many : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -129,7 +133,7 @@ theorem nested_late
   have own := List.mem_map_of_mem (f := Coin.output) (List.mem_of_getElem? spent)
   by_cases zero : ver = 0
   · subst zero
-    exact h.runs_nested G A slim R.some (R.hashes _ own (right ▸ hash_no_tap lock)) stack (by omega)
+    exact h.runs_nested G A many R.some (R.hashes _ own (right ▸ hash_no_tap lock)) stack (by omega)
       ordered selected spent left right only lock found both on R.rested R.arrival wide R.left
   · exact h.runs_later_nested G A.verify stack A.copy (by unfold witnessBudget at rich; omega)
       ordered selected spent left right only lock found ⟨zero, fun _ _ => nofun⟩ both on R.rested

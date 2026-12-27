@@ -185,14 +185,16 @@ theorem fixed (h : Arrival p H a g I vm pair main alt m) :
 /-- The words that an opcode may change do not overlap. -/
 theorem cells_apart
     (apart : Separate vm pair main alt) {pl : Place} (engine : pl.vm = vm)
-    (one : pl.main = main) (two : pl.alt = alt) (three : pl.rows = 1003) : (Loop.cells pl 0 0 .base).Pairwise Apart := by
+    (one : pl.main = main) (two : pl.alt = alt)
+    (three : pl.rows = 1003) : (Loop.cells pl 0 0 .base).Pairwise Apart := by
   have pairwise := apart
   simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
     or_false, forall_eq] at pairwise
   obtain ⟨⟨-, vmain, valt⟩, -, malt, -⟩ := pairwise
   have slot {r q : Word × Nat} (away : SlotsApart r q) :
       Apart (vm + r.1, r.2) (vm + q.1, q.2) := away.spots
-  simp only [Loop.cells, openWords, tapWords, engine, one, two, three, List.cons_append, List.nil_append,
+  simp only [Loop.cells, openWords, tapWords, engine, one, two, three, List.cons_append,
+    List.nil_append,
     List.append_nil, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, List.Pairwise.nil, and_true, false_imp_iff, implies_true]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩,

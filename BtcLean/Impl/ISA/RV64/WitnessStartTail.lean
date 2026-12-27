@@ -33,7 +33,7 @@ theorem Leaving.raise {G : Handler.Ground} {f link : Word} {rs qs : List (Word �
     (fun one => one ▸ .head _) fun one => .tail _ (sub r one)) le⟩
 
 /-- The number of the items for the stack is in the frame. -/
-private theorem counted (H : Asked A lib e depth fee turn copy)
+theorem Asked.counted (H : Asked A lib e depth fee turn copy)
     (which : q = keySite ∨ q = hashSite) (items : A.items = front ++ rest)
     (less : front.length = q.less) :
     (q.num, word (rest.length + q.less)) ∈ A.chosen q script text size := by
@@ -57,10 +57,12 @@ theorem Chosen.finishes (C : Chosen A q J cost script text size t)
   have even : verify + BitVec.ofNat 64 q.done &&& ~~~1 = verify + BitVec.ofNat 64 q.done := by
     rcases which with rfl | rfl <;> decide
   refine C.lists (n := rest.length) H.toSeated (which.imp_right .inl)
-    (counted H which items less) (C.site.phase.room (by omega))
+    (H.counted which items less) (C.site.phase.room (by omega))
     fun u arr capacity K _ R => ?_
   refine (R.stacks H.toSeated even items few (R.phase.room (by omega))).bind fun v S => ?_
-  refine S.ends H.toSettled (S.toStocked.calls H.toSettled which (H.now S.site.phase fun _ h => h).1) H.even (H.copies _ (by omega)) items
+  refine S.ends H.toSettled
+    (S.toStocked.calls H.toSettled which (H.now S.site.phase fun _ h => h).1) H.even
+    (H.copies _ (by omega)) items
     (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega)
     (fun w short W => good w K arr capacity short
       { W with leaves := W.leaves.raise (fun _ h => h) ?_ })

@@ -98,8 +98,8 @@ theorem scripts_run {left : Nat}
   | _ d ih =>
   subst left'
   have ready : Ready ((Job.at_ j S i).under 256) w s.mem := h.ready
-  refine (rounds (N i lt from_) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h).bind
-    fun t out => ?_
+  refine (rounds (N i lt from_) T.loop top (by change j.H.charge 24 ≤ w.spare; omega) inside h.call
+    fun t _ _ => .of_small t.opcode h.ready.holds.engine.wide.1 h.ready.small).bind fun t out => ?_
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, steps, there⟩
   · exact .done (.inl ⟨e, by rw [restResult]; exact bad ▸ rfl, broke⟩)
   obtain ⟨pc, r, m⟩ := t

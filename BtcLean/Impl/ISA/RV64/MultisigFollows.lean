@@ -140,7 +140,8 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
   have clear {b : Word} {n : Nat} (own : Span v.I b n) :
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
-      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono (Handler.slot_part small given.holds.engine.short)).reads
+      DisjointRead j.pl.main (24 * j.pl.rows) b n)).mono
+      (Handler.slot_part small given.holds.engine.short)).reads
   have operand : ∀ i x, (fullCall j v m link total need dummy ks sg rest).items[i]? = some x →
       Operand j.p (kept j v m) j.pl.main m (rest.length + i) x := fun _ _ at_ => stock.full at_
   exact {

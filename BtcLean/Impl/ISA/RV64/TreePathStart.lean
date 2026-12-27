@@ -87,7 +87,8 @@ theorem Chosen.taps (C : Chosen A (tapSite rest.length) J 0 script text size t)
       (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) T.1 T.2.1 T.2.2 count
       (by omega)
   exact S.ends H.toSettled call even pay items
-    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega) (fun w short W => good w K arr capacity short
+    (few.trans ((by decide : 1000 ≤ 1003).trans H.stage.wide.1)) (by omega)
+    (fun w short W => good w K arr capacity short
     { W with leaves := W.leaves.raise (fun _ h => h) (by omega) })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) (by omega)) some_
 

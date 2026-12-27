@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EngineLongCalled
 import BtcLean.Impl.ISA.RV64.EngineNestedCalled
 import BtcLean.Impl.ISA.RV64.EngineProgramCaller
 import BtcLean.Impl.ISA.RV64.LoopNativeInput
@@ -11,7 +12,8 @@ import BtcLean.Impl.ISA.RV64.LoopNestedInput
 
   Checked claims:
   * Execute returns nil if and only if the Script rule accepts the spend. The witness is
-    arbitrary up to 1000 items.
+    arbitrary. If it has more than 1,001 items, then the runtime must be able to move the table of
+    the main stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -40,6 +42,16 @@ for a copy of a stack. -/
 def witnessBudget (H : GoHeap) (fee big : Nat) : Nat :=
   20522 * fee + WitnessKeyHash.payCost H + 2 * H.charge 96 + 13 * H.charge 24 + 2 * big
 
+/-- The heap `more` for a long witness is zero if the witness is short. -/
+private theorem spared {P : Nat → Nat → Prop} {size budget : Nat} (rich : budget ≤ spare)
+    (long : 1001 < size → ∃ d rate, P d rate ∧ budget + longBudget fee rate size ≤ spare) :
+    ∃ more, budget + more ≤ spare ∧
+      (1001 < size → ∃ d rate, P d rate ∧ longBudget fee rate size ≤ more) := by
+  by_cases many : 1001 < size
+  · obtain ⟨d, rate, held, le⟩ := long many
+    exact ⟨_, le, fun _ => ⟨d, rate, held, le_rfl⟩⟩
+  · exact ⟨0, rich, fun no => absurd no many⟩
+
 namespace EngineCaller
 
 /-- The engine and the memory hold the program and the witness of the input. The program is
@@ -55,7 +67,7 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
     WitnessHeld p vm i ((given sig pk at_.script at_.cap r k).2.1 + word d) program wit items space
       (taken vm pair K) s.mem := by
   obtain ⟨tx, lined, index, slice⟩ := h.witness_slice A ret arrival wide
-  obtain ⟨span, text⟩ := (h.listed ret arrival k lt wide).code
+  obtain ⟨span, text⟩ := (h.listed ret arrival k lt (taken_covers wide)).code
   have short := (h.given_good k).1
   have length := congrArg List.length part
   rw [List.length_drop] at length
@@ -81,8 +93,9 @@ theorem runs_native
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : x ≠ 0)
-    (hashes : CachedHashes (Seen p K) s.mem x tx.body)
+    (long : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (present : x ≠ 0) (hashes : CachedHashes (Seen p K) s.mem x tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -94,6 +107,8 @@ theorem runs_native
     (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) (wide : ∀ y, I y → K y)
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨more, rich, long⟩ := spared (P := fun d rate => LongSupplies p lib H need d rate
+    items.length) rich long
   obtain ⟨shape, low, -⟩ := program_shape found
   have input := h.program_input A ret arrival (k := 1) (d := 2) (program := program) (by decide)
     (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl) wide
@@ -103,16 +118,19 @@ theorem runs_native
     ⟨h.called ret arrival (by rw [none']; rfl) stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (program_bare found)) wide, ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
-      ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
+      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
         (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
           ret.fields.list.1.2.2,
         ⟨ret.lined.2.1, list.1⟩,
         ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
         .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩, h.area.2, by
       change 10000 * fee + 3 * H.charge 24 + (3 * H.charge 24 + (WitnessKeyHash.payCost H + fee +
-        H.charge 96 + H.charge 24 + big + H.charge 24)) ≤ spare
+        H.charge 96 + H.charge 24 + big + H.charge 24)) + more ≤ spare
       unfold witnessBudget at rich
       omega⟩
+    (fun many => by
+      obtain ⟨d, rate, L, le⟩ := long many
+      exact ⟨d, rate, A.long_call L ret arrival wide, le⟩)
     ordered selected spent left right A.same found active).mono fun _ done =>
       h.judged ⟨rfl, rfl⟩ done
 
@@ -123,7 +141,9 @@ theorem judges_native
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (long : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (present : r 17 ≠ 0)
     (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -135,7 +155,7 @@ theorem judges_native
       respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
-  exact h.runs_native G A slim present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
+  exact h.runs_native G A long present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
     (h.rested ret).same x seen.2) stack rich ordered selected spent left right none' found active
     (h.rested ret) arrival (fun _ => id) enough
 
@@ -147,8 +167,9 @@ theorem runs_nested
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : x ≠ 0)
-    (hashes : CachedHashes (Seen p K) s.mem x tx.body)
+    (long : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (present : x ≠ 0) (hashes : CachedHashes (Seen p K) s.mem x tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -161,6 +182,8 @@ theorem runs_nested
     (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) (wide : ∀ y, I y → K y)
     (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨more, rich, long⟩ := spared (P := fun d rate => LongSupplies p lib H need d rate
+    items.length) rich long
   obtain ⟨shape, low, -⟩ := program_shape found
   have whole := (FinalToken.nested_shape found).2.1
   have input := h.program_input A ret arrival (k := 0) (d := 3) (program := program) (by decide)
@@ -174,18 +197,21 @@ theorem runs_nested
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (nested_bare only found)) wide, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
-      ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
+      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
       (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
         ret.fields.list.1.2.2,
       ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
       h.area.2, by
       have := Nat.mul_le_mul_right fee h.short.2
       change pk.length * fee + (520 * fee + (10000 * fee + 3 * H.charge 24 + (3 * H.charge 24 +
-        (WitnessKeyHash.payCost H + fee + H.charge 96 + H.charge 24 + big + H.charge 24))) +
+        (WitnessKeyHash.payCost H + fee + H.charge 96 + H.charge 24 + big + H.charge 24)) + more) +
           (H.charge 24 + (H.charge 24 + H.charge 24) + fee + H.charge 96 + H.charge 24)) +
             H.charge 24 + big ≤ spare
       unfold witnessBudget at rich
       omega⟩
+    (fun many => by
+      obtain ⟨d, rate, L, le⟩ := long many
+      exact ⟨d, rate, A.long_call L ret arrival wide, le⟩)
     ordered selected spent left right A.same only lock found p2sh active).mono fun _ done =>
       h.judged ⟨rfl, rfl⟩ done
 
@@ -196,7 +222,9 @@ theorem judges_nested
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (long : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
+      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (present : r 17 ≠ 0)
     (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -209,7 +237,7 @@ theorem judges_nested
       respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
-  exact h.runs_nested G A slim present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
+  exact h.runs_nested G A long present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
     (h.rested ret).same x seen.2) stack rich ordered selected spent left right only lock found p2sh
     active (h.rested ret) arrival (fun _ => id) enough
 
