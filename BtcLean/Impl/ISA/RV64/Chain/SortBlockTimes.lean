@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockSort
+import BtcLean.Impl.ISA.RV64.Chain.Stamp
 
 /-!
   # The sort for block times in `validation.cpp` on RV64
