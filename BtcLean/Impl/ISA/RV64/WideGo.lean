@@ -97,13 +97,13 @@ theorem Room.deeper (h : Room m r n) {e : Word} (top : q 2 = r 2 + e) (routine :
 
 /-- Close a return of a Go function. What remains is the claim about the
 result. -/
-macro "rv_go_return" : tactic => `(tactic|
+macro (name := rvGoReturnTactic) "rv_go_return" : tactic => `(tactic|
   (refine leads_go_back (by assumption) rfl (by simp only [↓readPut, readKnown]) (by rv_keeps)
     (by first | with_reducible assumption | region) ?_
    try simp only [↓readPut, readKnown]))
 
 /-- Settle a condition of a function theorem at a call of a Go function. -/
-macro "rv_go_side" : tactic => `(tactic|
+macro (name := rvGoSideTactic) "rv_go_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown]) <;> first
     | with_reducible assumption
     | region
@@ -126,7 +126,7 @@ macro "rv_go_side" : tactic => `(tactic|
 /-- Call a Go function with the given theorem. The names are those of the new
 registers, the new memory, the changes and the result. Conditions of the
 theorem that are not settled come first. -/
-syntax "rv_go_call " term " with " ident ident ident rcasesPat : tactic
+syntax (name := rvGoCallTactic) "rv_go_call " term " with " ident ident ident rcasesPat : tactic
 
 macro_rules
   | `(tactic| rv_go_call $spec with $q $heap $changes $out) => `(tactic|
