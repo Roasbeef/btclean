@@ -25,7 +25,7 @@ theorem recorded_duplicate (host : Host p lib fs) (heaps : lib.Covers (heapLibra
     (h : Rejecting p H .duplicate r u m) :
     Leads p lib ⟨faultBase .duplicate, u, g, m, fs⟩
       (Reached (faultTail .duplicate) fs (TxFaultKnown p H .duplicate r m)) := by
-  tx_fault .duplicate 25 26 168 0x81fbf7 0x81fc49 1465
+  x_tx_fault .duplicate 25 26 168 0x81fbf7 0x81fc49 1465
 
 set_option maxRecDepth 65536 in
 /-- The rejection of an input without an output. -/
@@ -33,7 +33,7 @@ theorem recorded_null (host : Host p lib fs) (heaps : lib.Covers (heapLibrary (n
     (h : Rejecting p H .null r u m) :
     Leads p lib ⟨faultBase .null, u, g, m, fs⟩
       (Reached (faultTail .null) fs (TxFaultKnown p H .null r m)) := by
-  tx_fault .null 21 22 136 0x81fff4 0x820054 2250
+  x_tx_fault .null 21 22 136 0x81fff4 0x820054 2250
 
 set_option maxRecDepth 65536 in
 /-- The rejection of a coinbase script. -/
@@ -41,7 +41,7 @@ theorem recorded_script (host : Host p lib fs) (heaps : lib.Covers (heapLibrary 
     (h : Rejecting p H .script r u m) :
     Leads p lib ⟨faultBase .script, u, g, m, fs⟩
       (Reached (faultTail .script) fs (TxFaultKnown p H .script r m)) := by
-  tx_open .script 136
+  x_tx_open .script 136
   have start : Texts (user p) H (txDesk .script r) 1 [] m m := .start (Since.refl.less (by decide))
   dsimp only [txDesk, faultSlot] at start
   x_run code'

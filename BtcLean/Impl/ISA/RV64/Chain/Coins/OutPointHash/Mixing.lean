@@ -61,7 +61,7 @@ theorem xor_swap (x y z : Word) : x ^^^ (y ^^^ z) = y ^^^ (x ^^^ z) := by
   rw [← BitVec.xor_assoc, BitVec.xor_comm x, BitVec.xor_assoc]
 
 /-- The value of a register after a round. -/
-macro "rv_mix" : tactic => `(tactic|
+macro (name := rvMix) "rv_mix" : tactic => `(tactic|
   (rv_fact
    try simp only [State.round, State.before, State.behind, State.close, round_turns,
      BitVec.add_assoc, BitVec.xor_assoc, BitVec.add_comm, add_swap, BitVec.or_comm,

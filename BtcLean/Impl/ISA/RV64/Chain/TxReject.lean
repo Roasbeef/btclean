@@ -128,7 +128,7 @@ structure Rejecting (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell 
 
 set_option hygiene false in
 /-- The facts that every rejection needs. -/
-macro "tx_open" : tactic => `(tactic|
+macro (name := txOpen) "tx_open" : tactic => `(tactic|
   (obtain ⟨host, code, heaps, desk, fresh, texts, room, ⟨u2, u18, u19, kept⟩⟩ := h
    have later : Later p m m := .refl
    have code' := code .checkTransaction

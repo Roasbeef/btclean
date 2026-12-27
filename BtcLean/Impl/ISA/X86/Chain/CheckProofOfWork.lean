@@ -46,7 +46,7 @@ private theorem compared (neg : compactNegative bits = false) (some : setCompact
   rw [PowParams.checkProofOfWork, this]
 
 /-- The end of the function. -/
-macro "leave" code:ident : tactic =>
+macro (name := xLeave) "x_leave" code:ident : tactic =>
   `(tactic| (x_run $code; x_run $code; x_return))
 
 set_option maxRecDepth 65536 in
@@ -99,7 +99,7 @@ theorem leads_checkProofOfWork (host : Host p lib fs)
         rw [result]
         simp only [sign_more_iff]
         refine leads_branch (fun h => ?_) fun le => ?_
-        · leave code'
+        · x_leave code'
           rw [refused (.inr (.inr (.inr h)))]
         · x_run code'
           x_call leads_uintToArith host uint with q heap changes ⟨result, second⟩
@@ -107,19 +107,19 @@ theorem leads_checkProofOfWork (host : Host p lib fs)
           x_run code'
           x_call leads_uintCompare host uint with q heap changes result
           have code' := code .checkProofOfWork
-          leave code'
+          x_leave code'
           rw [blend_read_8, result]
           simp only [sign_le_iff, flag, decide_eq_true_eq, compared ‹_› some h le]
           split_ifs <;> rfl
-      · leave code'
+      · x_leave code'
         rw [refused (.inr (.inr (.inl (by simpa using h))))]
-    · leave code'
+    · x_leave code'
       have zero : setCompact bits = 0 := by
         by_contra some
         rw [ite_eq_right some] at h
         exact h (by decide)
       rw [refused (.inr (.inl zero))]
-  · leave code'
+  · x_leave code'
     rw [refused (.inl (by simpa using h))]
 
 end BtcLean.Impl.ISA.X86.Chain
