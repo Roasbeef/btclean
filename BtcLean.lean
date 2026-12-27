@@ -500,6 +500,10 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.Turning
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordOne
 import BtcLean.Impl.ISA.X86.Chain.Coins.OutPointHash.WordTwo
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindFrame
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindNode
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindSite
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FindWalk
 import BtcLean.Impl.ISA.X86.Chain.Coins.Viewing
 import BtcLean.Impl.ISA.X86.Chain.Coins.WatchSite
 import BtcLean.Impl.ISA.X86.Chain.CompareBytes
