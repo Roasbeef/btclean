@@ -567,6 +567,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Cut
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Look
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Chunk
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode.Link
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.BlankNode
+import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.AllocateNode
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame
