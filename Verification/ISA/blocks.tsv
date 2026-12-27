@@ -341,3 +341,4 @@ BtcdSigOpsRV64	btcdRV64	TokenNext	github.com/btcsuite/btcd/txscript/v2.(*ScriptT
 BtcdSigOpsRV64	btcdRV64	CountScript	github.com/btcsuite/btcd/txscript/v2.countSigOpsV0	-	-
 BtcdSigOpsRV64	btcdRV64	CountTx	github.com/btcsuite/btcd/blockchain.CountSigOps	-	-
 BtcdSigOpsRV64	btcdRV64	ConcatJump	runtime.concatstring4-tramp1	-	-
+BtcdSigOpsRV64	btcdRV64	ScriptErrorType	-	0x51b880	48
