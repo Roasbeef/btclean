@@ -29,7 +29,7 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk : List UInt8} {most de
 /-- The example memory holds the linked writers and the linked methods of the buffer, and its
 library serves the other calls. -/
 theorem writers_loaded (l : Fits body i input sig pk) (small : most < 2 ^ 58) :
-    Wire.BufferLoans permissions (Services.loopLibrary arena) heap 304 most (4 * most + 8199)
+    Wire.BufferLoans permissions (Services.loopLibrary arena) heap 304 most (2 * most + 8199)
       Rooted (start body i input sig pk) := by
   have calls := (Services.loop_services (p := permissions) usable 304).guarded.signing Rooted
     (start body i input sig pk)
@@ -61,9 +61,9 @@ theorem writers_run (l : Fits body i input sig pk) (small : most < 2 ^ 58) :
     BufferRuns permissions (Services.loopLibrary arena) heap 680 most (fare most) Rooted
       (start body i input sig pk) :=
   (writers_loaded l small).runs le_rfl (by decide) (by
-    change 8 * ((8 + 7) / 8) + _ ≤ 16 * most + 32804
+    change 8 * ((8 + 7) / 8) + _ ≤ 8 * most + 32804
     omega) (by
-    change 8 * ((4 + 7) / 8) + _ ≤ 16 * most + 32804
+    change 8 * ((4 + 7) / 8) + _ ≤ 8 * most + 32804
     omega) (by omega)
 
 /-- The linked code of the two writers for a digest gives the facts that the Taproot code needs. -/
@@ -80,7 +80,7 @@ theorem wires_run (l : Fits body i input sig pk) (deep : 392 ≤ depth) (price :
 
 /-- The linked binary.Write also writes an int64 to a buffer. -/
 theorem amounts_run (l : Fits body i input sig pk) (small : most < 2 ^ 58) (deep : 520 ≤ depth)
-    (price : 4 * most + 8207 ≤ fee) :
+    (price : 2 * most + 8207 ≤ fee) :
     AmountRuns permissions (Services.loopLibrary arena) heap depth most fee Rooted
       (start body i input sig pk) :=
   (writers_loaded l small).amounts

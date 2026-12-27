@@ -54,7 +54,7 @@ private theorem hashes_sub : ∀ t ∈ SigHashes.texts, t ∈ code := by
 
 /-- What NewEngine relies on contains the record of the spent output. -/
 private theorem around : Around ledge (Seen permissions (Lasting Relied old)) := fun x lo hi => by
-  rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
+  rw [show ledge.toNat = 0x7e0000000000 from rfl] at lo hi
   exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, relied_high (by omega)⟩
 
 /-- The object of the fetcher is the record of the spent output. -/
@@ -197,7 +197,7 @@ theorem late_budget {n : Nat} (few : n ≤ 2 ^ 17) :
   have b := charge_le 256
   have c := charge_le 40
   have outs : n * fare lateLimit ≤ 2 ^ 17 * fare lateLimit := Nat.mul_le_mul_right _ few
-  have cost : fare lateLimit = 67141668 := by decide
+  have cost : fare lateLimit = 33587236 := by decide
   unfold lateCost FetchAll.fetchCost SigHashes.fullCost SigHashes.baseCost SigHashes.extraCost
     SigHashes.prevsCost SigHashes.seqsCost SigHashes.outputsCost
   generalize heap.charge (8 * 1) = x, heap.charge 256 = y, heap.charge 40 = z,
@@ -208,7 +208,7 @@ theorem late_budget {n : Nat} (few : n ≤ 2 ^ 17) :
 theorem stocked_late (l : Fits body i input sig pk) (r : Room ledge items)
     (single : body.inputs.val.length = 1) (right : out.scriptPubKey.code.val = pk)
     (deep : 1296 ≤ depth) (small : depth ≤ 2 ^ 40)
-    (rich : 9 * 10 ^ 12 + room ≤ 8 * (2 ^ 42 - 6081)) :
+    (rich : 9 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - 6081)) :
     HashesLate permissions (Services.loopLibrary arena) Relied (Lasting Relied old) respond heap
       (seat depth) room (stocked body i input sig pk items (lateGiven out))
       (asking flags i pk amount 0) f old 0 [out] costs.stack (fare lateLimit) lateLimit
@@ -239,7 +239,7 @@ theorem stocked_late (l : Fits body i input sig pk) (r : Room ledge items)
       rw [eq] at this
       exact this.symm
     have cost := late_budget l.bounds.outputs
-    have all : 9 * 10 ^ 12 + room ≤ 8 * (2 ^ 42 - arena.used w.mem) := by
+    have all : 9 * 10 ^ 12 + room ≤ 8 * (0xf1fff800000 - arena.used w.mem) := by
       have := range.2
       omega
     rw [outputs, heap, GoHeap.guarded_room cached, ← heap]

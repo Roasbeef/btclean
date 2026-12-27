@@ -6133,8 +6133,12 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state. For btcd on
-RV64 the hash functions are the linked ones.
+verdict of `scriptCheck`, with no condition on the machine state. The scripts
+have at most 10,000 bytes, and the witness is any one that fits in a block. For
+btcd on RV64 the hash functions are the linked ones. `accept_every_four` in the
+same file needs no limit on a script or a witness. It takes a transaction in a
+block within the weight limit. If `scriptCheck` accepts all its inputs, then all
+four binaries accept each of them.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6156,7 +6160,8 @@ the transaction hashes that the caller must have prepared.
   [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
   a caller with cached hashes.
   [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
-  them, for a transaction with one input.
+  them, for a transaction with one input. As on RV64, the witness is any one
+  that fits in a block.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.

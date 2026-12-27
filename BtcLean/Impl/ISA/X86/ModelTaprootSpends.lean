@@ -98,7 +98,7 @@ theorem engine_key_example (bounds : Spend.TxLimits tx.body)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 2000 ∧
+  have small : (tx.inputWitness i).length ≤ 4000000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by
     have := key_items shape
     omega

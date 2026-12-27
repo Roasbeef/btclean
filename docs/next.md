@@ -108,8 +108,8 @@ an empty table and meets the condition about the entries.
 
 **One concrete state meets all premises for btcd.** This rules out a
 contradiction between them. For RV64 see
-[`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
-Taproot with witness items of at most 10,000 bytes, and
+[`every_spend`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
+Taproot with any witness that fits in a block, and
 [`hashing_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller
 that passes the hashes or nil. In
 [`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) the same run
@@ -136,9 +136,12 @@ and one set of flags. Each binary has a concrete memory with its linked code and
 this spend, and all four give the verdict of `scriptCheck` there. No condition on
 a machine state remains.
 [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
-both scripts are complete and have at most 10,000 bytes, and the witness has at
-most 2,000 items of at most 10,000 bytes each and one MiB in total. The Go
-runtime, Core's storage functions and secp256k1 are concrete libraries that
+both scripts have at most 10,000 bytes, and the transaction and the witness fit
+in a block. `accept_every_four` in the same file has consensus rules as its only
+premises. It takes a transaction in a block within the weight limit, with one
+coin for each input and no negative amount. If `scriptCheck` accepts all its
+inputs, then all four binaries accept each of them, however long the scripts and
+the witness are. The Go runtime, Core's storage functions and secp256k1 are concrete libraries that
 follow their contracts. So are the hash functions, except those of btcd on RV64,
 where the run passes through the linked code.
 

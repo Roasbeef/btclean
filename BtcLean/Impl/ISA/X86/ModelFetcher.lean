@@ -73,7 +73,7 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
 
 /-- The example with a fetcher meets every premise about this fetcher. -/
 theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
-    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38849)) :
+    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetcher permissions Relied (Lasting Relied old) respond heap (seat depth) room
       (stocked body i input sig pk items (some one)) (asking flags i pk amount) f old 0 hash 0xc000
       (word sig.length) cap (word body.inputs.val.length) 0x1000000 0x4000 (table ledge)
@@ -115,12 +115,12 @@ theorem stocked_fetches (l : Fits body i input sig pk) (r : Room ledge items)
       omega
     exact ⟨.inr (.inl (by omega)), fun other => by have := records other; omega⟩
   rw [heap, GoHeap.guarded_room (cached_frozen (.single last) cached)]
-  change room ≤ 8 * (2 ^ 42 - arena.used s.mem)
+  change room ≤ 8 * (0xf1fff800000 - arena.used s.mem)
   omega
 
 /-- The caller in the example passes nil or a fetcher. -/
 theorem stocked_fetching (l : Fits body i input sig pk) (r : Room ledge items)
-    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38849)) :
+    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (0xf1fff800000 - 38849)) :
     Fetching permissions Relied (Lasting Relied old) respond heap (seat depth) room
       (stocked body i input sig pk items given) (asking flags i pk amount) f old 0 hash 0xc000
       (word sig.length) cap := by

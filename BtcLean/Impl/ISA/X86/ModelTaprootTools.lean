@@ -55,7 +55,7 @@ theorem tap_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : 
   have types (k : GoType) : (k.base, k.image) ∈ data := by
     cases k <;> simp [data, constants, descriptors, keyConstants, HashDriver.constants,
       OpCheckSig.tables, Wire.tagTables]
-  have large : 64 ≤ fare most ∧ 4 * most + 8199 ≤ fare most := by
+  have large : 64 ≤ fare most ∧ 2 * most + 8199 ≤ fare most := by
     unfold fare
     omega
   exact {

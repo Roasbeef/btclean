@@ -12242,6 +12242,7 @@ import BtcLean.Impl.ISA.HeapUnits
 import BtcLean.Impl.ISA.Spend.LongestLeaf
 import BtcLean.Impl.ISA.Spend.LongPushes
 import BtcLean.Impl.ISA.Spend.WitnessWeight
+import BtcLean.Impl.ISA.Spend.WitnessCode
 import BtcLean.Impl.ISA.LoopTapBase
 import BtcLean.Impl.ISA.X86.LeafNeeds
 import BtcLean.Impl.ISA.X86.LeafRates

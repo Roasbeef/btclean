@@ -96,8 +96,8 @@ part, NewEngine returns an engine, and Execute agrees with the full Script check
 The caller passes the signature cache `sc`. If it is not nil, then its code is
 linked, and for all inputs and memories that keep the inputs and their bytes its
 Exists finds only checks that pass and its Add returns, with `dc` bytes of stack
-and at most `feeC` from the heap. The ECDSA verifier gets the stack and the heap that the frames of the cache
-leave. -/
+and at most `feeC` from the heap. The ECDSA verifier gets the stack and the
+heap that the frames of the cache leave. -/
 theorem EngineCaller.spendsHeld
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩ sc)

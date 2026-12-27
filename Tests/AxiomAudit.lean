@@ -20008,6 +20008,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Tx.witnessSize_le
 #assert_axioms BtcLean.Impl.ISA.Spend.WitnessFits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_every_four
+#assert_axioms BtcLean.Impl.ISA.Spend.accept_every_four
+#assert_axioms BtcLean.Impl.ISA.Spend.SpendInRange.of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.SpendInRange.of_valid
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_transform
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_construct
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSha256.leads_reset

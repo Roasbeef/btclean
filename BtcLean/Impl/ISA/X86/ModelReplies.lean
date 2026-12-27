@@ -55,7 +55,7 @@ theorem skip_apart {top sp : Word} (low : top.toNat < 2 ^ 60) (user : sp.toNat <
   split <;> omega
 
 /-- The runtime answers every conversion of a script error. -/
-theorem box_runtime (few : arena.used start.mem + 43 ≤ 2 ^ 42) :
+theorem box_runtime (few : arena.used start.mem + 43 ≤ 0xf1fff800000) :
     Runtime permissions respond (Busy (arena.used start.mem)) start := by
   intro s run at_ _ _ _ link _ _
   have small := skip_small (arena.top s.mem) (s.regs 4)
@@ -91,7 +91,7 @@ theorem box_runtime (few : arena.used start.mem + 43 ≤ 2 ^ 42) :
 
 /-- After a conversion, a few more words are in use and the caches are valid. -/
 theorem converted (via : ViaConversion permissions protect respond link code ptr len start stop)
-    (few : arena.used start.mem + 43 ≤ 2 ^ 42) :
+    (few : arena.used start.mem + 43 ≤ 0xf1fff800000) :
     arena.used start.mem ≤ arena.used stop.mem ∧
       arena.used stop.mem ≤ arena.used start.mem + 43 ∧
         writerAssert.Cached permissions arena.heap stop.mem := by
@@ -102,7 +102,7 @@ theorem converted (via : ViaConversion permissions protect respond link code ptr
   have after := frozen_used rest
   have room : arena.heap.charge (skip (arena.top s.mem) (s.regs 4) + 24) ≤
       arena.heap.room s.mem := by
-    change 8 * _ ≤ 8 * (2 ^ 42 - arena.used s.mem)
+    change 8 * _ ≤ 8 * (0xf1fff800000 - arena.used s.mem)
     omega
   have mem : (next arena s).mem = arena.take s.mem (skip (arena.top s.mem) (s.regs 4) + 24)
       fun i => s.mem (s.regs 3 + word (i - skip (arena.top s.mem) (s.regs 4))) := by

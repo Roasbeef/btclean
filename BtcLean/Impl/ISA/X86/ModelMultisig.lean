@@ -36,7 +36,7 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting Fixed)
 
 variable {body : TxBody} {i depth k n : Nat} {input : TxIn} {sig pk : List UInt8} {c : Call}
   {cur : Cursor} {flags : Script.Flags} {a x : Word} {ctx : SpendContext} {script : List UInt8}
-  {sigs : List (List UInt8)}
+  {sigs : List (List UInt8)} {m : Memory}
 
 /-- The words of the engine in the example. -/
 private theorem engine_at (laid : Laid c cur) (few : k < 61) :
@@ -434,7 +434,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       exact this.trans_eq ins.symm⟩)
     (segwit := fun no => nomatch no) (parses := parses) (cached := called_cached)
     (room := cost.trans (by
-      change _ ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      change _ ≤ 8 * (0xf1fff800000 - arena.used s.mem)
       rw [used]
       decide))
   rw [signatures, publics] at out
