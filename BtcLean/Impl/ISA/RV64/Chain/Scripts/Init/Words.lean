@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Hasher
   Checked claims:
   * `spells_value`: a stored number of 64 bits is its encoding on the wire.
   * `leads_hasherCount`: the hasher gets the compact size of A1.
-  * `size_field`: how the size field of a script gives its length.
+  * `signed_size`: how the size field of a script gives its length.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -76,7 +76,7 @@ theorem leads_hasherCount (cover : lib.Covers (CoreSha.library p))
 
 /-- The size field of a script gives its length. For contents outside the object
 it has 29 more than the length. The code reads it as a signed number. -/
-theorem size_field {n : Nat} (small : n < 2 ^ 31) :
+theorem signed_size {n : Nat} (small : n < 2 ^ 31) :
     (BitVec.ofNat 32 n).signExtend 64 = BitVec.ofNat 64 n ∧
       28 < ((BitVec.ofNat 32 (n + 29)).signExtend 64).toNat ∧
         ((BitVec.ofNat 32 (n + 29)).signExtend 64).setWidth 32 - 29#32 = BitVec.ofNat 32 n := by

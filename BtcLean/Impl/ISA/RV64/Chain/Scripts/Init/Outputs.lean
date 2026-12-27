@@ -225,7 +225,7 @@ private theorem roundScript (cover : lib.Covers (CoreSha.library p))
   · have size1 : readLE h1 (a + 36#64) 4 = BitVec.ofNat 64 x.scriptPubKey.code.val.length :=
       field.trans size
     rv_run code' 98 108 116 138 166
-    rw [half, (size_field short).1]
+    rw [half, (signed_size short).1]
     refine leads_branch (fun _ => ?_) fun no => ?_
     rotate_left
     · rw [toNat_small (by omega)] at no
@@ -247,14 +247,14 @@ private theorem roundScript (cover : lib.Covers (CoreSha.library p))
       omega
     rv_run code' 98 108 116 138 166
     rw [more29]
-    refine leads_branch (fun yes => absurd yes (Nat.not_le.mpr (size_field short).2.1))
+    refine leads_branch (fun yes => absurd yes (Nat.not_le.mpr (signed_size short).2.1))
       fun _ => ?_
     rv_run code' 98 108 116 138 166
     have less (y : Word) :
         (y + 18446744073709551587#64).setWidth 32 = y.setWidth 32 - 29#32 := by
       rw [BitVec.setWidth_add _ _ (by decide), BitVec.sub_eq_add_neg]
       exact congrArg (y.setWidth 32 + ·) (by decide)
-    simp only [less, (size_field short).2.2, (size_field short).1]
+    simp only [less, (signed_size short).2.2, (signed_size short).1]
     refine leads_branch (fun zero => ?_) fun more => ?_
     · exact skip (zeroLength zero) (by rv_fact) (by rv_fact) (by rv_keeps)
     · rv_run code' 98 108 116 138 166
@@ -332,7 +332,7 @@ private theorem outputsStep (cover : lib.Covers (CoreSha.library p))
   · have size1 : readLE h1 (a + 36#64) 4 = BitVec.ofNat 64 x.scriptPubKey.code.val.length :=
       field.trans size
     rv_run code' 98 108 116 138 166
-    rw [half, (size_field short).1]
+    rw [half, (signed_size short).1]
     refine leads_branch (fun _ => ?_) fun no => ?_
     rotate_left
     · rw [toNat_small (by omega)] at no
@@ -348,7 +348,7 @@ private theorem outputsStep (cover : lib.Covers (CoreSha.library p))
       omega
     rv_run code' 98 108 116 138 166
     rw [more29]
-    refine leads_branch (fun yes => absurd yes (Nat.not_le.mpr (size_field short).2.1))
+    refine leads_branch (fun yes => absurd yes (Nat.not_le.mpr (signed_size short).2.1))
       fun _ => ?_
     have less (y : Word) :
         (y + 18446744073709551587#64).setWidth 32 = y.setWidth 32 - 29#32 := by

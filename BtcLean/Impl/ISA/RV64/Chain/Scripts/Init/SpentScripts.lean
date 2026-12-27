@@ -227,7 +227,7 @@ private theorem scriptsStep (cover : lib.Covers (CoreSha.library p))
   rcases row.place with ⟨inline, at_⟩ | ⟨long, pointer, -⟩
   · rw [ite_eq_left inline] at size
     have plain : (BitVec.ofNat 32 out.1.length).signExtend 64 =
-        BitVec.ofNat 64 out.1.length := (size_field (by omega)).1
+        BitVec.ofNat 64 out.1.length := (signed_size (by omega)).1
     rv_run code' 88 90 102 114 124 154
     rw [half _ (by omega), plain]
     refine leads_branch (fun _ => ?_) fun no => ?_
@@ -403,6 +403,42 @@ private theorem scriptsLoop (cover : lib.Covers (CoreSha.library p))
       rw [List.append_assoc] at hashed
       exact hashed
 
+/-- The size field of a script has 32 bits, so a script of the outputs is short. -/
+theorem OutputsAt.script_short (outputs : OutputsAt p H b outs m) (j : Nat) (lt : j < outs.length) :
+    outs[j].1.length + 29 < 2 ^ 32 := by
+  have row := outputs.rows j lt
+  by_cases long : outs[j].1.length ≤ 28
+  · omega
+  have inside : (outs[j].2, outs[j].1.length) ∈
+      outs.flatMap fun o => scriptBlock o.2 o.1.length := by
+    refine List.mem_flatMap.mpr ⟨_, List.getElem_mem lt, ?_⟩
+    rw [scriptBlock, ite_eq_right long]
+    exact List.mem_singleton_self _
+  have field := row.size
+  rw [ite_eq_right long] at field
+  have low := four_lt m (b + BitVec.ofNat 64 (40 * j + 8) + 28#64)
+  rw [field, BitVec.toNat_ofNat] at low
+  have wrap := row.wrap
+  have far : Apart (b, 40 * outs.length) (outs[j].2, outs[j].1.length) :=
+    List.rel_of_pairwise_cons outputs.gaps inside
+  have first : Hits (b, 40 * outs.length) b := by
+    change (b - b).toNat < 40 * outs.length
+    rw [BitVec.sub_self]
+    change 0 < 40 * outs.length
+    omega
+  have later : Hits (b, 40 * outs.length) (b + 29#64) := by
+    change (b + 29#64 - b).toNat < 40 * outs.length
+    rw [BitVec.add_comm, BitVec.add_sub_cancel]
+    change 29 < 40 * outs.length
+    omega
+  have one : ¬(b - outs[j].2).toNat < outs[j].1.length := far _ first
+  have two : ¬(b + 29#64 - outs[j].2).toNat < outs[j].1.length := far _ later
+  have : outs[j].1.length < 2 ^ 64 - 29 := by
+    apply Nat.lt_of_not_le
+    intro huge
+    bv_omega
+  omega
+
 /-- The records of the outputs, apart from the stack of the function. -/
 private theorem records (outputs : OutputsAt p H b outs m)
     (off : ∀ g ∈ outputRanges b outs, Apart (sp - 4096#64, 4272) g) :
@@ -433,33 +469,7 @@ private theorem records (outputs : OutputsAt p H b outs m)
   have block : 28 < outs[j].1.length →
       (outs[j].2, outs[j].1.length) ∈ outputRanges b outs :=
     fun long => List.mem_cons_of_mem _ (inside long)
-  have small : outs[j].1.length + 29 < 2 ^ 32 := by
-    by_cases long : outs[j].1.length ≤ 28
-    · omega
-    have field := row.size
-    rw [ite_eq_right long] at field
-    have low := four_lt m (b + BitVec.ofNat 64 (40 * j + 8) + 28#64)
-    rw [field, BitVec.toNat_ofNat] at low
-    have wrap := row.wrap
-    have far : Apart (b, 40 * outs.length) (outs[j].2, outs[j].1.length) :=
-      List.rel_of_pairwise_cons outputs.gaps (inside (by omega))
-    have first : Hits (b, 40 * outs.length) b := by
-      change (b - b).toNat < 40 * outs.length
-      rw [BitVec.sub_self]
-      change 0 < 40 * outs.length
-      omega
-    have later : Hits (b, 40 * outs.length) (b + 29#64) := by
-      change (b + 29#64 - b).toNat < 40 * outs.length
-      rw [BitVec.add_comm, BitVec.add_sub_cancel]
-      change 29 < 40 * outs.length
-      omega
-    have one : ¬(b - outs[j].2).toNat < outs[j].1.length := far _ first
-    have two : ¬(b + 29#64 - outs[j].2).toNat < outs[j].1.length := far _ later
-    have : outs[j].1.length < 2 ^ 64 - 29 := by
-      apply Nat.lt_of_not_le
-      intro huge
-      bv_omega
-    omega
+  have small := outputs.script_short j lt
   refine ⟨at_ ▸ object, ?_, ?_, small, row.same, at_ ▸ whole.mono_right part,
     fun long => (off _ (block long)).mono (by region)⟩
   · rw [show b + BitVec.ofNat 64 (40 * j) + 36#64 =
