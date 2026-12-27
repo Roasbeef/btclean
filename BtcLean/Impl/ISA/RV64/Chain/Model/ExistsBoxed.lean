@@ -153,8 +153,8 @@ theorem exists_boxed (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 256)
       extend.globals (globals_loaded small'), ⟨show 0x5c73a2 % 1 = 0 by decide,
       show 0x5c73a2 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩,
       extend.opcodes (opcodes_loaded small')⟩
-  refine ⟨S, _, boxList n, fun k one two thread => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, libs, ready,
-    ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,
+  refine ⟨S, _, boxList n, fun k one two thread => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, libs,
+    ready, ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,
       fun _ _ => trivial⟩, show 0x28000008 + spill ≤ 2 ^ 64 by omega, fun i lt => ?_⟩,
     ⟨first.shown (by decide) (by omega), first.within (by omega), ?_, ?_, ?_, ?_, flag⟩, ?_, ?_,
     ⟨_, _, _, r1.left.big (by decide) less.le⟩, rest⟩

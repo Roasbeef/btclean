@@ -281,3 +281,8 @@ BtcdSigOpsRV64	btcdRV64	CountScript	github.com/btcsuite/btcd/txscript/v2.countSi
 BtcdSigOpsRV64	btcdRV64	CountTx	github.com/btcsuite/btcd/blockchain.CountSigOps	-	-
 BtcdSigOpsRV64	btcdRV64	ConcatJump	runtime.concatstring4-tramp1	-	-
 BtcdSigOpsRV64	btcdRV64	ScriptErrorType	-	0x51b880	48
+BtcdWitnessRV64	btcdRV64	ExtractWitness	github.com/btcsuite/btcd/blockchain.ExtractWitnessCommitment	-	-
+BtcdWitnessRV64	btcdRV64	CheckWitness	github.com/btcsuite/btcd/blockchain.ValidateWitnessCommitment	-	-
+BtcdWitnessRV64	btcdRV64	DoubleHashSlice	github.com/btcsuite/btcd/chainhash/v2.DoubleHashB	-	-
+BtcdWitnessRV64	btcdRV64	Sum256Jump	crypto/sha256.Sum256-tramp0	-	-
+BtcdWitnessRV64	btcdRV64	HashBytesType	-	0x4a8820	48

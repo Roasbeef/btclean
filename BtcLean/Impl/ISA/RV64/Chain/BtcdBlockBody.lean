@@ -147,8 +147,8 @@ theorem leads_sanityBody (libs : SanityLibs G S V p times) (room : SanityRoom G 
   have skirts := now.skirts
   go_run 1450
   refine leads_sanitySigOps rt token opcodes room (by omega) c.txs (i := 0) (done := 0) (by omega)
-    (by sanity_state) ?_ (by simpa only [↓readPut, at6] using items) scripts (by tx_fact) (by tx_fact)
-    (by tx_fact) (by decide) (fun no q heap st => ?_) fun sigs q heap st => ?_
+    (by sanity_state) ?_ (by simpa only [↓readPut, at6] using items) scripts (by tx_fact)
+    (by tx_fact) (by tx_fact) (by decide) (fun no q heap st => ?_) fun sigs q heap st => ?_
   · exact slots.2
   · refine bodyVerdict_error (fun all => ?_) (blockError_sigOps rt gl room st)
     have := all.sigOps
@@ -156,7 +156,8 @@ theorem leads_sanityBody (libs : SanityLibs G S V p times) (room : SanityRoom G 
     simp only [Consensus.witnessScaleFactor, Consensus.maxBlockSigOpsCost] at this
     omega
   have body : BodyChecked b := by
-    refine ⟨⟨txs ▸ some, ?_, ?_⟩, ?_, ?_, fun tx mem => each tx (txs ▸ mem), txs ▸ root, txs ▸ unique, ?_⟩
+    refine ⟨⟨txs ▸ some, ?_, ?_⟩, ?_, ?_, fun tx mem => each tx (txs ▸ mem),
+      txs ▸ root, txs ▸ unique, ?_⟩
     · simp only [Consensus.witnessScaleFactor, Consensus.maxBlockWeight, ← txs]
       omega
     · simp only [Consensus.witnessScaleFactor, Consensus.maxBlockWeight]
