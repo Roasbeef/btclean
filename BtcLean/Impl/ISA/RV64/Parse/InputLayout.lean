@@ -26,7 +26,7 @@ open Chain Wide
 /-- An input record of 104 bytes. Four bytes behind the number of the output and
 four bytes behind the sequence number are padding. The header of the witness
 stack behind them is zero. -/
-def inputLayout : Layout TxIn where
+def inputLayout : RowLayout TxIn where
   holds := InputAt
   step := 104
   live i := i < 36 ∨ 40 ≤ i ∧ i < 76 ∨ 80 ≤ i

@@ -22,7 +22,7 @@ open Chain Wide
 
 /-- The vector with the header at `h` has its records in a block at `d`, which
 was not in use in the memory `m`. -/
-structure OpenVector {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layout α) (m : Memory)
+structure OpenVector {p : Permissions} {α : Type} (H : Heap (Data p)) (L : RowLayout α) (m : Memory)
     (h d : Word) (xs : List α) (heap : Memory) : Prop where
   /-- The start of the records. -/
   first : readLE heap h 8 = d
@@ -35,7 +35,7 @@ structure OpenVector {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layo
   /-- The records. -/
   rows : AllMade H L (Far H m d (L.step * xs.length)) d xs heap
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α} {m heap out : Memory}
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : RowLayout α} {m heap out : Memory}
   {h d : Word} {xs : List α} {S : List (Word × Nat)} {c : Nat}
 
 /-- The vector is finished. -/

@@ -20,7 +20,7 @@ open CoreSpend (Data)
 open Chain Wide
 
 /-- An output record of 40 bytes. -/
-def outputLayout : Layout TxOut where
+def outputLayout : RowLayout TxOut where
   holds := OutputAt
   step := 40
   live _ := True

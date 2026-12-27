@@ -21,7 +21,7 @@ open CoreSpend (Data)
 open Chain Wide
 
 /-- A block object without the fields for its checks. -/
-def blockLayout : Layout BtcLean.Block where
+def blockLayout : RowLayout BtcLean.Block where
   holds := BlockAt
   step := 104
   live _ := True

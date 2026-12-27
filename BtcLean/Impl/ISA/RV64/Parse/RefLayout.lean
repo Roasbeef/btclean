@@ -18,7 +18,7 @@ open Chain Wide
 
 /-- A shared pointer to a transaction. The second word is the address of the
 counter. -/
-def refLayout : Layout Tx where
+def refLayout : RowLayout Tx where
   holds := TxRefAt
   step := 16
   live _ := True

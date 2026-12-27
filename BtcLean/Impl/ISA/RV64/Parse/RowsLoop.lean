@@ -24,14 +24,14 @@ open Chain Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b h d : Word}
   {size low deep n k w c c' cap : Nat} {bs rest rest' : List UInt8} {m heap out : Memory}
-  {r : Nat → Word} {α : Type} [Codec α] {L : Layout α} {xs : List α} {x : α}
+  {r : Nat → Word} {α : Type} [Codec α] {L : RowLayout α} {xs : List α} {x : α}
 
 /-- The facts at the start of each round of a loop that reads `n` records. The
 reader started in the memory `m`. The vector with its header at `h` has the
 records `xs` in a block for `cap` records at `d`, and `k` records are left. The
 used stack has `low` bytes below the saved registers. -/
 structure RowsLoop (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v : Word)
-    (L : Layout α) (r : Nat → Word) (m : Memory) (a b h : Word) (size low deep w n : Nat)
+    (L : RowLayout α) (r : Nat → Word) (m : Memory) (a b h : Word) (size low deep w n : Nat)
     (bs : List UInt8) (d : Word) (cap c : Nat) (xs : List α) (k : Nat) (rest : List UInt8)
     (heap : Memory) : Prop where
   /-- The code, the library and the constants. -/

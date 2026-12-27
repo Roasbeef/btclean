@@ -38,7 +38,7 @@ structure RowSpot {p : Permissions} (H : Heap (Data p)) (r : Nat → Word) (a b 
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b h d : Word}
   {size low deep n k w c cap : Nat} {bs rest : List UInt8} {m heap : Memory}
-  {r : Nat → Word} {α : Type} [Codec α] {L : Layout α} {xs : List α}
+  {r : Nat → Word} {α : Type} [Codec α] {L : RowLayout α} {xs : List α}
 
 /-- The next record has a place. -/
 theorem RowsLoop.spot (s : RowsLoop p lib H cell kind v L r m a b h size low deep w n bs d cap c

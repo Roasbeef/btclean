@@ -18,20 +18,20 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend (Data)
 open Chain Wide
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α} {c n step : Nat}
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : RowLayout α} {c n step : Nat}
   {far set : Word → Prop} {a b d h : Word} {x : α} {xs : List α} {m heap out : Memory}
   {S gone : List (Word × Nat)} {row : Word → α → Memory → Prop}
 
 /-- A vector is a header of 24 bytes. The reader of a finished vector looks at
 the first 16. -/
-def vectorLayout (L : Layout α) : Layout (List α) where
+def vectorLayout (L : RowLayout α) : RowLayout (List α) where
   holds p a xs m := VectorAt p (L.holds p) L.step a xs m
   step := 24
   live i := i < 16
   mono t h := t.vector (fun _ _ => L.mono t) h
 
 /-- The records from `b` on represent the values `xs`. -/
-def AllMade (H : Heap (Data p)) (L : Layout α) (far : Word → Prop) (b : Word) (xs : List α)
+def AllMade (H : Heap (Data p)) (L : RowLayout α) (far : Word → Prop) (b : Word) (xs : List α)
     (m : Memory) : Prop :=
   ∀ i, ∀ lt : i < xs.length, Made H L far (b + BitVec.ofNat 64 (L.step * i)) xs[i] m
 

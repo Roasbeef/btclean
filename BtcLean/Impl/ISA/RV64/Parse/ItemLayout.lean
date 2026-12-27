@@ -22,7 +22,7 @@ open Chain Wide
 
 /-- An item of a witness stack has a header of 24 bytes. The reader of a
 finished item looks at the first 16. -/
-def itemLayout : Layout (CountedList UInt8) where
+def itemLayout : RowLayout (CountedList UInt8) where
   holds p a x m := ItemAt p a x.val m
   step := 24
   live i := i < 16

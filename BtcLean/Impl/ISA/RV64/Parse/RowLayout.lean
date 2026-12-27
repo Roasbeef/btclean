@@ -12,7 +12,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open Chain Wide
 
 /-- A kind of record that represents values of type `α`. -/
-structure Layout (α : Type) where
+structure RowLayout (α : Type) where
   /-- The record at an address represents a value, and the program never writes
   its bytes. -/
   holds : Permissions → Word → α → Memory → Prop

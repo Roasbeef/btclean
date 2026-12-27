@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Since
-import BtcLean.Impl.ISA.RV64.Parse.Layout
+import BtcLean.Impl.ISA.RV64.Parse.RowLayout
 
 /-!
   # Objects that a reader has built on RV64
@@ -31,7 +31,7 @@ def Moved (live : Nat → Prop) (step : Nat) (m out : Memory) (b a : Word) : Pro
 
 /-- The record at `a` represents `x`, and its long parts are outside the set
 `far`. -/
-def Made {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layout α) (far : Word → Prop)
+def Made {p : Permissions} {α : Type} (H : Heap (Data p)) (L : RowLayout α) (far : Word → Prop)
     (a : Word) (x : α) (m : Memory) : Prop :=
   L.extra (fun i => m (a + word i)) ∧
   ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬far y) ∧
@@ -39,7 +39,7 @@ def Made {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layout α) (far 
       (∀ y, parts y → out y = m y) →
       L.holds (shut p fun y => parts y ∨ Hits (b, L.step) y) b x out
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α} {c n : Nat}
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : RowLayout α} {c n : Nat}
   {far set : Word → Prop} {a b d : Word} {x : α} {m heap out : Memory}
   {S gone : List (Word × Nat)} {live : Nat → Prop}
 

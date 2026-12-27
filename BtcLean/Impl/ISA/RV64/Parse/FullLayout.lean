@@ -24,14 +24,14 @@ open CoreSpend (Data)
 open Chain Wide
 
 /-- An input record without its witness stack. -/
-def bodyLayout : Layout TxIn where
+def bodyLayout : RowLayout TxIn where
   holds := InputAt
   step := 104
   live i := i < 36 ∨ 40 ≤ i ∧ i < 76
   mono := Tighter.input
 
 /-- An input record with its witness stack. -/
-def fullLayout : Layout SegwitInput where
+def fullLayout : RowLayout SegwitInput where
   holds p a x m := InputAt p a x.input m ∧ stackLayout.holds p (a + 80#64) x.witness.val m
   step := 104
   live i := i < 36 ∨ 40 ≤ i ∧ i < 76 ∨ 80 ≤ i

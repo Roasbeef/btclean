@@ -84,7 +84,7 @@ set_option maxRecDepth 65536 in
 theorem hashOutputs {ins : CountedList TxOut} (sink : HashSink p r (r 11) h 4320 m)
     (short : message.length < 2 ^ 63) (few : ins.val.length < 2 ^ 32)
     (s : Hashing p lib cell h r m message (Codec.encode ins ++ left) heap)
-    (vector : VectorAt p (OutputAt p) 40 (r 10 + 24#64) ins.val heap) 
+    (vector : VectorAt p (OutputAt p) 40 (r 10 + 24#64) ins.val heap)
     (regs : HashRegs r cell flag u) :
     Leads p lib ⟨coreRV64HashTxBase + 224#64, u, heap⟩ fun t =>
       t.pc = coreRV64HashTxBase + 350#64 ∧ HashRegs r cell flag t.regs ∧

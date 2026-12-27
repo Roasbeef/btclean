@@ -20,7 +20,7 @@ open Chain Wide
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b h d e : Word}
   {size low deep n k w c u cap big : Nat} {bs rest : List UInt8}
   {m heap m1 m2 m3 out : Memory} {S T gone : List (Word × Nat)}
-  {r : Nat → Word} {α : Type} [Codec α] {L : Layout α} {xs : List α}
+  {r : Nat → Word} {α : Type} [Codec α] {L : RowLayout α} {xs : List α}
 
 /-- The request may use more of the stack. -/
 theorem grant_parts (g : H.Grant S heap m1 n e) (inside : ∀ q ∈ S, ∃ t ∈ T, Part q t) :

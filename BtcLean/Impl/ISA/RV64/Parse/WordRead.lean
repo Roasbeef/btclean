@@ -52,10 +52,10 @@ theorem word32_none (few : bs.length < 4) : Codec.decode (α := UInt32) bs = non
 /-- The hash and its bytes. -/
 theorem hash_some (enough : 32 ≤ bs.length) : ∃ h : Hash256,
     Codec.decode bs = some (h, bs.drop 32) ∧ h.bytes = bs.take 32 :=
-  ⟨⟨bs.take 32, List.length_take_of_le enough⟩, dif_pos enough, rfl⟩
+  ⟨⟨bs.take 32, List.length_take_of_le enough⟩, dite_eq_left enough, rfl⟩
 
 /-- Fewer bytes are not enough. -/
 theorem hash_none (few : bs.length < 32) : Codec.decode (α := Hash256) bs = none :=
-  dif_neg (by omega)
+  dite_eq_right (by omega)
 
 end BtcLean.Impl.ISA.RV64.Parse

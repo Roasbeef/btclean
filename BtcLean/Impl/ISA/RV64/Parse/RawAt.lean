@@ -42,14 +42,14 @@ theorem Tighter.raw (t : Tighter p q) (h : RawAt p a tx m) : RawAt q a tx m :=
     outputs := t.vector (fun _ _ => t.output) h.outputs }
 
 /-- The object of 56 bytes. The capacities of the vectors do not matter. -/
-def rawLayout : Layout Tx where
+def rawLayout : RowLayout Tx where
   holds := RawAt
   step := 56
   live i := i < 16 ∨ 24 ≤ i ∧ i < 40 ∨ 48 ≤ i
   mono := Tighter.raw
 
 /-- The object with the hashes, of 128 bytes. -/
-def txLayout : Layout Tx where
+def txLayout : RowLayout Tx where
   holds := TxAt
   step := 128
   live i := i < 16 ∨ 24 ≤ i ∧ i < 40 ∨ 48 ≤ i ∧ i < 121

@@ -85,7 +85,6 @@ theorem outputBatches (site : ReaderSite p r a b h size 4592 24)
       exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_keeps⟩
     · rw [toNat_small (by omega)]
-      change _ ≤ 230584300921369395
       omega
   · rv_run code' 140
     refine leads_branch (fun _ => ?_) fun no => absurd ?_ no
@@ -94,7 +93,6 @@ theorem outputBatches (site : ReaderSite p r a b h size 4592 24)
       exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_keeps⟩
     · rw [toNat_small (by omega)]
-      change _ ≤ 230584300921369395
       omega
 
 end BtcLean.Impl.ISA.RV64.Parse

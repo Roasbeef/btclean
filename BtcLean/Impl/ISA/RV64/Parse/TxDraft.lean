@@ -55,7 +55,7 @@ def TxDrafted (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind v
     TxDraft p lib H cell kind v r m a b size o ver most tail c rest xs ys make t.regs t.mem) ∨
   (decodeRest ver tail = none ∧ Thrown t)
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α} {far : Word → Prop}
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : RowLayout α} {far : Word → Prop}
   {m heap : Memory} {h d : Word} {ins : List TxIn}
 
 /-- A header of zeros. -/

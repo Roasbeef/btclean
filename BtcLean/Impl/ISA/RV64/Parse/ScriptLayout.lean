@@ -18,7 +18,7 @@ open CoreSpend (Data)
 open Chain Wide
 
 /-- A script object of 32 bytes. -/
-def scriptLayout : Layout (List UInt8) where
+def scriptLayout : RowLayout (List UInt8) where
   holds := ScriptAt
   step := 32
   live _ := True

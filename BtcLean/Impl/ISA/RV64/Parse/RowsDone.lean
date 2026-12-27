@@ -18,7 +18,7 @@ open Chain Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b h d : Word}
   {size low deep w c : Nat} {bs rest tail : List UInt8} {m heap : Memory} {r : Nat → Word}
-  {α : Type} [Codec α] {L : Layout α} {xs : List α} {x : UInt64}
+  {α : Type} [Codec α] {L : RowLayout α} {xs : List α} {x : UInt64}
 
 /-- The finished vector. -/
 theorem RowsLoop.done (s : RowsLoop p lib H cell kind v L r m a b h size low deep w x.toNat tail d

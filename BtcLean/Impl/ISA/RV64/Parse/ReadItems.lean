@@ -21,7 +21,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind v a b 
   {size n : Nat} {bs tail : List UInt8} {x : UInt64} {m heap : Memory} {r u : Nat → Word}
 
 /-- A witness stack is a vector of items. -/
-abbrev stackLayout : Layout (List (CountedList UInt8)) := vectorLayout itemLayout
+abbrev stackLayout : RowLayout (List (CountedList UInt8)) := vectorLayout itemLayout
 
 /-- The outcome for one witness stack. The locals of the function keep their
 values. -/

@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Parse.Shut
 
 /-!
-  # Layout predicates with fewer writable bytes
+  # RowLayout predicates with fewer writable bytes
 
   Checked claims:
   * Every layout predicate of a transaction holds with fewer writable bytes.

@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Chain Wide
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α}
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : RowLayout α}
   {m mid heap out : Memory} {h d : Word} {xs : List α} {S : List (Word × Nat)} {c : Nat}
 
 /-- The block was not in use earlier. -/

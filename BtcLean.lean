@@ -391,7 +391,6 @@ import BtcLean.Impl.ISA.RV64.Parse.ItemReserve
 import BtcLean.Impl.ISA.RV64.Parse.ItemRound
 import BtcLean.Impl.ISA.RV64.Parse.ItemShift
 import BtcLean.Impl.ISA.RV64.Parse.ItemStart
-import BtcLean.Impl.ISA.RV64.Parse.Layout
 import BtcLean.Impl.ISA.RV64.Parse.Made
 import BtcLean.Impl.ISA.RV64.Parse.MadeRaw
 import BtcLean.Impl.ISA.RV64.Parse.MadeRows
@@ -436,6 +435,7 @@ import BtcLean.Impl.ISA.RV64.Parse.RefRound
 import BtcLean.Impl.ISA.RV64.Parse.RefShift
 import BtcLean.Impl.ISA.RV64.Parse.RefsAt
 import BtcLean.Impl.ISA.RV64.Parse.RowBlock
+import BtcLean.Impl.ISA.RV64.Parse.RowLayout
 import BtcLean.Impl.ISA.RV64.Parse.RowSpot
 import BtcLean.Impl.ISA.RV64.Parse.RowsDone
 import BtcLean.Impl.ISA.RV64.Parse.RowsGrow
