@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 set_option maxRecDepth 65536 in
 /-- Nobody checked the work of the chain of the header. -/
 theorem refuse_work (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 20 ≤ cost) (regs : Asking r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 253#64, u, g, heap, fs⟩

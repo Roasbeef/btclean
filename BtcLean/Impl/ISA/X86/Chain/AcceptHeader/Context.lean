@@ -48,7 +48,7 @@ def ContextResult (p : Permissions) (H : Heap (UserData p)) (P : HeaderChainPara
 
 set_option maxRecDepth 65536 in
 /-- The function checks the header in the context of the previous block. -/
-theorem accept_context (site : Site p lib H P genesis I x fs a c cost r m)
+theorem accept_context (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R)
     (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + 30 ≤ cost)
     (mem : y ∈ I.nodes) (small : I.nodes.length < 2 ^ 31)

@@ -32,7 +32,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 
 set_option maxRecDepth 65536 in
 /-- The first part of the function. -/
-theorem accept_start (site : Site p lib H P genesis I x fs a c cost r m)
+theorem accept_start (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (cover : Cover p lib H shows log c) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase, r, g, m, fs⟩ fun s =>
       s.fsBase = fs ∧ Inside p H fs x [stackOf r] 0 [] r m s.mem ∧ Regs c r s.regs s.mem ∧

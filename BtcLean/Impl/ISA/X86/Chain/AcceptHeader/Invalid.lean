@@ -178,7 +178,7 @@ local macro "reject_called " now:ident site:ident cover:ident all:ident verdict:
 set_option maxRecDepth 65536 in
 /-- The block of the header failed before. -/
 theorem reject_known (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting r w heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 684#64, w, g, heap, fs⟩
@@ -191,7 +191,7 @@ theorem reject_known (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- Nobody checked the proof of work of the whole chain. -/
 theorem reject_work (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting r w heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 288#64, w, g, heap, fs⟩
@@ -204,7 +204,7 @@ theorem reject_work (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous header is not in the index. -/
 theorem reject_missing (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting r w heap ∧ w 13 = r 4 - 136#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1972#64, w, g, heap, fs⟩
@@ -218,7 +218,7 @@ theorem reject_missing (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- The previous block failed. -/
 theorem reject_failed (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting r w heap ∧ w 13 = r 4 - 136#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1281#64, w, g, heap, fs⟩
@@ -232,7 +232,7 @@ theorem reject_failed (now : Inside p H fs x R d [] r m heap)
 set_option maxRecDepth 65536 in
 /-- A block before the previous block failed. -/
 theorem reject_branch (now : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (fresh : FreshState (user p) H (r 2) heap)
     (few : d + 4 ≤ cost) (regs : Rejecting r w heap ∧ w 13 = r 4 - 136#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1778#64, w, g, heap, fs⟩

@@ -56,8 +56,9 @@ private theorem ancestor_mem {es : Branch} {h : Nat} (lt : h < es.length) :
   exact ⟨e, List.mem_of_mem_drop (show e ∈ es.below h by simp [eq]), by rw [eq]; rfl⟩
 
 /-- The function returns to the loop with the next node `z`. -/
-private theorem scan_next (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
-    (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (split : I.failed.list = xs ++ z :: ys)
+private theorem scan_next (site : Site p (user p) lib H P genesis I x fs a c cost r m)
+    (all : stackOf r ∈ R) (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q)
+    (split : I.failed.list = xs ++ z :: ys)
     (u2 : u 2 = z) (state : Cleared p H fs x c y R d r m u heap)
     (s4 : readLE heap (r 4 - 224#64) 8 = c + 3272#64) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1488#64, u, g, heap, fs⟩
@@ -125,7 +126,7 @@ def ScanResult (p : Permissions) (H : Heap (UserData p)) (fs : Word) (I : Header
         (Spoiled p H fs x c y (I.failedKey n) R d r m) s
 
 section
-variable (site : Site p lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
+variable (site : Site p (user p) lib H P genesis I x fs a c cost r m) (all : stackOf r ∈ R)
   (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (mem : y ∈ I.nodes)
 
 include site all gap mem

@@ -30,7 +30,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 
 /-- The local variables survive a check. -/
 private theorem beside (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) {e : Nat} {out : Memory}
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) {e : Nat} {out : Memory}
     (step : Since H [] [(r 2, 72), floor r] e heap out) :
     Copy heap out (r 4 - 232#64) (r 4 - 232#64) 64 := by
   have stack := site.stack
@@ -38,7 +38,8 @@ private theorem beside (h : Inside p H fs x R d [] r m heap)
     simpa using ⟨site.stateGap.symm.mono_right (by region), by region⟩)
 
 section
-variable (now : Inside p H fs x R d [] r m heap) (site : Site p lib H P genesis I x fs a c cost r m)
+variable (now : Inside p H fs x R d [] r m heap)
+  (site : Site p (user p) lib H P genesis I x fs a c cost r m)
   (cover : Cover p lib H shows log c) (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R)
   (fresh : FreshState (user p) H (r 2) heap) (push : Changes [AcceptHeader.deep r] heap old)
   (link : Canonical (readLE old (w 4) 8)) (df : Forward w) (w4 : w 4 = r 4 - 240#64)

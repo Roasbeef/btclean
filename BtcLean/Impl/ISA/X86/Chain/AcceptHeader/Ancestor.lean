@@ -40,7 +40,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 set_option maxRecDepth 65536 in
 /-- The function rejects the header after the loop. -/
 theorem refuse_marks (marked : Marked p H fs c I x (R ++ markParts I c) d r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
     (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R) (few : d + 20 ≤ cost)
     (regs : Asking r u heap) :
     Leads p lib ⟨coreAMD64AcceptBlockHeaderBase + 1646#64, u, g, heap, fs⟩
@@ -48,8 +48,8 @@ theorem refuse_marks (marked : Marked p H fs c I x (R ++ markParts I c) d r m he
         (Marred p H fs c I R (d + 20) r m)) := by
   obtain ⟨now, ⟨t, key, index, origin⟩, fresh⟩ := marked
   have clear := site.marked_gap (key := key) origin
-  have site' := (site.less (few := d + 20) few).later now.texts.step now.same now.frame.link fresh
-    index site.known clear
+  have site' := (site.less (few := d + 20) few).later now.texts.step now.same (by simp)
+    now.frame.link fresh index site.known clear
   refine from_there (refuse_branch (R := [stackOf r, (r 2, 72)]) now.restart site' cover (by simp)
     (by simp) fresh (by omega) regs) ?_
   intro v g out refused
@@ -63,7 +63,8 @@ theorem refuse_marks (marked : Marked p H fs c I x (R ++ markParts I c) d r m he
   rwa [Nat.zero_add] at done
 
 section
-variable (site : Site p lib H P genesis I x fs a c cost r m) (cover : Cover p lib H shows log c)
+variable (site : Site p (user p) lib H P genesis I x fs a c cost r m)
+  (cover : Cover p lib H shows log c)
   (all : stackOf r ∈ R) (verdict : (r 2, 72) ∈ R)
   (gap : ∀ s ∈ R, ∀ q ∈ I.parts c, Apart s q) (few : d + I.nodes.length + 20 ≤ cost)
   (mem : y ∈ I.nodes)

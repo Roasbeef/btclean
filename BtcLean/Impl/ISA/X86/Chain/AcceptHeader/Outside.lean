@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {P : HeaderCh
 
 /-- A step that changes the stack below the frame or places outside the frame. -/
 theorem Inside.other (h : Inside p H fs x R d [] r m heap)
-    (site : Site p lib H P genesis I x fs a c cost r m)
+    (site : Site p (user p) lib H P genesis I x fs a c cost r m)
     (step : Since H [] S e heap out) (same : Frozen (user p) heap out)
     (inside : ∀ q ∈ S, (∃ s ∈ R, Part q s) ∨ Unused H m q)
     (gap : ∀ q ∈ S, Part q (AcceptHeader.deep r) ∨ Apart (wholeOf r) q) :
