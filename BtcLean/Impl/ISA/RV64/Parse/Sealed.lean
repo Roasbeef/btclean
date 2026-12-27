@@ -77,7 +77,10 @@ theorem Leads.unseal (sha : lib.Covers (CoreSha.library p)) (bytes : lib.Covers 
   refine h (Leads p lib · post) (fun s done => .done done) (fun s t path run => ?_)
     fun s ready live run => ?_
   · refine .code ?_ run
-    exact Relation.ReflTransGen.lift id (fun _ _ => step_open) path
+    clear run
+    induction path with
+    | refl => exact .refl
+    | tail _ last ih => exact ih.tail (step_open last)
   · refine .call ?_ live run
     rcases ready with ready | ready
     · exact (sha s (sha_open ready)).1
