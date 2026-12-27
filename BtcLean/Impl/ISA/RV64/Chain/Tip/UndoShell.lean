@@ -143,8 +143,8 @@ private theorem shell_fields (h : ViewShell p H (undoView r).1 cs m) :
 set_option maxRecDepth 65536 in
 /-- The program returns the memory of the view. -/
 private theorem shell_memory (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
-    (state : UndoState p lib H C K T cell r m i V R ts us f V ((undoView r :: chunkParts cs) ++ bs) n
-      mid)
+    (state : UndoState p lib H C K T cell r m i V R ts us f V
+      ((undoView r :: chunkParts cs) ++ bs) n mid)
     (regs : UndoRegs K T.pool cell r e s T.verdict u) (shell : ViewShell p H (undoView r).1 cs mid)
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       UndoState p lib H C K T cell r m i V R ts us f V (undoView r :: bs) n heap →
@@ -195,8 +195,8 @@ private theorem shell_memory (entry : UndoEntry p lib H C K T cell c most m0 r m
 set_option maxRecDepth 65536 in
 /-- The program removes the view from the ring of changed coins and returns its memory. -/
 theorem leads_undoShell (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
-    (state : UndoState p lib H C K T cell r m i V R ts us f V ((undoView r :: chunkParts cs) ++ bs) n
-      mid)
+    (state : UndoState p lib H C K T cell r m i V R ts us f V
+      ((undoView r :: chunkParts cs) ++ bs) n mid)
     (regs : UndoRegs K T.pool cell r e s T.verdict u) (shell : ViewShell p H (undoView r).1 cs mid)
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       UndoState p lib H C K T cell r m i V R ts us f V (undoView r :: bs) n heap →

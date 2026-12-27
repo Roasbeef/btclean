@@ -40,7 +40,8 @@ theorem leads_undoMerge (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 738#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 738#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.merges ready rfl (by rv_fact)) fun q heap regs _ state good _ => ?_
   have ⟨u2, u8, u18, u19, u20, u21, u22, u23, kept⟩ := regs
@@ -55,7 +56,8 @@ theorem leads_undoMerge (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
   rw [ite_eq_right good]
   rv_run code'
   rw [store_same (by rv_fact)]
-  refine leads_undoCall (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 760#64)
+  refine leads_undoCall (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 760#64)
     entry (as := []) (X := []) (bs := undoRest r) state (by undo_regs)
       (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
         entry.calls.empties (l := ⟨r 2 - 576#64, some ys⟩) ready rfl (by rv_fact))

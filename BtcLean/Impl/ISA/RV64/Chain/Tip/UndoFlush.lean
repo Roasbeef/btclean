@@ -63,14 +63,16 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 852#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 852#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.log ready) fun q heap regs _ state q10 _ => ?_
   have ⟨u2, u8, u18, u19, u20, u21, u22, u23, kept⟩ := regs
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 864#64)
+  refine leads_undoBare (s := s) (w := T.pool) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 864#64)
     entry state (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) (fun _ _ _ ready =>
       entry.calls.quiet ready (by rv_fact) (by rv_fact) (by rv_fact))
         fun q heap regs _ state q10 _ => ?_
@@ -92,7 +94,8 @@ theorem leads_undoFlush (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
   refine leads_pause (known := Changes [(r 2 - 868#64, 4)] heap) (by region) fun fin step => ?_
   have state := state.stored (as := [undoView r, undoLow r]) step
     (List.forall_mem_singleton.mpr ⟨low, undoLow r, by simp, by region⟩)
-  refine flush_call (s := s) (g := T.verdict) (ret := coreRV64DisconnectTipBase + 1024#64) entry state
+  refine flush_call (s := s) (g := T.verdict)
+    (ret := coreRV64DisconnectTipBase + 1024#64) entry state
     (by undo_regs) (by rv_fact; rfl) (by decide) (by omega) none (by rv_fact) (by rv_fact)
       (by rv_fact) (by rv_fact) fun q heap us regs good state => ?_
   have ⟨u2, u8, u18, u19, u20, u21, u22, u23, kept⟩ := regs

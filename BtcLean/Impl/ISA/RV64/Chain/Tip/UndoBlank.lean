@@ -106,7 +106,8 @@ private theorem blank_first (entry : UndoEntry p lib H C K T cell c most m0 r m 
     (next : ∀ q heap, BlankRegs K T cell r e s q → q 9 = s + 92#64 → q 23 = s + 56#64 →
       q 25 = s + 60#64 → q 26 = s + 124#64 →
         UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap →
-          H.block heap s 168 → BlankFront s heap → Leads p lib ⟨coreRV64DisconnectTipBase + 252#64, q, heap⟩ post) :
+          H.block heap s 168 → BlankFront s heap →
+            Leads p lib ⟨coreRV64DisconnectTipBase + 252#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 122#64, u, mid⟩ post := by
   have ⟨u2, u18, u19, u20, u21, u22, kept⟩ := regs
   have ⟨off, off'⟩ := hashes_apart s
@@ -121,14 +122,16 @@ private theorem blank_first (entry : UndoEntry p lib H C K T cell c most m0 r m 
   have live := blank_live live nonzero (state.1.owned (b := (s, 168)) (.head _)) step
   have state := state.stored (as := [(s, 168)]) step
     (List.forall_mem_singleton.mpr ⟨by region, _, .head _, .refl⟩)
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 182#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 182#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy _ => ?_
   have front := front.copied copy
   have ⟨⟨host, _⟩, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .disconnectTip
   rv_run code'
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 206#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 206#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy _ => ?_
   have front := front.copied copy
@@ -137,7 +140,8 @@ private theorem blank_first (entry : UndoEntry p lib H C K T cell c most m0 r m 
   rv_run code'
   rw [ite_eq_right off]
   rv_run code'
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 232#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 232#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy _ => ?_
   have front := front.copied copy
@@ -146,7 +150,8 @@ private theorem blank_first (entry : UndoEntry p lib H C K T cell c most m0 r m 
   rv_run code'
   rw [ite_eq_right off']
   rv_run code'
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 252#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 252#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy _ => ?_
   have front := front.copied copy
@@ -189,8 +194,8 @@ private theorem blank_second (entry : UndoEntry p lib H C K T cell c most m0 r m
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       q 1 = coreRV64DisconnectTipBase + 384#64 → q 10 = K.manager → q 11 = s + 56#64 → q 12 = e →
         BlankBlock p s heap →
-        UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap → H.block heap s 168 →
-          Leads p lib ⟨1232136#64, q, heap⟩ post) :
+        UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap →
+          H.block heap s 168 → Leads p lib ⟨1232136#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 252#64, u, mid⟩ post := by
   have ⟨u2, u8, u18, u19, u20, u21, u22, kept⟩ := regs
   have ⟨off, off'⟩ := hashes_apart s
@@ -207,7 +212,8 @@ private theorem blank_second (entry : UndoEntry p lib H C K T cell c most m0 r m
   have live := blank_live live nonzero (state.1.owned (b := (s, 168)) (.head _)) step
   have state := state.stored (as := [(s, 168)]) step
     (List.forall_mem_singleton.mpr ⟨by region, _, .head _, .refl⟩)
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 292#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 292#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inl (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy copy' => ?_
   have front := front.copied copy
@@ -218,7 +224,8 @@ private theorem blank_second (entry : UndoEntry p lib H C K T cell c most m0 r m
   rv_run code'
   rw [ite_eq_right off']
   rv_run code'
-  refine blank_hash (ret := coreRV64DisconnectTipBase + 312#64) state block live nonzero deep (by rv_fact)
+  refine blank_hash
+    (ret := coreRV64DisconnectTipBase + 312#64) state block live nonzero deep (by rv_fact)
     (by rv_fact; rfl) (by decide) (.inr (by rv_fact)) (by rv_fact) (by rv_fact)
       fun q heap q2 saves state live copy copy' => ?_
   have front := front.copied copy
@@ -256,10 +263,11 @@ theorem leads_undoBlank (entry : UndoEntry p lib H C K T cell c most m0 r m i V 
     (next : ∀ q heap, UndoRegs K T.pool cell r e s T.verdict q →
       q 1 = coreRV64DisconnectTipBase + 384#64 → q 10 = K.manager → q 11 = s + 56#64 → q 12 = e →
         BlankBlock p s heap →
-        UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap → H.block heap s 168 →
-          Leads p lib ⟨1232136#64, q, heap⟩ post) :
+        UndoState p lib H C K T cell r m i V R ts us f V ((s, 168) :: own) n heap →
+          H.block heap s 168 → Leads p lib ⟨1232136#64, q, heap⟩ post) :
     Leads p lib ⟨coreRV64DisconnectTipBase + 122#64, u, mid⟩ post :=
-  blank_first entry state block live nonzero regs u10 fun _ _ regs u9 u23 u25 u26 state live front =>
-    blank_second entry state block live nonzero regs u9 u23 u25 u26 front next
+  blank_first entry state block live nonzero regs u10
+    fun _ _ regs u9 u23 u25 u26 state live front =>
+      blank_second entry state block live nonzero regs u9 u23 u25 u26 front next
 
 end BtcLean.Impl.ISA.RV64.Chain

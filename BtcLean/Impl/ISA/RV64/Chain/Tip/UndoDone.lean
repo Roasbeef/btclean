@@ -29,8 +29,8 @@ def Undone (p : Permissions) (H : Heap (Data p)) (K : ChainPlace) (verdict : Wor
     VerdictAt p H verdict 0#64 0#64 ts heap
 
 set_option maxRecDepth 65536 in
-/-- The program adds a reference to the block, calls `BlockDisconnected` with a pointer to the block,
-and gives this reference back. -/
+/-- The program adds a reference to the block, calls `BlockDisconnected` with a pointer to it, and
+gives this reference back. -/
 theorem leads_undoTell (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T cell r m i V R ts us ⟨xs ++ [d], none, undoHeld e s 1, []⟩ W
       (undoBack r) n mid)

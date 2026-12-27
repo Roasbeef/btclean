@@ -31,7 +31,9 @@ theorem TipState.finish
     ∃ W R', NodeStep p H C.idle K total s V R X r m out q heap i W R' E := by
   obtain ⟨W, R', calm, run⟩ := h
   have step := (run.perm order).finish cover (result W R' calm)
-  refine ⟨W, R', { step with node := { step.node with rest := ?_ }, moved := step.moved.less enough }⟩
+  refine ⟨W, R', { step with
+    node := { step.node with rest := ?_ }
+    moved := step.moved.less enough }⟩
   have rest := step.node.rest
   rwa [← calm.1] at rest
 
