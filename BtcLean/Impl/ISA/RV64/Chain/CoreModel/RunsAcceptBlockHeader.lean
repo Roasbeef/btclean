@@ -63,9 +63,10 @@ private theorem model_site (fit : Fitting P) {lib : Library}
   have gap1 : Apart (stackAt - 17792#64, 17792) (stateAt, 72) := clear_apart (by decide)
   have gap2 : Apart (stackAt - 17792#64, 17792) (placeAt, 8) := clear_apart (by decide)
   have gap3 : Apart (stateAt, 72) (placeAt, 8) := clear_apart (by decide)
+  have placed := extra_placed (indexMemory_fit (P := P) (x := x))
   have gap := index_apart (P := P) (l := [(stackAt - 17792#64, 17792), (stateAt, 72),
     (placeAt, 8)]) (by decide)
-  have first := index_first (P := P) (x := x)
+  have first := index_first placed
   have few : 0 + acceptCost (firstIndex P) ≤ 2 ^ 29 := by
     change 0 + (units (8 * (4 * 1 + 32)) + 2 + 1 + 64) ≤ 2 ^ 29
     decide
@@ -76,15 +77,15 @@ private theorem model_site (fit : Fitting P) {lib : Library}
     stack := stack
     stackTaken := taken
     r10 := rfl
-    header := index_header
-    manager := index_manager fit.limit fit.positive fit.whole fit.short fit.bip34 fit.bip65
+    header := index_header placed
+    manager := index_manager placed fit.limit fit.positive fit.whole fit.short fit.bip34 fit.bip65
       fit.bip66
     first := first.1
     firstValue := first.2
-    state := index_state
+    state := index_state placed
     stateGap := gap1
     place := fun _ => ⟨place, placeTaken, gap2, gap3⟩
-    index := index_at
+    index := index_at placed
     indexGap := fun q mem => ⟨gap _ (.head _) q mem, gap _ (.tail _ (.head _)) q mem,
       fun _ => gap _ (.tail _ (.tail _ (.head _))) q mem⟩
     known := .head _
@@ -107,7 +108,8 @@ theorem exists_acceptBlockHeader (fit : Fitting P) (x : BlockHeader) (enough : W
   refine ⟨indexAccess, headerLibrary (indexHeap (first (indexMemory P x))) (· = now) 0#64
     managerWord, indexHeap (first (indexMemory P x)), guard, BitVec.ofNat 64 paramsAt, managerWord,
     0#64, headerRegs enough, first (indexMemory P x), rfl, model_site fit ?_, cover,
-    List.forall_mem_singleton.mpr index_clean⟩
+    List.forall_mem_singleton.mpr
+      (index_clean (extra_placed indexMemory_fit))⟩
   exact {
     slot := base.slot
     slotFixed := fun y hit write => base.slotFixed y hit write.1

@@ -14,6 +14,10 @@ import BtcLean.Impl.ISA.RV64.Chain.IndexGrown
 
   Checked claims:
   * `indexMemory_fit`: this memory exists for all parameters and each header.
+  * `indexMemory_below`: its ranges lie below the stack.
+
+  The claims on the objects hold in each memory with these ranges, so the model of x86-64
+  uses them too.
   * `index_header`, `index_manager`, `index_first`, `index_state`, `index_code`: the objects
     are in memory.
   * `index_at`: the index is in memory, and it has the first block alone.
@@ -136,11 +140,19 @@ theorem indexMemory_fit : Fits (indexMemory P x) := by
       implies_true, and_true]
     decide
 
-/-- A further range has its bytes. -/
-theorem extra_written (fit : Fits extra) (mem : (BitVec.ofNat 64 a, l.toArray) ∈ extra)
-    (some : 0 < a) (fits : a + l.length ≤ 2 ^ 47) : Written (first extra) a l := by
+/-- All ranges lie below the stack. -/
+theorem indexMemory_below : ∀ t ∈ indexMemory P x, t.1.toNat + t.2.size ≤ stackAt.toNat := by
+  simp only [indexMemory, List.forall_mem_cons, List.size_toArray, chain_length, node_length,
+    manager_length, set_length, table_length, headerBytes_length, List.length_append, le_length,
+    Pinned.words_size, List.length_cons, List.length_nil, List.not_mem_nil, false_implies,
+    implies_true, and_true]
+  decide
+
+/-- A range of the memory has its bytes. -/
+theorem Placed.written (placed : Placed extra m) (mem : (BitVec.ofNat 64 a, l.toArray) ∈ extra)
+    (some : 0 < a) (fits : a + l.length ≤ 2 ^ 47) : Written m a l := by
   refine ⟨some, fits, fun j lt => ?_⟩
-  have := extra_placed fit _ mem j (by simpa using lt)
+  have := placed _ mem j (by simpa using lt)
   rw [BitVec.ofNat_add, this]
   simp [lt]
 
@@ -175,28 +187,28 @@ theorem index_own {a : Word} {k al : Nat} (aligned : a.toNat % al = 0) (above : 
   (owned_high aligned above low).sealed fun s mem => clear_apart (List.all_eq_true.mp gap s mem)
 
 /-- The new header is in memory. -/
-theorem index_header :
-    HeaderAt indexAccess (BitVec.ofNat 64 headerAt) x (first (indexMemory P x)) :=
-  have h := ((extra_placed indexMemory_fit).holds (.head _) (by decide)
+theorem index_header (placed : Placed (indexMemory P x) m) :
+    HeaderAt indexAccess (BitVec.ofNat 64 headerAt) x m :=
+  have h := (placed.holds (.head _) (by decide)
     (by rw [headerBytes_length]; decide)).header (by decide)
   { h with object := h.object.sealed }
 
-private theorem chain_holds : Holds (first (indexMemory P x)) paramsAt (chainBytes P) :=
-  (extra_placed indexMemory_fit).holds (.tail _ (.head _)) (by decide)
-    (by rw [chain_length]; decide)
+private theorem chain_holds (placed : Placed (indexMemory P x) m) :
+    Holds m paramsAt (chainBytes P) :=
+  placed.holds (.tail _ (.head _)) (by decide) (by rw [chain_length]; decide)
 
 /-- The manager and the parameters are in memory. -/
-theorem index_manager (limit : P.pow.powLimit < 2 ^ 256) (positive : 0 < P.pow.targetSpacing)
+theorem index_manager (placed : Placed (indexMemory P x) m)
+    (limit : P.pow.powLimit < 2 ^ 256) (positive : 0 < P.pow.targetSpacing)
     (whole : P.pow.targetSpacing ≤ P.pow.targetTimespan) (short : P.pow.targetTimespan < 2 ^ 60)
     (one : P.version.bip34Height < 2 ^ 31) (two : P.version.bip65Height < 2 ^ 31)
     (three : P.version.bip66Height < 2 ^ 31) :
-    ContextHeader.ManagerAt indexAccess managerWord (BitVec.ofNat 64 paramsAt) P
-      (first (indexMemory P x)) := by
-  have head : Holds (first (indexMemory P x)) (managerAt + 1832) managerBytes :=
-    (extra_placed indexMemory_fit).holds (.tail _ (.tail _ (.head _))) (by decide)
+    ContextHeader.ManagerAt indexAccess managerWord (BitVec.ofNat 64 paramsAt) P m := by
+  have head : Holds m (managerAt + 1832) managerBytes :=
+    placed.holds (.tail _ (.tail _ (.head _))) (by decide)
       (by rw [manager_length]; decide)
   have h2 := (head.after le_length).after List.length_replicate
-  have all := chain_holds (P := P) (x := x)
+  have all := chain_holds placed
   have c1 := (all.after (raw_hash _)).after List.length_replicate
   have c2 := (c1.after le_length).after List.length_replicate
   have c3 := c2.after le_length
@@ -212,21 +224,22 @@ theorem index_manager (limit : P.pow.powLimit < 2 ^ 256) (positive : 0 < P.pow.t
   decide
 
 /-- The hash of the first block is in memory. -/
-theorem index_first : Given indexAccess 1 (BitVec.ofNat 64 paramsAt, 32) ∧
-    Spells (BitVec.ofNat 64 paramsAt) P.genesis.hash.bytes (first (indexMemory P x)) :=
-  ⟨(chain_holds (P := P) (x := x)).given (Nat.mod_one _) (by rw [chain_length]; decide) |>.sealed,
-    (chain_holds (P := P) (x := x)).left.spells⟩
+theorem index_first (placed : Placed (indexMemory P x) m) :
+    Given indexAccess 1 (BitVec.ofNat 64 paramsAt, 32) ∧
+      Spells (BitVec.ofNat 64 paramsAt) P.genesis.hash.bytes m :=
+  ⟨(chain_holds placed).given (Nat.mod_one _) (by rw [chain_length]; decide) |>.sealed,
+    (chain_holds placed).left.spells⟩
 
 /-- The state has no verdict. -/
-theorem index_state {own : ∀ i < 2 ^ 46, Data indexAccess (arena + Tokenizer.word i)}
-    {blank : Memory} : FreshState indexAccess (arenaHeap own blank) stateAt
-      (first (indexMemory P x)) := by
-  have words := extra_placed (indexMemory_fit (P := P) (x := x)) _ (.tail _ (.tail _ (.tail _
-    (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
+theorem index_state (placed : Placed (indexMemory P x) m)
+    {own : ∀ i < 2 ^ 46, Data indexAccess (arena + Tokenizer.word i)} {blank : Memory} :
+    FreshState indexAccess (arenaHeap own blank) stateAt m := by
+  have words := placed _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
+    (.head _))))))))
   have read (i : Nat) (lt : i < 9) := Pinned.read_words words (i := i) lt
   refine ⟨index_own (by decide) (by decide) (by decide) (by decide),
     arenaHeap_owned (by decide), ?_, read 1 (by decide), read 5 (by decide)⟩
-  have none (i : Nat) (lt : i < 4) : (first (indexMemory P x)) (stateAt + BitVec.ofNat 64 i) = 0 :=
+  have none (i : Nat) (lt : i < 4) : m (stateAt + BitVec.ofNat 64 i) = 0 :=
     (words i (by rw [Pinned.words_size]; exact lt.trans (by decide))).trans
       (by interval_cases i <;> decide)
   simp only [readLE, none 0 (by decide), none 1 (by decide), none 2 (by decide),
@@ -273,9 +286,10 @@ private theorem set_at {own : ∀ i < 2 ^ 46, Data indexAccess (arena + Tokenize
   · exact h3.left.number (by decide) (by omega)
 
 /-- The bytes of the node. -/
-private theorem node_written : Written (first (indexMemory P x)) nodeAt (nodeBytes P.genesis) :=
-  extra_written indexMemory_fit (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-    (.head _))))))) (by decide) (by rw [node_length]; decide)
+private theorem node_written (placed : Placed (indexMemory P x) m) :
+    Written m nodeAt (nodeBytes P.genesis) :=
+  placed.written (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
+    (by decide) (by rw [node_length]; decide)
 
 private theorem sealed_part {k al o : Nat} {s : Word × Nat} (even : (nodeAt + o) % al = 0)
     (small : o + k ≤ 200) (mem : s ∈ entrySeal nodeWord)
@@ -299,9 +313,9 @@ private theorem sealed_part {k al o : Nat} {s : Word × Nat} (even : (nodeAt + o
     omega
 
 /-- The entry of the first block. -/
-theorem index_entry : EntryAt indexAccess (BitVec.ofNat 64 (nodeAt + 40)) P.genesis []
-    (first (indexMemory P x)) := by
-  have all := node_written (P := P) (x := x)
+theorem index_entry (placed : Placed (indexMemory P x) m) :
+    EntryAt indexAccess (BitVec.ofNat 64 (nodeAt + 40)) P.genesis [] m := by
+  have all := node_written placed
   have name := all.after le_length
   have e0 := (name.after (raw_hash _)).left
   have e1 := e0.after le_length
@@ -343,9 +357,9 @@ theorem index_entry : EntryAt indexAccess (BitVec.ofNat 64 (nodeAt + 40)) P.gene
     exact Nat.mod_lt _ (by decide)
 
 /-- The node of the table. -/
-private theorem index_node :
-    NodeAt indexAccess nodeWord P.genesis.hash (first (indexMemory P x)) := by
-  have all := node_written (P := P) (x := x)
+private theorem index_node (placed : Placed (indexMemory P x) m) :
+    NodeAt indexAccess nodeWord P.genesis.hash m := by
+  have all := node_written placed
   have name := all.after le_length
   have code := (name.after (raw_hash _)).after entry_length
   simp only [Nat.add_assoc, Nat.reduceAdd] at name code
@@ -367,22 +381,21 @@ private theorem parts_eq : (firstIndex P).parts managerWord =
       (nodeWord, 200), (managerWord + 2048#64 + 128#64, 40), (managerWord + 3272#64, 40)] := rfl
 
 /-- The hash table. -/
-private theorem index_table : TableAt indexAccess (arenaHeap own' blank) (managerWord + 2528#64)
-    (BitVec.ofNat 64 (managerAt + 2576)) 1 [nodeWord] (firstIndex P).name
-      (first (indexMemory P x)) := by
-  have t0 : Written (first (indexMemory P x)) (managerAt + 2528) tableBytes :=
-    extra_written indexMemory_fit (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))) (by decide)
+private theorem index_table (placed : Placed (indexMemory P x) m) :
+    TableAt indexAccess (arenaHeap own' blank) (managerWord + 2528#64)
+      (BitVec.ofNat 64 (managerAt + 2576)) 1 [nodeWord] (firstIndex P).name m := by
+  have t0 : Written m (managerAt + 2528) tableBytes :=
+    placed.written (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))) (by decide)
       (by rw [table_length]; decide)
   have t1 := t0.after le_length
   have t2 := t1.after le_length
   have t3 := t2.after le_length
   have t4 := t3.after le_length
   have t6 := ((t4.after le_length).after le_length).after le_length
-  have next := (node_written (P := P) (x := x)).left.number (by decide) (by decide)
-  have leads : readLE (first (indexMemory P x)) (managerWord + 2528#64 + 16#64) 8 = nodeWord :=
+  have next := (node_written placed).left.number (by decide) (by decide)
+  have leads : readLE m (managerWord + 2528#64 + 16#64) 8 = nodeWord :=
     t2.left.number (by decide) (by decide)
-  have word : bucketWord (first (indexMemory P x))
-      (BitVec.ofNat 64 (managerAt + 2576)) 0 =
+  have word : bucketWord m (BitVec.ofNat 64 (managerAt + 2576)) 0 =
       managerWord + 2528#64 + 16#64 := t6.number (by decide) (by decide)
   refine {
     object := index_own (by decide) (by decide) (by decide) (by decide)
@@ -398,7 +411,7 @@ private theorem index_table : TableAt indexAccess (arenaHeap own' blank) (manage
     factor := t4.left.number (by decide) (by decide)
     row := ⟨⟨leads, next⟩, [(0, [nodeWord])], rfl, by simp [Groups.used],
       ⟨word, by simp, fun y _ => Nat.mod_one _, trivial⟩, fun i lt out => ?_⟩
-    nodes := List.forall_mem_singleton.mpr index_node
+    nodes := List.forall_mem_singleton.mpr (index_node placed)
     live := List.forall_mem_singleton.mpr (arenaHeap_owned (by decide))
     apart := ?_
     distinct := List.nodup_singleton _ }
@@ -409,19 +422,18 @@ private theorem index_table : TableAt indexAccess (arenaHeap own' blank) (manage
     exact ⟨⟨clear_apart (by decide), clear_apart (by decide)⟩, clear_apart (by decide)⟩
 
 /-- The index is in memory. -/
-theorem index_at : HeaderIndexAt indexAccess (arenaHeap own' blank) managerWord (firstIndex P)
-    (first (indexMemory P x)) := by
-  have changed : Written (first (indexMemory P x)) (managerAt + 2176)
-      (setBytes (managerAt + 2176)) :=
-    extra_written indexMemory_fit (.tail _ (.tail _ (.tail _ (.head _)))) (by decide)
+theorem index_at (placed : Placed (indexMemory P x) m) :
+    HeaderIndexAt indexAccess (arenaHeap own' blank) managerWord (firstIndex P) m := by
+  have changed : Written m (managerAt + 2176) (setBytes (managerAt + 2176)) :=
+    placed.written (.tail _ (.tail _ (.tail _ (.head _)))) (by decide)
       (by rw [set_length]; decide)
-  have failed : Written (first (indexMemory P x)) (managerAt + 3272)
+  have failed : Written m (managerAt + 3272)
       (setBytes (managerAt + 3272) ++ le 8 (nodeAt + 40)) :=
-    extra_written indexMemory_fit (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+    placed.written (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
       (by decide) (by rw [List.length_append, set_length, le_length]; decide)
   refine {
-    table := index_table
-    entries := List.forall_mem_singleton.mpr ⟨index_entry, trivial⟩
+    table := index_table placed
+    entries := List.forall_mem_singleton.mpr ⟨index_entry placed, trivial⟩
     closed := by simp [firstIndex]
     low := by simp [firstIndex]
     status := List.forall_mem_singleton.mpr
@@ -434,7 +446,7 @@ theorem index_at : HeaderIndexAt indexAccess (arenaHeap own' blank) managerWord 
     slot := index_own (by decide) (by decide) (by decide) (by decide)
     slotTaken := arenaHeap_owned (by decide)
     slotValue := (failed.after set_length).number (by decide) (by decide)
-    bestWork := fun _ => (index_entry (P := P) (x := x)).total
+    bestWork := fun _ => (index_entry placed).total
     changedGap := ?_
     failedGap := ?_
     slotGap := ?_ }
@@ -452,13 +464,13 @@ theorem index_at : HeaderIndexAt indexAccess (arenaHeap own' blank) managerWord 
       (.head _) q mem
 
 /-- The block of the entry has not failed. -/
-theorem index_clean :
-    readLE (first (indexMemory P x)) (nodeWord + 128#64) 4 &&& 96#64 = 0#64 := by
-  have name := (node_written (P := P) (x := x)).after le_length
+theorem index_clean (placed : Placed (indexMemory P x) m) :
+    readLE m (nodeWord + 128#64) 4 &&& 96#64 = 0#64 := by
+  have name := (node_written placed).after le_length
   have e0 := (name.after (raw_hash _)).left
   have e4 := (((((e0.after le_length).after le_length).after le_length).after le_length).after
     List.length_replicate).after le_length
-  have status : readLE (first (indexMemory P x)) (nodeWord + 128#64) 4 = 0#64 :=
+  have status : readLE m (nodeWord + 128#64) 4 = 0#64 :=
     (e4.after List.length_replicate).left.number (by decide) (by decide)
   rw [status]
   rfl

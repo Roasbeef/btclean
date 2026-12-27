@@ -264,7 +264,11 @@ constants of this binary, and it takes the allocator, the blocks and the chains 
 for RV64. [`runs_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckBlock.lean),
 [`runs_checkWitness`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsCheckWitness.lean) and
 [`runs_contextualCheckBlock`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsContextualCheckBlock.lean)
-state the same as on RV64.
+state the same as on RV64. So does
+[`runs_acceptBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CoreModel/RunsAcceptBlockHeader.lean),
+with the decision in
+[`HeaderOutcome.decides`](../BtcLean/Impl/ISA/X86/Chain/AcceptHeader/Decides.lean) and the
+[index](../BtcLean/Impl/ISA/X86/Chain/CoreModel/IndexMemory.lean) of the RV64 model.
 
 ### Proved on x86-64
 

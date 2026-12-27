@@ -39,7 +39,7 @@ def HeaderOutcome (p : Permissions) (H : Heap (UserData p)) (P : HeaderChainPara
     (v = 1#64 ∧ enoughWork r ≠ 0#64 ∧ ∃ y, NewHeader P I x shows m y ∧ ∃ J z gone,
       Added p H c I J x y z gone (ownParts r ++ growParts I c) (acceptCost I) r m out) ∨
     (v = 0#64 ∧ ∃ code, Refusal P I x shows (enoughWork r) m code ∧
-      RejectedState (user p) H (r 2) code m out ∧
+      (code = 3#64 ∨ code = 10#64 ∨ ¬I.Has x.hash) ∧ RejectedState (user p) H (r 2) code m out ∧
         Since H [] (ownParts r ++ markParts I c) (acceptCost I) m out ∧
           ∃ t key, HeaderIndexAt (user p) H c (I.withChanged t key) out)
 
@@ -109,7 +109,7 @@ theorem leads_acceptBlockHeader
   refine from_there (accept_body site cover more) ?_
   rintro v g out (⟨y, mem, named, clean, yes, rest, frame, same, since, given⟩ |
     ⟨yes, rest, frame, enough, y, passed, J, z, gone, added⟩ |
-    ⟨code, reason, ⟨no, rest, frame, same, since, rejected⟩, index⟩)
+    ⟨code, reason, new, ⟨no, rest, frame, same, since, rejected⟩, index⟩)
   · refine leave site frame rest yes fun q g q0 q4 kept df => ?_
     exact handed_back rfl q4 kept df (since.keeps.parts fun s mem => in_parts mem)
       ⟨same, .inl ⟨q0, ⟨y, mem, named, clean, given⟩, since,
@@ -119,6 +119,6 @@ theorem leads_acceptBlockHeader
       ⟨added.same, .inr (.inl ⟨q0, enough, y, passed, J, z, gone, added⟩)⟩
   · refine leave site frame rest no fun q g q0 q4 kept df => ?_
     exact handed_back rfl q4 kept df (since.keeps.parts (marks_in site.index))
-      ⟨same, .inr (.inr ⟨q0, code, reason, rejected, since, index⟩)⟩
+      ⟨same, .inr (.inr ⟨q0, code, reason, new, rejected, since, index⟩)⟩
 
 end BtcLean.Impl.ISA.X86.Chain

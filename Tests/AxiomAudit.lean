@@ -20220,6 +20220,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stepTail
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_activateStep
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.HeaderOutcome.rule
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.HeaderOutcome.decides
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.exists_acceptBlockHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_acceptBlockHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_mainnet
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof

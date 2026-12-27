@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.Chain.AcceptBlockHeader
   # The verdict of `AcceptBlockHeader` of Core on RV64 for an index without failed blocks
 
   Checked claims:
+  * `not_refused`: a header that satisfies the rules has no reason for a rejection.
   * `HeaderOutcome.decides`: the function returns true exactly if the index has the header
     already, or if the header satisfies the header rule of the specification on top of a branch
     of the index and is not too far ahead of the clock.
@@ -23,11 +24,11 @@ variable {p : Permissions} {H : Heap (Data p)} {P : HeaderChainParams} {genesis 
 
 /-- A header that satisfies the rules has no reason for a rejection, if no block failed and the
 caller saw enough work. -/
-private theorem not_refused {code : Word} {y : Word} (index : HeaderIndexAt p H c I m)
+theorem not_refused {code flag : Word} {y : Word} (index : HeaderIndexAt p H c I m)
     (clean : ∀ y ∈ I.nodes, readLE m (y + 128#64) 4 &&& 96#64 = 0#64)
-    (none : I.failed.list = []) (enough : r 14 ≠ 0#64) (mem : y ∈ I.nodes)
+    (none : I.failed.list = []) (enough : flag ≠ 0#64) (mem : y ∈ I.nodes)
     (rule : P.headerRule.Holds ((I.branch y).headers, x))
-    (time : futureTimeRule.Holds (now, x)) : ¬Refusal P I x (· = now) (r 14) m code := by
+    (time : futureTimeRule.Holds (now, x)) : ¬Refusal P I x (· = now) flag m code := by
   simp only [HeaderChainParams.headerRule, Rule.all, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq] at rule
   obtain ⟨link, work, rules⟩ := rule

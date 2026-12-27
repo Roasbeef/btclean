@@ -208,6 +208,7 @@ import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Checked
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Code
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Context
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Cover
+import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Decides
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.FailedScan
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.Frame
 import BtcLean.Impl.ISA.X86.Chain.AcceptHeader.HeaderChecks
@@ -778,11 +779,14 @@ import BtcLean.Impl.ISA.X86.Chain.ContextualCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CopyIndex
 import BtcLean.Impl.ISA.X86.Chain.CopyLoop
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.CallMemory
+import BtcLean.Impl.ISA.X86.Chain.CoreModel.HeaderLibrary
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Images
+import BtcLean.Impl.ISA.X86.Chain.CoreModel.IndexMemory
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Kept
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Library
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.ModelLibrary
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.Part
+import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsAcceptBlockHeader
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckWitness
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsContextualCheckBlock
