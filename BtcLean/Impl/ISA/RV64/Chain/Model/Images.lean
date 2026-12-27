@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
@@ -12,8 +13,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
 
   Checked claims:
   * `images_fit`: these ranges do not overlap.
-  * `jumps_linked`, `work_linked`, `header_linked`, `bigIntType_constant` and
-    `wordType_constant`: the memory has the code and the constants.
+  * `jumps_linked`, `work_linked`, `header_linked`, `sizes_linked`,
+    `bigIntType_constant` and `wordType_constant`: the memory has the code and
+    the constants.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -42,10 +44,18 @@ def header : List BtcdHeaderRV64 := [
   .medianTime, .initNode, .nodeBits, .nodeHeight, .nodeTimestamp, .nodeParent, .nodeRelative,
   .nodeBuildAncestor, .nodeEquals, .nodeIsAncestor]
 
+/-- The functions of BtcdSizesRV64. -/
+def sizes : List BtcdSizesRV64 := [
+  .txBaseSize, .txSize, .blockBaseSize, .blockSize, .blockWeight]
+
+/-- All functions. -/
+def codes : List CodeImage :=
+  jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
+    (header.map BtcdHeaderRV64.image ++ sizes.map BtcdSizesRV64.image))
+
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
-  (jumps.map BtcdJumpsRV64.image ++ (work.map BtcdWorkRV64.image ++
-    header.map BtcdHeaderRV64.image)).map (fun i => (i.base, i.bytes)) ++
+  codes.map (fun i => (i.base, i.bytes)) ++
     [(btcdRV64BigIntTypeBase, btcdRV64BigIntType), (btcdRV64WordTypeBase, btcdRV64WordType),
       guard, (input, bytes)]
 
@@ -73,15 +83,12 @@ theorem images_fit (small : bytes.size ≤ 0x100000) : Fit (Pinned.sizes (parts 
       change 0x0f001000 + _ ≤ _
       omega
 
-private theorem text_fit : ∀ i ∈ jumps.map BtcdJumpsRV64.image ++
-    (work.map BtcdWorkRV64.image ++ header.map BtcdHeaderRV64.image),
+private theorem text_fit : ∀ i ∈ codes,
     i.base.toNat % 2 = 0 ∧ i.base.toNat + i.bytes.size ≤ 0xa00000 := by
   decide +kernel
 
 private theorem loaded (small : bytes.size ≤ 0x100000) {i : CodeImage}
-    (mem : i ∈ jumps.map BtcdJumpsRV64.image ++
-      (work.map BtcdWorkRV64.image ++ header.map BtcdHeaderRV64.image)) :
-    Loaded access i (first (parts bytes)) :=
+    (mem : i ∈ codes) : Loaded access i (first (parts bytes)) :=
   start_loaded (images_fit small)
     (List.mem_append_left _ (List.mem_map_of_mem (f := fun i : CodeImage => (i.base, i.bytes)) mem))
     (text_fit i mem)
@@ -101,7 +108,14 @@ theorem work_linked (small : bytes.size ≤ 0x100000) :
 theorem header_linked (small : bytes.size ≤ 0x100000) :
     Linked access BtcdHeaderRV64.image (first (parts bytes)) := fun k =>
   loaded small (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_map_of_mem (by cases k <;> simp [header]))))
+    (List.mem_append_right _
+      (List.mem_append_left _ (List.mem_map_of_mem (by cases k <;> simp [header])))))
+
+/-- The functions of BtcdSizesRV64 are loaded. -/
+theorem sizes_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdSizesRV64.image (first (parts bytes)) := fun k =>
+  loaded small (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _ (List.mem_map_of_mem (by cases k <;> simp [sizes])))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :

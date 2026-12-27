@@ -20016,5 +20016,7 @@ open BtcLean.Consensus in
 
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_txSize
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockWeight
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_block
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockWeight
 
 end Tests.AxiomAudit

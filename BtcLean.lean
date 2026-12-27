@@ -260,6 +260,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Width
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTxBaseSize
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTxSize
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockWeight
+import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
+import BtcLean.Impl.ISA.RV64.Chain.Model.ExistsBlock
 import BtcLean.Impl.ISA.RV64.WitnessArithmetic
 import BtcLean.Impl.ISA.RV64.WitnessHeader
 import BtcLean.Impl.ISA.RV64.WitnessInline
