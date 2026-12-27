@@ -6184,3 +6184,24 @@ The largest result about headers is about AcceptBlockHeader on RV64.
 
 Core skips the search for a failed ancestor when the previous entry is fully
 valid. The theorem says nothing about failed ancestors in that case.
+
+## Block validation: the best chain of Bitcoin Core on RV64
+
+FindMostWorkChain picks the block that becomes the tip of the active chain. The
+proofs are in [RV64/Chain/Tips](RV64/Chain/Tips) and
+[RV64/Chain/MostWork](RV64/Chain/MostWork).
+
+* [Usable](RV64/Chain/MostWork/Usable.lean) says when a node can follow a
+  candidate: the node has all blocks from the active chain up to it, and none of
+  them has the flag of a failed block.
+* [leads_findMostWork](RV64/Chain/MostWork/FindMostWork.lean) says that the
+  program returns the candidate that `PreferredWithTieBreak` picks among these
+  candidates, or null if there is none. Work decides. The arrival number and then
+  the address decide between candidates with the same work.
+* [Narrowed](RV64/Chain/MostWork/Narrowed.lean) says that the program removes
+  only candidates that the node cannot follow, and that it marks only entries
+  that the node cannot follow.
+
+The theorem assumes that the node has stored the blocks of all candidates. A node
+that deletes old blocks can take another path of the program, which is not proved
+yet.

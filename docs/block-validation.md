@@ -68,6 +68,11 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `std::_Rb_tree_increment` | Core RV64 | [`leads_treeNext`](../BtcLean/Impl/ISA/RV64/Chain/TreeNext.lean) |
 | `BlockManager::AddToBlockIndex` | Core RV64 | [`leads_addToBlockIndex`](../BtcLean/Impl/ISA/RV64/Chain/AddToBlockIndex.lean) |
 | `ChainstateManager::AcceptBlockHeader`, given the log | Core RV64 | [`leads_acceptBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/AcceptBlockHeader.lean) |
+| `std::_Rb_tree_decrement` | Core RV64 | [`leads_treeBack`](../BtcLean/Impl/ISA/RV64/Chain/TreeBack.lean) |
+| `_M_get_insert_unique_pos` of the set of candidate tips | Core RV64 | [`leads_tipPlace`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipPlace.lean) |
+| `insert` of this set | Core RV64 | [`leads_tipInsert`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipInsert.lean) |
+| `erase` of this set | Core RV64 | [`leads_tipErase`](../BtcLean/Impl/ISA/RV64/Chain/Tips/TipErase.lean) |
+| `Chainstate::FindMostWorkChain`, for a node with all candidate blocks | Core RV64 | [`leads_findMostWork`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/FindMostWork.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
@@ -140,8 +145,8 @@ proved here:
 * `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` and `__clzdi2`
   ([`OutsideCalls.lean`](../BtcLean/Impl/ISA/RV64/Chain/OutsideCalls.lean)),
 * `operator new` and `operator delete`,
-* the red-black tree functions `_Rb_tree_decrement` and
-  `_Rb_tree_insert_and_rebalance` of the C++ library
+* the red-black tree functions `_Rb_tree_decrement`, `_Rb_tree_insert_and_rebalance` and
+  `_Rb_tree_rebalance_for_erase` of the C++ library
   ([`TreeLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/TreeLibrary.lean)),
 * the growth policy `_M_need_rehash` of its hash tables
   ([`GrowthLibrary.lean`](../BtcLean/Impl/ISA/RV64/Chain/HeaderTable/GrowthLibrary.lean)),
@@ -166,6 +171,18 @@ the header afterwards. For every rejection
 [`Refusal`](../BtcLean/Impl/ISA/RV64/Chain/AcceptHeader/Refusal.lean) has the code and the
 reason. The program never writes the fields of a new entry again, so the index holds after
 the call for the rights without these bytes.
+
+`leads_findMostWork` describes the set of candidate tips, the set of changed entries, the
+active chain and the entries with
+[`SelectionAt`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/SelectionAt.lean). The result is
+[`Chosen`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/Choice.lean): the entry that
+`PreferredWithTieBreak` picks among the candidates that the node can follow, or null if there
+is none. A node can follow a candidate if it has stored all blocks from the active chain up to
+it and none of them has the flag of a failed block. The program removes only other candidates,
+and it marks only entries of this kind
+([`Narrowed`](../BtcLean/Impl/ISA/RV64/Chain/MostWork/Narrowed.lean)). The theorem assumes
+that the node has stored the blocks of all candidates, so it does not cover the path for a
+missing block, which only a node with pruned blocks takes.
 
 A theorem with contracts says nothing if the contracts, the code and the memory of
 the caller cannot hold together. For Core on RV64,
