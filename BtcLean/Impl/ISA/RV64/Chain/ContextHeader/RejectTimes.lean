@@ -59,7 +59,8 @@ local macro "reject_inline " cover:ident site:ident frame:ident room:ident
    rv_heap (desk.copyReason (cell := cell) now x1 y1 (by omega) reason host ready.text
      (Cover.heaps $cover) (now.texts.room room 1 (by decide)))
      with q out same keeps ⟨step, u, u1, now⟩
-   have kept := step.copy taken (by simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
+   have kept := step.copy taken (by
+     simpa using ⟨by region, desk.stateGap.mono_right (by region)⟩)
    have message : readLE out (r 11 + 40#64) 8 = r 11 + 56#64 := by rv_fact
    have code' := ready.header .contextualCheckBlockHeader
    rv_run code'
