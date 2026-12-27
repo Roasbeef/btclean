@@ -1,13 +1,14 @@
+import BtcLean.Impl.ISA.RV64.EngineHashing
 import BtcLean.Impl.ISA.RV64.EngineLateVerdict
 import BtcLean.Impl.ISA.RV64.EngineSpendAgrees
 
 /-!
-  # A caller without cached hashes gets the verdict of Script on RV64
+  # A caller with or without cached hashes gets the verdict of Script on RV64
 
-  btcd's block validation passes nil for the cached hashes of a transaction
-  without witness data. Such a caller also gives NewEngine a fetcher for the
-  spent outputs. NewEngine computes the hashes only if the output script or the
-  redeem script is a witness program.
+  btcd computes the hashes of a transaction once and passes them for every
+  input. For a transaction without witness data, its block validation passes nil
+  instead. NewEngine then computes the hashes, but only if the output script or
+  the redeem script is a witness program.
 
   NewEngine first allocates its objects, and the Go runtime answers these calls.
   When it computes the hashes, it also calls the fetcher, hash functions and
@@ -15,9 +16,13 @@ import BtcLean.Impl.ISA.RV64.EngineSpendAgrees
   answers the calls of Execute.
 
   Checked claims:
-  * For every spend of such a caller with scripts that parse and that are not
-    both empty, NewEngine and Execute return two nil errors exactly if the full
-    Script check accepts the spend.
+  * `EngineCaller.agrees_hashing`: for every spend with scripts that parse and
+    that are not both empty, NewEngine and Execute return two nil errors exactly
+    if the full Script check accepts the spend. The caller passes the hashes of
+    the transaction or nil. This includes Taproot spends. If the caller passes
+    nil, then they have one more condition, which every transaction meets that
+    is no coinbase transaction: the outpoint of the signed input is not the null
+    outpoint.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -34,8 +39,9 @@ open BtcLean.Script
 open BtcLean.Serialize
 
 /-- NewEngine and Execute give `verdict` to a caller that accepts a spend exactly if both return nil
-errors. The caller passes no cached hashes. NewEngine starts with the registers `r` and the memory
-`m`. First `respond` answers its calls. From the place where it computes the hashes, `lib` does. -/
+errors. NewEngine starts with the registers `r` and the memory `m`. First `respond` answers its
+calls. If the caller passes no cached hashes, then `lib` answers from the place where NewEngine
+computes them. -/
 def AgreesLate (p : Permissions) (lib : Library) (respond : State → Option State)
     (more : List Word) (r : Nat → Word) (m : Memory) (old : Word) (verdict : Bool) : Prop :=
   Served p (answers respond more) (fun w => Failed r w ∧ verdict = false ∨
@@ -66,104 +72,56 @@ theorem RunsLate.agrees (h : RunsLate p lib live I respond m r old data len cap 
   rintro t ⟨x, -, R, runs⟩
   exact ⟨⟨R.back.1, R.back.2.1, R.back.2.2, R.self ▸ data.engine.1.1, R.success⟩, runs⟩
 
-/-- btcd accepts a spend of a caller without cached hashes if and only if the full Script check
-does. The caller gives a fetcher that finds all spent outputs. Both scripts are complete, and they
-are not both empty. btcd passes no hashes only for a transaction without witness data, so a Taproot
-output has an empty witness here. -/
-theorem EngineCaller.agrees_late
+/-- btcd accepts a spend if and only if the full Script check does. Both scripts are complete, and
+they are not both empty. For a witness program, `hashes` says where the engine gets the hashes of
+the transaction: from the caller or from NewEngine. The list `more` has the methods of the caller
+that NewEngine can call, and `leads` says that the answers that the premises allow are runs. -/
+theorem EngineCaller.agrees_hashing
     (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
       flags ⟨coins.map Coin.output, i, tx⟩)
-    (L : HashesLate p lib live I respond H a (10000 * fee + spare) m r old at_.script
-      (word sig.length) at_.cap (coins.map Coin.output) below call most method answer)
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (many : 1001 < items.length → ∃ d rate, LongSupplies p lib H need d rate items.length ∧
-      witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
-    (empty : Taproots flags pk → items = [])
+    (many : ¬Taproots flags pk → 1001 < items.length → ∃ d rate,
+      LongSupplies p lib H need d rate items.length ∧
+        witnessBudget H fee big + longBudget fee rate items.length ≤ spare)
+    (hashes : flags.witness = true → ∀ ver, HasProgram sig pk ver →
+      Hashing p lib live I respond rest H a (10000 * fee + spare) m r old at_.script
+        (word sig.length) at_.cap flags sig pk ⟨coins.map Coin.output, i, tx⟩ items cost inner fee
+        need big spare)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
     (some' : sig = [] → pk ≠ []) (leads : ∀ s t, rest s t → Leads p respond more s t) :
     AgreesLate p lib respond more r m old (scriptCheck flags coins i tx) := by
-  have calm : ∀ s, rest s s := fun s => T.weaker s s (.inl rfl)
-  have full : sig ≠ [] ∨ pk ≠ [] := by
-    by_cases nil : sig = []
-    · exact .inr (some' nil)
-    · exact .inl nil
-  -- A P2SH input that is not push-only.
-  by_cases bad : (flags.p2sh && isPayToScriptHash pk) = true ∧ isPushOnly sig = false
-  · obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp bad.1
-    exact (h.refuses T.error T.responses ordered selected spent left.symm right.symm bad.2 lock
-      on).agrees.late
-  have push : (flags.p2sh && isPayToScriptHash pk) = true → isPushOnly sig = true := fun both =>
-    by_contra fun no => bad ⟨both, Bool.eq_false_iff.mpr no⟩
-  -- No witness program runs.
-  have base (plain : flags.witness = true → witnessProgram? pk = none ∧ tx.inputWitness i = [] ∧
-      (isPayToScriptHash pk = true → witnessProgram? (FinalToken.last sig).data = none)) :
+  have native (on : flags.witness = true) (none' : sig = []) (ver : Nat) (program : List UInt8)
+      (found : witnessProgram? pk = some (ver, program)) :
       AgreesLate p lib respond more r m old (scriptCheck flags coins i tx) := by
-    obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns calm full push plain
-    refine (Runs.agrees ⟨_, _, vm, pair, main, alt, s, ret, fun _ => h.judges G stack A.copy
-      (by unfold witnessBudget at rich; omega) ordered selected spent left right some' push ?_ ret⟩
-      leads).late
-    cases on : flags.witness with
-    | false => exact .inl rfl
-    | true =>
-      obtain ⟨none', bare, absent⟩ := plain on
-      exact .inr ⟨bare, none', fun lock redeem tail ok =>
-        (redeem_program h.short.1 (push (by rw [(h.witness on).1, lock]; rfl)) ok).trans
-          (absent lock)⟩
-  cases on : flags.witness with
-  | false => exact base fun yes => absurd (on.symm.trans yes) (by decide)
-  | true =>
-  have hash (lock : isPayToScriptHash pk = true) : isPushOnly sig = true := push (by
-    rw [(h.witness on).1, lock]
-    rfl)
-  -- A spend that the witness rule refuses.
-  cases reason : refusal sig pk (tx.inputWitness i) with
-  | some k =>
-    refine (h.refuses_witness reason on full hash T.refusal T.box (fun wrapped =>
-      ⟨T.native, T.push, fun j _ _ => T.answers _ _ ?_⟩) ordered selected spent left
-        right).agrees.late
-    subst wrapped
-    unfold refusal at reason
-    split at reason
-    · split at reason <;> cases reason
-    split at reason
-    · next both =>
-      obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp both.2
-      exact (FinalToken.nested_shape found).1.2
-    · split at reason <;> cases reason
-  | none =>
-  unfold refusal at reason
-  split at reason
-  · next found =>
-    -- A native witness program.
-    obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
-    split at reason
-    · next none' =>
-      exact (h.native_late L G A many empty stack rich ordered selected spent left right none' on
+    rcases hashes on ver ⟨program, .inl found⟩ with
+      ⟨_, _, _, _, _, C, F, tap⟩ | ⟨_, _, _, _, _, L, tap⟩
+    · exact ((h.native_runs T G A many C stack rich ordered selected spent left right F tap none' on
+        found).agrees leads).late
+    · exact (h.native_late L G A many tap stack rich ordered selected spent left right none' on
         found T.native T.present).agrees
-    · cases reason
-  next plain =>
-  rw [Option.not_isSome_iff_eq_none] at plain
-  split at reason
-  · next both =>
-    -- A witness program inside P2SH.
-    obtain ⟨lock, found⟩ := both
-    obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
-    split at reason
-    · next only =>
-      exact (h.nested_late L G A many stack rich ordered selected spent left right only lock found
+  have nested (on : flags.witness = true) (lock : isPayToScriptHash pk = true)
+      (plain : witnessProgram? pk = none) (only : sig = pushEncoding (FinalToken.last sig).data)
+      (ver : Nat) (program : List UInt8)
+      (found : witnessProgram? (FinalToken.last sig).data = some (ver, program)) :
+      AgreesLate p lib respond more r m old (scriptCheck flags coins i tx) := by
+    have many := many fun ⟨_, _, _, one, _⟩ => nomatch plain.symm.trans one
+    rcases hashes on ver ⟨program, .inr ⟨lock, found⟩⟩ with
+      ⟨_, _, _, _, _, C, F, -⟩ | ⟨_, _, _, _, _, L, -⟩
+    · exact ((h.nested_runs T G A many C stack rich ordered selected spent left right F only lock
+        found on).agrees leads).late
+    · exact (h.nested_late L G A many stack rich ordered selected spent left right only lock found
         on T.push T.native (T.answers _ _ (FinalToken.nested_shape found).1.2)).agrees
-    · cases reason
-  next none' =>
-  split at reason
-  · next bare =>
-    exact base fun _ => ⟨plain, bare, fun lock =>
-      Option.not_isSome_iff_eq_none.mp fun found => none' ⟨lock, found⟩⟩
-  · cases reason
+  rcases h.splits T G A stack rich ordered selected spent left right some' native nested with
+    ⟨_, out⟩ | out | out | out
+  · exact out.agrees.late
+  · exact out.agrees.late
+  · exact (out.agrees leads).late
+  · exact out
 
 end BtcLean.Impl.ISA.RV64.NewEngine

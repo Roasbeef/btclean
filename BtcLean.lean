@@ -11850,6 +11850,7 @@ import BtcLean.Impl.ISA.RV64.EngineBuilt
 import BtcLean.Impl.ISA.RV64.EngineCalled
 import BtcLean.Impl.ISA.RV64.EngineCaller
 import BtcLean.Impl.ISA.RV64.EngineDecides
+import BtcLean.Impl.ISA.RV64.EngineRuns
 import BtcLean.Impl.ISA.RV64.EngineLater
 import BtcLean.Impl.ISA.RV64.EngineNested
 import BtcLean.Impl.ISA.RV64.EngineNestedCalled
@@ -11953,8 +11954,10 @@ import BtcLean.Impl.ISA.LoopDecidedRule
 import BtcLean.Impl.ISA.RV64.LoopTapWhole
 import BtcLean.Impl.ISA.RV64.EngineReaches
 import BtcLean.Impl.ISA.RV64.EngineSource
+import BtcLean.Impl.ISA.RV64.EngineTaprootBase
 import BtcLean.Impl.ISA.RV64.EngineTaprootCaller
 import BtcLean.Impl.ISA.RV64.EngineTaprootMemory
+import BtcLean.Impl.ISA.RV64.EngineTaprootTools
 import BtcLean.Impl.ISA.Core.LongUnlock
 import BtcLean.Impl.ISA.Core.RelocatedMany
 import BtcLean.Impl.ISA.Core.WitnessValid
@@ -12471,10 +12474,12 @@ import BtcLean.Impl.ISA.RV64.SigHashesPrevOuts
 import BtcLean.Impl.ISA.RV64.SigHashesPrevOutsRun
 import BtcLean.Impl.ISA.RV64.SigHashesRun
 import BtcLean.Impl.ISA.LoopArrivalNew
+import BtcLean.Impl.ISA.RV64.EngineHashing
 import BtcLean.Impl.ISA.RV64.EngineLateAgrees
 import BtcLean.Impl.ISA.RV64.EngineLateCaller
 import BtcLean.Impl.ISA.RV64.EngineLateModel
 import BtcLean.Impl.ISA.RV64.EngineLateReturned
+import BtcLean.Impl.ISA.RV64.EngineLateTaproot
 import BtcLean.Impl.ISA.RV64.EngineLateVerdict
 import BtcLean.Impl.ISA.RV64.EngineRested
 import BtcLean.Impl.ISA.RV64.EngineTaprootEmpty

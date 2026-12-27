@@ -19815,6 +19815,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.refuses
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.refuses_cut_input
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.refuses_cut_output
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.splits
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.decides
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.caller
@@ -19858,7 +19859,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.reaches_nested
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.reaches_nested
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.TaprootCaller.base
-#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.TaprootCaller.memory
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.taproot_memory
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.runs_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.judges_taproot
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.Leads.of_sourced
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.tapCheckRun
@@ -20014,9 +20016,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.SigHashes.hashesRun
 #assert_axioms BtcLean.Impl.ISA.X86.FetchAll.fetchTurns
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.lateRun
-#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees_late
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.taproot_late
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.EngineCaller.agrees_hashing
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.late_example
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.late_spend
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hashing_spend
 #assert_axioms BtcLean.Impl.ISA.X86.Model.engine_agrees_late
 #assert_axioms BtcLean.Impl.ISA.X86.Model.stocked_late
 #assert_axioms BtcLean.Impl.ISA.X86.SigCache.method_run
