@@ -302,7 +302,9 @@ elab "x_run " code:ident joins:num* : tactic => withMainContext do
   let some at_ ← wordLit? pc | throwError "the address {pc} is not a literal"
   let code ← elabTerm code none
   let type ← whnfR (← instantiateMVars (← inferType code))
-  let_expr Loaded _ i _ := type | throwError "expected a loaded function, got {type}"
+  let_expr Loaded _ i loaded := type | throwError "expected a loaded function, got {type}"
+  unless ← withReducible <| isDefEq loaded m do
+    throwError "the function is loaded in another memory: {loaded}"
   let image ← whnfD i
   let_expr CodeImage.mk base bytes := image | throwError "unknown image {image}"
   let some start ← wordLit? base | throwError "unknown start {base}"
