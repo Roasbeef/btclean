@@ -160,7 +160,7 @@ theorem desk_env (laid : Laid c cur) (three : c.rows = 1003) (text : cur.text = 
       unfold ISA.Multisig.Mode
       rw [kind]
       exact word_at (k := 49) (by decide)
-    cache := word_at (k := 11) (by decide)
+    cache := .none silent.bare <| word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
     header := ⟨word_at (k := 36) (by decide), by
       rw [three]

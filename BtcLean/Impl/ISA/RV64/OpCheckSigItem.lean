@@ -70,9 +70,10 @@ theorem Pushed.final (pushed : Pushed p H a c main d bit spent
     rw [same, store _ _ gap]
     exact pushed.read (shared.engine.field off k (by omega)) gap (wide.field off k (by omega))
   obtain ⟨heap, ptr, step, eq, made⟩ := pushed.pushed
-  have slice : SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) := by
+  have slice : NewEngine.SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat)
+      (word bit.toNat) := by
     rw [same, eq]
-    simp (disch := decide) only [StackPush.write, SliceAt, DisjointRead.read_field,
+    simp (disch := decide) only [StackPush.write, NewEngine.SliceAt, DisjointRead.read_field,
       Scan.read_eight]
     trivial
   have first_ : readLE u.mem (StackPush.slot main d + 0) 8 = ptr := by simpa using slice.1

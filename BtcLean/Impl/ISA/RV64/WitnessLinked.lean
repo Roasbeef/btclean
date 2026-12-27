@@ -20,7 +20,7 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaGiven)
+open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaCode)
 open BtcLean.Impl.ISA.SpendImages
 
 /-- The writers use the same library calls as the legacy signature hash. -/
@@ -49,14 +49,15 @@ theorem WitnessServices.linked {p : Permissions} {lib : Library} {H : GoHeap} {V
     (code : ∀ t ∈ witnessTexts, Linked p I m t)
     (types : ∀ k : GoType, Constant p I m (k.base, k.image))
     (tables : ∀ t ∈ HashDriver.constants, Constant p I m t) (makes : GoType.Makes p lib H d)
-    (given : EcdsaGiven p lib I H V m) (deep : d + 344 ≤ e) (fees : cost ≤ fee)
-    (price : H.charge 8 ≤ fee) : WitnessServices p lib H V I e fee m where
+    (checks : SigCache.Checks p lib H V) (given : EcdsaCode p I V m) (deep : d + 344 ≤ e)
+    (fees : cost ≤ fee) (price : H.charge 8 ≤ fee) : WitnessServices p lib H V I e fee m where
   texts := code
   types := types
   tables := tables
   makes := makes.deeper (by omega)
   sha := calls.toShaCalls.deeper (by omega) fees
   wire := needs.runs calls write deep price
+  checks := checks
   given := given
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

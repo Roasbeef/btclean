@@ -54,14 +54,15 @@ theorem Shared.inputs (h : Shared H a live old c.vm pair main heap)
 
 /-- The opcode has all its inputs when the engine holds the flags and the
 transaction, and the cursor describes the running script. -/
-theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread m)
+theorem Images.env_at {txs sc : Word} (images : Images p live old S V E a c.thread m)
     (around : Shared H a live old c.vm pair main heap)
     (kept : Preserved live old 296 m heap)
     (flagged : readLE heap (c.vm + 0) 4 = Spend.flagWord flags)
     (copied : ∀ k : Fin 8, readLE heap (c.vm + 8 + BitVec.ofNat 64 (8 * k.val)) 8 =
       readLE m (txs + BitVec.ofNat 64 (8 * k.val)) 8)
     (index : readLE heap (c.vm + 72) 8 = word c.index)
-    (cache : readLE heap (c.vm + 88) 8 = 0)
+    (cached : readLE heap (c.vm + 88) 8 = sc)
+    (cache : SigCache.Allowed p V.allows (Far p live old) m sc)
     (route : Execute.Route c.witness c.vm heap ∧ readLE heap (c.vm + 424) 8 = 0)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (read : Span p.readable c.vm 440) (lined : c.vm.toNat % 8 = 0)
@@ -112,7 +113,7 @@ theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread 
     cursor := cursor
     engine := engine
     route := route
-    cache := cache
+    cache := cached.symm ▸ cache.now (fun _ => single) byte
     index := index
     tx := same.spans (there.mono fun _ => single) (engine.field 8 64 (by decide))
     lined := same.aligned (Legacy.aligned_after byte spans aligned) (by
@@ -140,7 +141,8 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
     (kept : Preserved live old 296 m heap) (opened : CheckFields c.vm pair r m heap)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (read : Span p.readable c.vm 440 ∧ Span p.readable pair 48) (lined : c.vm.toNat % 8 = 0)
-    (word_ : (r 15).truncate 32 = Spend.btcdFlagWord flags) (nocache : r 16 = 0)
+    (word_ : (r 15).truncate 32 = Spend.btcdFlagWord flags)
+    (cache : SigCache.Allowed p V.allows (Far p live old) m (r 16))
     (at_ : r 14 = word c.index)
     (cursor : c.cur = ⟨pair, 2, 1, r 10, (r 12).toNat, 0⟩) (size : r 11 = word script.length)
     (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))
@@ -154,12 +156,13 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
     ⟨around.pair.1, fun i hi => (around.pair.2 i hi).input (read.2.2 i hi)⟩
   have record : pair + word 1 * 24 = pair + 24 := by rw [word]; simp
   refine images.env_at around kept (opened.flags.trans (by rw [word_]; rfl)) opened.tx
-    (opened.index.trans at_) (opened.cache.trans nocache)
+    (opened.index.trans at_) opened.cache cache
     ⟨plain ▸ opened.legacy.1, opened.legacy.2⟩ tables read.1 lined ?_ spans
     aligned sized keyAt sigAt
   rw [cursor]
   have locking := opened.locking
-  simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at locking
+  simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat]
+    at locking
   refine ⟨engine.field 128 48 (by decide), opened.scripts, opened.place, ?_, ?_, scriptAt⟩
   · rw [SigParse.Cursor.record, record]
     exact headers.field 24 24 (by decide)

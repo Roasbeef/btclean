@@ -71,7 +71,6 @@ theorem leaf_given (l : P.Fits)
     (short : ∀ a ∈ P.annex, a.length + 9 ≤ most) :
     LeafGiven permissions leafGranted P.memory (spot 0) Path.tap spend P.annex P.leaf most where
   fields := base.fields
-  cache := base.cache
   body := base.body
   hash := base.hash
   fits := by decide

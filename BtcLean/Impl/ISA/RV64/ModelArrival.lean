@@ -124,7 +124,7 @@ theorem supplies (l : c.Fits) (same : body = c.body) :
     Supplies permissions (library arena) arena.strict c.hashes silent silent body 0x1000 32 inner
       0x1000 32 fee 0x2000 where
   calls := loop_library
-  signatures := Runtime.calls usable le_rfl
+  signatures := Runtime.calls usable le_rfl fun _ _ _ h => h
   covers := hash_covers
   hash := by change 296 ≤ 0x1000 + 624; decide
   data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩

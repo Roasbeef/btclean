@@ -43,9 +43,9 @@ theorem operands (three : c.rows = 1003)
     (room : 136 < a.depth)
     (guard : DisjointRead c.vm 440 (c.thread + 16) 8)
     (items : Span (a.Input p H (storeLE 8 w.mem (c.vm + 296) (word d))) main (24 * 1003))
-    (slices : SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
+    (slices : NewEngine.SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
         (word c.slices.keyCap) ∧
-      SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
+      NewEngine.SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
         (word c.slices.sigCap)) :
     Operands p (a.sp - word 136) main c key.length sig.length d w := by
   have held := frame.place.held
@@ -138,9 +138,9 @@ theorem step_served (plain : c.witness = false) (three : c.rows = 1003)
     (deep : 136 < a.depth ∧ e ≤ a.depth)
     (guard : DisjointRead c.vm 440 (c.thread + 16) 8)
     (items : Span (a.Input p H (storeLE 8 w.mem (c.vm + 296) (word d))) main (24 * 1003))
-    (slices : SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
+    (slices : NewEngine.SliceAt w.mem (StackPush.slot main (d + 1)) c.slices.key (word key.length)
         (word c.slices.keyCap) ∧
-      SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
+      NewEngine.SliceAt w.mem (StackPush.slot main d) c.slices.sig (word sig.length)
         (word c.slices.sigCap))
     (barrier : btcdRV64Barrier.toNat % 4 = 0 ∧ DisjointRead c.vm 440 btcdRV64Barrier 4 ∧
       DisjointRead main (24 * 1003) btcdRV64Barrier 4)
@@ -186,7 +186,8 @@ theorem step_served (plain : c.witness = false) (three : c.rows = 1003)
           readLE (storeLE 8 w.mem (c.vm + 296) (word d)) (c.vm + off) 8 =
             readLE w.mem (c.vm + off) 8 := DisjointRead.read_field _ _ _ _ _ _ _ gap
       have old := at_.header
-      simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at old ⊢
+      simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd,
+        BitVec.ofNat_eq_ofNat] at old ⊢
       exact ⟨(read 288 (by decide)).trans old.1, Scan.read_eight _ _ _,
         (read 304 (by decide)).trans (three ▸ old.2.2)⟩
     space := by omega
@@ -205,7 +206,7 @@ theorem step_served (plain : c.witness = false) (three : c.rows = 1003)
     have pushed : Pushed p H a c main d bit _ _ t := returned
     have callers := pushed.callers shared (outer.trans at_.links.1.symm) stack clear
       array owned apart
-    have header : SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 := by
+    have header : NewEngine.SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 := by
       obtain ⟨heap, ptr, step, eq, -⟩ := pushed.pushed
       have kept := depth.after env.engine step
       rw [eq]

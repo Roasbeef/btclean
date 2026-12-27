@@ -27,13 +27,14 @@ def engineArgs (m : Memory) (vm : Word) (kind : UInt8) : Args :=
   ⟨readLE m (vm + 96) 8, kind.toUInt32, vm + 8, readLE m (vm + 72) 8, readLE m (vm + 104) 8,
     readLE m (vm + 112) 8⟩
 
-/-- The engine at `vm` runs a script path and has no signature cache. -/
+/-- The engine at `vm` runs a script path and has the signature cache `sc`. The
+default is no cache. -/
 def EngineAt (P : Word → Prop) (m : Memory) (vm : Word) (annex : Option (List UInt8))
-    (ext : ScriptPathExtension) : Prop :=
-  Span P (vm + 72) 56 ∧ readLE m (vm + 88) 8 = 0 ∧ EngineLeaf P m vm annex ext
+    (ext : ScriptPathExtension) (sc : Word := 0) : Prop :=
+  Span P (vm + 72) 56 ∧ readLE m (vm + 88) 8 = sc ∧ EngineLeaf P m vm annex ext
 
-variable {P Q : Word → Prop} {m heap : Memory} {x a b c : Word} {v : Args} {key sig : List UInt8}
-  {annex : Option (List UInt8)} {ext : ScriptPathExtension}
+variable {P Q : Word → Prop} {m heap : Memory} {x a b c vm : Word} {v : Args}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- The annex of the context in three registers. -/
 theorem LeafContext.reg (h : LeafContext P m x annex ext) :

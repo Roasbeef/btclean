@@ -36,7 +36,7 @@ structure CallTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat)
   texts : ∀ t ∈ [makerText, dispatchText, scriptText, annexed true,
     (btcdRV64ScriptPathWithVersionBase, btcdRV64ScriptPathWithVersion)], Linked p I start t
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a b vm x link : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g a b vm x link sc : Word}
   {depth depth' cost e fee most top c off size : Nat} {I J : Word → Prop}
   {start first m m0 : Memory} {s : State} {A : StackArea} {sig key : List UInt8}
   {area copies : List (Nat × Nat)} {ctx : SpendContext}
@@ -96,16 +96,16 @@ theorem buildCall (tools : CallTools p lib H (depth - 480) I start e fee most)
     (keys : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 10) (s.regs 11) (s.regs 12) key)
     (sigs : SliceReg (fun x => p.readable x ∧ I x) start (s.regs 13) (s.regs 14) (s.regs 15) sig)
     (at_ : s.regs 16 = vm) (full : key.length = 32 → s.regs 10 ≠ 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(8, 344)] top) (within : Within [(8, 344)] area) (tall : 352 ≤ top)
     (deep : e + 288 ≤ depth) (room : cost + buildCost H fee ≤ H.room first) :
     Served p lib (fun t =>
       ReadyIn top area p H sp g depth I start first a l (cost + buildCost H fee) t ∧
       Taken p H ⟨sp, depth, top⟩ I start (sp + word 8) vm key sig annex ext (t.regs 10)
-        t.mem) s := by
+        t.mem sc) s := by
   have f := h.locals.frame
   have same : ∀ y, (p.readable y ∧ I y) → s.mem y = start y := fun y h => f.same y h.2
-  refine (makerRun (D := depth) (key := key) (sig := sig) (annex := annex) (ext := ext)
+  refine (makerRun (D := depth) (key := key) (sig := sig) (annex := annex) (ext := ext) (sc := sc)
     (tools.now f).maker (keys.kept same fun _ => id) (sigs.kept same fun _ => id)
     (by rw [at_]; exact check.engine.kept same) check.short full h.pc
     (by
@@ -122,12 +122,13 @@ constructor from `m0` to the offset `c` of its frame. -/
 theorem verifyCall (tools : CallTools p lib H (depth - 480) I start e fee most)
     (h : ReadyIn top area p H sp g depth I start first dispatch l cost s) (ret : s.regs 1 = a)
     (even : a &&& ~~~1 = a) (at_ : s.regs 10 = sp + word c)
-    (taken : Taken p H ⟨sp, depth, top⟩ I start (sp + word 8) vm key sig annex ext 0 m0)
+    (taken : Taken p H ⟨sp, depth, top⟩ I start (sp + word 8) vm key sig annex ext 0 m0 sc)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (before : GoFrame p H ⟨sp, depth, top⟩ g I start m0)
     (moves : GoEffect p writerAssert H sp (GoLocals.parts ⟨sp, depth, top⟩ copies) 0 m0 s.mem)
     (words : ∀ i < 36, readLE s.mem (sp + word (c + 8 * i)) 8 = readLE m0 (sp + word (8 + 8 * i)) 8)
     (inner : ∀ r ∈ copies, r.1 + r.2 ≤ top) (fits : 16 ≤ c ∧ c + 288 ≤ top) (line : c % 8 = 0)
-    (check : TapscriptCheck p I start vm x ctx annex ext key sig most)
+    (check : TapscriptCheck p I start vm x ctx annex ext key sig most sc)
     (avoid : Avoid l [(8, 8)] top) (within : Within [(8, 8)] area)
     (deep : 8 ≤ e ∧ e + 568 ≤ depth) (room : cost + scriptCost H fee ext annex ≤ H.room first) :
     Served p lib (fun t =>
@@ -151,6 +152,7 @@ theorem verifyCall (tools : CallTools p lib H (depth - 480) I start e fee most)
           rw [at_]
           exact ⟨by have := leaf.1.1; omega, fun i hi => leaf.1.2 i (by omega)⟩)
         (by rw [at_]; exact tag) (by rw [at_]; exact leaf) (by rw [at_]; exact copy)
+        (cache.now (fun _ => .inl) f.same)
         (given.kept f.same fun _ => .inl)
         (check.body.trans (given.tx.body fun a mem => f.same a mem.2).symm) check.long
         ⟨check.short.1, by

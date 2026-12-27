@@ -108,6 +108,7 @@ theorem leaf_run (M : TapscriptNeeds j lib spend annex leaf depth e fee most)
     (item_slice seenKey still) (item_slice seenSig still)
     (fun size => item_some seenKey M.null (by omega))
     (given.leaf_later version (M.leaf _ _ given.extra) ⟨seenKey.2.2.1, seenSig.2.2.1⟩ same)
+    ((M.cache _ _ given.extra).now (fun y mem => (still y mem.2).1) fun y mem => (still y mem.2).2)
     budget line even ⟨deep.1, deep.2.1⟩ room).bind fun t ⟨done, later⟩ => ?_
   rw [number, show Taproot.discourages s1.mem (operands j.pl.vm key sig).vm = false from
     given.leaf_flag fun y mem => (still y mem).2] at done

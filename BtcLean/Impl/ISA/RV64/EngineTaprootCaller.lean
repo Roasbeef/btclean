@@ -43,8 +43,8 @@ structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Pro
     (room : Nat) (m : Memory) (r : Nat → Word) (old script len cap n row method out : Word)
     (ctx : SpendContext) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) : Prop
-    extends TaprootTools p lib H I m (r 27) items cost inner fee need big spare e call most more
-    where
+    extends TaprootTools p lib H I m (r 27) (r 16) items cost inner fee need big spare e call most
+      more where
   /-- The locking script has an address. -/
   present : r 10 ≠ 0
   /-- The arguments of the signature hash. The table has the answer of the source. -/

@@ -30,6 +30,7 @@ open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (keyCost)
 open BtcLean.Impl.ISA.RV64.WitnessTree (treeCost)
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Taproot (read_kept)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 open BtcLean.Script.Taproot (annex? stripAnnex)
@@ -113,7 +114,8 @@ theorem runs_taproot
     (G : Supplies p lib H S V E tx.body depth cost inner e' sum fee need)
     (P : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e' sum
       inner need deep big)
-    (A : TaprootTools p lib H I m (r 27) items cost inner fee need big spare e call most more)
+    (A : TaprootTools p lib H I m (r 27) (r 16) items cost inner fee need big spare e call most
+      more)
     (long : TaprootLong p lib H items fee need big spare call more)
     (stack : need + 256 ≤ a.depth) (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -192,7 +194,7 @@ theorem runs_taproot
         (∀ x, taken vm pair K x → heap x = s.mem x) →
         (∀ x, Hits (vm + 384, 48) x → heap x = s.mem x) →
         TaprootMemory p I (coreInputs K vm) m heap vm wit space items key flags
-          ⟨coins.map Coin.output, i, tx⟩ most →
+          ⟨coins.map Coin.output, i, tx⟩ most (r 16) →
         r' 1 = btcdRV64EngineStepBase + word 768 → r' 2 = w'.a.sp - word 256 → r' 27 = w'.g →
         (r' 10 = vm ∧ r' 11 = wit ∧ r' 12 = word (items.map Item.bytes).reverse.length ∧
           r' 13 = word space) →
@@ -352,6 +354,13 @@ theorem runs_taproot
           calls := fun J heap extra => ⟨A.build.carry (fun x mem => (within extra x mem).1)
             (fun x mem => (within extra x mem).2) (by omega), fun t mem => (A.texts t mem).move
               (fun x mem => (within extra x mem).1) fun x mem => (within extra x mem).2⟩
+          cache := fun J heap extra => by
+            have seen := leaf.fields.field 16 8 (by decide)
+            rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at seen
+            change SigCache.TapCache p lib H e most call _ heap (readLE heap (vm + 88) 8)
+            rw [read_kept (fun x mem => (extra x (core x mem.2)).2) seen, ret.caches.1]
+            exact A.cache.now (fun x mem => ⟨mem.1, (within extra x mem.2).1⟩)
+              fun x mem => (within extra x mem.2).2
           null := A.null
           cached := fun ext heap le => A.cached heap (le_trans (Nat.le_add_left ..) le)
           stack := ⟨A.stack.1, le_rfl,

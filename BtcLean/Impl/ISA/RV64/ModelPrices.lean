@@ -149,7 +149,7 @@ theorem signature_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     rw [one, two, three]
     decide
   hash := by change 296 ≤ 0x1000 + 624; decide
-  calls := Runtime.calls usable le_rfl
+  calls := Runtime.calls usable le_rfl fun _ _ _ h => h
   covers := hash_covers
   single I m a c code sig h vm long short := by
     have given := (extra_given l body index h).checks

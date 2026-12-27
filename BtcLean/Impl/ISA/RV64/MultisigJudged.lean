@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.MultisigHashed
 import BtcLean.Impl.ISA.RV64.MultisigJudge
+import BtcLean.Impl.ISA.X86.SigCacheKeys
 
 /-!
   # The key of a pair in the walk of btcd's RV64 opcodeCheckMultiSig
@@ -39,7 +40,7 @@ theorem Asking.judge
     (total : cost + (V.fee + digestCost H S wireFee c code.length start + V.fee) ≤ more)
     (room : more ≤ H.room start) (moves : Moves p lib) (alloc : Allocates p lib H)
     (make : Creates p lib H) (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
-    (parses : Ecdsa.Parses p lib H V) (verifies : Ecdsa.Verifies p lib H V) :
+    (parses : Ecdsa.Parses p lib H V) (checks : SigCache.Checks p lib H V) :
     Served p lib (Moved p H I sp depth c flags ctx start keys sigs recs src cap script code more
       i j) s := by
   have first := turn.first
@@ -78,8 +79,8 @@ theorem Asking.judge
       segwit codeParses rfl sp3 g3 bit kind3 (by omega) moves alloc make copies hashes).bind
       fun v ⟨⟨pc5, sp5, g5⟩, h5, size, stored, source⟩ => ?_
     change Served p lib _ _
-    refine (h5.verify env frame turn pc5 sp5 g5 size stored source (by omega) verifies).mono
-      fun w head => ⟨_, head.raise (by omega), ?_⟩
+    refine (h5.verify env frame turn pc5 sp5 g5 size stored source (Spend.keyParses_length ok)
+      (by omega) checks).mono fun w head => ⟨_, head.raise (by omega), ?_⟩
     rw [← Spend.checkEcdsa_message c.ecdsa last]
     cases good : ctx.checkEcdsa sig.bytes key.bytes code c.version with
     | true => exact turn.matched (.inr fine) good

@@ -96,7 +96,7 @@ theorem taproot_budget (short : ∀ x ∈ witness, x.length ≤ 10000) :
 
 /-- The code and the services of the example check every Taproot output. -/
 theorem taproot_checks (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 10000) :
-    TaprootTools permissions (library arena) arena.strict given c.start thread
+    TaprootTools permissions (library arena) arena.strict given c.start thread 0
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by
   have fits : longest ≤ 2 ^ 40 := by decide
   have bytes := things_bytes (c := c)
@@ -125,6 +125,7 @@ theorem taproot_checks (l : c.Fits) (short : ∀ x ∈ c.items, x.length ≤ 100
     cached := fun m room => GoBump.strict_cached usable.1 (by
       have : 0 < arena.strict.charge 24 := by decide
       exact this.trans_le room)
+    cache := .none Runtime.schnorr rfl
     null := fun h => h rfl
     bound := Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)
     short := ⟨by decide, fun x mem => by

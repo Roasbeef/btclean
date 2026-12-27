@@ -1,12 +1,14 @@
+import BtcLean.Impl.ISA.GoNest
 import BtcLean.Impl.ISA.RV64.BaseVerifyAnswer
+import BtcLean.Impl.ISA.RV64.SigCacheChecks
 
 /-!
   # The whole RV64 call of the base verifier
 
   This joins the Verify method of btcd's base verifier with its callees. The
   script code is arbitrary, and so are the transaction, the input, the hash
-  type and all addresses. The signature cache is off, and the instructions of
-  the secp256k1 package are an assumption.
+  type and all addresses. The contract of CheckSignature is an assumption for
+  the signature caches that it allows.
 
   Checked claims:
   * Every run from the entry returns the ECDSA verdict over the legacy
@@ -23,342 +25,174 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
+open BtcLean.Impl.ISA.RV64.WitnessVerify (EcdsaRecord)
 open BtcLean.Impl.ISA.Spend.TxRead (count)
 
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {c : Call}
-  {code sig key msg : List UInt8} {method : UInt8} {m heap base : Memory} {msgAt : Word}
-  {spent k size width : Nat} {s t : State}
+  {code sig key msg : List UInt8} {method : UInt8} {m : Memory} {msgAt : Word}
+  {spent size width : Nat} {s t : State}
 
-/-- The state after the ECDSA call. -/
+/-- The state after the call of CheckSignature. -/
 structure Checked (H : GoHeap) (S V : Service) (c : Call) (bit : Word) (spent : Nat)
     (m : Memory) (t : State) : Prop extends Held H S V c spent m t.mem where
   /-- Execution is after the call. -/
-  pc : t.pc = btcdRV64VerifySigCheckBase + 106
+  pc : t.pc = btcdRV64BaseSigVerifierVerifyBase + 210
   /-- The stack pointer. -/
-  stack : t.regs 2 = c.sp - word 104
+  stack : t.regs 2 = c.sp
   /-- The goroutine. -/
   thread : t.regs 27 = c.thread
   /-- The verdict. -/
   bit : t.regs 10 &&& 0xff = bit
-  /-- The saved links of the two frames in between. -/
-  links : readLE t.mem (c.sp - word 104) 8 = btcdRV64CheckSignatureBase + 54 ∧
-    readLE t.mem (c.sp - word 24) 8 = btcdRV64BaseSigVerifierVerifyBase + 210
 
-/-- A saved link below the frame. -/
-private theorem below_step (frame : Frame p H S V c size width) (deep : k ≤ 240) (up : 8 ≤ k)
-    (v : Word) : (c.area S V).Step H 0 m (storeLE 8 m (c.sp - word k + 0#64) v) ∧
-      ∀ x : Word, 8 ≤ (x - (c.sp - word k)).toNat →
-        storeLE 8 m (c.sp - word k + 0#64) v x = m x := by
-  have writes : Changes [(c.sp - word k, 8)] m (storeLE 8 m (c.sp - word k + 0#64) v) :=
-    .store (off := 0) (.head _) (by decide) rfl m v
-  have each (x : Word) (off : 8 ≤ (x - (c.sp - word k)).toNat) :=
-    writes x fun r mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact off
-  refine ⟨.stack frame.held fun x off => each x (frame.held.off_low off ?_ (by omega)), each⟩
-  change k ≤ 240 + S.depth + V.depth
-  omega
+/-- What CheckSignature may read beside the record: the bytes outside the stack
+area that a runtime call leaves alone. -/
+private def Around (H : GoHeap) (a : StackArea) (m : Memory) (x : Word) : Prop :=
+  a.Off x ∧ H.Safe a.sp m x
 
-/-- The three slices of the record. -/
-private theorem Record.after {keyAt keyLen keyCap derAt derLen derCap msgAt msgLen msgCap : Word}
-    {sp : Word}
-    (h : Record sp keyAt keyLen keyCap derAt derLen derCap msgAt msgLen msgCap m)
-    (same : ∀ off n, off + n ≤ 104 → readLE heap (sp + 56 + BitVec.ofNat 64 off) n =
-      readLE m (sp + 56 + BitVec.ofNat 64 off) n) :
-    Record sp keyAt keyLen keyCap derAt derLen derCap msgAt msgLen msgCap heap := by
-  have at_ (off n : Nat) (fits : off + n ≤ 104) :
-      readLE heap (sp + (56 + BitVec.ofNat 64 off)) n =
-        readLE m (sp + (56 + BitVec.ofNat 64 off)) n := by
-    rw [← BitVec.add_assoc]
-    exact same off n fits
-  exact ⟨(at_ 0 1 (by decide)).trans h.tag,
-    ⟨(at_ 8 8 (by decide)).trans h.key.1, (at_ 16 8 (by decide)).trans h.key.2.1,
-      (at_ 24 8 (by decide)).trans h.key.2.2⟩,
-    ⟨(at_ 32 8 (by decide)).trans h.der.1, (at_ 40 8 (by decide)).trans h.der.2.1,
-      (at_ 48 8 (by decide)).trans h.der.2.2⟩,
-    (at_ 80 8 (by decide)).trans h.msg.1, (at_ 88 8 (by decide)).trans h.msg.2.1,
-    (at_ 96 8 (by decide)).trans h.msg.2.2⟩
+/-- The frame of the method lies below the bytes that CheckSignature reads. -/
+private theorem around_frame (env : Env p H S V c code sig key method m)
+    (frame : Frame p H S V c size width) :
+    GoFrame p H (c.area S V) c.thread (Around H (c.area S V) m) m m where
+  held := frame.held
+  aligned := frame.aligned.1
+  used := env.used
+  guard := ⟨frame.aligned.2.2.2, env.guard.mono fun _ h => h.read,
+    env.guard.mono fun _ h => ⟨h.away, h.safe⟩⟩
+  bound := env.bound
+  off _ h := h.1
+  same _ _ := rfl
+  safe _ h := h.2
 
-/-- The words above a saved link keep their values. -/
-private theorem below_read {b : Word} {k n : Nat} {v : Word}
-    (apart : DisjointRead (c.sp - word k) 8 b n) :
-    readLE (storeLE 8 m (c.sp - word k + 0#64) v) b n = readLE m b n := by
-  rw [BitVec.add_zero]
-  exact apart.read_store _ _
-
-/-- From CheckSignature to the entry of the ECDSA call. -/
-theorem Submitted.invoke (at_ : Submitted p H S V c key sig.dropLast msg msgAt spent m t)
-    (env : Env p H S V c code sig key method m)
-    (frame : Frame p H S V c size sig.length) (room : spent + V.fee ≤ H.room m) :
-    CheckedArrives p t (fun u => Ecdsa.Entry p H V c.ecdsa key sig.dropLast msg u ∧
-      Held H S V c spent m u.mem ∧
-      readLE u.mem (c.sp - word 104) 8 = btcdRV64CheckSignatureBase + 54 ∧
-      readLE u.mem (c.sp - word 24) 8 = btcdRV64BaseSigVerifierVerifyBase + 210) := by
-  have held := frame.held
-  have low : H.floor + (240 + S.depth + V.depth) ≤ c.sp.toNat := held.deep
-  have high := (held.base held.write).1
-  have lined := frame.aligned
-  have bound := env.bound
-  have deep {k : Nat} (small : k ≤ 240) : k ≤ (c.area S V).depth := by
-    change k ≤ 240 + S.depth + V.depth
-    omega
-  have below {k : Nat} (small : k ≤ 240) : (c.sp - word k).toNat = c.sp.toNat - k :=
-    StackArea.below_nat (by omega)
-  have write {k : Nat} (small : k ≤ 240) (up : 8 ≤ k) (even : k % 8 = 0) :
-      DataAccess p.writable (c.sp - word k + 0#64) 8 := by
-    rw [BitVec.add_zero]
-    exact ⟨by rw [below small]; omega, held.low held.write (deep small) (by omega)⟩
-  have text {i : Word × Array (BitVec 8)} (mem : i ∈ texts) {k : Nat} (small : k ≤ 240)
-      (up : 8 ≤ k) : DisjointRead (c.sp - word k + 0#64) 8 i.1 i.2.size := by
-    rw [BitVec.add_zero]
-    exact held.apart_low (frame.text mem) (deep small) (by omega)
-  have here := env.after frame at_.step
-  have guard : DataAccess p.readable (c.thread + 16) 8 :=
-    ⟨lined.2.2.2, here.guard.mono fun _ h => h.read⟩
-  obtain ⟨u, one, upc, ulink, usp, ug, u10, umem⟩ := proofRoute (sp := c.sp - word 24)
-    (r := t.regs) (here.loaded _ (.tail _ (.head _))).2 (frame.code _ (.tail _ (.head _)))
-    (by rw [at_.thread]; exact guard)
-    (by
-      have := here.bound
-      rw [at_.thread, at_.stack]
-      omega)
-    (at_.stack.trans (BitVec.sub_add_cancel _ _).symm) (write (by decide) (by decide) (by decide))
-    (text (.tail _ (.head _)) (by decide) (by decide)) at_.cache
-  rw [← at_.pc] at one
-  have away {k : Nat} (small : k ≤ 240) (up : 8 ≤ k) (i : Nat) (hi : i < 176) :
-      8 ≤ (c.sp + word i - (c.sp - word k)).toNat := by
-    rw [BitVec.toNat_sub, below small, BitVec.toNat_add, word, BitVec.toNat_ofNat]
-    change c.sp.toNat + 176 ≤ _ at high
-    omega
-  have apart {k : Nat} (small : k ≤ 240) (up : 8 ≤ k) (off n : Nat) (fits : off + n ≤ 104) :
-      DisjointRead (c.sp - word k) 8 (c.sp + 56 + BitVec.ofNat 64 off) n := fun i hi => by
-    have far := away small up (56 + off + i) (by omega)
-    rwa [word, BitVec.ofNat_add, BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at far
-  obtain ⟨step, spare⟩ := below_step (S := S) (V := V) (m := t.mem) (k := 24) frame (by decide)
-    (by decide) (t.regs 1)
-  have keep (off n : Nat) (fits : off + n ≤ 104) :=
-    below_read (m := t.mem) (v := t.regs 1) (apart (k := 24) (by decide) (by decide) off n fits)
-  have saved : readLE (storeLE 8 t.mem (c.sp - word 24 + 0#64) (t.regs 1)) (c.sp - word 24) 8 =
-      t.regs 1 := by
-    rw [BitVec.add_zero]
-    exact Scan.read_eight _ _ _
-  rw [← umem] at step spare keep saved
-  have next := at_.toHeld.after step fun i hi _ => spare _ (away (by decide) (by decide) i hi)
-  have env1 := here.after frame step
-  have record := at_.record.after keep
-  have base : c.sp + 56 + BitVec.ofNat 64 0 = c.sp + 56 := BitVec.add_zero _
-  have span := held.high (off := 56) (n := 104) held.read (by change 56 + 104 ≤ 176; decide)
-  have near := apart (k := 104) (by decide) (by decide) 0 104 (by decide)
-  rw [base] at near
-  obtain ⟨v, two, vpc, vlink, vsp, vg, vmem, v10, v11, v12, v13, v14, v15, v16, v17, v8⟩ :=
-    proofInvoke (sp := c.sp - word 104) (r := u.regs)
-      (env1.loaded _ (.tail _ (.tail _ (.head _)))).2
-      (frame.code _ (.tail _ (.tail _ (.head _))))
-      (by rw [ug, at_.thread]; exact guard)
-      (by
-        have := env1.bound
-        rw [ug, at_.thread, usp, below (by decide)]
-        omega)
-      (by
-        rw [usp, show (104 : Nat) = 24 + 80 from rfl, word, word, BitVec.ofNat_add,
-          ← BitVec.sub_sub]
-        exact (BitVec.sub_add_cancel _ _).symm)
-      (write (by decide) (by decide) (by decide))
-      (text (.tail _ (.tail _ (.head _))) (by decide) (by decide))
-      (by rw [u10, at_.arg]; exact span)
-      (by
-        rw [u10, at_.arg, BitVec.toNat_add]
-        simp only [BitVec.reduceToNat]
-        change c.sp.toNat + 176 ≤ _ at high
-        omega)
-      (by rw [u10, at_.arg, BitVec.add_zero]; exact near)
-      (by rw [u10, at_.arg]; exact record.tag)
-  rw [← upc] at two
-  refine ⟨v, one.trans two, ?_⟩
-  obtain ⟨step', spare'⟩ := below_step (S := S) (V := V) (m := u.mem) (k := 104) frame (by decide)
-    (by decide) (u.regs 1)
-  have saved' : readLE (storeLE 8 u.mem (c.sp - word 104 + 0#64) (u.regs 1)) (c.sp - word 104) 8 =
-      u.regs 1 := by
-    rw [BitVec.add_zero]
-    exact Scan.read_eight _ _ _
-  have upper := below_read (m := u.mem) (v := u.regs 1) (c := c) (k := 104)
-    (b := c.sp - word 24) (n := 8) (fun i hi => by
-      rw [BitVec.toNat_sub, below (by decide), BitVec.toNat_add, below (by decide),
-        BitVec.toNat_ofNat]
-      omega)
-  rw [← vmem] at step' spare' saved' upper
-  have last := next.after step' fun i hi _ => spare' _ (away (by decide) (by decide) i hi)
-  have env2 := env1.after frame step'
-  rw [u10, at_.arg] at v10 v11 v12 v13 v14 v15 v16 v17 v8
-  simp only [BitVec.add_assoc, BitVec.reduceAdd] at v10 v11 v12 v13 v14 v15 v16 v17 v8
-  obtain ⟨fit, wide⟩ := c.ecdsa_fits S V
-  have input {b : Word} {n : Nat} (h : Span ((c.area S V).Input p H v.mem) b n) :
-      Span ((c.ecdsa.area V).Input p H v.mem) b n := h.mono fun _ h => h.callee held fit wide
-  have own := (at_.own.mono fun _ h => h.after step).mono fun _ h => h.after step'
-  have bytes := stored_after (stored_after at_.bytes.2 at_.bytes.1 at_.own step) at_.bytes.1
-    (at_.own.mono fun _ h => h.after step) step'
-  refine ⟨?_, last, saved'.trans ulink, upper.trans (saved.trans at_.back)⟩
-  have cap {n : Nat} (h : n < 2 ^ 63) : (word n).toNat = n := by
-    rw [word, BitVec.toNat_ofNat]
-    omega
-  exact {
-    pc := vpc
-    back := vlink
-    even := show (btcdRV64VerifySigCheckBase + 106 : Word) &&& ~~~1 =
-      btcdRV64VerifySigCheckBase + 106 by decide
-    stack := vsp
-    thread := (vg.trans ug).trans at_.thread
-    aligned := by
-      change (c.sp - word 104).toNat % 8 = 0
-      rw [below (by decide)]
-      omega
-    held := held.callee fit wide
-    used := env2.used.callee held (by omega) wide
-    guard := ⟨lined.2.2.2, input env2.guard⟩
-    bound := by
-      have := env2.bound
-      change _ ≤ (c.sp - word 104).toNat
-      rw [below (by decide)]
-      change (readLE v.mem (c.thread + 16) 8).toNat + V.depth ≤ _
-      omega
-    barrier := ⟨input env2.barrier.1, env2.barrier.2⟩
-    code := ⟨frame.code _ (.tail _ (.tail _ (.tail _ (.head _)))),
-      (env2.loaded _ (.tail _ (.tail _ (.tail _ (.head _))))).2⟩
-    image := fun x mem => ⟨(env2.image.2 x mem).1.callee held fit wide, (env2.image.2 x mem).2⟩
-    keyAt := by
-      rw [show v.regs 10 = _ from v10.trans record.key.1,
-        show v.regs 11 = _ from v11.trans record.key.2.1,
-        show v.regs 12 = _ from v12.trans record.key.2.2]
-      exact ⟨rfl, by rw [cap env.caps.2.2]; exact env.caps.2, input env2.keyAt.1, env2.keyAt.2⟩
-    derAt := by
-      rw [show v.regs 13 = _ from v13.trans record.der.1,
-        show v.regs 14 = _ from v14.trans record.der.2.1,
-        show v.regs 15 = _ from v15.trans record.der.2.2]
-      exact ⟨rfl, by rw [cap env.caps.1.2]; exact env.caps.1, input env2.derAt.1, env2.derAt.2⟩
-    msgAt := by
-      rw [show v.regs 16 = _ from v16.trans record.msg.1,
-        show v.regs 17 = _ from v17.trans record.msg.2.1,
-        show v.regs 8 = _ from v8.trans record.msg.2.2]
-      have size := at_.bytes.1
-      exact ⟨by rw [size]; rfl, by rw [size]; decide, by rw [size]; exact input own, bytes⟩
-    size := at_.bytes.1
-    limit := by
-      have := frame.limit
-      have := env.short
-      rw [List.length_dropLast]
-      omega
-    room := by
-      have := last.step.grown.room
-      omega }
-
-/-- From CheckSignature to the return of the ECDSA call. -/
-theorem Submitted.check (at_ : Submitted p H S V c key sig.dropLast msg msgAt spent m t)
-    (env : Env p H S V c code sig key method m)
-    (frame : Frame p H S V c size sig.length) (room : spent + V.fee ≤ H.room m)
-    (verifies : Ecdsa.Verifies p lib H V) :
-    Served p lib (Checked H S V c (verdict key sig.dropLast msg) (spent + V.fee) m) t := by
+/-- The record in the frame is one for CheckSignature. It names its signature
+again as the one for the cache. -/
+private theorem record_at (record : Record c.sp c.key (word key.length) (word c.keyCap) c.der
+      (word sig.dropLast.length) (word c.derCap) msgAt 32 32 m)
+    (env : Env p H S V c code sig key method m) (frame : Frame p H S V c size width)
+    (bytes : msg.length = 32 ∧ Deletion.Stored msgAt msg m)
+    (own : Span ((c.area S V).Input p H m) msgAt 32) :
+    let P : Word → Prop := fun x =>
+      p.readable x ∧ (Around H (c.area S V) m x ∨ Near (c.sp + word 56) 104 x)
+    EcdsaRecord P m (c.sp + 56) key sig.dropLast msg ∧
+      SliceAt P m (c.sp + 56 + 56) sig.dropLast := by
+  intro P
   have held := frame.held
   have low : H.floor + (240 + S.depth + V.depth) ≤ c.sp.toNat := held.deep
   have high := (held.base held.write).1
   change c.sp.toNat + 176 ≤ _ at high
-  obtain ⟨fit, wide⟩ := c.ecdsa_fits S V
-  refine Served.block (at_.invoke env frame room) fun u ⟨entry, last, one, two⟩ => ?_
-  refine (verifies _ _ _ _ _ entry).mono fun v reply => ?_
-  have used := (env.after frame last.step).used
-  have down : (c.sp - word 104).toNat = c.sp.toNat - 104 := StackArea.below_nat (by omega)
-  have whole := (used.callee (k := 104) (d := 0) (n := 280) held (by omega) (by
-    change 280 ≤ 104 + 176
-    decide)).area
-  have same (i : Nat) (hi : i < 280) (off : i < 8 ∨ 80 ≤ i) :
-      v.mem (c.sp - word 104 + word i) = u.mem (c.sp - word 104 + word i) := by
-    refine reply.kept _ (whole.2 i hi) ?_
-    change 72 ≤ (c.sp - word 104 + word i - (c.sp - word 104 + 8)).toNat
-    rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_add, down, word, BitVec.toNat_ofNat]
-    simp only [BitVec.reduceToNat]
-    omega
-  have shift (k i : Nat) (le : k ≤ 104) (hi : i < 280) :
-      c.sp - word 104 + word (104 - k + i) = c.sp - word k + word i := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_add, BitVec.toNat_add, down, StackArea.below_nat (by omega), word, word,
-      BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-    omega
-  have base : c.sp - word 0 = c.sp := BitVec.sub_zero _
-  have step : (c.area S V).Step H V.fee u.mem v.mem := by
-    refine .caller (k := 104) (d := V.depth) (n := 80) ⟨reply.grown, fun x safe off => ?_⟩ held
-      fit wide
-    refine reply.kept x safe ?_
-    exact (held.callee fit wide).off_high (off := 8) (n := 72) off (Nat.le_refl _)
-  have next := last.after step fun i hi place => by
-    have eq := same (104 + i) (by omega) (by omega)
-    rwa [show 104 + i = 104 - 0 + i from rfl, shift 0 i (by decide) (by omega), base] at eq
-  have word_kept (k : Nat) (le : k ≤ 104) (off : k = 104 ∨ k ≤ 24) (up : 8 ≤ k) :
-      readLE v.mem (c.sp - word k) 8 = readLE u.mem (c.sp - word k) 8 := by
-    have eq := Spend.read_same (a := c.sp - word k) (size := 8) (off := 0) (count := 8)
-      (m := u.mem) (heap := v.mem) (fun i hi => by
-        have eq := same (104 - k + i) (by omega) (by omega)
-        rwa [shift k i le (by omega)] at eq) (Nat.le_refl 8)
-    simpa [word] using eq
+  have lined := frame.aligned.1
+  have small {n : Nat} (lt : n < 2 ^ 63) : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
+  have input {b : Word} {n : Nat} (h : Span ((c.area S V).Input p H m) b n) : Span P b n :=
+    h.mono fun _ h => ⟨h.read, .inl ⟨h.away, h.safe⟩⟩
+  have slice {q ptr : Word} {cap : Nat} {bs : List UInt8} (ptrAt : readLE m q 8 = ptr)
+      (sizeAt : readLE m (q + 8) 8 = word bs.length) (capAt : readLE m (q + 16) 8 = word cap)
+      (fits : bs.length ≤ cap ∧ cap < 2 ^ 63)
+      (there : Span ((c.area S V).Input p H m) ptr bs.length ∧ Deletion.Stored ptr bs m) :
+      SliceAt P m q bs :=
+    ⟨sizeAt, by rw [capAt, small fits.2]; exact fits.1, by rw [ptrAt]; exact input there.1,
+      by rw [ptrAt]; exact ShaReply.reads rfl (by omega) there.2⟩
+  have area := held.high (off := 56) (n := 104) held.read (by change 56 + 104 ≤ 176; decide)
+  have near := Near.span area
+  have split (i j : BitVec 64) : c.sp + 56 + i + j = c.sp + (56 + i + j) := by
+    simp only [BitVec.add_assoc]
+  have flat (i : BitVec 64) : c.sp + 56 + i = c.sp + (56 + i) := BitVec.add_assoc _ _ _
+  refine ⟨?_, slice (ptr := c.der) (cap := c.derCap) (by rw [flat]; exact record.again.1)
+    (by rw [split]; exact record.again.2.1) (by rw [split]; exact record.again.2.2) env.caps.1
+    env.derAt⟩
   exact {
-    toHeld := next
-    pc := reply.pc
-    stack := reply.stack
-    thread := reply.thread
-    bit := reply.bit
-    links := ⟨(word_kept 104 (by decide) (by decide) (by decide)).trans one,
-      (word_kept 24 (by decide) (by decide) (by decide)).trans two⟩ }
+    aligned := by
+      rw [BitVec.toNat_add]
+      simp only [BitVec.reduceToNat]
+      omega
+    span := ⟨area.1, fun i hi => ⟨area.2 i hi, .inr (near.2 i hi)⟩⟩
+    kind := by
+      have := congrArg (BitVec.truncate 8) record.tag
+      simpa [readLE] using this
+    key := slice (ptr := c.key) (cap := c.keyCap) (by rw [flat]; exact record.key.1)
+      (by rw [split]; exact record.key.2.1) (by rw [split]; exact record.key.2.2) env.caps.2
+      env.keyAt
+    der := slice (ptr := c.der) (cap := c.derCap) (by rw [flat]; exact record.der.1)
+      (by rw [split]; exact record.der.2.1) (by rw [split]; exact record.der.2.2) env.caps.1
+      env.derAt
+    hash := slice (ptr := msgAt) (cap := 32) (by rw [flat]; exact record.msg.1)
+      (by rw [split, bytes.1]; exact record.msg.2.1) (by rw [split]; exact record.msg.2.2)
+      (by rw [bytes.1]; decide) (by rw [bytes.1]; exact ⟨own, bytes.2⟩)
+    caps := by
+      refine ⟨?_, ?_, ?_⟩
+      · rw [flat, show readLE m (c.sp + (56 + 24)) 8 = _ from record.key.2.2, small env.caps.2.2]
+        exact env.caps.2.2
+      · rw [flat, show readLE m (c.sp + (56 + 48)) 8 = _ from record.der.2.2, small env.caps.1.2]
+        exact env.caps.1.2
+      rw [flat, show readLE m (c.sp + (56 + 96)) 8 = _ from record.msg.2.2]
+      decide }
 
-/-- From the return of the ECDSA call to the return of the method. -/
+/-- From the entry of CheckSignature to its return. -/
+theorem Submitted.check (at_ : Submitted p H S V c key sig.dropLast msg msgAt spent m t)
+    (env : Env p H S V c code sig key method m)
+    (frame : Frame p H S V c size sig.length) (room : spent + V.fee ≤ H.room m)
+    (checks : SigCache.Checks p lib H V) :
+    Served p lib (Checked H S V c (verdict key sig.dropLast msg) (spent + V.fee) m) t := by
+  have here := env.after frame at_.step
+  have inner := around_frame here frame
+  have nest := inner.nest (k := 0) (d := (c.area S V).depth) (top := 0) 56 104 (by omega)
+    (by omega) (by change 56 + 104 ≤ 176; decide) rfl
+  rw [show (c.area S V).sp - word 0 = c.sp from BitVec.sub_zero _] at nest
+  obtain ⟨record, again⟩ := record_at at_.record here frame at_.bytes at_.own
+  have sub {x : Word} (h : (c.area S V).Input p H t.mem x) :
+      Around H (c.area S V) t.mem x ∨ Near (c.sp + word 56) 104 x := .inl ⟨h.away, h.safe⟩
+  have text {x : Word × Array (BitVec 8)} (mem : x ∈ texts) :
+      Linked p (fun x => Around H (c.area S V) t.mem x ∨ Near (c.sp + word 56) 104 x) t.mem x := by
+    obtain ⟨span, image⟩ := here.loaded x mem
+    exact ⟨frame.code x mem, ⟨span.1, fun i hi => .inl ⟨(frame.text mem).2 i hi, span.2 i hi⟩⟩,
+      image⟩
+  have short : key.length ≤ 520 ∧ sig.dropLast.length < 520 := by
+    refine ⟨env.short, ?_⟩
+    have := frame.limit
+    rw [List.length_dropLast]
+    by_cases empty : sig.length = 0 <;> omega
+  refine (checks _ t key sig.dropLast msg (c.area S V).depth (text (.tail _ (.head _)))
+    (text (.tail _ (.tail _ (.head _))))
+    { code := text (.tail _ (.tail _ (.tail _ (.head _))))
+      image := fun x mem => ⟨(here.image.2 x mem).1.read, sub (here.image.2 x mem).1,
+        (here.image.2 x mem).2⟩
+      barrier := ⟨here.barrier.1.mono fun _ h => h.read, here.barrier.1.mono fun _ => sub,
+        here.barrier.2⟩ }
+    (by rw [at_.stack, at_.thread]; exact nest)
+    (by change _ ≤ 240 + S.depth + V.depth; omega) at_.pc (by rw [at_.back]; decide)
+    (by rw [at_.cache]; exact here.cache.2.now (fun _ => sub) fun _ _ => rfl)
+    (by rw [at_.arg]; exact record) (by rw [at_.arg]; exact again) here.parsed short at_.bytes.1
+    (by have := at_.step.grown.room; omega)).mono fun w reply => ?_
+  have kept (x : Word) (safe : H.Safe c.sp t.mem x) : w.mem x = t.mem x :=
+    reply.kept x (by rw [at_.stack]; exact safe)
+  exact {
+    toHeld := at_.toHeld.after ⟨reply.grown, fun x safe _ => kept x safe⟩ fun i hi _ =>
+      kept _ (here.used.area.2 i hi)
+    pc := reply.back.1.trans at_.back
+    stack := reply.back.2.1.trans at_.stack
+    thread := reply.back.2.2.trans at_.thread
+    bit := reply.bit }
+
+/-- From the return of CheckSignature to the return of the method. -/
 theorem Checked.leave {bit : Word} (at_ : Checked H S V c bit spent m t)
     (env : Env p H S V c code sig key method m) (frame : Frame p H S V c size width) :
     Served p lib (Answer H S V c bit spent m) t := by
   have held := frame.held
-  have low : H.floor + (240 + S.depth + V.depth) ≤ c.sp.toNat := held.deep
-  have lined := frame.aligned
   have here := env.after frame at_.step
-  have deep {k : Nat} (small : k ≤ 240) : k ≤ (c.area S V).depth := by
-    change k ≤ 240 + S.depth + V.depth
-    omega
-  have below {k : Nat} (small : k ≤ 240) : (c.sp - word k).toNat = c.sp.toNat - k :=
-    StackArea.below_nat (by omega)
-  have read {k : Nat} (small : k ≤ 240) (up : 8 ≤ k) (even : k % 8 = 0) :
-      DataAccess p.readable (c.sp - word k) 8 :=
-    ⟨by rw [below small]; omega, held.low held.read (deep small) (by omega)⟩
-  have one := proofLeaveCheck (r := t.regs) (m := t.mem) (ra := btcdRV64CheckSignatureBase + 54)
-    (here.loaded _ (.tail _ (.tail _ (.head _)))).2 (frame.code _ (.tail _ (.tail _ (.head _))))
-    at_.stack at_.links.1 (by decide) (read (by decide) (by decide) (by decide))
-  rw [← at_.pc] at one
-  obtain ⟨_, u, path, _, jump, upc, usp, ug, umem, u10⟩ := one
-  refine .code (path.tail jump) ?_
-  have back : c.sp - word 104 + 80 = c.sp - word 24 := by
-    rw [show (104 : Nat) = 24 + 80 from rfl, word, word, BitVec.ofNat_add, ← BitVec.sub_sub]
-    exact BitVec.sub_add_cancel _ _
-  have two := proofLeaveDispatch (r := u.regs) (m := u.mem)
-    (by rw [umem]; exact (here.loaded _ (.tail _ (.head _))).2) (frame.code _ (.tail _ (.head _)))
-    (ra := btcdRV64BaseSigVerifierVerifyBase + 210) (usp.trans back)
-    (by rw [umem]; exact at_.links.2) (by decide)
-    (read (by decide) (by decide) (by decide))
-  rw [← upc] at two
-  obtain ⟨_, v, path, _, jump, vpc, vsp, vg, vmem, v10⟩ := two
-  refine .code (path.tail jump) ?_
   have base := (held.base held.read).field 0 8 (by change 0 + 8 ≤ 176; decide)
   rw [show (c.area S V).sp + BitVec.ofNat 64 0 = c.sp from BitVec.add_zero _] at base
-  have three := proofLeaveBase (r := v.regs) (m := v.mem)
-    (by rw [vmem, umem]; exact (here.loaded _ (.head _)).2) (frame.code _ (.head _))
-    (vsp.trans (BitVec.sub_add_cancel _ _)) (by rw [vmem, umem]; exact at_.link) frame.even
-    ⟨lined.1, base⟩
-  rw [← vpc] at three
-  obtain ⟨_, w, path, _, jump, wpc, wsp, wg, wmem, w10⟩ := three
+  have back := proofLeaveBase (r := t.regs) (m := t.mem) (here.loaded _ (.head _)).2
+    (frame.code _ (.head _)) at_.stack at_.link frame.even ⟨frame.aligned.1, base⟩
+  rw [← at_.pc] at back
+  obtain ⟨_, w, path, _, jump, wpc, wsp, wg, wmem, w10⟩ := back
   refine .code (path.tail jump) (.done ?_)
-  have mem : w.mem = t.mem := by rw [wmem, vmem, umem]
   exact {
     pc := wpc
     stack := wsp
-    thread := by rw [wg, vg, ug]; exact at_.thread
-    bit := by rw [w10, v10, u10]; exact at_.bit
-    step := by rw [mem]; exact at_.step
-    link := by rw [mem]; exact at_.caller }
+    thread := wg.trans at_.thread
+    bit := by rw [w10]; exact at_.bit
+    step := by rw [wmem]; exact at_.step
+    link := by rw [wmem]; exact at_.caller }
 
 /-- The digest that the method checks. -/
 def signed (c : Call) (code sig : List UInt8) (method : UInt8) (m : Memory) : List UInt8 :=
@@ -379,7 +213,7 @@ theorem verify_run (entry : Entry c s) (env : Env p H S V c code sig key method 
     (room : callCost H S V c code sig s.mem ≤ H.room s.mem)
     (moves : Moves p lib) (alloc : Allocates p lib H) (make : Creates p lib H)
     (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
-    (verifies : Ecdsa.Verifies p lib H V) :
+    (checks : SigCache.Checks p lib H V) :
     Served p lib (Answer H S V c (verdict key sig.dropLast (signed c code sig method s.mem))
       (callCost H S V c code sig s.mem) s.mem) s := by
   unfold callCost at room
@@ -392,7 +226,7 @@ theorem verify_run (entry : Entry c s) (env : Env p H S V c code sig key method 
   refine (removed.digest env frame short (parses.deleted frame.limit) valid (by omega) moves alloc
     make copies hashes).bind fun u digested => ?_
   refine Served.block (digested.submit env frame) fun v submitted => ?_
-  exact (submitted.check env frame room verifies).bind fun w checked => checked.leave env frame
+  exact (submitted.check env frame room checks).bind fun w checked => checked.leave env frame
 
 /-- When the memory holds the spending transaction and the last signature byte
 is the hash type, the verdict is the signature check of the Script rules. -/

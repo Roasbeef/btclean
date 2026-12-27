@@ -208,7 +208,11 @@ theorem hash_covers {pool : Word → BitVec 8} : Digest.Covers permissions arena
 
 /-- A package of cryptographic functions that needs no stack, no heap and no
 image. -/
-def silent : Service := ⟨0, 0, fun _ => False, fun _ => 0⟩
+def silent : Service where
+  depth := 0
+  fee := 0
+  image _ := False
+  bytes _ := 0
 
 /-- The tools of the segwit verifier. -/
 theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (library arena)
@@ -219,8 +223,8 @@ theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (
   makes := Runtime.makes usable
   sha := (Runtime.sha usable le_rfl).toShaCalls
   wire := (linkage l).wires usable (by decide) le_rfl
+  checks := SigCache.checks_nil (fun _ _ _ h => h) Runtime.verifies
   given := {
-    verifies := Runtime.verifies
     code := linked l (by find_symbol code)
     image := fun _ here => here.elim
     barrier := ⟨readable_from (by decide) (by decide), Low.held (by unfold Low; decide),
@@ -266,6 +270,6 @@ theorem pay_tools (l : c.Fits) : WitnessKeyHash.PayTools permissions (library ar
 theorem loop_library {depth : Nat} :
     LoopLibrary permissions (library arena) arena.strict depth 32 :=
   Runtime.loop_services usable le_rfl (Runtime.services (V := silent) (E := silent) (k := 0) usable
-    (by decide) (hash_covers (pool := fun _ => 0)) le_rfl).1.hash
+    (by decide) (hash_covers (pool := fun _ => 0)) le_rfl fun _ _ _ h => h).1.hash
 
 end BtcLean.Impl.ISA.RV64.Model
