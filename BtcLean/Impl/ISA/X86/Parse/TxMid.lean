@@ -93,4 +93,42 @@ theorem TxMid.next (s : TxMid p lib H fs kind v l r m a b size q ver c rest heap
   · x_fact
   · x_fact
 
+/-- A call of one of the readers. It writes the addresses of the two vectors
+again and pushes its return address. -/
+theorem TxMid.called (s : TxMid p lib H fs kind v l r m a b size q ver c rest heap)
+    (site : TxSite p r l a b size) (owns : ReaderOwns H r a b (r 6) size 4920 4928 16 m)
+    (changes : Changes [(r 4 - 256#64, 8), (r 4 - 248#64, 8), (r 4 - 320#64, 8)] heap out)
+    (outPlace : readLE out (r 4 - 256#64) 8 = r 4 - 96#64)
+    (inPlace : readLE out (r 4 - 248#64) 8 = r 4 - 120#64)
+    (env : ParseHost p lib H fs kind v out) :
+    TxMid p lib H fs kind v l r m a b size q ver c rest out := by
+  have ⟨_, frame, feed, pair, since, argument, _, _, here, there, version⟩ := s
+  have ⟨_, stack, _, one, two, _, four, _, _, _, _⟩ := site
+  have low := since.owned owns.stack
+  have step := Since.changes (H := H) changes (by
+    simpa using ⟨taken_part low (b := r 4 - 256#64) (k := 8) (by region),
+      taken_part low (b := r 4 - 248#64) (k := 8) (by region),
+      taken_part low (b := r 4 - 320#64) (k := 8) (by region)⟩)
+  have inner (x : Word) (k : Nat) (part : Part (x, k) (r 4 - 4920#64, 4928)) :
+      Apart (x, k) (a, 32) ∧ Apart (x, k) (b, size) ∧ Apart (x, k) (r 7, 16) :=
+    ⟨one.mono part, two.mono part, four.mono part⟩
+  have first := inner (r 4 - 256#64) 8 (by region)
+  have second := inner (r 4 - 248#64) 8 (by region)
+  have third := inner (r 4 - 320#64) 8 (by region)
+  have spill := step.copy (taken_part low (b := r 4 - 304#64) (k := 8) (by region))
+    (by simpa using ⟨by region, by region, by region⟩)
+  have high := step.copy (taken_part low (b := r 4 - 240#64) (k := 240 + 8) (by region))
+    (by simpa using ⟨by region, by region, by region⟩)
+  have saved : ReaderFrame r v l out := by
+    have ⟨s0, s15, s14, s13, s12, s5, s3, sg⟩ := frame
+    constructor <;> x_fact
+  refine ⟨env, saved,
+    feed.since step (by simpa using ⟨first.1, second.1, third.1⟩)
+      (by simpa using ⟨first.2.1, second.2.1, third.2.1⟩),
+    pair.since step (by simpa using ⟨first.2.2, second.2.2, third.2.2⟩),
+    (since.trans step (by simp) (by
+      simpa using ⟨.inl (.inr (by region)), .inl (.inr (by region)),
+        .inl (.inr (by region))⟩)).less (by omega),
+    by x_fact, outPlace, inPlace, by x_fact, by x_fact, by x_fact⟩
+
 end BtcLean.Impl.ISA.X86.Parse
