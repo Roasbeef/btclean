@@ -28,8 +28,8 @@ def Allocated (G : Program) (m : Memory) (a : Word) (s : Arena) (n : Nat) (q : N
     (heap : Memory) : Prop :=
   if s.used + n ≤ arenaLimit then
     q 13 = 0#64 ∧ q 11 = BitVec.ofNat 64 n ∧ q 12 = BitVec.ofNat 64 n ∧
-      ∃ t, ArenaStep G m heap a s t (q 10) n ∧ Fresh G m heap [s.free] (q 10, n)
-  else q 13 ≠ 0#64 ∧ ArenaAt G heap a s
+      ∃ t, ArenaStep G m heap a s t (q 10) n 0 ∧ Fresh G m heap [s.free] (q 10, n)
+  else q 13 ≠ 0#64 ∧ ArenaAt G heap a s ∧ G.heap.room m ≤ G.heap.room heap
 
 /-- The function keeps the offset only if it takes some bytes. -/
 theorem take_mask {off : Word} {n : Nat} (some : n ≠ 0) (few : n < 2 ^ 63) :
@@ -123,9 +123,11 @@ theorem leads_alloc (rt : Runtime G) (msg : MessageLibrary G) (gl : ReadGlobals 
       have taken := grown.take (n := n) (by region) (by dsimp only; omega) fits
       rw [Nat.zero_add, BitVec.ofNat_add s.used] at taken
       refine ⟨trivial, trivial, trivial, _, ⟨taken, rfl, .inr ⟨c, i, ⟨chunk.same (by region),
-        fresh_across box prior.live live, fresh_across new prior.live live, five⟩, rfl, rfl, rfl,
-        rfl, rfl, fresh_across place prior.live live, one, two⟩, ?_, by dsimp only; omega⟩,
-        Fresh.more (Fresh.part (fresh_across new prior.live live) ?_) (List.nil_subset _)⟩
+        fresh_across box prior.live fun x _ => live x,
+        fresh_across new prior.live fun x _ => live x, five⟩, rfl, rfl, rfl, rfl, rfl,
+        fresh_across place prior.live fun x _ => live x, one, two⟩, ?_, by dsimp only; omega⟩,
+        Fresh.more (Fresh.part (fresh_across new prior.live fun x _ => live x) ?_)
+          (List.nil_subset _)⟩
       · simpa using bytes_owned chunk.data 0 n (by omega)
       · region
     · rw [ite_eq_right ((count_lt (by omega) (by omega)).not.mpr inner)]
@@ -164,8 +166,9 @@ theorem leads_alloc (rt : Runtime G) (msg : MessageLibrary G) (gl : ReadGlobals 
         by dsimp only; omega⟩, fun x hit => ?_⟩
       · by_cases some : n = 0
         · subst some
-          exact ⟨⟨Nat.mod_one _, by simpa using p.isLt.le, fun _ no => (Nat.not_lt_zero _ no).elim⟩,
-            by simpa using p.isLt.le, fun _ no => (Nat.not_lt_zero _ no).elim⟩
+          exact ⟨⟨Nat.mod_one _, by simpa using p.isLt.le,
+            fun _ no => (Nat.not_lt_zero _ no).elim⟩, by simpa using p.isLt.le,
+            fun _ no => (Nat.not_lt_zero _ no).elim⟩
         · rw [place some]
           exact bytes_owned arena.bytes s.off n (by omega)
       · have some : n ≠ 0 := by
@@ -180,6 +183,9 @@ theorem leads_alloc (rt : Runtime G) (msg : MessageLibrary G) (gl : ReadGlobals 
     go_run
     go_return
     rw [ite_eq_right fits]
-    exact ⟨by decide, arena.same (by region) (by region)⟩
+    refine ⟨by decide, arena.same (by region) (by region), ?_⟩
+    exact (room_same (w := [(r 2 + 18446744073709551592#64, 24)]) (fun t mem => by
+      rw [List.mem_singleton.mp mem]
+      exact now.able _ (by simp)) (by region)).ge
 
 end BtcLean.Impl.ISA.RV64.Decode
