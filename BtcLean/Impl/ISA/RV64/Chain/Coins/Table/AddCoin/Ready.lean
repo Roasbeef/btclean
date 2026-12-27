@@ -59,17 +59,17 @@ theorem storeReturned (site : StoreSite p lib H B v coins s w under G o c d cell
   have ownP : Owned p.readable p.writable 8 (s.pool, 200) := cache.pooled.object
   have offE : Apart (x, 120) (e.node, 120) :=
     cache.lone_apart (List.mem_append_right _ (.head _)) at_
-  have offP : Apart (v, 456) (s.pool, 200) := cache.pool_off _ (.head _)
+  have offP : Apart (v + 256#64, 200) (s.pool, 200) := cache.pool_off _ (.head _)
   have lone : (x, 120) ∈ (s.allocated x free rest links chunks).cells :=
     CacheShape.lone_cell (List.mem_append_right _ (.head _))
   have offPX : Apart (s.pool, 200) (x, 120) := ((cache.pooled.idle (.head _)).2.1 _ lone).symm
   have offPE : Apart (s.pool, 200) (e.node, 120) :=
     ((cache.pooled.idle (.head _)).2.1 _ (CacheShape.entry_cell at_)).symm
   have offVX : Apart (v, 456) (x, 120) :=
-    cache.pooled.off (CacheShape.cell_mem lone) cache.pool_off
+    cache.cell_off (CacheShape.cell_mem lone)
   have offVE : Apart (v, 456) (e.node, 120) := cache.node_object at_
-  have offSP : Apart (s.pool, 200) (r 2 - 4480#64, 4480) := offH _ (.tail _ (.head _))
   have offSV : Apart (v, 456) (r 2 - 4480#64, 4480) := offH _ (.head _)
+  have offSP : Apart (s.pool, 200) (r 2 - 4480#64, 4480) := offSV.mono cache.pool_part
   have finish (mid out : Memory) (q : Nat → Word)
       (one : Changes [(x, 8), headOf s.pool 15] heap mid)
       (link : readLE mid x 8 = readLE heap (headOf s.pool 15).1 8)

@@ -31,13 +31,15 @@ theorem StoreSite.pointOff (site : StoreSite p lib H B v coins s w under G o c d
 
 /-- The outpoint is not in the pool. -/
 theorem StoreSite.pointPool (site : StoreSite p lib H B v coins s w under G o c d cell r m) :
-    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 11, 36) f := fun f mem => by
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 11, 36) f := by
   rcases site.still with fixed | ⟨-, off⟩
-  · have pooled := site.holds.cache.pooled
+  · intro f mem
+    have pooled := site.holds.cache.pooled
     rcases List.mem_cons.mp mem with rfl | mem
     · exact (fixed_apart pooled.object fixed).symm
     · exact (fixed_apart (pooled.blocks f mem).1 fixed).symm
-  · exact (off f (by simp [CacheShape.ranges, mem])).symm
+  · exact site.holds.cache.off_pool fun f mem => (off f (List.mem_append_left _
+      (List.mem_append_left _ mem))).symm
 
 /-- The function has the node `x` for a new entry. The registers of the call were `r`. -/
 def StoreNode (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Word)
@@ -47,7 +49,7 @@ def StoreNode (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Wo
     CacheAt p H v (s.allocated x free rest links chunks) heap ∧
       CacheEntryAt p H (.blank x o) heap ∧
       ViewStep p H H.room (s.ranges v) [(r 2 - 4480#64, 4480)] 6 m
-        ((s.allocated x free rest links chunks).ranges v) heap ∧ Copy m heap v v 392
+        ((s.allocated x free rest links chunks).ranges v) heap ∧ Copy m heap v v 56
 
 set_option maxRecDepth 65536 in
 /-- The function makes the node. -/
@@ -89,8 +91,6 @@ theorem storeNode (site : StoreSite p lib H B v coins s w under G o c d cell r m
     off f (List.mem_append_left _ mem)
   have part : Part (r 2 - 128#64 - 4144#64, 4144) (r 2 - 4480#64, 4480) := by region
   have slotPart : Part (r 2 - 128#64, 8) (r 2 - 4480#64, 4480) := by region
-  have inPool (f : Word × Nat) (mem : f ∈ poolParts s.pool s.links s.chunks) : f ∈ s.ranges v :=
-    .tail _ (List.mem_append_left _ mem)
   have takenM := step.through.owned taken fun f mem => (off f mem).symm
   have still' := step.point site.point site.still
   obtain ⟨j, room⟩ := site.room
@@ -109,8 +109,8 @@ theorem storeNode (site : StoreSite p lib H B v coins s w under G o c d cell r m
     point := still'.1
     pointStill := still'.2.imp id And.left
     pooled := cache.pooled
-    stackOff := fun f mem => by rw [z2]; exact (offC f (inPool f mem)).mono part
-    argOff := fun f mem => by rw [z11]; exact (offC f (inPool f mem)).mono slotPart
+    stackOff := fun f mem => by rw [z2]; exact (cache.off_pool offC f mem).mono part
+    argOff := fun f mem => by rw [z11]; exact (cache.off_pool offC f mem).mono slotPart
     pointOff := site.pointPool
     zero := by rw [z2, z10]; region
     one := by rw [z2, z11]; region
@@ -130,7 +130,7 @@ theorem storeNode (site : StoreSite p lib H B v coins s w under G o c d cell r m
   have both := first.trans next (List.forall_mem_singleton.mpr (.inl
     ⟨_, List.mem_append_right _ (.head _), by rw [z2]; exact part⟩))
   rw [Nat.zero_add] at both
-  have lowM : Copy m mid v v 392 := changes_copy all (List.forall_mem_singleton.mpr
+  have lowM : Copy m mid v v 56 := changes_copy all (List.forall_mem_singleton.mpr
     (objectOff.mono_right (.head (by omega))))
   have keep {i : Nat} (mem : i ∈ [9, 18, 20, 22, 23]) : q i = u i :=
     (kept' i (by revert i; decide)).trans (mine i mem)

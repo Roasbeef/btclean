@@ -120,7 +120,7 @@ theorem TempCoin.coinAt (h : TempCoin p H a c d m)
 theorem CacheAt.node_part (h : CacheAt p H v s m) (mem : e ∈ s.entries) :
     ∃ f ∈ s.ranges v, Part e.range f := by
   obtain ⟨f, inside, piece⟩ := h.pooled.inside _ (CacheShape.range_mem mem)
-  exact ⟨f, .tail _ (List.mem_append_left _ (.tail _ (List.mem_append_right _ inside))),
+  exact ⟨f, .tail _ (List.mem_append_left _ (List.mem_append_right _ inside)),
     piece.part⟩
 
 /-- The object of an entry shows the coin of the set. -/

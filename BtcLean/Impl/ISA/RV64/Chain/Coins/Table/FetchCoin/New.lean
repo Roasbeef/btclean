@@ -27,13 +27,15 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {B : CoinBase p H
 
 /-- The outpoint is not in the pool. -/
 theorem FetchSite.pointPool (site : FetchSite p lib H B v coins s w under G o k cell r m) :
-    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 11, 36) f := fun f mem => by
+    ∀ f ∈ poolParts s.pool s.links s.chunks, Apart (r 11, 36) f := by
   rcases site.still with fixed | ⟨-, off⟩
-  · have pooled := site.holds.cache.pooled
+  · intro f mem
+    have pooled := site.holds.cache.pooled
     rcases List.mem_cons.mp mem with rfl | mem
     · exact (fixed_apart pooled.object fixed).symm
     · exact (fixed_apart (pooled.blocks f mem).1 fixed).symm
-  · exact (off f (by simp [CacheShape.ranges, mem])).symm
+  · exact site.holds.cache.off_pool fun f mem => (off f (List.mem_append_left _
+      (List.mem_append_left _ mem))).symm
 
 /-- The function has a node for the new entry. The registers of the call were `r`. -/
 def FetchNode (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Word)
@@ -43,7 +45,7 @@ def FetchNode (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v : Wo
     CacheAt p H v (s.allocated (u 10) free rest links chunks) heap ∧
       CacheEntryAt p H (.blank (u 10) o) heap ∧
       ViewStep p H H.room (s.ranges v) [(r 2 - 4448#64, 4448)] 6 m
-        ((s.allocated (u 10) free rest links chunks).ranges v) heap ∧ Copy m heap v v 392
+        ((s.allocated (u 10) free rest links chunks).ranges v) heap ∧ Copy m heap v v 56
 
 set_option maxRecDepth 65536 in
 /-- The function makes the node. -/
@@ -85,8 +87,6 @@ theorem fetchNode (site : FetchSite p lib H B v coins s w under G o k cell r m)
     off f (List.mem_append_left _ mem)
   have part : Part (r 2 - 96#64 - 4144#64, 4144) (r 2 - 4448#64, 4448) := by region
   have slotPart : Part (r 2 - 96#64, 8) (r 2 - 4448#64, 4448) := by region
-  have inPool (f : Word × Nat) (mem : f ∈ poolParts s.pool s.links s.chunks) : f ∈ s.ranges v :=
-    .tail _ (List.mem_append_left _ mem)
   have takenM := step.through.owned taken fun f mem => (off f mem).symm
   have still' := step.point site.point (site.still.imp id fun both => ⟨both.1, fun q mem => by
     rcases List.mem_append.mp mem with mem | mem
@@ -109,8 +109,8 @@ theorem fetchNode (site : FetchSite p lib H B v coins s w under G o k cell r m)
     point := still'.1
     pointStill := still'.2.imp id And.left
     pooled := cache.pooled
-    stackOff := fun f mem => by rw [z2]; exact (offC f (inPool f mem)).mono part
-    argOff := fun f mem => by rw [z11]; exact (offC f (inPool f mem)).mono slotPart
+    stackOff := fun f mem => by rw [z2]; exact (cache.off_pool offC f mem).mono part
+    argOff := fun f mem => by rw [z11]; exact (cache.off_pool offC f mem).mono slotPart
     pointOff := site.pointPool
     zero := by rw [z2, z10]; region
     one := by rw [z2, z11]; region
@@ -132,7 +132,7 @@ theorem fetchNode (site : FetchSite p lib H B v coins s w under G o k cell r m)
   have both := first.trans next (List.forall_mem_singleton.mpr (.inl
     ⟨_, List.mem_append_right _ (.head _), by rw [z2]; exact part⟩))
   rw [Nat.zero_add] at both
-  have lowM : Copy m mid v v 392 := changes_copy all (List.forall_mem_singleton.mpr
+  have lowM : Copy m mid v v 56 := changes_copy all (List.forall_mem_singleton.mpr
     (objectOff.mono_right (.head (by omega))))
   rw [z1]
   refine reached ⟨⟨frame.after frozen ?_ (top'.trans z2.symm) ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, free,
@@ -198,14 +198,13 @@ theorem fetchInsert (site : FetchSite p lib H B v coins s w under G o k cell r m
   have lone : (Entry.blank (u 10) o).range ∈ t.cells :=
     CacheShape.lone_cell (List.mem_append_right _ (extra ▸ .head _))
   have entry' := entry.lone rfl (F := []) more'.plain (by simp) (by
-    simpa using ((cache.pooled.off (CacheShape.cell_mem lone) fun f mem =>
-      slotOff f (.tail _ (List.mem_append_left _ mem))).mono_right (part_slice (o := 8) (k := 112)
-        (by omega))))
+    simpa using ((cache.pooled.off (CacheShape.cell_mem lone) (cache.off_pool slotOff)).mono_right
+      (part_slice (o := 8) (k := 112) (by omega))))
   have next : ViewStep p H H.room (t.ranges v) [(r 2 - 96#64, 24)] 0 heap (t.ranges v) mid :=
     .beside more' still more'.room
   have both := step.trans next (List.forall_mem_singleton.mpr (.inl
     ⟨_, List.mem_append_right _ (.head _), slotPart⟩))
-  have lowM : Copy heap mid v v 392 := changes_copy more (List.forall_mem_singleton.mpr
+  have lowM : Copy heap mid v v 56 := changes_copy more (List.forall_mem_singleton.mpr
     ((slotOff _ (.head _)).mono_right (.head (by omega))))
   have takenM := more'.plain.owned (F := []) takenH (by simp)
   obtain ⟨j, room, few⟩ := site.room

@@ -41,10 +41,10 @@ theorem CacheAt.cells_size (h : CacheAt p H v s m) (lone : e.range ∈ s.extra) 
   have part : Part (v + 416#64, 8) (v, 456) := part_slice (o := 416) (by omega)
   simp only [linkCells, List.forall_mem_cons, List.mem_map]
   refine ⟨by region, ?_, h.words_off.symm.mono_right (part_slice (o := 416) (by omega)), ?_⟩
-  · exact ((h.pooled.off (CacheShape.cell_mem (CacheShape.lone_cell
-      (List.mem_append_right _ lone))) h.pool_off).symm.mono (.head (by omega))).mono_right part
+  · exact ((h.cell_off (CacheShape.cell_mem (CacheShape.lone_cell
+      (List.mem_append_right _ lone)))).symm.mono (.head (by omega))).mono_right part
   · rintro q ⟨d, mem, rfl⟩
-    exact ((h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm.mono
+    exact ((h.cell_off (CacheShape.range_mem mem)).symm.mono
       (.head (by omega))).mono_right part
 
 /-- The cells are parts of the work of the function. -/

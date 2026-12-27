@@ -21,7 +21,8 @@ set_option maxRecDepth 65536
 def connectOpens : CodeImage :=
   ⟨coreRV64ConnectBlockBase, code_bytes% coreRV64ConnectBlock 0 408⟩
 
-/-- The comparison with the best block, the test for the genesis block and the option for scripts. -/
+/-- The comparison with the best block, the test for the genesis block, and the option for
+scripts. -/
 def connectBests : CodeImage :=
   ⟨coreRV64ConnectBlockBase + 408#64, code_bytes% coreRV64ConnectBlock 408 454⟩
 

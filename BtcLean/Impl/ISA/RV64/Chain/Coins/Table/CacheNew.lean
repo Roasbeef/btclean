@@ -54,13 +54,13 @@ theorem CacheAt.node (h : CacheAt p H v s m) (whole : s.extra = [])
     ∃ free rest links chunks, CacheAt p H v (s.allocated x free rest links chunks) heap ∧
       CacheEntryAt p H (.blank x o) heap ∧
       ViewStep p H H.room (s.ranges v) [(r 2 - 4144#64, 4144)] 6 m
-        ((s.allocated x free rest links chunks).ranges v) heap ∧ Copy m heap v v 392 := by
+        ((s.allocated x free rest links chunks).ranges v) heap ∧ Copy m heap v v 56 := by
   obtain ⟨blank, ⟨free, rest, links, chunks, pooled, spread⟩, step⟩ := new
   have cache := h.allocated whole off step pooled spread
   have cell := pooled.cell (c := (x, 120)) (by simp)
   obtain ⟨key, flags, spent, code⟩ := blank
   refine ⟨free, rest, links, chunks, cache, ⟨cell.1, cell.2, key, ?_, .inr spent⟩,
-    ⟨?_, CacheShape.allocated_spread spread, same⟩, ?_⟩
+    ⟨?_, h.allocated_spread spread, same⟩, ?_⟩
   · have low : readLE heap (x + 64#64) 1 = 0#64 := by
       simp only [readLE] at flags ⊢
       bv_decide
@@ -70,7 +70,7 @@ theorem CacheAt.node (h : CacheAt p H v s m) (whole : s.extra = [])
     obtain ⟨f, inside, part⟩ := h.work_inside q (.tail _ (List.mem_append_left _ mem))
     exact ⟨f, List.mem_append_left _ inside, part⟩
   · exact step.copy (taken_part h.taken (.head (by omega))) fun q mem =>
-      (h.idle_object off q mem).mono_right (.head (by omega))
+      (h.idle_object off q mem).1
 
 /-- The cache after `_M_insert_unique_node`. The step from the memory `m` to the memory `mid` has
 made the node. -/
@@ -79,7 +79,7 @@ theorem CacheBelow.inserted {free links chunks : List (Word × Nat)} {rest S : W
     (h : CacheBelow p H B v w under (s.ranges v) G m) (old : CacheAt p H v s m)
     (step : ViewStep p H H.room (s.ranges v) [S] 6 m
       ((s.allocated x free rest links chunks).ranges v) mid)
-    (low : Copy m mid v v 392) (off : ∀ g ∈ G, Apart S g) (part : Part (a - 4352#64, 4352) S)
+    (low : Copy m mid v v 56) (off : ∀ g ∈ G, Apart S g) (part : Part (a - 4352#64, 4352) S)
     (new : InsertedAs p H v (s.allocated x free rest links chunks) (.blank x o) a mid z c heap)
     (same : Frozen p mid heap) : CacheNew p H B v s w under G o S m x z heap := by
   obtain ⟨cache, order, ⟨-, -, -, ring⟩, whole, next, cost, spread, words⟩ := new

@@ -55,10 +55,9 @@ theorem CacheAt.size_nat (h : CacheAt p H v s m) :
 /-- Every range of the cache is in use. -/
 theorem CacheAt.all_taken (h : CacheAt p H v s m) : ∀ f ∈ s.ranges v, H.Owned m f.1 f.2 := by
   intro f mem
-  simp only [CacheShape.ranges, poolParts, List.mem_cons, List.mem_append, List.mem_flatMap] at mem
-  rcases mem with rfl | (rfl | mem) | mem | ⟨e, inside, mem⟩
+  simp only [CacheShape.ranges, List.mem_cons, List.mem_append, List.mem_flatMap] at mem
+  rcases mem with rfl | mem | mem | ⟨e, inside, mem⟩
   · exact h.taken
-  · exact h.pooled.taken
   · exact H.inside _ _ _ (h.pooled.blocks f (List.mem_append.mpr mem)).2.1
   · unfold CacheShape.large at mem
     split at mem
