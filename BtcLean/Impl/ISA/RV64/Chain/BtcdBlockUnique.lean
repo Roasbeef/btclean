@@ -40,14 +40,14 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
     (map : V.holds 0x4dbee0#64 m (c.sp + 528#64)
       ([(c.sp + 528#64, 48), (c.sp + 144#64, 272)] ++ ms)
       (((c.txs.take i).map Tx.txid).map hashKey).toFinset taken)
-    (at5 : r 5 = a + BitVec.ofNat 64 (8 * i)) (at7 : r 7 = BitVec.ofNat 64 i)
+    (at5 : r 5 = a + BitVec.ofNat 64 (8 * i)) (at6 : r 6 = a) (at7 : r 7 = BitVec.ofNat 64 i)
     (unique : ((c.txs.take i).map Tx.txid).Nodup)
     (bad : ¬(c.txs.map Tx.txid).Nodup → ∀ more h q heap, SanityState G S c more e q heap →
       Held G c.sp heap (h, 32) → Shown G.p.readable 1 (h, 32) →
       Away (h, 32) [(c.sp, 576), (c.sp + 584#64, 40)] → readLE heap (c.sp + 440#64) 8 = h →
       Leads G.p G.lib ⟨0x2f4ed8#64, q, heap⟩ post)
     (good : (c.txs.map Tx.txid).Nodup → ∀ more q heap, SanityState G S c more e q heap →
-      SanitySlots c a heap → q 8 = BitVec.ofNat 64 c.txs.length →
+      SanitySlots c a heap → q 6 = a → q 8 = BitVec.ofNat 64 c.txs.length →
       Leads G.p G.lib ⟨0x2f4f28#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x2f4ea6#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
@@ -62,6 +62,7 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
   · rw [ite_eq_left le_rfl]
     rw [List.take_length] at unique
     exact good unique more _ m (by sanity_state) ⟨by tx_fact, by tx_fact⟩ (by tx_fact)
+      (by tx_fact)
   rw [ite_eq_right ((count_le (by omega) (by omega)).not.mpr (by omega))]
   have one : c.txs[i]? = some c.txs[i] := List.getElem?_eq_getElem lt
   obtain ⟨shown, inside, box⟩ := items.at_ lt
@@ -166,7 +167,8 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
         rw [List.take_succ_eq_append_getElem lt, List.map_append]
         rfl
       refine leads_sanityUnique rt sets msg_ types types' room items at_bs few many short
-        (i := i + 1) lt (by sanity_state) ⟨by tx_fact, by tx_fact⟩ pool cross ?_ ?_ ?_ ?_ bad good
+        (i := i + 1) lt (by sanity_state) ⟨by tx_fact, by tx_fact⟩ pool cross ?_ ?_ (by tx_fact) ?_ ?_ bad
+        good
       · rw [done, hashKeys_concat]
         exact map
       · simp only [↓readPut, ← at_p, BitVec.add_assoc]
