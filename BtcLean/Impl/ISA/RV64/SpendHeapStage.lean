@@ -32,7 +32,8 @@ noncomputable abbrev spendLibrary : Library := library (chosen access arena.stri
 theorem performs : Performs (chosen access arena.strict) access arena.strict :=
   chosen_performs usable
 
-private theorem unique (one : spendLibrary.reply s t) (two : spendLibrary.reply s stop) : t = stop := by
+private theorem unique (one : spendLibrary.reply s t) (two : spendLibrary.reply s stop) :
+    t = stop := by
   by_cases none : plan arena s = none
   · obtain ⟨-, h, rfl⟩ := one.1 none
     obtain ⟨-, k, rfl⟩ := two.1 none

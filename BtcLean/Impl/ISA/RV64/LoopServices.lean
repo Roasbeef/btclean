@@ -29,7 +29,8 @@ private theorem outside {x : Word} : Outside [] x := fun _ h => absurd h List.no
 theorem widens (u : Usable p A) : GrowsWords p (library own p A) A.strict := by
   have eq {s : State} {n : Nat} (call : WordsCall p A.strict n s) :
       plan A s = some (8 * (n + 1 + n / 4), ret s (A.top s.mem) (word (n + 1))
-        (word (n + 1 + n / 4)) (A.take s.mem (8 * (n + 1 + n / 4)) fun i => s.mem (s.regs 10 + word i))) := by
+        (word (n + 1 + n / 4)) (A.take s.mem (8 * (n + 1 + n / 4))
+          fun i => s.mem (s.regs 10 + word i))) := by
     obtain ⟨pc, -, -, ⟨len, cap, -, small⟩, ⟨type, -⟩, -⟩ := call
     have count : (s.regs 11).toNat = n + 1 := by
       rw [len, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]

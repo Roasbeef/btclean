@@ -6133,7 +6133,8 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state.
+verdict of `scriptCheck`, with no condition on the machine state. For btcd on
+RV64 the hash functions are the linked ones.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6218,9 +6219,19 @@ tables of the padding and this pointer with the pinned executable.
 
 ## btcd's hash functions on RV64
 
-The theorems about btcd assume contracts for its hash functions. These modules
-prove what the linked code does. The final theorems still use the contracts.
+The theorems about btcd assume contracts for its hash functions. On RV64 the
+linked code of btcd now meets these contracts.
 
+* `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
+  theorem. It covers every spend in range, for a caller with cached hashes and
+  for one without them. Its memory holds the code of the hash functions, and its
+  library is only the Go runtime with the functions for keys and signatures.
+* `AgreesLate.implements` in [EngineImplemented](RV64/EngineImplemented.lean)
+  replaces the contracts by the code in every such theorem about NewEngine and
+  Execute, and `implement` in [HashImplemented](RV64/HashImplemented.lean) does so
+  for a single run.
+* `leads_hash160` in [GoHash160/Hash](RV64/GoHash160/Hash.lean) covers
+  `scriptcrypto.Hash160`, the function that hashes a public key.
 * `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
   `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
   `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers

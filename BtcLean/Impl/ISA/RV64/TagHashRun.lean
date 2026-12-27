@@ -102,7 +102,8 @@ theorem hash_run {tag : String} (needs : Needs p lib H e fee I start)
       ShaReply.argument t.mem (t.regs 10) 32 = Secp256k1.taggedHash tag input ∧
       GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 48)] (fee + H.charge 32) s.mem
         t.mem) s := by
-  obtain ⟨size, narrow, enough, key, bytes, one, ⟨even, legal⟩, row, count, fits, source, text⟩ := args
+  obtain ⟨size, narrow, enough, key, bytes, one, ⟨even, legal⟩, row, count, fits, source,
+    text⟩ := args
   have code := needs.code (btcdRV64TaggedHashBase, btcdRV64TaggedHash) (by simp [codes])
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := layout) (d := depth - 296)
     (rs := []) enter (show 296 + (depth - 296) ≤ depth by omega) (by decide)

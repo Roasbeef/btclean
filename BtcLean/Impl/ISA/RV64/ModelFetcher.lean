@@ -53,7 +53,8 @@ theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
   obtain ⟨top, -, keeps, storage, write, -, -⟩ :=
     fresh ((frozen_used run).trans used) (n := 8 * n.toNat) (by omega) busy fun _ => 0
-  refine ⟨_, table_reply call ((frozen_used run).trans used) few, ⟨rfl, rfl, rfl, keeps⟩, storage, write, ?_, ?_⟩
+  refine ⟨_, table_reply call ((frozen_used run).trans used) few, ⟨rfl, rfl, rfl, keeps⟩,
+    storage, write, ?_, ?_⟩
   · change (arena.top s.mem).toNat % 8 = 0
     omega
   change DisjointRead (arena.top s.mem) (8 * n.toNat) (NewEngine.lookup root) 296
@@ -70,7 +71,8 @@ theorem table_place (via : ViaTable permissions protect respond sp g n q start s
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
   obtain ⟨top, after, -, -, -, -, valid⟩ := fresh ((frozen_used run).trans used)
     (n := 8 * n.toNat) (by omega) (protect := fun _ => False) (fun _ => False.elim) fun _ => 0
-  obtain rfl := Option.some.inj (reply.symm.trans (table_reply call ((frozen_used run).trans used) few))
+  obtain rfl := Option.some.inj
+    (reply.symm.trans (table_reply call ((frozen_used run).trans used) few))
   refine ⟨at_.symm.trans (BitVec.eq_of_toNat_eq ?_), (frozen_used rest).trans (after.trans ?_),
     valid_frozen rest valid⟩
   · rw [spot_nat (by omega)]
