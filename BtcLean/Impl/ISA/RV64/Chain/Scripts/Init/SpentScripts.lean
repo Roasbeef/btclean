@@ -235,7 +235,7 @@ private theorem scriptsStep (cover : lib.Covers (CoreSha.library p))
     · rw [toNat_small (by omega)] at no
       exact absurd inline no
     rv_run code' 88 90 102 114 124 154
-    rw [low_half (n := out.1.length) (half _ (by omega)) (by omega)]
+    rw [low_half_of_narrow (n := out.1.length) (half _ (by omega)) (by omega)]
     rv_call leads_hasherCount cover hasher (site := by constructor <;> rv_side)
       (prior := by simp only [↓readPut]; exact prior)
       (n := out.1.length) (size := by simp only [↓readPut])
@@ -289,7 +289,7 @@ private theorem scriptsStep (cover : lib.Covers (CoreSha.library p))
     refine leads_branch (fun yes => absurd yes (Nat.not_le.mpr large)) fun _ => ?_
     rv_run code' 88 90 102 114 124 154
     rv_run code' 88 90 102 114 124 154
-    rw [low_half (n := out.1.length) (by simp only [back, less, minus])
+    rw [low_half_of_narrow (n := out.1.length) (by simp only [back, less, minus])
       (by omega)]
     rv_call leads_hasherCount cover hasher (site := by constructor <;> rv_side)
       (prior := by simp only [↓readPut]; exact prior)

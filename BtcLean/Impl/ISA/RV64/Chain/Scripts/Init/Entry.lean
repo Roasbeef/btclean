@@ -31,7 +31,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell b : Word}
 
 /-- The words that the function keeps on its stack. `guard` is the value of the
 guard of the stack. -/
-abbrev SavedAt (r : Nat → Word) (guard : Word) (m : Memory) : Prop :=
+abbrev InitSaved (r : Nat → Word) (guard : Word) (m : Memory) : Prop :=
   readLE m (r 2 - 88#64) 8 = guard ∧ readLE m (r 2 - 80#64) 8 = r 24 ∧
     readLE m (r 2 - 72#64) 8 = r 23 ∧ readLE m (r 2 - 64#64) 8 = r 22 ∧
       readLE m (r 2 - 56#64) 8 = r 21 ∧ readLE m (r 2 - 48#64) 8 = r 20 ∧
@@ -103,7 +103,7 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
         Changes [(r 2 - 128#64, 128), (r 10 + 264#64, 25), (r 12, 24)] m t.mem ∧
           Zeros t.mem (r 12) 24 ∧ InitFrame p lib H r cell b tx coins outs t.mem ∧
             readLE t.mem (r 10 + 280#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) ∧
-            SavedAt r (readLE m cell 8) t.mem ∧
+            InitSaved r (readLE m cell 8) t.mem ∧
               t.regs 2 = r 2 - 128#64 ∧ t.regs 9 = r 10 ∧
               t.regs 10 = BitVec.ofNat 64 coins.length ∧ t.regs 12 = b + 8#64 ∧
               t.regs 14 = 0#64 ∧ t.regs 15 = readLE m (r 11) 8 + 80#64 ∧ t.regs 16 = 28#64 ∧
@@ -166,7 +166,7 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
     have changes : Changes [(r 2 - 128#64, 128), (r 10 + 264#64, 25), (r 12, 24)] m M := by
       rw [← mem]
       region
-    have saved : SavedAt r (readLE m cell 8) M := by
+    have saved : InitSaved r (readLE m cell 8) M := by
       rw [← mem]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rv_fact
     have first' : readLE M (r 10 + 264#64) 8 = b := by
@@ -236,7 +236,7 @@ theorem leads_entry (site : InitSite p lib H r cell tx coins b outs m)
 /-- The function restores the saved registers and returns. -/
 theorem leads_exit (host : Host p lib cell mem) (codes : Linked p CoreInitRV64.image mem)
     (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 65536#64, 65536))
-    (saved : SavedAt r (readLE mem cell 8) mem) (u2 : u 2 = r 2 - 128#64) (u20 : u 20 = cell)
+    (saved : InitSaved r (readLE mem cell 8) mem) (u2 : u 2 = r 2 - 128#64) (u20 : u 20 = cell)
     (others : Keeps [3, 4, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64InitDataBase + 378#64, u, mem⟩ fun t =>
       t.pc = r 1 ∧ t.regs 2 = r 2 ∧ (∀ j ∈ CoreSha.saved, t.regs j = r j) ∧ t.mem = mem := by

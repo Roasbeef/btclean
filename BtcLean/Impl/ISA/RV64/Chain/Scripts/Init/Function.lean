@@ -64,7 +64,7 @@ private theorem taproot_hashes {d : Word} {body : TxBody} (singles : Singles d b
 /-- The end of the function, from the memory that the calls have written. -/
 private theorem leads_done (site : InitSite p lib H r cell tx coins b outs m)
     (frame : InitFrame p lib H r cell b tx coins outs mem₁)
-    (saved : SavedAt r (readLE m cell 8) mem₁)
+    (saved : InitSaved r (readLE m cell 8) mem₁)
     (entry : Changes [(r 2 - 128#64, 128), (r 10 + 264#64, 25), (r 12, 24)] m mem₁)
     (zeros : Zeros mem₁ (r 12) 24)
     (third : readLE mem₁ (r 10 + 280#64) 8 = b + BitVec.ofNat 64 (40 * coins.length))
@@ -96,7 +96,7 @@ private theorem leads_done (site : InitSite p lib H r cell tx coins b outs m)
     · exact header.write
   have same : readLE mem cell 8 = readLE m cell 8 :=
     (Given.mk site.host.guard site.host.guardFixed).first frozen 8 (by omega)
-  have saved' : SavedAt r (readLE mem cell 8) mem := by
+  have saved' : InitSaved r (readLE mem cell 8) mem := by
     obtain ⟨canary, s8, s7, s6, s5, s4, s3, s2, s1, s0, ra⟩ := saved
     have sd : Apart (r 2 - 65536#64, 65536) (r 10, 296) := frame.apart.1
     refine ⟨(work.read (by region)).trans (canary.trans same.symm), ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -164,7 +164,7 @@ theorem preparesData (codes : Linked p CoreInitRV64.image m₀) (hasher : Linked
       · exact Owned.write (by region : Owned p.readable p.writable 8 (r 10 + 264#64, 25))
       · exact header.write
     exact site.object.object.first frozen 8 (by omega)
-  refine (leads_scan frame.codes frame.outputs frame.scripts witness
+  refine (leads_inputScan frame.codes frame.outputs frame.scripts witness
     (by rw [t9]; exact frame.data) (by rw [t9]; exact frame.ready) some few t10 t12 t14
     (by rw [t15, start]) t16 t17 t18 t21).bind fun s scan => ?_
   obtain ⟨spc, v, mem₂⟩ := s

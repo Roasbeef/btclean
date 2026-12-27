@@ -95,7 +95,7 @@ theorem signed_size {n : Nat} (small : n < 2 ^ 31) :
     rw [back, BitVec.ofNat_add, BitVec.add_sub_cancel]
 
 /-- The two shifts keep the low half of a register. -/
-theorem low_half {v : Word} {n : Nat} (h : v.setWidth 32 = BitVec.ofNat 32 n)
+theorem low_half_of_narrow {v : Word} {n : Nat} (h : v.setWidth 32 = BitVec.ofNat 32 n)
     (small : n < 2 ^ 32) : (v <<< 32) >>> 32 = BitVec.ofNat 64 n := by
   have low : v.toNat % 2 ^ 32 = n := by
     have := congrArg BitVec.toNat h

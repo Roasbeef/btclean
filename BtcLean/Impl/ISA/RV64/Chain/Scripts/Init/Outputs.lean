@@ -149,7 +149,7 @@ private theorem roundScript (cover : lib.Covers (CoreSha.library p))
   have prefix_ : (CompactSize.encode
       (UInt64.ofNat x.scriptPubKey.code.val.length)).length ≤ 9 :=
     CompactSize.encode_length_le _
-  have size := low_half u11 (by omega)
+  have size := low_half_of_narrow u11 (by omega)
   have code' := codes .outputsHash
   rv_run code' 98 108 116 138 166
   rw [size]

@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.RV64.WideServices
   needed. It stops early if both kinds are needed.
 
   Checked claims:
-  * `leads_scan`: the loop leaves at a place that computes every hash that the
+  * `leads_inputScan`: the loop leaves at a place that computes every hash that the
     transaction uses.
 -/
 
@@ -516,7 +516,7 @@ private theorem scanLoop (code : Linked p CoreInitRV64.image heap)
 /-- The loop of `Init` over the inputs, from its first pass. It ends at code that
 computes the BIP143 hashes if an input needs them, and the BIP341 hashes if an
 input needs those. -/
-theorem leads_scan (code : Linked p CoreInitRV64.image heap) (outputs : OutputsAt p H b outs heap)
+theorem leads_inputScan (code : Linked p CoreInitRV64.image heap) (outputs : OutputsAt p H b outs heap)
     (same : outs.map Prod.fst = coins.map (·.output.scriptPubKey.code.val))
     (witness : ∀ i < coins.length,
       StackAt p (w0 + BitVec.ofNat 64 (104 * i)) (tx.inputWitness i) heap)
