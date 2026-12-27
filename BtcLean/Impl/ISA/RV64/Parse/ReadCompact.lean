@@ -33,7 +33,7 @@ theorem leads_readCompact (host : Host p lib cell m) (fail : FailHost p H lib ki
     (stackTaken : H.Owned m (r 2 - 4288#64) 4288) (feed : StreamAt p H a b size bs m)
     (pair : Shown p.readable 8 (r 10, 16)) (target : readLE m (r 10 + 8#64) 8 = a)
     (check : r 11 = 1#64) (one : Apart (r 2 - 4288#64, 4288) (a, 32))
-    (two : Apart (r 2 - 4288#64, 4288) (b, size)) (room : Room H m bs (failRoom + 1)) :
+    (two : Apart (r 2 - 4288#64, 4288) (b, size)) (room : Room H m (failRoom + 1)) :
     Leads p lib ⟨coreRV64ReadCompactBase, r, m⟩ (CompactRead H r m a b size bs) := by
   obtain ⟨v, known⟩ := host.guardIs
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
@@ -50,7 +50,7 @@ theorem leads_readCompact (host : Host p lib cell m) (fail : FailHost p H lib ki
   rw [add_sub_cancel_word]
   refine leads_branch (fun few => ?_) fun enough => ?_
   · obtain rfl : bs = [] := List.eq_nil_of_length_eq_zero (by bv_omega)
-    rv_fail .readCompact using code fail from stackTaken, room.some
+    rv_fail .readCompact using code fail from stackTaken, room
     exact .inr ⟨size_nil, thrown⟩
   obtain - | ⟨h, t⟩ := bs
   · simp at enough
@@ -87,12 +87,8 @@ theorem leads_readCompact (host : Host p lib cell m) (fail : FailHost p H lib ki
     have block : Copy m heap b b size := changes_copy changes (by simpa using ⟨off, two⟩)
     have feed := StreamBlock.advance ⟨object, data, off, limit⟩ spells fit (by simp) block
       (since.owned objectTaken) (since.owned dataTaken) first last next now
-    refine sizeTail host fail known code site (since.owned stackTaken) feed ?_ frame since u2 u8 u9
-      u10 u15 kept
-    obtain ⟨k, all⟩ := room.same since
-    exact ⟨k + 4, by
-      rwa [show k + 4 + (4 * t.length + (failRoom + 1)) =
-        k + (4 * (h :: t).length + (failRoom + 1)) by simp; omega]⟩
+    exact sizeTail host fail known code site (since.owned stackTaken) feed
+      (room.still since) frame since u2 u8 u9 u10 u15 kept
   rv_run code' 140
   refine leads_branch (fun all => ?_) fun more => ?_
   · have empty : (h :: t).length = 1 := by
@@ -103,12 +99,14 @@ theorem leads_readCompact (host : Host p lib cell m) (fail : FailHost p H lib ki
     · rw [empty] at none
       bv_omega
     rv_run code' 140
-    refine tail (k := 0) ‹_› ‹_› ‹_› ‹_› ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inr ⟨rfl, empty⟩)
+    refine tail (k := 0) ‹_› ‹_› ‹_› ‹_›
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inr ⟨rfl, empty⟩)
     · constructor <;> rv_fact
     all_goals try rv_fact
     simp [empty]
   · rv_run code' 140
-    refine tail (k := pos + 1) ‹_› ‹_› ‹_› ‹_› ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inl rfl)
+    refine tail (k := pos + 1) ‹_› ‹_› ‹_› ‹_›
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inl rfl)
     · constructor <;> rv_fact
     all_goals try rv_fact
     · rw [show pos + 1 + ((h :: t).length - 1) = pos + (h :: t).length by simp; omega]

@@ -55,10 +55,11 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
     (dst : Owned p.readable p.writable 1 (d, n)) (dstTaken : H.Owned m d n)
     (one : Apart (r 2 - 4176#64, 4176) (a, 32)) (two : Apart (r 2 - 4176#64, 4176) (b, size))
     (three : Apart (r 2 - 4176#64, 4176) (d, n)) (four : Apart (d, n) (a, 32))
-    (five : Apart (d, n) (b, size)) (room : Room H m bs (failRoom + 1)) :
+    (five : Apart (d, n) (b, size)) (room : Room H m (failRoom + 1)) :
     Leads p lib ⟨coreRV64StreamReadBase, r, m⟩
-      (Parsed H ⟨coreRV64StreamReadBase, r, m⟩ a b size [(a, 32), (d, n), (r 2 - 4176#64, 4176)]
-        bs (takeBytes n bs) fun xs _ heap => Spells d xs heap) := by
+      (Parsed H 0 ⟨coreRV64StreamReadBase, r, m⟩ a b size
+        [(a, 32), (d, n), (r 2 - 4176#64, 4176)] bs (takeBytes n bs)
+        fun xs _ heap => Spells d xs heap) := by
   subst r10 r11
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, _⟩ := host
   have ⟨⟨object, data, off, limit⟩, objectTaken, dataTaken, pos, fit, first, last, next,
@@ -79,13 +80,13 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
     rv_run code'
     refine leads_branch (fun h => ?_) fun wide => ?_
     · have none : takeBytes n bs = none := ite_eq_right (by bv_omega)
-      rv_fail .streamRead using code fail from stackTaken, room.some
+      rv_fail .streamRead using code fail from stackTaken, room
       exact .inr ⟨none, thrown⟩
     · rv_run code'
       rw [add_sub_cancel_word]
       refine leads_branch (fun h => ?_) fun h => ?_
       · have none : takeBytes n bs = none := ite_eq_right (by bv_omega)
-        rv_fail .streamRead using code fail from stackTaken, room.some
+        rv_fail .streamRead using code fail from stackTaken, room
         exact .inr ⟨none, thrown⟩
       · have enough : n ≤ bs.length := by bv_omega
         have src : Shown p.readable 1 (b + BitVec.ofNat 64 pos, n) := shown_slice data (by omega)
@@ -105,11 +106,11 @@ theorem leads_streamRead (host : Host p lib cell m) (fail : FailHost p H lib kin
             (next : readLE heap (r 10 + 24#64) 8 = BitVec.ofNat 64 k)
             (place : k = pos + n ∨ k = 0 ∧ bs.length = n) :
             Leads p lib ⟨r 1 &&& 18446744073709551614#64, u, heap⟩
-              (Parsed H ⟨coreRV64StreamReadBase, r, m⟩ (r 10) b size
+              (Parsed H 0 ⟨coreRV64StreamReadBase, r, m⟩ (r 10) b size
                 [(r 10, 32), (r 11, n), (r 2 - 4176#64, 4176)] bs (takeBytes n bs)
                 fun xs _ heap => Spells (r 11) xs heap) := by
           have since := (Since.changes (H := H) (all.trans (changes_parts stores
-            (by simpa using .inl .refl))) own).less (d := cost bs (bs.drop n)) (Nat.zero_le _)
+            (by simpa using .inl .refl))) own).less (d := cost 0 bs (bs.drop n)) (Nat.zero_le _)
           have block : Copy m heap b b size := changes_copy (rs :=
             [(r 10, 32), (r 11, n), (r 2 - 4176#64, 4176)])
             (all.trans (changes_parts stores (by simpa using .inl .refl)))

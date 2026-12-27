@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.RV64.Parse.CompactFrame
+import BtcLean.Impl.ISA.RV64.Parse.CompactSite
 import BtcLean.Impl.ISA.RV64.Parse.DecodeWord
 import BtcLean.Impl.ISA.RV64.Parse.StreamRead
 
@@ -24,41 +26,10 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell kind a b : 
   {size : Nat} {bs t rest : List UInt8} {h : UInt8} {x : UInt64} {v : Word} {m heap : Memory}
   {r u : Nat → Word}
 
-/-- The registers that the function saved below its caller's stack, and the copy
-`v` of the guard. -/
-structure CompactFrame (r : Nat → Word) (v : Word) (heap : Memory) : Prop where
-  /-- The return address. -/
-  s1 : readLE heap (r 2 - 8#64) 8 = r 1
-  /-- The caller's register 8. -/
-  s8 : readLE heap (r 2 - 16#64) 8 = r 8
-  /-- The caller's register 9. -/
-  s9 : readLE heap (r 2 - 24#64) 8 = r 9
-  /-- The caller's register 18. -/
-  s18 : readLE heap (r 2 - 32#64) 8 = r 18
-  /-- The guard. -/
-  sg : readLE heap (r 2 - 40#64) 8 = v
-
-/-- The frame survives a copy. -/
-theorem CompactFrame.copied (h : CompactFrame r v m)
-    (same : Copy m heap (r 2 - 40#64) (r 2 - 40#64) 40) : CompactFrame r v heap := by
-  obtain ⟨s1, s8, s9, s18, sg⟩ := h
-  constructor <;> rv_fact
-
-/-- What the caller of `ReadCompactSize` provides besides the stream. -/
-structure CompactSite (p : Permissions) (r : Nat → Word) (a b : Word) (size : Nat) : Prop where
-  /-- The return address is even. -/
-  link : (r 1).toNat % 2 = 0
-  /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (r 2 - 4288#64, 4288)
-  /-- The stream is not on this stack. -/
-  one : Apart (r 2 - 4288#64, 4288) (a, 32)
-  /-- Its bytes are not on this stack either. -/
-  two : Apart (r 2 - 4288#64, 4288) (b, size)
-
 /-- The outcome of `ReadCompactSize`. -/
 abbrev CompactRead {p : Permissions} (H : Heap (Data p)) (r : Nat → Word) (m : Memory)
     (a b : Word) (size : Nat) (bs : List UInt8) : State → Prop :=
-  Parsed H ⟨coreRV64ReadCompactBase, r, m⟩ a b size [(a, 32), (r 2 - 4288#64, 4288)] bs
+  Parsed H 0 ⟨coreRV64ReadCompactBase, r, m⟩ a b size [(a, 32), (r 2 - 4288#64, 4288)] bs
     (readSize bs) fun x q _ => q 10 = x.toBitVec ∧ x.toNat ≤ sizeLimit
 
 private theorem short_two (few : takeBytes 2 t = none) : readSize (253 :: t) = none :=
@@ -73,7 +44,7 @@ private theorem sizeLeave (host : Host p lib cell heap) (known : GuardIs p cell 
     (code : Linked p CoreParseRV64.image heap) (site : CompactSite p r a b size)
     (frame : CompactFrame r v heap) (feed : StreamAt p H a b size rest heap)
     (found : readSize bs = some (x, rest)) (less : rest.length ≤ bs.length)
-    (since : Since H [] [(a, 32), (r 2 - 4288#64, 4288)] (cost bs rest) m heap)
+    (since : Since H [] [(a, 32), (r 2 - 4288#64, 4288)] (cost 0 bs rest) m heap)
     (u2 : u 2 = r 2 - 112#64) (u9 : u 9 = cell) (u10 : u 10 = x.toBitVec)
     (kept : Keeps [3, 4, 19, 20, 21, 22, 23, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64ReadCompactBase + 150#64, u, heap⟩
@@ -93,7 +64,7 @@ set_option maxRecDepth 65536 in
 theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind heap)
     (known : GuardIs p cell v heap) (code : Linked p CoreParseRV64.image heap)
     (site : CompactSite p r a b size) (stackTaken : H.Owned heap (r 2 - 4288#64) 4288)
-    (feed : StreamAt p H a b size t heap) (room : Room H heap t (failRoom + 1))
+    (feed : StreamAt p H a b size t heap) (room : Room H heap (failRoom + 1))
     (frame : CompactFrame r v heap)
     (since : Since H [] [(a, 32), (r 2 - 4288#64, 4288)] 0 m heap)
     (u2 : u 2 = r 2 - 112#64) (u8 : u 8 = 1#64) (u9 : u 9 = cell) (u10 : u 10 = a)
@@ -118,7 +89,7 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
       rv_read (leads_streamRead (n := 2) (d := r 2 + 18446744073709551514#64)
         (feed := feed.since now (by simpa using one) (by simpa using two))
         (stackTaken := taken_part stackTaken (by rv_side))
-        (dstTaken := taken_part stackTaken (by rv_side)) (room := room.same now))
+        (dstTaken := taken_part stackTaken (by rv_side)) (room := room.still now))
         or (fun none _ thrown => .inr ⟨short_two none, thrown⟩)
         with x rest q m2 found less same step feed2 out
       obtain ⟨enough, rfl, rfl⟩ := takeBytes_some found
@@ -136,12 +107,11 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
           (number.trans (ite_eq_left (by bv_omega))) (by simp; omega) (all.less ?_)
           (by rv_fact) (by rv_fact) ?_ (by rv_keeps)
         · simp [cost]
-          omega
         · rv_fact
           exact BitVec.eq_of_toNat_eq (by simp)
       · have none := number.trans (ite_eq_right (by bv_omega))
         rv_fail .readCompact using code fail from step.owned stackTaken,
-          ((room.same now).next step less).some
+          (room.still now).still step.free
         exact .inr ⟨none, thrown⟩
     · rv_run code'
       refine leads_branch (fun is => ?_) fun no' => ?_
@@ -153,7 +123,7 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
         rv_read (leads_streamRead (n := 4) (d := r 2 + 18446744073709551516#64)
           (feed := feed.since now (by simpa using one) (by simpa using two))
           (stackTaken := taken_part stackTaken (by rv_side))
-          (dstTaken := taken_part stackTaken (by rv_side)) (room := room.same now))
+          (dstTaken := taken_part stackTaken (by rv_side)) (room := room.still now))
           or (fun none _ thrown => .inr ⟨short_four none, thrown⟩)
           with x rest q m2 found less same step feed2 out
         obtain ⟨enough, rfl, rfl⟩ := takeBytes_some found
@@ -169,21 +139,20 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
         refine leads_branch (fun small => ?_) fun wide => ?_
         · have none := number.trans (ite_eq_right (by bv_omega))
           rv_fail .readCompact using code fail from step.owned stackTaken,
-            ((room.same now).next step less).some
+            (room.still now).still step.free
           exact .inr ⟨none, thrown⟩
         rv_run code' 150
         rv_run code' 150
         refine leads_branch (fun large => ?_) fun fits => ?_
         · have none := number.trans (ite_eq_right (by unfold sizeLimit; bv_omega))
           rv_fail .readCompact using code fail from step.owned stackTaken,
-            ((room.same now).next step less).some
+            (room.still now).still step.free
           exact .inr ⟨none, thrown⟩
         rv_run code' 150
         refine sizeLeave host known code site frame feed2
           (number.trans (ite_eq_left (by unfold sizeLimit; bv_omega))) (by simp; omega)
           (all.less ?_) (by rv_fact) (by rv_fact) ?_ (by rv_keeps)
         · simp [cost]
-          omega
         · rv_fact
           exact BitVec.eq_of_toNat_eq (by simp)
       · have : h.toNat ≠ 253 := fun eq => no (by rw [eq])
@@ -198,7 +167,7 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
         rv_read (leads_streamRead (n := 8) (d := r 2 + 18446744073709551520#64)
           (feed := feed.since now (by simpa using one) (by simpa using two))
           (stackTaken := taken_part stackTaken (by rv_side))
-          (dstTaken := taken_part stackTaken (by rv_side)) (room := room.same now))
+          (dstTaken := taken_part stackTaken (by rv_side)) (room := room.still now))
           or (fun none _ thrown => .inr ⟨size_eight, thrown⟩)
           with x rest q m2 found less same step feed2 out
         obtain ⟨enough, rfl, rfl⟩ := takeBytes_some found
@@ -210,11 +179,11 @@ theorem sizeTail (host : Host p lib cell heap) (fail : FailHost p H lib kind hea
         rv_run code' 150
         refine leads_branch (fun small => ?_) fun wide => ?_
         · rv_fail .readCompact using code fail from step.owned stackTaken,
-            ((room.same now).next step less).some
+            (room.still now).still step.free
           exact .inr ⟨size_eight, thrown⟩
         rv_run code' 150
         rv_fail .readCompact using code fail from step.owned stackTaken,
-          ((room.same now).next step less).some
+          (room.still now).still step.free
         exact .inr ⟨size_eight, thrown⟩
   · have less : h.toNat < 253 := by bv_omega
     rv_run code' 150
