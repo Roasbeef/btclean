@@ -57,7 +57,7 @@ private structure Regs (cell : Word) (r : Nat → Word) (s : Word) (u : Nat → 
   kept : Keeps [3, 4, 27] u r
 
 section
-variable (host : Host p lib cell m) (link : (r 1).toNat % 2 = 0)
+variable (host : Host p lib cell m)
   (stack : Owned p.readable p.writable 16 (r 2 - 4400#64, 4400))
   (num : Owned p.readable p.writable 4 (r 10, 32)) (gap : Apart (r 2 - 4400#64, 4400) (r 10, 32))
   (code : Linked p CoreUintRV64.image heap)
@@ -227,10 +227,12 @@ private theorem add {s : Word} {start : Memory} (regs : Regs cell r s u)
     have two : readLE start (r 2 + (18446744073709551480#64 + BitVec.ofNat 64 (4 * i))) 4 =
         BitVec.ofNat 64 (limb start (r 2 - 136#64) i) := by
       rw [near_base _ _ (b := 136) rfl, readLE_limb]
-    rw [one, two, ← BitVec.ofNat_add (limb start (r 2 - 168#64) i), ← BitVec.ofNat_add c] at code ⊢
+    rw [one, two, ← BitVec.ofNat_add (limb start (r 2 - 168#64) i), ← BitVec.ofNat_add c]
+      at code ⊢
     have small := limb_lt start (r 2 - 168#64) i
     have small' := limb_lt start (r 2 - 136#64) i
-    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551448) (b := 168) rfl
+    have place := near_base (r 2) (BitVec.ofNat 64 (4 * i)) (a := 18446744073709551448)
+      (b := 168) rfl
     have sum := carry_step (x := limb start (r 2 - 168#64) i + limb start (r 2 - 136#64) i) done
     have added : Added r start (storeLE 4 heap (r 2 + (18446744073709551448#64 +
         BitVec.ofNat 64 (4 * i))) (BitVec.ofNat 64 (c + (limb start (r 2 - 168#64) i +
@@ -497,7 +499,47 @@ private theorem bits {d n : Nat} (host : Host p lib cell m)
         exact fewer clean
 
 end Bits
+
+/-- The shifted divisor fits, and the dividend is less than twice as large. -/
+private theorem aligned {n d : Nat} (few : Nat.size n ≤ 256) (some : 0 < Nat.size d)
+    (le : Nat.size d ≤ Nat.size n) :
+    d * 2 ^ (Nat.size n - Nat.size d) % 2 ^ 256 = d * 2 ^ (Nat.size n - Nat.size d) ∧
+      n < d * 2 ^ (Nat.size n - Nat.size d + 1) := by
+  constructor
+  · apply Nat.mod_eq_of_lt
+    calc d * 2 ^ (Nat.size n - Nat.size d)
+        < 2 ^ Nat.size d * 2 ^ (Nat.size n - Nat.size d) :=
+          Nat.mul_lt_mul_of_pos_right (Nat.lt_size_self d) (by positivity)
+      _ = 2 ^ Nat.size n := by rw [← pow_add]; congr 1; omega
+      _ ≤ 2 ^ 256 := Nat.pow_le_pow_right (by decide) few
+  · calc n < 2 ^ Nat.size n := Nat.lt_size_self n
+      _ = 2 ^ (Nat.size d - 1) * 2 ^ (Nat.size n - Nat.size d + 1) := by
+          rw [← pow_add]; congr 1; omega
+      _ ≤ d * 2 ^ (Nat.size n - Nat.size d + 1) :=
+          Nat.mul_le_mul_right _ (Nat.lt_size.mp (by omega))
+
+/-- A shorter number is smaller. -/
+private theorem shorter {n d : Nat} (lt : Nat.size n < Nat.size d) : n < d :=
+  Nat.lt_of_not_le fun le => Nat.not_lt.mpr (Nat.size_le_size le) lt
+
 end
+
+set_option maxRecDepth 65536 in
+/-- The epilogue. -/
+private theorem finish {n d : Nat} (host : Host p lib cell m) (link : (r 1).toNat % 2 = 0)
+    (stack : Owned p.readable p.writable 16 (r 2 - 4400#64, 4400))
+    (num : Owned p.readable p.writable 4 (r 10, 32)) (done : Exit p cell r m n d u heap) :
+    Leads p lib ⟨coreRV64UintDivBase + 138#64, u, heap⟩
+      (Returned ⟨coreRV64UintDivBase, r, m⟩ [(r 10, 32), (r 2 - 4400#64, 4400)] fun q heap =>
+        q 10 = r 10 ∧ number heap (r 10) 32 = n / d) := by
+  obtain ⟨code, u2, u8, u20, kept, frame, value⟩ := done
+  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, sg, written⟩ := frame
+  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
+  have code' := code .uintDiv
+  rv_run code'
+  rv_run code'
+  rv_return
+  exact ⟨trivial, value⟩
 
 set_option maxRecDepth 65536 in
 /-- The number at A0 divided by the number at A1, which is not zero. -/
@@ -511,6 +553,8 @@ theorem leads_uintDiv (host : Host p lib cell m) (code : Linked p CoreUintRV64.i
         q 10 = r 10 ∧ number heap (r 10) 32 = number m (r 10) 32 / number m (r 11) 32) := by
   have loop := fun s u heap post => @bits p lib cell m r u heap s post stack num gap
     (number m (r 11) 32) (number m (r 10) 32) host
+  have finish := fun u heap => finish (p := p) (lib := lib) (u := u) (heap := heap)
+    (n := number m (r 10) 32) (d := number m (r 11) 32) host link stack num
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, _⟩ := host
   have code' := code .uintDiv
   rv_run code'
@@ -544,12 +588,59 @@ theorem leads_uintDiv (host : Host p lib cell m) (code : Linked p CoreUintRV64.i
   have code' := code .uintDiv
   rv_run code'
   rv_call leads_uintBits host code with q heap changes size
+  rw [dividend] at size
   have code' := code .uintDiv
   rv_run code'
   rv_call leads_uintBits host code with q' heap' changes' size'
+  obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, sg, written⟩ := frame
+  have frame : Frame cell r m heap' := by constructor <;> rv_fact
+  rw [← sub_literal _ (b := 200) (c := 18446744073709551416) rfl,
+    number_changes changes (by region), divisor] at size'
+  have divisor : number heap' (r 2 - 200#64) 32 = number m (r 11) 32 :=
+    (number_changes changes' (by region)).trans
+      ((number_changes changes (by region)).trans divisor)
+  have dividend : number heap' (r 2 - 168#64) 32 = number m (r 10) 32 :=
+    (number_changes changes' (by region)).trans
+      ((number_changes changes (by region)).trans dividend)
+  have zeros : number heap' (r 10) 32 = 0 :=
+    (number_changes changes' (by region)).trans ((number_changes changes (by region)).trans zeros)
+  have large := number_lt m (r 10) 32
+  have large' := number_lt m (r 11) 32
+  generalize number m (r 11) 32 = d at *
+  generalize number m (r 10) 32 = n at *
+  rw [show 256 ^ 32 = 2 ^ 256 by norm_num] at large large'
+  have few : Nat.size n ≤ 256 := Nat.size_le.mpr large
+  have few' : Nat.size d ≤ 256 := Nat.size_le.mpr large'
+  have one : 0 < Nat.size d := Nat.size_pos.mpr (Nat.pos_of_ne_zero some)
   have code' := code .uintDiv
   rv_run code'
-  trace_state
-  sorry
+  rw [narrow_ofNat, signed_small (by omega), ite_eq_right (fun h => by
+    have := (ofNat_same (by omega) (by decide)).mp h; omega)]
+  rv_run code'
+  rw [narrow_ofNat, signed_small (by omega)]
+  simp only [toInt_small (show Nat.size d < 2 ^ 63 by omega),
+    toInt_small (show Nat.size n < 2 ^ 63 by omega), Nat.cast_le]
+  refine leads_branch (fun h => ?_) fun h => ?_
+  · have ⟨fits, rest⟩ := aligned few one h
+    rv_run code'
+    rw [bits_left h (by omega)]
+    rv_call leads_uintShl host code with q'' heap'' changes'' ⟨result, shifted⟩
+    rw [← sub_literal _ (b := 200) (c := 18446744073709551416) rfl, divisor, narrow_ofNat,
+      toNat_small32 (by omega), fits] at shifted
+    obtain ⟨s1, s8, s9, s18, s19, s20, s21, s22, s23, s24, s25, s26, sg, written⟩ := frame
+    have frame : Frame cell r m heap'' := by constructor <;> rv_fact
+    have low : number heap'' (r 2 - 168#64) 32 = n :=
+      (number_changes changes'' (by region)).trans dividend
+    have quotient : number heap'' (r 10) 32 = 0 :=
+      (number_changes changes'' (by region)).trans zeros
+    have code' := code .uintDiv
+    rv_run code' 208
+    refine loop (Nat.size n - Nat.size d) _ _ _ code (by constructor <;> rv_fact) frame (by omega)
+      ⟨shifted, ?_, ?_, ?_⟩ fun u heap done => finish _ _ done
+    · rw [quotient, low, Nat.zero_mul, Nat.zero_add]
+    · rwa [low]
+    · rw [quotient, Nat.zero_mod]
+  · refine finish _ _ ⟨code, by rv_fact, by rv_fact, by rv_fact, by rv_fact, frame, ?_⟩
+    rw [zeros, Nat.div_eq_of_lt (shorter (Nat.lt_of_not_le h))]
 
 end BtcLean.Impl.ISA.RV64.Chain

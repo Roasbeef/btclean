@@ -200,6 +200,7 @@ import BtcLean.Impl.ISA.RV64.Chain.CheckProofOfWork
 import BtcLean.Impl.ISA.RV64.Chain.SetCompact
 import BtcLean.Impl.ISA.RV64.Chain.UintBits
 import BtcLean.Impl.ISA.RV64.Chain.UintCompare
+import BtcLean.Impl.ISA.RV64.Chain.UintDiv
 import BtcLean.Impl.ISA.RV64.Chain.UintToArith
 import BtcLean.Impl.ISA.RV64.Chain.UintEqual
 import BtcLean.Impl.ISA.RV64.Chain.UintMulWord
