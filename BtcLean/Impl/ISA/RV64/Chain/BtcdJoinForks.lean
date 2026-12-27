@@ -21,13 +21,14 @@ variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : N
   {p : Word} {bs : List Word} {b : BtcLean.Block} {p2sh segwit run der check : Prop}
   [Decidable p2sh] [Decidable segwit] [Decidable run] [Decidable der] [Decidable check]
   {h : BlockHeader} {l : List BlockHeader} {active : Word → List BlockHeader → Prop}
+  {seen : List BlockHeader → Prop}
   [Decidable (active 2#64 l)] {claim : (Nat → Word) → Memory → Prop} {t : CoinTable}
   {q : Nat → Word}
 
 set_option maxRecDepth 65536 in
 /-- The function asks for the state of the deployment. -/
 theorem leads_joinForks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : SequenceInputs G S)
-    (states : DeploymentStates G S D (u 10) active)
+    (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
     (deep : D.deep + 224 ≤ depth) (deep' : G.deep + 296 ≤ depth) {rest : Nat}
     (enough : 2 * G.fee ≤ rest)
     (cheap : D.cost + (3 * G.fee + 176) + ((b.txs.val.map (lockCost G D)).sum + rest) ≤ k)
@@ -80,7 +81,7 @@ theorem leads_joinForks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
   have skirts := now.skirts
   go_run
   refine leads_askDeployment (ds := ds) (ks := hs ++ ks) (hl := l) states now dpool
-    (pool.join others) off holds ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
+    (pool.join others) off holds ?_ ?_ here ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     go_next v last ⟨all, bytes, ⟨ds', holds, dpool, off, live⟩, error, on⟩
     obtain ⟨pool, others⟩ := all.split
@@ -131,9 +132,9 @@ theorem leads_joinForks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
           ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
           fun last' ⟨stores, code', kept', setup', flags, time⟩ => ?_
       case refine_22 =>
-        refine leads_joinLocks (d := S.data (u 12 + 72#64)) (txs := b.txs.val) lib sort gl states
-          deep deep' enough frame args view away' link thread' chain more low box.txs list at_bs
-          known
+        refine leads_joinLocks (d := S.data (u 12 + 72#64)) (txs := b.txs.val) lib sort gl
+          states here deep deep' enough frame args view away' link thread' chain more low box.txs
+          list at_bs known
           (fun q last error no => bad q last error fun all => no (all (on.mp yes)))
           b.txs.val.length 0 _ _ last' new hs ds' (Nat.zero_add _) ?_
           (old.stores lib.maps states stores code') kept' setup' flags time ⟨?_, ?_, ?_, ?_, ?_⟩

@@ -1,7 +1,10 @@
 import BtcLean.Impl.ISA.BlockRules.CoinLoad
+import BtcLean.Impl.ISA.RV64.Chain.Go.CacheView
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinsAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.EntriesAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.IndexAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.OutPointsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
 
 /-!
@@ -21,80 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BlockRules
 open Wide
 
-/-- How btcd stores the unspent coins. -/
-structure CacheView where
-  /-- The utxoCache at `c` and its database have the coins `U`. The parts that can change lie in
-  the ranges `cs`. All scripts are inputs. The cache has at most `n` entries. -/
-  holds : (S : Given) → (m : Memory) → (c : Word) → (cs : List (Word × Nat)) →
-    (U : OutPoint → Option Coin) → (n : Nat) → Prop
-  /-- Loading an entry takes at most this much from the heap for a cache with `n` entries. -/
-  cost : Nat → Nat
-  /-- The functions need this much stack. -/
-  deep : Nat
-
-/-- The slice at `a` has these outpoints. No function changes it. -/
-structure OutPointsAt (G : Program) (S : Given) (a : Word) (os : List OutPoint) : Prop where
-  /-- It can be read. -/
-  shown : Shown G.p.readable 4 (a, 36 * os.length)
-  /-- No function changes it. -/
-  own : Within S.I (a, 36 * os.length)
-  /-- The outpoints. -/
-  keys : ∀ (i : Nat) (lt : i < os.length),
-    keyAt S.start (a + BitVec.ofNat 64 (36 * i)) 36 = spendKey os[i]
-  /-- Their number is small. -/
-  few : os.length < 2 ^ 31
-
 variable {G : Program} {S : Given} {m : Memory} {a : Word} {os : List OutPoint} {i : Nat}
-
-/-- The place of one of the outpoints. -/
-theorem OutPointsAt.at_ (h : OutPointsAt G S a os) (lt : i < os.length)
-    (still : Still S.I S.start m) :
-    Within S.I (a + BitVec.ofNat 64 (36 * i), 36) ∧
-      Shown G.p.readable 1 (a + BitVec.ofNat 64 (36 * i), 36) ∧
-      keyAt m (a + BitVec.ofNat 64 (36 * i)) 36 = spendKey os[i] := by
-  have few := h.few
-  have off : (BitVec.ofNat 64 (36 * i) - 0).toNat = 36 * i := by
-    simp only [BitVec.ofNat_eq_ofNat, BitVec.sub_zero, BitVec.toNat_ofNat]
-    omega
-  have near : (BitVec.ofNat 64 (36 * i) - 0).toNat + 36 ≤ 36 * os.length := by omega
-  have own : Within S.I (a + BitVec.ofNat 64 (36 * i), 36) := h.own.part (part_of .add .base near)
-  exact ⟨own, ⟨Nat.mod_one _, span_of .add .base near h.shown.read⟩,
-    (key_same fun x hit => still x (own x hit)).trans (h.keys i lt)⟩
-
-/-- The pointer `a` is nil, or it points to this entry. -/
-def EntryAt (G : Program) (S : Given) (m : Memory) (a : Word) (e : Option CoinEntry) : Prop :=
-  match e with
-  | none => a = 0#64
-  | some e => CoinEntryAt G S m a e
-
-/-- The slice at `d` has the pointers to these entries, which lie in the ranges `cs`. No function
-changes the slice. -/
-structure EntriesAt (G : Program) (S : Given) (m : Memory) (d : Word) (cs : List (Word × Nat))
-    (es : List (Option CoinEntry)) : Prop where
-  /-- The slice can be read. -/
-  shown : Shown G.p.readable 8 (d, 8 * es.length)
-  /-- No function changes it. -/
-  own : Within S.I (d, 8 * es.length)
-  /-- The entries. -/
-  entries : ∀ (i : Nat) (lt : i < es.length),
-    EntryAt G S m (S.data (d + BitVec.ofNat 64 (8 * i))) es[i]
-  /-- They lie in the ranges. -/
-  mem : ∀ (i : Nat) (lt : i < es.length), es[i].isSome →
-    (S.data (d + BitVec.ofNat 64 (8 * i)), 40) ∈ cs
-
-/-- The entries stay while their memory does. -/
-theorem EntriesAt.same {heap : Memory} {d : Word} {cs : List (Word × Nat)}
-    {es : List (Option CoinEntry)} (h : EntriesAt G S m d cs es)
-    (same : ∀ s ∈ cs, Same s m heap) : EntriesAt G S heap d cs es :=
-  { h with
-    entries := fun i lt => by
-      have here := h.entries i lt
-      have mem := h.mem i lt
-      cases at_ : es[i] with
-      | none => rwa [at_] at here
-      | some e =>
-        rw [at_] at here mem
-        exact CoinEntryAt.same here (same _ (mem rfl)) }
 
 /-- The functions of the cache. -/
 structure CacheLibrary (G : Program) (C : CacheView) : Prop where

@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.CoinNeed
 import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashKey
+import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceView
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
 import BtcLean.Impl.ISA.RV64.WideBlock
@@ -31,15 +32,6 @@ open Wide
 
 /-- The type `map[chainhash.Hash]int`. -/
 abbrev placeMapType : Word := 0x4dbe60#64
-
-/-- How the runtime stores a map from ids to positions. -/
-structure PlaceView where
-  /-- The map at `p` gives `f k` for the key `k`. It lies in the ranges `ms` and has at most
-  `n` keys. -/
-  holds : (m : Memory) → (p : Word) → (ms : List (Word × Nat)) →
-    (f : List (BitVec 8) → Option Word) → (n : Nat) → Prop
-  /-- One more key takes at most this much from the heap for a map with `n` keys. -/
-  total : Nat → Nat
 
 /-- The functions for these maps. -/
 structure PlaceLibrary (G : Program) (V : PlaceView) : Prop where

@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.BtcdContextVersion
+import BtcLean.Impl.ISA.RV64.Chain.Go.LastCheckpointAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.RulesAt
 import BtcLean.Impl.ISA.RV64.Chain.RuleState
 
 /-!

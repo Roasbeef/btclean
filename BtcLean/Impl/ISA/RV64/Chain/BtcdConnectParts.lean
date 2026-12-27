@@ -24,9 +24,9 @@ set_option maxRecDepth 65536 in
 theorem leads_connectCoinbase (lib : BlockLibrary G)
     (gl : Globals G S) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (code : Linked G.p BtcdCoinsRV64.image m)
-    (now : Now G S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new k
-      m)
-    (pool : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) hs m)
+    (now : Now G S A (x + 18446744073709551432#64) depth (connectTxWrites x) (connectTxHolds x v)
+      new k m)
+    (pool : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v) hs m)
     (deep : G.deep ≤ depth)
     (_ : Owned G.p.readable G.p.writable 8 (x + 18446744073709551432#64, 184))
     (args : Owned G.p.readable G.p.writable 8 (x + 8#64, 32)) (box : BoxAt G S b tx)
@@ -36,11 +36,11 @@ theorem leads_connectCoinbase (lib : BlockLibrary G)
     (at_ : readLE m (x + 24#64) 4 = BitVec.ofNat 64 height)
     (list : readLE m (x + 32#64) 8 = y) :
     Leads G.p G.lib ⟨0x2f24b6#64, r, m⟩ (Meet G S A (x + 18446744073709551432#64) depth
-      (connectWrites x) (connectHolds x v) new hs k m m 0x2f2514#64 fun q =>
+      (connectTxWrites x) (connectTxHolds x v) new hs k m m 0x2f2514#64 fun q =>
         q 2 = x + 18446744073709551432#64 ∧ q 27 = G.thread ∧
           q 5 = (if tx.Coinbase then 1#64 else 0#64) ∧ q 10 = v ∧ q 11 = b ∧
           q 12 = BitVec.ofNat 64 height ∧ q 13 = y) := by
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   have msg := box.msg
   have shown := msg.shown
   have within := msg.own
@@ -142,7 +142,7 @@ theorem leads_connectPut {at_ : Word} {claim : (Nat → Word) → Memory → Pro
       (Returned G ⟨btcdRV64CoinConnectBase, u, start⟩ ws cost claim) := by
   obtain ⟨code, now, pool, coins, spent⟩ := state
   have code' := code.coins
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   have still := now.world.still
   have skirts := now.skirts
   rcases here with rfl | rfl

@@ -22,10 +22,10 @@ set_option maxRecDepth 65536 in
 theorem leads_spentPush (rt : Runtime G)
     (type : Constant S btcdRV64SpentOutTypeBase btcdRV64SpentOutType)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdCoinsRV64.image m)
-    (now : Now G S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new k
-      m)
-    (pool : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) hs m)
-    (other : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) [(h, 24), (d, 40 * N)] m)
+    (now : Now G S A (x + 18446744073709551432#64) depth (connectTxWrites x) (connectTxHolds x v)
+      new k m)
+    (pool : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v) hs m)
+    (other : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v) [(h, 24), (d, 40 * N)] m)
     (far : ∀ s ∈ hs, Away s [(h, 24), (d, 40 * N)]) (deep : G.deep ≤ depth)
     (frame : Owned G.p.readable G.p.writable 8 (x + 18446744073709551432#64, 184))
     (args : Owned G.p.readable G.p.writable 8 (x + 8#64, 32))
@@ -36,7 +36,7 @@ theorem leads_spentPush (rt : Runtime G)
     (at6 : r 6 = h) (saved : readLE m (x + 32#64) 8 = h) :
     Leads G.p G.lib ⟨0x2f2586#64, r, m⟩ fun t => t.pc = 0x2f267c#64 ∧
       SpentPushed G S A x v depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   have flag := rt.flag
   have still := now.world.still
   have skirts := now.skirts
@@ -89,7 +89,7 @@ theorem leads_spentPush (rt : Runtime G)
     (away_cons (pool.away s one _ (.head _)) (away_cons (far s one _ (.head _)) away_nil))
   have before : Same (d, 40 * N) m mid := same_off writes
     (away_cons (other.away _ (.tail _ (.head _)) _ (.head _)) (away_cons slice.apart.symm away_nil))
-  have slots : ∀ s ∈ connectSlots x v, Same s m mid := by
+  have slots : ∀ s ∈ connectTxSlots x v, Same s m mid := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> region
   obtain ⟨now, pools⟩ := now.commit (pool.join other) (writes.mono (by simp))

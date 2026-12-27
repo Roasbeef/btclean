@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapRules
+import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapView
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
 import BtcLean.Impl.ISA.RV64.Chain.Go.Ready
 import BtcLean.Impl.ISA.RV64.Chain.Go.SetView
@@ -27,30 +29,8 @@ open Wide
 /-- The type `map[wire.OutPoint]*UtxoEntry`. -/
 abbrev coinMapType : Word := 0x4db760#64
 
-/-- How the runtime stores a map from outpoints to addresses. -/
-structure CoinMapView where
-  /-- The map at `p` gives `f k` for the key `k`. It lies in the ranges `ms` and has at most
-  `n` keys. -/
-  holds : (m : Memory) → (p : Word) → (ms : List (Word × Nat)) →
-    (f : List (BitVec 8) → Option Word) → (n : Nat) → Prop
-  /-- One more key takes at most this much from the heap for a map with `n` keys. -/
-  total : Nat → Nat
-
-/-- What the proofs use about such a relation. It does not depend on the machine. -/
-structure CoinMapRules (V : CoinMapView) : Prop where
-  /-- The number of keys is a bound. -/
-  more : ∀ {m p ms f n n'}, V.holds m p ms f n → n ≤ n' → V.holds m p ms f n'
-  /-- Only the ranges of the map matter. -/
-  same : ∀ {m m' p ms f n}, V.holds m p ms f n → (∀ s ∈ ms, Same s m m') → V.holds m' p ms f n
-
 /-- The functions for these maps. -/
-structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop where
-  /-- More keys take more memory. -/
-  mono : Monotone V.total
-  /-- The number of keys is a bound. -/
-  more : ∀ {m p ms f n n'}, V.holds m p ms f n → n ≤ n' → V.holds m p ms f n'
-  /-- Only the ranges of the map matter. -/
-  same : ∀ {m m' p ms f n}, V.holds m p ms f n → (∀ s ∈ ms, Same s m m') → V.holds m' p ms f n
+structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapRules V where
   /-- `mapaccess1` returns the address of the value of the key at X12. The value is zero if
   the map at X11 does not have the key. -/
   find : ∀ (S : Given) (r : Nat → Word) (m : Memory) (ms : List (Word × Nat))
@@ -94,8 +74,8 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop where
       (Returned G ⟨0x7a688#64, r, m⟩ [] G.fee fun q heap =>
         ∃ ms, (∀ s ∈ ms, Fresh G m heap [] s) ∧ V.holds heap (q 10) ms (fun _ => none) 0)
 
-instance {G : Program} {V : CoinMapView} : CoeOut (CoinMapLibrary G V) (CoinMapRules V) :=
-  ⟨fun lib => ⟨lib.more, lib.same⟩⟩
+instance (G : Program) (V : CoinMapView) : CoeOut (CoinMapLibrary G V) (CoinMapRules V) :=
+  ⟨CoinMapLibrary.toCoinMapRules⟩
 
 variable {G : Program} {S : Given} {A : Activation} {V : CoinMapView} {sp : Word}
   {depth k n : Nat} {w l new ms ks : List (Word × Nat)} {m m' : Memory} {r : Nat → Word}

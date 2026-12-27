@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedPlaces
+import BtcLean.Impl.ISA.RV64.Chain.NeedAt
+import BtcLean.Impl.ISA.RV64.Chain.NeedLoop
 
 /-!
   # Outputs of the block itself in btcd's findInputsToFetch on RV64
@@ -18,52 +20,6 @@ variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {A : Activa
   {u : Nat → Word} {n height c : Nat} {p a x v b d y : Word} {bs : List Word} {txs : List Tx}
   {hs hs₀ ms ks new : List (Word × Nat)} {depth k cap room i j count : Nat} {t : CoinTable}
   {l : List OutPoint} {g : Hash256 → Option Nat} {q r : Nat → Word} {m : Memory} {tx : Tx}
-
-/-- The array at `d` has these outpoints. It has room for `room` outpoints. -/
-structure NeedAt (G : Program) (A : Activation) (d : Word) (room : Nat) (l : List OutPoint)
-    (m : Memory) : Prop where
-  /-- The array can be written. -/
-  cells : Owned G.p.readable G.p.writable 4 (d, 36 * room)
-  /-- The outpoints. -/
-  keys : ∀ (i : Nat) (lt : i < l.length), keyAt m (d + BitVec.ofNat 64 (36 * i)) 36 = spendKey l[i]
-  /-- There is enough room. -/
-  fits : l.length ≤ room
-  /-- The size is far below the size of the memory. -/
-  small : room < 2 ^ 32
-  /-- The array is new. -/
-  made : Fresh G A.mem m [] (d, 36 * room)
-
-/-- The place of one outpoint. -/
-theorem outpoint_part {i room : Nat} (d : Word) (lt : i < room) (small : room < 2 ^ 32) :
-    Part (d + BitVec.ofNat 64 (36 * i), 36) (d, 36 * room) :=
-  part_of .add .base (by
-    simp only [BitVec.ofNat_eq_ofNat, BitVec.sub_zero, BitVec.toNat_ofNat]
-    omega)
-
-/-- The outpoints stay while their memory does. -/
-theorem NeedAt.same {heap : Memory} {sp : Word} (h : NeedAt G A d room l m)
-    (same : Same (d, 36 * room) m heap) (held : Held G sp heap (d, 36 * room)) :
-    NeedAt G A d room l heap :=
-  { h with
-    keys := fun i lt => (key_same fun x hit => same x
-      (outpoint_part d (lt.trans_le h.fits) h.small x hit)).trans (h.keys i lt)
-    made := h.made.last held }
-
-/-- What the function keeps for its loops: the transaction and the input at which it looks. The
-pointer to the input is at `y`. -/
-structure NeedLoop (x a : Word) (len i count j : Nat) (y : Word) (m : Memory) : Prop where
-  /-- The number of transactions without the coinbase. -/
-  most : readLE m (x + 18446744073709551192#64) 8 = BitVec.ofNat 64 (len - 1)
-  /-- The number of the transaction. -/
-  index : readLE m (x + 18446744073709551160#64) 8 = BitVec.ofNat 64 i
-  /-- The place of its pointer. -/
-  place : readLE m (x + 18446744073709551560#64) 8 = a + BitVec.ofNat 64 (8 * (i + 1))
-  /-- The number of its inputs. -/
-  inputs : readLE m (x + 18446744073709551184#64) 8 = BitVec.ofNat 64 count
-  /-- The number of the input. -/
-  number : readLE m (x + 18446744073709551176#64) 8 = BitVec.ofNat 64 j
-  /-- The place of its pointer. -/
-  cell : readLE m (x + 18446744073709551552#64) 8 = y
 
 /-- What the function keeps of the slice of outpoints during the calls. -/
 structure NeedSlice (x d : Word) (room len : Nat) (m : Memory) : Prop where

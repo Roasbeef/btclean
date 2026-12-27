@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockRules.JoinUnique
-import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinAmount
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinForks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinInputs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRules
@@ -24,8 +24,9 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : Nat → Word}
   {start m₁ heap : Memory} {ws hs₀ ds₀ hs ds ks new : List (Word × Nat)} {cost depth k n : Nat}
   {p : Word} {bs : List Word} {b : BtcLean.Block} {l : List BlockHeader} {P : ChainParams}
-  {last : Option Nat} {active : Word → List BlockHeader → Prop} [Decidable (active 2#64 l)]
-  [Decidable (active 3#64 l)] [Decidable (active 4#64 l)]
+  {last : Option Nat} {active : Word → List BlockHeader → Prop}
+  {seen : List BlockHeader → Prop} [Decidable (active 2#64 l)] [Decidable (active 3#64 l)]
+  [Decidable (active 4#64 l)]
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {q : Nat → Word}
   {deep : Nat} {price : BtcLean.Block → Nat}
 
@@ -73,13 +74,14 @@ def joinRest (G : Program) (D : DeploymentView) (price : BtcLean.Block → Nat)
 /-- All checks take at most this much. The view has at most `n` keys. -/
 def joinBodyCost (G : Program) (V : CoinMapView) (D : DeploymentView)
     (price : BtcLean.Block → Nat) (b : BtcLean.Block) (n : Nat) : Nat :=
-  D.cost + ((b.txs.val.map (sigCost G)).sum + (joinCost G V b.txs.val n + joinRest G D price b))
+  D.cost + ((b.txs.val.map (sigCost G)).sum +
+    (joinInputsCost G V b.txs.val n + joinRest G D price b))
 
 set_option maxRecDepth 65536 in
 /-- The function checks the block over the view `t`. -/
 theorem leads_joinBody {hashes : Prop} [Decidable hashes]
     (hashes_ : hashes ↔ ScriptHashOn b.header) (lib : CoinRuntime G V) (sort : SortLibrary G)
-    (gl : SequenceInputs G S) (states : DeploymentStates G S D (u 10) active)
+    (gl : SequenceInputs G S) (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
     (scripts_ : ScriptStates G S V D (u 10) deep price) (site : BtcdConnectArgs G S u l b P last bs)
     (deep₁ : D.deep + 224 ≤ depth) (deep₂ : G.deep + 872 ≤ depth) (deep₃ : deep ≤ depth)
     (cheap : joinBodyCost G V D price b n ≤ k)
@@ -97,7 +99,8 @@ theorem leads_joinBody {hashes : Prop} [Decidable hashes]
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   delta joinBodyCost joinRest at cheap
   have gl' := gl.coins
-  refine leads_joinSetup (on := hashes) hashes_ lib states site (by omega) (by omega) (by omega)
+  refine leads_joinSetup (on := hashes) hashes_ lib states here site (by omega) (by omega)
+    (by omega)
     state kept top thread fun q₁ heap₁ hs₁ ds₁ state₁ kept₁ setup₁ regs₁ => ?_
   clear state kept top thread
   -- the errors of the loops before the deployments change again
@@ -109,7 +112,7 @@ theorem leads_joinBody {hashes : Prop} [Decidable hashes]
   have seg_ : active 3#64 l ↔ (blockFlags P hashes active b.header l).witness = true := by
     simp [blockFlags, joinFlags]
   refine leads_joinCosts (flags := blockFlags P hashes active b.header l)
-    (rest := joinCost G V b.txs.val n + joinRest G D price b) lib gl' deep₂
+    (rest := joinInputsCost G V b.txs.val n + joinRest G D price b) lib gl' deep₂
     (by delta joinRest; omega) site.frame site.args site.view site.away site.link site.thread
     site.box.txs site.list site.at_bs short b.txs.val.length 0 0 _ q₁ heap₁ new hs₁
     (Nat.zero_add _) (Nat.zero_le _) (by delta joinRest; rw [List.drop_zero]; omega) state₁.join
@@ -147,16 +150,16 @@ theorem leads_joinBody {hashes : Prop} [Decidable hashes]
     replace state₆ : RuleState G S V D ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new₃ k₃ p bs
         b.txs.val hs₀ ds₀ hs₃ ds₁ ks t₃ n₃ m₁ heap₅ :=
       { state₆ with same := same_all state₁.same state₆.same }
-    refine leads_joinForks (rest := 4 * G.fee + (D.cost + price b)) lib sort gl states (by omega)
-      (by omega) (by omega) cheap₃ site.frame site.args site.view site.away site.link site.thread
-      site.chain site.more site.low site.box site.list site.at_bs known state₆ kept₅ setup₅ rules₅
-      top₅ thread₅ at10' at14'
+    refine leads_joinForks (rest := 4 * G.fee + (D.cost + price b)) lib sort gl states here
+      (by omega) (by omega) (by omega) cheap₃ site.frame site.args site.view site.away site.link
+      site.thread site.chain site.more site.low site.box site.list site.at_bs known state₆ kept₅
+      setup₅ rules₅ top₅ thread₅ at10' at14'
       (fun q' last_ h no => bad q' last_ h (CoinTable.not_joins joins fun all =>
         no fun on tx mem => (CoinTable.lockOf_true on).symm ▸ all.2.1 on tx mem))
       fun q₇ heap₇ new₇ hs₇ ds₇ k₇ met cheap₇ state₇ kept₇ setup₇ rules₇ on₇ top₇ thread₇ => ?_
-    refine leads_joinScripts lib states scripts_ (by omega) deep₃ (by omega) site.frame site.args
-      site.place site.view site.away site.link site.thread site.chain site.caches site.caches'
-      site.box site.list site.at_bs
+    refine leads_joinScripts lib states here scripts_ (by omega) deep₃ (by omega) site.frame
+      site.args site.place site.view site.away site.link site.thread site.chain site.caches
+      site.caches' site.box site.list site.at_bs
       (fun tx mem o one => (known tx mem o one).elim fun e at_ => at_.1 ▸ rfl) order order' state₇
       kept₇ setup₇ rules₇ on₇ top₇ thread₇
       (fun q' last_ h no => bad q' last_ h (CoinTable.not_joins joins fun all => no all.2.2))
