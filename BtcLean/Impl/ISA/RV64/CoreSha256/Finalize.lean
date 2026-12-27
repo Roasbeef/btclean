@@ -120,8 +120,8 @@ theorem leads_finalize (prog : Program p cell m) (cover : lib.Covers (helpers p)
     · region
     · refine Eq.trans ?_ (congrArg₂ List.take hl.symm rest.symm)
       rw [List.take_left' (slice_length _ _ _)]
-  refine (digest (m := m) (heap := heap₂) (u := q₂) cover guard guardFixed keep link stack ctx dst one
-    two gap ‹_› ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_).mono fun t h =>
+  refine (digest (m := m) (heap := heap₂) (u := q₂) cover guard guardFixed keep link stack ctx dst
+    one two gap ‹_› ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_).mono fun t h =>
       ⟨h.toBack, h.changes, fun bytes prior => ?_⟩
   all_goals try rv_fact
   rw [h.out, padded.finish, prior.finish]
