@@ -32,7 +32,7 @@ theorem RunState.scripted
     (parts : ∀ q ∈ T, Part q o.next ∨ (∃ z ∈ connectScratch r, Part q z) ∨
       ∃ z ∈ K.ranges, Part q z) (caches : K.holds out)
     (outputs : SpentOutputs p H (o.next.1 + 264#64) G out)
-    (new : ∀ g ∈ G, Unused H heap g ∧ H.Owned out g.1 g.2 ∧ ∀ f ∈ F'', Apart f g)
+    (new : ∀ g ∈ G, Gained H heap F' g ∧ H.Owned out g.1 g.2 ∧ ∀ f ∈ F'', Apart f g)
     (kept : Keeps runKept w u) :
     RunState V lib cell r C K F m a i cost fees coins (used + k) F''
       { o with spent := o.spent ++ [G] } len w out := by

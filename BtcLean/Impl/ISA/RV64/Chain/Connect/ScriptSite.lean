@@ -100,7 +100,7 @@ def ScriptBack (V : CoinView p H) (K : ScriptCaches p H) (r : Nat → Word) (fla
     Through H (V.room (r 12)) F (scriptRanges K r) (K.need tx coins) m heap ∧
       ∃ F' G, Spread H m F F' ∧ V.holds (r 12) utxos F' heap ∧ K.holds heap ∧
         SpentOutputs p H (r 16 + 264#64) G heap ∧
-        (∀ g ∈ G, Unused H m g ∧ H.Owned heap g.1 g.2 ∧ ∀ f ∈ F', Apart f g) ∧
+        (∀ g ∈ G, Gained H m F g ∧ H.Owned heap g.1 g.2 ∧ ∀ f ∈ F', Apart f g) ∧
         (q 10 = 1#64 ∧ InputScriptsPass (scriptCheck flags) coins tx ∧ EmptyState p H (r 11) heap ∨
           q 10 = 0#64 ∧ ¬InputScriptsPass (scriptCheck flags) coins tx ∧
             RefusedState p H (r 11) (F' ++ G) m heap)
