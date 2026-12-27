@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Tactic
   Checked claims:
   * `low_half` and `high_half`: the two halves of a loaded word.
 
-  The tactic `copy_outpoint` proves that a copy of an outpoint is the same key.
+  The tactic `copy_halves` proves that a part of the frame is a copy, and `copy_outpoint` proves
+  that a copy of an outpoint is the same key.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Go
@@ -29,14 +30,16 @@ theorem high_half (m : Memory) (a : Word) :
   simp only [readLE, BitVec.add_assoc, BitVec.reduceAdd]
   bv_decide
 
+/-- Prove that this number of words of four bytes in the frame are copies of other words. -/
+macro "copy_halves " n:num : tactic => `(tactic| (
+  refine RV64.Go.copy_halves (n := $n) fun k lt => ?_
+  interval_cases k <;>
+    simp only [Nat.reduceMul, BitVec.add_assoc, BitVec.add_zero, addLiterals, readMemory, low_half,
+      high_half]))
+
 /-- Prove that the 36 bytes in the frame are a copy of another outpoint. -/
 macro "copy_outpoint" : tactic => `(tactic| (
-  refine RV64.Go.keyAt_copy (RV64.Go.copy_halves (n := 9) fun k lt => ?_)
-  interval_cases k <;>
-    simp only [Nat.reduceMul, BitVec.add_assoc, BitVec.add_zero, addLiterals, readMemory] <;>
-    first
-      | exact low_half _ _
-      | (rw [high_half]
-         simp only [BitVec.add_assoc, addLiterals, readMemory])))
+  refine RV64.Go.keyAt_copy ?_
+  copy_halves 9))
 
 end BtcLean.Impl.ISA.X86.Go
