@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Since
-import BtcLean.Impl.ISA.RV64.Parse.Tighter
+import BtcLean.Impl.ISA.RV64.Parse.Layout
 
 /-!
   # Objects that a reader has built on RV64
@@ -21,48 +21,81 @@ namespace BtcLean.Impl.ISA.RV64.Parse
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend (Data)
 open Chain Wide
 
-/-- The record at `a` represents `x`. It has `step` bytes, of which the first
-`k` matter, and its long parts are outside the set `away`. -/
-def Made {p : Permissions} {α : Type} (H : Heap (Data p))
-    (row : Permissions → Word → α → Memory → Prop) (k step : Nat) (away : Word → Prop) (a : Word)
-    (x : α) (m : Memory) : Prop :=
-  ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬away y) ∧
-    ∀ b out, Shown p.readable 8 (b, step) → Copy m out b a k → (∀ y, parts y → out y = m y) →
-      row (shut p fun y => parts y ∨ Hits (b, step) y) b x out
+/-- The bytes of a record that matter have arrived at `b`. -/
+def Moved (live : Nat → Prop) (step : Nat) (m out : Memory) (b a : Word) : Prop :=
+  ∀ i < step, live i → out (b + word i) = m (a + word i)
 
-variable {p : Permissions} {α : Type} {H : Heap (Data p)}
-  {row : Permissions → Word → α → Memory → Prop} {k step c : Nat} {away set : Word → Prop}
-  {a b : Word} {x : α} {m heap out : Memory} {S gone : List (Word × Nat)}
+/-- The record at `a` represents `x`, and its long parts are outside the set
+`far`. -/
+def Made {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layout α) (far : Word → Prop)
+    (a : Word) (x : α) (m : Memory) : Prop :=
+  ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬far y) ∧
+    ∀ b out, Shown p.readable 8 (b, L.step) → Moved L.live L.step m out b a →
+      (∀ y, parts y → out y = m y) →
+      L.holds (shut p fun y => parts y ∨ Hits (b, L.step) y) b x out
+
+variable {p : Permissions} {α : Type} {H : Heap (Data p)} {L : Layout α} {c n : Nat}
+  {far set : Word → Prop} {a b d : Word} {x : α} {m heap out : Memory}
+  {S gone : List (Word × Nat)} {live : Nat → Prop}
+
+/-- A copy of the whole record. -/
+theorem Moved.copy (h : Copy m heap b a n) : Moved live n m heap b a := fun i lt _ => h i lt
+
+/-- Two moves in a row. -/
+theorem Moved.trans (h : Moved live n heap out b d) (k : Moved live n m heap d a) :
+    Moved live n m out b a := fun i lt own => (h i lt own).trans (k i lt own)
+
+/-- A field without padding has arrived. -/
+theorem Moved.field (h : Moved live n m heap b a) (o k : Nat) (fit : o + k ≤ n)
+    (all : ∀ i, o ≤ i → i < o + k → live i) :
+    readLE heap (b + word o) k = readLE m (a + word o) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have byte := h (o + k) (by omega) (all _ (by omega) (by omega))
+    rw [readLE, readLE, ih (by omega) fun i low high => all i low (by omega)]
+    refine congrArg (fun c : BitVec 8 =>
+      readLE m (a + word o) k ||| (c.zeroExtend 64 <<< (8 * k))) ?_
+    rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at byte
+
+/-- The bytes of a field without padding have arrived. -/
+theorem Moved.spells {bytes : List UInt8} (h : Moved live n m heap b a) (o : Nat)
+    (fit : o + bytes.length ≤ n) (all : ∀ i, o ≤ i → i < o + bytes.length → live i)
+    (k : Spells (a + word o) bytes m) : Spells (b + word o) bytes heap := fun i lt => by
+  have byte := h (o + i) (by omega) (all _ (by omega) (by omega))
+  rw [word, BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at byte
+  exact byte.trans (k i lt)
 
 /-- The record represents the value where it is. -/
-theorem Made.now (h : Made H row k step away a x m) (shown : Shown p.readable 8 (a, step)) :
-    ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬away y) ∧
-      row (shut p fun y => parts y ∨ Hits (a, step) y) a x m := by
+theorem Made.now (h : Made H L far a x m) (shown : Shown p.readable 8 (a, L.step)) :
+    ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬far y) ∧
+      L.holds (shut p fun y => parts y ∨ Hits (a, L.step) y) a x m := by
   obtain ⟨parts, fresh, all⟩ := h
-  exact ⟨parts, fresh, all a m shown (fun _ _ => rfl) fun _ _ => rfl⟩
+  exact ⟨parts, fresh, all a m shown (fun _ _ _ => rfl) fun _ _ => rfl⟩
 
 /-- A copy of the record represents the same value. The step in between may
 have returned blocks, but not those of the record. -/
-theorem Made.move (h : Made H row k step away a x m) (copy : Copy m heap b a k)
-    (same : ∀ y, H.taken m y → ¬away y → heap y = m y ∧ H.taken heap y) :
-    Made H row k step away b x heap := by
+theorem Made.move (h : Made H L far a x m) (moved : Moved L.live L.step m heap b a)
+    (same : ∀ y, H.taken m y → ¬far y → heap y = m y ∧ H.taken heap y) :
+    Made H L far b x heap := by
   obtain ⟨parts, fresh, all⟩ := h
   refine ⟨parts, fun y mem => ⟨(same y (fresh y mem).1 (fresh y mem).2).2, (fresh y mem).2⟩,
-    fun b' out shown copy' keep => all b' out shown (copy_trans copy' copy) fun y mem => ?_⟩
+    fun b' out shown moved' keep => all b' out shown (moved'.trans moved) fun y mem => ?_⟩
   exact (keep y mem).trans (same y (fresh y mem).1 (fresh y mem).2).1
 
 /-- A smaller set to avoid. -/
-theorem Made.away (h : Made H row k step away a x m) (sub : ∀ y, set y → away y) :
-    Made H row k step set a x m := by
+theorem Made.away (h : Made H L far a x m) (sub : ∀ y, set y → far y) :
+    Made H L set a x m := by
   obtain ⟨parts, fresh, all⟩ := h
   exact ⟨parts, fun y mem => ⟨(fresh y mem).1, fun own => (fresh y mem).2 (sub y own)⟩, all⟩
 
 /-- A larger set to avoid, if no byte of the difference is in use. -/
-theorem Made.avoid (h : Made H row k step away a x m)
-    (sub : ∀ y, set y → away y ∨ ¬H.taken m y) : Made H row k step set a x m := by
+theorem Made.avoid (h : Made H L far a x m)
+    (sub : ∀ y, set y → far y ∨ ¬H.taken m y) : Made H L set a x m := by
   obtain ⟨parts, fresh, all⟩ := h
   refine ⟨parts, fun y mem => ⟨(fresh y mem).1, fun own => ?_⟩, all⟩
   rcases sub y own with own | free
@@ -70,10 +103,10 @@ theorem Made.avoid (h : Made H row k step away a x m)
   · exact free (fresh y mem).1
 
 /-- The record survives every step that leaves its bytes alone. -/
-theorem Made.since (h : Made H row k step away a x m) (move : Since H gone S c m heap)
-    (inside : ∀ q ∈ gone ++ S, ∀ y, Hits q y → away y) (copy : Copy m heap a a k) :
-    Made H row k step away a x heap :=
-  h.move copy fun y own free => move.keeps y own fun q mem => Nat.not_lt.mp fun hit =>
+theorem Made.since (h : Made H L far a x m) (move : Since H gone S c m heap)
+    (inside : ∀ q ∈ gone ++ S, ∀ y, Hits q y → far y) (kept : Moved L.live L.step m heap a a) :
+    Made H L far a x heap :=
+  h.move kept fun y own free => move.keeps y own fun q mem => Nat.not_lt.mp fun hit =>
     free (inside q mem y hit)
 
 end BtcLean.Impl.ISA.RV64.Parse
