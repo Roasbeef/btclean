@@ -103,7 +103,8 @@ theorem inputIndex (site : ReaderSite p r l a b h size 4504 4512 24)
     have parts : Since H [] (inputParts r a e) (0 + 0) m o :=
       both.parts (by simpa using ⟨.inl .refl, .inr (.inl (by region))⟩)
     have block : Copy m o b b size := copy_trans
-      (changes_copy stores' (by simpa using (offBytes.mono (part_slice (o := 32) (k := 4) (by decide)))))
+      (changes_copy stores' (by simpa using (offBytes.mono (part_slice (o := 32) (k := 4)
+        (by decide)))))
       (changes_copy stores (by simpa using off))
     have feed2 : StreamAt (user p) H a b size (rest.drop 4) o :=
       StreamBlock.advance feed.place spells fit long block (parts.owned objectTaken)
@@ -123,11 +124,13 @@ theorem inputIndex (site : ReaderSite p r l a b h size 4504 4512 24)
     refine leads_branch (fun empty => ?_) fun _ => ?_
     · exact absurd empty (by bv_omega)
     x_run code' 630
-    refine finish (j := 0) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ ?_ (.inr ⟨rfl, full⟩) <;>
+    refine finish (j := 0) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ ?_ (.inr ⟨rfl, full⟩)
+      <;>
       try x_fact
     simp [full]
   · x_run code' 630
-    refine finish (j := pos + 4) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ ?_ (.inl rfl) <;>
+    refine finish (j := pos + 4) ‹_› ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_ ?_ ?_ ?_ (.inl rfl)
+      <;>
       try x_fact
     rw [show pos + 4 + (rest.length - 4) = pos + rest.length by omega]
 
