@@ -16,7 +16,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Keeps)
 open BtcLean.Impl.ISA.RV64.Chain (Since ofNat_zero taken_part copy_keep changes_copy changes_parts
-copy_trans)
+  copy_slice copy_trans)
 open BtcLean.Impl.ISA.RV64.Parse (Made PairAt Room StreamAt cost counted_none counted_some
   itemLayout readSize scriptRoom sizeLimit size_takes streamLimit vectorLayout)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
@@ -44,12 +44,6 @@ def StackRead (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs kind
     Made H stackLayout (H.taken m) h y.val t.mem ∧ t.pc = coreAMD64ReadTxBase + 2261#64 ∧
     t.fsBase = fs ∧ t.regs 4 = r 4 - 312#64 ∧ Forward t.regs) ∨
   (Codec.decode (α := CountedList (CountedList UInt8)) bs = none ∧ Thrown t)
-
-private theorem copy_slice {x : Word} {total : Nat} (h : Copy m heap x x total) (k count : Nat)
-    (fits : k + count ≤ total) :
-    Copy m heap (x + BitVec.ofNat 64 k) (x + BitVec.ofNat 64 k) count := fun i lt => by
-  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-  exact h (k + i) (by omega)
 
 /-- An item takes at least one byte. -/
 theorem item_taken (x : CountedList UInt8) : Codec.encode x ≠ [] := fun none => by
@@ -156,11 +150,11 @@ theorem readItems (env : ParseHost p lib H fs kind v m)
     exact copy_trans (changes_copy stores (by simpa using ⟨by region, by region⟩))
       (copy_trans second first)
   have upper : Copy m m3 (r 4 - 256#64) (r 4 - 256#64) 264 := by
-    have part := copy_slice middle 56 264 (by omega)
+    have part := copy_slice (o := 56) (k := 264) middle (by omega)
     rw [show r 4 - 312#64 + BitVec.ofNat 64 56 = r 4 - 256#64 by bv_omega] at part
     exact copy_trans (changes_copy stores (by simpa using ⟨by region, by region⟩)) part
   have frame3 : ReaderFrame r v l m3 := frame.copied (by
-    have part := copy_slice upper 192 72 (by omega)
+    have part := copy_slice (o := 192) (k := 72) upper (by omega)
     rwa [show r 4 - 256#64 + BitVec.ofNat 64 192 = r 4 - 64#64 by bv_omega] at part)
   have pair2 := pair'.since step (by simpa using ⟨by region, by region⟩)
   have pair3 := pair2.since later (by simpa using by region)
@@ -173,11 +167,11 @@ theorem readItems (env : ParseHost p lib H fs kind v m)
     · change readLE m3 (h + 16#64) 8 = 0#64
       x_fact
   have argument3 : readLE m3 (r 4 - 304#64) 8 = r 7 := by
-    have part := copy_slice middle 8 8 (by omega)
+    have part := copy_slice (o := 8) (k := 8) middle (by omega)
     rw [show r 4 - 312#64 + BitVec.ofNat 64 8 = r 4 - 304#64 by bv_omega] at part
     x_fact
   have input3 : readLE m3 (r 4 - 288#64) 8 = h - 80#64 := by
-    have part := copy_slice middle 24 8 (by omega)
+    have part := copy_slice (o := 24) (k := 8) middle (by omega)
     rw [show r 4 - 312#64 + BitVec.ofNat 64 24 = r 4 - 288#64 by bv_omega] at part
     x_fact
   have same : Copy m m3 (r 4 - 256#64) (r 4 - 256#64) 192 := fun i lt => upper i (by omega)
