@@ -22,14 +22,18 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {B : CoinBase p H
   {coins under : UtxoSet} {s : CacheShape} {G : List (Word × Nat)} {o : OutPoint} {k : Nat}
   {cell : Word} {r u : Nat → Word} {m heap : Memory}
 
+/-- The stack for the functions of the table is a part of the stack. -/
+theorem FetchSite.nearPart (site : FetchSite p lib H B v coins s w under G o k cell r m) :
+    Part (r 2 - 4448#64, 4448) (stackBelow (r 2) (k + 96)) :=
+  below_head (a := r 2) (j := 4448) (n := k + 96) (by have := site.deep; omega)
+
 /-- The stack for the functions of the table. -/
 theorem FetchSite.near (site : FetchSite p lib H B v coins s w under G o k cell r m) :
     Owned p.readable p.writable 16 (r 2 - 4448#64, 4448) ∧ H.Owned m (r 2 - 4448#64) 4448 ∧
       ∀ f ∈ s.ranges v ++ G, Apart (r 2 - 4448#64, 4448) f := by
   have deep := site.deep
   have round := site.round
-  have part : Part (r 2 - 4448#64, 4448) (below (r 2) (k + 96)) :=
-    below_head (a := r 2) (j := 4448) (n := k + 96) (by omega)
+  have part := site.nearPart
   have own := below_owned site.stack (i := 0) (j := 4448) (by omega) (by omega)
   rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] at own
   exact ⟨own, taken_part site.stackTaken part, fun f mem => ((site.off f mem).mono_right part).symm⟩
@@ -42,7 +46,7 @@ theorem fixed_apart {q c : Word × Nat} {al : Nat} (own : Owned p.readable p.wri
 
 /-- The outpoint is not on the stack. -/
 theorem FetchSite.pointOff (site : FetchSite p lib H B v coins s w under G o k cell r m) :
-    Apart (below (r 2) (k + 96)) (r 11, 36) :=
+    Apart (stackBelow (r 2) (k + 96)) (r 11, 36) :=
   site.still.elim (fixed_apart site.stack) fun both => both.2 _ (by simp)
 
 set_option maxRecDepth 65536 in
@@ -60,7 +64,7 @@ theorem fetchLook (site : FetchSite p lib H B v coins s w under G o k cell r m) 
   have object := cache.object
   have shown := point.shown
   have pointOff : Apart (r 2 - 4448#64, 4448) (r 11, 36) :=
-    site.pointOff.mono (below_head (a := r 2) (j := 4448) (by have := site.deep; omega))
+    site.pointOff.mono site.nearPart
   have offC : ∀ f ∈ s.ranges v, Apart (r 2 - 4448#64, 4448) f := fun f mem =>
     off f (List.mem_append_left _ mem)
   have objectOff := offC _ (.head _)

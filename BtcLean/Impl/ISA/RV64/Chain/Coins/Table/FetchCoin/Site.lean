@@ -11,6 +11,7 @@ the frame.
 Checked claims:
 
 * `below_part`, `below_owned`: smaller pieces of the stack.
+* `below_apart`: a piece of the stack is apart from the frame above it.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -21,7 +22,7 @@ open CoreSpend (Data)
 open Wide
 
 /-- The stack of `n` bytes below the address `a`. -/
-abbrev below (a : Word) (n : Nat) : Word × Nat := (a - BitVec.ofNat 64 n, n)
+abbrev stackBelow (a : Word) (n : Nat) : Word × Nat := (a - BitVec.ofNat 64 n, n)
 
 /-- A call of `FetchCoin` for the cache at `v` and the outpoint `o`. -/
 structure FetchSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinBase p H)
@@ -33,7 +34,7 @@ structure FetchSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   /-- The return address is even. -/
   link : (r 1).toNat % 2 = 0
   /-- The stack of the function and of the functions that it calls. -/
-  stack : Owned p.readable p.writable 16 (below (r 2) (k + 96))
+  stack : Owned p.readable p.writable 16 (stackBelow (r 2) (k + 96))
   /-- The stack is in use. -/
   stackTaken : H.Owned m (r 2 - BitVec.ofNat 64 (k + 96)) (k + 96)
   /-- The functions of the table need this much. -/
@@ -43,14 +44,14 @@ structure FetchSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   /-- The cache. -/
   holds : CacheHolds p H B v coins s w under G m
   /-- The cache and the view below are not on the stack. -/
-  off : ∀ f ∈ s.ranges v ++ G, Apart f (below (r 2) (k + 96))
+  off : ∀ f ∈ s.ranges v ++ G, Apart f (stackBelow (r 2) (k + 96))
   /-- The address of the cache. -/
   view : r 10 = v
   /-- The outpoint. -/
   point : OutPointAt p (r 11) o m
   /-- The call does not change the outpoint. -/
   still : Fixed p.writable (r 11, 36) ∨ H.Owned m (r 11) 36 ∧
-    ∀ q ∈ s.ranges v ++ G ++ [below (r 2) (k + 96)], Apart q (r 11, 36)
+    ∀ q ∈ s.ranges v ++ G ++ [stackBelow (r 2) (k + 96)], Apart q (r 11, 36)
   /-- There is room for one coin. -/
   room : ∃ j, cacheRoom B v m (j + (B.cost + 7))
 
@@ -79,24 +80,31 @@ theorem below_eq (fit : i + j ≤ n) : a - BitVec.ofNat 64 i - BitVec.ofNat 64 j
 
 /-- A smaller piece of the stack at a lower address. -/
 theorem below_part (fit : i + j ≤ n) :
-    Part (below (a - BitVec.ofNat 64 i) j) (below a n) := by
-  rw [below, below_eq fit]
+    Part (stackBelow (a - BitVec.ofNat 64 i) j) (stackBelow a n) := by
+  rw [stackBelow, below_eq fit]
   exact part_slice (by omega)
 
 /-- The program may use the piece. -/
-theorem below_owned (own : Owned p.readable p.writable 16 (below a n)) (fit : i + j ≤ n)
+theorem below_owned (own : Owned p.readable p.writable 16 (stackBelow a n)) (fit : i + j ≤ n)
     (round : (n - (i + j)) % 16 = 0) :
-    Owned p.readable p.writable 16 (below (a - BitVec.ofNat 64 i) j) := by
+    Owned p.readable p.writable 16 (stackBelow (a - BitVec.ofNat 64 i) j) := by
   have aligned := own.aligned
-  rw [below, below_eq fit]
+  rw [stackBelow, below_eq fit]
   have part := owned_slice own (o := n - (i + j)) (k := j) (by omega)
   refine ⟨⟨?_, part.read⟩, part.write⟩
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at aligned ⊢
   omega
 
 /-- The upper end of the stack. -/
-theorem below_head (fit : j ≤ n) : Part (below a j) (below a n) := by
+theorem below_head (fit : j ≤ n) : Part (stackBelow a j) (stackBelow a n) := by
   have := below_part (a := a) (i := 0) (j := j) (n := n) (by omega)
   rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] at this
+
+/-- A piece of the stack is apart from the frame above it. -/
+theorem below_apart (fit : j + n ≤ 2 ^ 64) : Apart (stackBelow a j) (a, n) := by
+  have := slice_apart (a := a - BitVec.ofNat 64 j) (o := 0) (k := j) (q := j) (j := n) (by omega)
+    (by omega)
+  rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, BitVec.sub_add_cancel] at this
+  exact this.symm
 
 end BtcLean.Impl.ISA.RV64.Chain

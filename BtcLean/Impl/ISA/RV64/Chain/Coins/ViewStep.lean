@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Coins.OutPointAt
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Through
 
 /-!
@@ -10,6 +11,7 @@ Checked claims:
 
 * `ViewStep.trans`: two steps in a row are a step.
 * `ViewStep.beside`: a step that leaves the view alone is a step of the view.
+* `ViewStep.point`: an outpoint of the caller keeps its bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -29,7 +31,7 @@ structure ViewStep (p : Permissions) (H : Heap (Data p)) (R : Memory → Nat →
   /-- New ranges of the view were not in use. -/
   spread : Spread H m F F'
   /-- Bytes that the program cannot write have their old values. -/
-  frozen : Frozen p m heap
+  still : Frozen p m heap
 
 variable {p : Permissions} {H : Heap (Data p)} {R : Memory → Nat → Prop}
   {F F' F'' S T : List (Word × Nat)} {c d n : Nat} {a : Word} {m mid heap : Memory}
@@ -43,7 +45,7 @@ theorem ViewStep.trans (h : ViewStep p H R F S c m F' mid) (k : ViewStep p H R F
     (inside : ∀ q ∈ T, (∃ r ∈ F ++ S, Part q r) ∨ Unused H m q) :
     ViewStep p H R F S (c + d) m F'' heap :=
   ⟨h.through.join k.through h.spread inside, h.spread.trans h.through k.spread,
-    h.frozen.trans k.frozen⟩
+    h.still.trans k.still⟩
 
 /-- A step that leaves the view alone. -/
 theorem ViewStep.beside (step : Since H [] S c m heap) (same : Frozen p m heap)
@@ -66,5 +68,17 @@ theorem ViewStep.copy (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)
 theorem ViewStep.stays (h : ViewStep p H R F S c m F' heap) (own : H.Owned m a n)
     (off : ∀ f ∈ F, Apart f (a, n)) : H.Owned heap a n ∧ ∀ f ∈ F', Apart f (a, n) :=
   ⟨h.through.owned own off, h.spread.apart own off⟩
+
+/-- An outpoint that the caller has given to the function. The program never writes it, or it is
+apart from the view. -/
+theorem ViewStep.point {o : OutPoint} (h : ViewStep p H R F S c m F' heap)
+    (point : OutPointAt p a o m) (still : Fixed p.writable (a, 36) ∨ H.Owned m a 36 ∧
+      ∀ q ∈ F ++ S, Apart q (a, 36)) : OutPointAt p a o heap ∧
+    (Fixed p.writable (a, 36) ∨ H.Owned heap a 36 ∧ ∀ q ∈ F' ++ S, Apart q (a, 36)) := by
+  rcases still with fixed | ⟨own, off⟩
+  · exact ⟨point.copied (fixed_copy h.still fixed), .inl fixed⟩
+  · obtain ⟨stay, away⟩ := h.stays own fun f mem => off f (List.mem_append_left _ mem)
+    exact ⟨point.copied (h.copy own off), .inr ⟨stay, List.forall_mem_append.mpr
+      ⟨away, fun q mem => off q (List.mem_append_right _ mem)⟩⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

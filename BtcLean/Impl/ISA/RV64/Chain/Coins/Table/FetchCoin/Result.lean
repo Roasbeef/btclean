@@ -37,22 +37,22 @@ def Fetched (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) 
 abbrev FetchDone (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
     (o : OutPoint) (k : Nat) (r : Nat → Word) (m : Memory) : State → Prop :=
-  Handed H ⟨coreRV64FetchCoinBase, r, m⟩ (s.ranges v ++ G ++ [below (r 2) (k + 96)]) fun q out =>
-    Fetched p H B v coins s w under G o (below (r 2) (k + 96)) m (q 10) out
+  Handed H ⟨coreRV64FetchCoinBase, r, m⟩
+    (s.ranges v ++ G ++ [stackBelow (r 2) (k + 96)]) fun q out =>
+    Fetched p H B v coins s w under G o (stackBelow (r 2) (k + 96)) m (q 10) out
 
 /-- The step with all of the stack. -/
 theorem FetchSite.widen {F F' : List (Word × Nat)} {R : Memory → Nat → Prop} {c : Nat}
     (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (step : ViewStep p H R F [(r 2 - 4448#64, 4448)] c m F' heap) :
-    ViewStep p H R F [below (r 2) (k + 96)] c m F' heap :=
-  step.parts (List.forall_mem_singleton.mpr ⟨_, .head _,
-    below_head (a := r 2) (j := 4448) (n := k + 96) (by have := site.deep; omega)⟩)
+    ViewStep p H R F [stackBelow (r 2) (k + 96)] c m F' heap :=
+  step.parts (List.forall_mem_singleton.mpr ⟨_, .head _, site.nearPart⟩)
 
 set_option maxRecDepth 65536 in
 /-- The last part of the function. -/
 theorem fetchReturn (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (held : FrameHeld p lib H cell 96 72 fetchSaves fetchSame r u heap) (u21 : u 21 = cell)
-    (done : Fetched p H B v coins s w under G o (below (r 2) (k + 96)) m (u 10) heap) :
+    (done : Fetched p H B v coins s w under G o (stackBelow (r 2) (k + 96)) m (u 10) heap) :
     Leads p lib ⟨coreRV64FetchCoinBase + 104#64, u, heap⟩
       (FetchDone p H B v coins s w under G o k r m) := by
   obtain ⟨stack, -, -⟩ := site.near
@@ -64,7 +64,7 @@ theorem fetchReturn (site : FetchSite p lib H B v coins s w under G o k cell r m
   have code' := setting.code .fetchCoin
   rv_run code'
   rv_run code'
-  have keeps : H.Keeps (s.ranges v ++ G ++ [below (r 2) (k + 96)]) m heap := by
+  have keeps : H.Keeps (s.ranges v ++ G ++ [stackBelow (r 2) (k + 96)]) m heap := by
     obtain ⟨z, G', -, step, -⟩ := done
     exact step.through.keeps
   refine handed_back link (by rv_fact) (by rv_fact) (by rv_keeps) keeps ?_
