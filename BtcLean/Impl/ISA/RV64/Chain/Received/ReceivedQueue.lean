@@ -83,7 +83,8 @@ theorem leads_receivedQueue (cover : TipCover p lib H) (host : Host p lib cell m
   have chunkOwn := granted_own grant2
   rv_run code' 456
   have frame : H.Owned m2 (u 2 + 184#64) 80 := used_part
-    (step2.owned (grantStep.owned taken1)) (by region : Part (u 2 + 184#64, 80) (u 2 - 4160#64, 4560))
+    (step2.owned (grantStep.owned taken1))
+    (by region : Part (u 2 + 184#64, 80) (u 2 - 4160#64, 4560))
   have tableUsed : H.Owned m2 table 64 := step2.owned (H.inside _ _ _ grant.live)
   have chunkUsed : H.Owned out2 chunk 512 := H.inside _ _ _ grant2.live
   have apartChunk : Apart (chunk, 512) (table, 64) := second.apart tableUsed

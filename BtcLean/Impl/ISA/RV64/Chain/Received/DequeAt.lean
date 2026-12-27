@@ -370,10 +370,12 @@ theorem DequeAt.popped (h : DequeAt p H d s (y :: ys) m) (room : s.offset < 63)
       (slot_part _))).trans (h.items (k + 1) x at_)
 
 /-- Without its first element, which is the last one of its chunk. The program returns the
-chunk `c` and continues with the chunk `c'`. -/
-theorem DequeAt.stepped {c c' : Word} {rest : List Word} (h : DequeAt p H d s (y :: ys) m)
-    (last : s.offset = 63) (chunks : s.chunks = c :: c' :: rest)
-    (step : Since H [(c, 512)] [(d + 16#64, 32)] 0 m heap)
+chunk `c` and continues with the chunk `c'`. It may change other memory `S`, which is the stack
+of the function that returns the chunk. -/
+theorem DequeAt.stepped {c c' : Word} {rest : List Word} {S : List (Word × Nat)}
+    (h : DequeAt p H d s (y :: ys) m) (last : s.offset = 63) (chunks : s.chunks = c :: c' :: rest)
+    (step : Since H [(c, 512)] ((d + 16#64, 32) :: S) 0 m heap)
+    (gap : ∀ r ∈ S, ∀ t ∈ dequeParts d s, Apart r t)
     (front : readLE heap (d + 16#64) 8 = c') (first : readLE heap (d + 24#64) 8 = c')
     (limit : readLE heap (d + 32#64) 8 = c' + 512#64)
     (node : readLE heap (d + 40#64) 8 = s.table + BitVec.ofNat 64 (8 * (s.base + 1))) :
@@ -399,8 +401,8 @@ theorem DequeAt.stepped {c c' : Word} {rest : List Word} (h : DequeAt p H d s (y
     read_copied fun _ lt => step.keeps.byte
       (fun _ inside => (h.used t mine).hit (r := t) (part _ (hits_offset inside)))
       (fun a inside => (List.forall_mem_cons.mpr ⟨(one.mono_right part),
-        List.forall_mem_singleton.mpr two⟩ :
-          ∀ r ∈ [(c, 512), (d + 16#64, 32)], Apart r q) a inside |>.reads) lt
+        List.forall_mem_cons.mpr ⟨two, fun r mem => (gap r mem t mine).mono_right part⟩⟩ :
+          ∀ r ∈ (c, 512) :: (d + 16#64, 32) :: S, Apart r q) a inside |>.reads) lt
   have inUse (q : Word × Nat) (mine : q ∈ dequeParts d s) (apart : Apart (c, 512) q) :
       H.Owned heap q.1 q.2 := fun i lt => step.used _ (h.used q mine i lt)
     (outside_iff.mpr (List.forall_mem_singleton.mpr fun hit =>
