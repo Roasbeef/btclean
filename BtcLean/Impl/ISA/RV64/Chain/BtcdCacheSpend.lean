@@ -21,7 +21,7 @@ open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {W : CoinMapView} {r : Nat → Word} {m : Memory}
   {f : List (BitVec 8) → Option Word} {t : CoinTable} {n D E depth k : Nat} {sp : Word}
-  {ms es zs w l new : List (Word × Nat)} {o : OutPoint} {base : OutPoint → Option Coin}
+  {room : Nat} {ms es zs w l new : List (Word × Nat)} {o : OutPoint} {base : OutPoint → Option Coin}
   {cost : Nat → Nat} {A : Activation} {post : State → Prop} {coins : List Coin} {m' : Memory}
 
 /-- What a call of the cache's `addTxIn` takes from the heap. -/
@@ -29,21 +29,21 @@ abbrev cacheSpendCost (G : Program) (cost : Nat → Nat) (n : Nat) : Nat := cost
 
 /-- What `addTxIn` leaves behind for the outpoint `o`. The cache is at `v`, and `h` is the
 header of the spent coins. btcd had the table `t` with at most `n` keys and the spent coins
-`coins`. -/
+`coins`, and they have room for `room` more after this one. -/
 def CacheSpent (G : Program) (S : Given) (W : CoinMapView) (base : OutPoint → Option Coin)
-    (start : Memory) (v h : Word) (t : CoinTable) (n : Nat) (o : OutPoint)
+    (start : Memory) (v h : Word) (t : CoinTable) (n room : Nat) (o : OutPoint)
     (ms es zs : List (Word × Nat)) (coins : List Coin) (q : Nat → Word) (heap : Memory) : Prop :=
   ∃ t' ms' es' f' ws, t.Fetched base o t' ∧
     (∀ s ∈ ms', Fresh G start heap ms s) ∧ (∀ s ∈ es', Fresh G start heap es s) ∧
     (∀ s ∈ ws, Fresh G start heap [] s) ∧ (∀ s ∈ ms' ++ es' ++ ws, Away s zs) ∧
-    (∀ s ∈ ws, Away s (ms' ++ es')) ∧
+    (∀ s ∈ ws, Away s (ms' ++ es')) ∧ (∀ s ∈ zs, Fresh G start heap zs s) ∧
     match t'.entry o with
     | none => q 10 ≠ 0#64 ∧
         CoinsAt G (S.keep heap ws) W heap (v + 24#64) ms' es' f' t' (n + 1) ∧
-        SpentAt G (S.keep heap ws) heap h zs coins 1
+        SpentAt G (S.keep heap ws) heap h zs coins (room + 1)
     | some e => q 10 = 0#64 ∧ q 11 = 0#64 ∧
         CoinsAt G (S.keep heap ws) W heap (v + 24#64) ms' es' f' (t'.consume o) (n + 1) ∧
-        SpentAt G (S.keep heap ws) heap h zs (coins ++ [e.coin]) 0
+        SpentAt G (S.keep heap ws) heap h zs (coins ++ [e.coin]) room
 
 /-- A call of `fetchEntries` for one outpoint. The new ranges of the map, the new entries and
 the slice replace the ranges of the map and of the entries. -/
@@ -93,6 +93,11 @@ private theorem leads_callFetch (fetch : FetchLibrary G W E base cost)
     vs, maps, away, fun s mem => earlier (one' s mem), fun s mem => earlier (two s mem),
     fun s mem => earlier (three s mem), four, table', fetched, slot, shown, read⟩ frozen
 
+/-- A range that is in use and that the call did not give up stays as it was. -/
+private theorem fresh_self {m₀ m₁ : Memory} {old list : List (Word × Nat)} {s : Word × Nat}
+    (h : Fresh G m₀ m₁ old s) (mem : s ∈ list) : Fresh G m₀ m₁ list s := fun x hit =>
+  ⟨(h x hit).1, (h x hit).2.1, (h x hit).2.2.1, fun _ => ⟨s, mem, hit⟩⟩
+
 set_option maxRecDepth 65536 in
 /-- The spent coins have the coin of the entry at `a`. The end of the function gives the
 result. -/
@@ -125,7 +130,7 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
     (mem : (a, 40) ∈ es') (entry : CoinEntryAt G (S.keep heap vs) mid a e)
     (table : CoinsAt G (S.keep heap vs) W mid (u 10 + 24#64) ms' es' f' t' (n + 1))
     (at_ : t'.entry o = some e) (map : f' (spendKey o) = some a)
-    (spent : SpentAt G (S.keep heap vs) mid h zs (coins ++ [e.coin]) 0)
+    (spent : SpentAt G (S.keep heap vs) mid h zs (coins ++ [e.coin]) room)
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at5 : q 5 = a)
     (back : readLE mid (u 2 + 18446744073709551392#64) 8 = u 1)
@@ -134,7 +139,7 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
     Leads G.p G.lib ⟨0x2f07c2#64, q, mid⟩
       (Returned G ⟨btcdRV64CacheSpendBase, u, start⟩
         ([(u 2 + 8#64, 24), (u 10 + 88#64, 8)] ++ (ms ++ es ++ zs)) (cacheSpendCost G cost n)
-        (CacheSpent G S W base start (u 10) h t n o ms es zs coins)) := by
+        (CacheSpent G S W base start (u 10) h t n room o ms es zs coins)) := by
   have apart : ∀ s ∈ ms', Away s (es' ++ vs ++ zs) := fun s one q there => by
     rcases List.mem_append.mp there with there | there
     · rcases List.mem_append.mp there with there | there
@@ -156,7 +161,8 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
   refine ⟨t', ms'', es', f'', vs, fetched, fun s here x hit => ?_,
     fun s here => (second s here).last (pool'.held s (by simp [here])),
     fun s here => (third s here).last (pool'.held s (by simp [here])), fun s here => ?_,
-    fun s here t mem' => ?_, ?_⟩
+    fun s here t mem' => ?_,
+    fun s here => fresh_self (pool'.fresh start s (by simp [here])) here, ?_⟩
   · have new := new'' s here x hit
     refine ⟨new.1, new.2.1, new.2.2.1, fun use => ?_⟩
     obtain ⟨o, mem, other⟩ := new.2.2.2 use
@@ -190,11 +196,11 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
     (db : Shown G.p.readable 8 (r 10, 8))
     (table : CoinsAt G S W m (r 10 + 24#64) ms es f t n)
     (shown : Shown G.p.readable 8 (r 11, 36)) (own : Within S.I (r 11, 36))
-    (key : keyAt m (r 11) 36 = spendKey o) (spent : SpentAt G S m (r 12) zs coins 1) :
+    (key : keyAt m (r 11) 36 = spendKey o) (spent : SpentAt G S m (r 12) zs coins (room + 1)) :
     Leads G.p G.lib ⟨btcdRV64CacheSpendBase, r, m⟩
       (Returned G ⟨btcdRV64CacheSpendBase, r, m⟩
         ([(r 2 + 8#64, 24), (r 10 + 88#64, 8)] ++ (ms ++ es ++ zs)) (cacheSpendCost G cost n)
-        (CacheSpent G S W base m (r 10) (r 12) t n o ms es zs coins)) := by
+        (CacheSpent G S W base m (r 10) (r 12) t n room o ms es zs coins)) := by
   have enough : cacheSpendCost G cost n = cost n + 3 * G.fee := rfl
   have pool := ready.pool (l := []) (hs := ms ++ es ++ zs) able (fun _ _ _ mem => nomatch mem)
     (n := 224) (by omega) rfl
@@ -262,7 +268,8 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
         fun q last nonzero still' same' pool' => ⟨t', ms', es', f', vs, fetched,
           fun s h => (first s h).last (pool'.held s (by simp [h])),
           fun s h => (second s h).last (pool'.held s (by simp [h])),
-          fun s h => (third s h).last (pool'.held s (by simp [h])), away', side, by
+          fun s h => (third s h).last (pool'.held s (by simp [h])), away', side,
+          fun s h => fresh_self (pool'.fresh m s (by simp [h])) h, by
             rw [at_]
             refine ⟨nonzero, ?_, ?_⟩
             · exact (extends_more still still' (fun s h => ⟨s, h, .refl⟩)
@@ -321,7 +328,7 @@ theorem leads_cacheSpend (rt : Runtime G) (errors : ErrorLibrary G)
         case deep2 => omega
         all_goals simp only [↓readPut]
       · rw [ite_eq_right slice.some]
-        have sliced : SpentSlice G (S.keep heap vs) mid (r 12) d coins 1 N :=
+        have sliced : SpentSlice G (S.keep heap vs) mid (r 12) d coins (room + 1) N :=
           (slice.same fun s here => same_trans (same s here) (off s (by simp [here]))).extend
             (extends_keep still)
         refine leads_cacheSpentPush (S' := S.keep heap vs) (u := r) (v := r 10) (a := a) (e := e)

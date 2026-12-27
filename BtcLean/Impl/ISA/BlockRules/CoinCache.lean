@@ -29,4 +29,21 @@ def CoinTable.consume (t : CoinTable) (o : OutPoint) : CoinTable :=
   | some e => if e.fresh then Function.update t o none else t.spend o
   | none => t
 
+/-- btcd spends a list of outpoints in order, and stops at the first one whose coin it does not
+find. The table `t` becomes `t'`, and `coins` are the coins that btcd has taken. The last
+argument says whether it found all coins. The database has the coins `base`. -/
+inductive CoinTable.SpendRun (base : OutPoint → Option Coin) :
+    CoinTable → List OutPoint → CoinTable → List Coin → Bool → Prop
+  /-- No outpoint is left. -/
+  | done (t : CoinTable) : SpendRun base t [] t [] true
+  /-- The coin of the next outpoint is missing. -/
+  | missing {t t' : CoinTable} {o : OutPoint} {os : List OutPoint} :
+      t.Fetched base o t' → t'.entry o = none → SpendRun base t (o :: os) t' [] false
+  /-- btcd consumes the entry of the next outpoint and goes on. -/
+  | next {t t₁ t' : CoinTable} {o : OutPoint} {os : List OutPoint} {e : CoinEntry}
+      {coins : List Coin} {all : Bool} :
+      t.Fetched base o t₁ → t₁.entry o = some e →
+      SpendRun base (t₁.consume o) os t' coins all →
+      SpendRun base t (o :: os) t' (e.coin :: coins) all
+
 end BtcLean.Impl.ISA.BlockRules

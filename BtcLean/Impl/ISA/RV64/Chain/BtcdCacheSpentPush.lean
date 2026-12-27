@@ -14,7 +14,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
-variable {G : Program} {S S' : Given} {r : Nat → Word} {m start heap : Memory} {N : Nat}
+variable {G : Program} {S S' : Given} {r : Nat → Word} {m start heap : Memory} {N room : Nat}
   {a h d x v : Word} {hs ws new : List (Word × Nat)} {post : State → Prop} {depth k cost : Nat}
   {e : CoinEntry} {l : List Coin} {u : Nat → Word}
 
@@ -33,7 +33,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
     (far : ∀ s ∈ hs, Away s [(h, 24), (d, 40 * N)])
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551392#64, 224))
     (_ : Away (u 2 + 18446744073709551392#64, 224) [(u 2 + 8#64, 24), (v + 88#64, 8)])
-    (slice : SpentSlice G S' m h d l 1 N)
+    (slice : SpentSlice G S' m h d l (room + 1) N)
     (coin : SpentOutAt G S' heap (u 2 + 18446744073709551544#64) e.coin)
     (data : readLE heap h 8 = d)
     (len : readLE heap (h + 8#64) 8 = BitVec.ofNat 64 (l.length + 1))
@@ -49,7 +49,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
         (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k last →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
         (cacheSpendHolds (u 2) v) (hs ++ [(h, 24), (d, 40 * N)]) last →
-      (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) 0 N →
+      (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) room N →
       (∀ s ∈ cacheSpendSlots (u 2) v, Same s m last) →
       Leads G.p G.lib ⟨0x2f07c2#64, q, last⟩ post) :
     Leads G.p G.lib ⟨0x2f0798#64, r, heap⟩ post := by
@@ -59,7 +59,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
   have cells := slice.cells
   have apart := slice.apart
   have small := slice.small
-  have room := slice.room
+  have space := slice.room
   have clear : Away (d, 40 * N) _ := pool.away _ (List.mem_append_right _ (.tail _ (.head _)))
   have clear' : Away (h, 24) _ := pool.away _ (List.mem_append_right _ (.head _))
   have part : Part (d + BitVec.ofNat 64 (40 * l.length), 40) (d, 40 * N) :=
@@ -110,7 +110,8 @@ theorem leads_cacheSpentPush (rt : Runtime G)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551392#64, 224))
     (_ : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 24))
     (away : Away (u 2 + 18446744073709551392#64, 224) [(u 2 + 8#64, 24), (v + 88#64, 8)])
-    (mem : (a, 40) ∈ hs) (entry : CoinEntryAt G S' m a e) (slice : SpentSlice G S' m h d l 1 N)
+    (mem : (a, 40) ∈ hs) (entry : CoinEntryAt G S' m a e)
+    (slice : SpentSlice G S' m h d l (room + 1) N)
     (top : r 2 = u 2 + 18446744073709551392#64) (thread : r 27 = G.thread) (at5 : r 5 = a)
     (at6 : r 6 = h) (saved : readLE m (u 2 + 18446744073709551592#64) 8 = a)
     (saved' : readLE m (u 2 + 24#64) 8 = h)
@@ -120,7 +121,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
         (cacheSpendHolds (u 2) v) (cacheSpendHolds (u 2) v) new k last →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
         (cacheSpendHolds (u 2) v) (hs ++ [(h, 24), (d, 40 * N)]) last →
-      (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) 0 N →
+      (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) room N →
       (∀ s ∈ cacheSpendSlots (u 2) v, Same s m last) →
       Leads G.p G.lib ⟨0x2f07c2#64, q, last⟩ post) :
     Leads G.p G.lib ⟨0x2f06d0#64, r, m⟩ post := by
@@ -134,7 +135,7 @@ theorem leads_cacheSpentPush (rt : Runtime G)
   have clear' := other.away _ (.head _)
   have clear₁ := far _ mem
   have small := slice.small
-  have room := slice.room
+  have space := slice.room
   have data := slice.data
   have len := slice.len
   have cap := slice.cap
