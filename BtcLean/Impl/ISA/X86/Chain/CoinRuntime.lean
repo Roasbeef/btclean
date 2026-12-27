@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinAddAll
+import BtcLean.Impl.ISA.X86.Chain.CoinCode
+import BtcLean.Impl.ISA.X86.Chain.CoinInputs
 import BtcLean.Impl.ISA.X86.Chain.Go.BlockCoins
 import BtcLean.Impl.ISA.X86.Chain.Go.ErrorLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
@@ -39,36 +41,6 @@ structure CoinRuntime (G : Program) (V : CoinMapView) : Prop where
   maps : CoinMapLibrary G V
   /-- The messages of the errors. -/
   errors : ErrorLibrary G
-
-/-- The constants of the binary. -/
-structure CoinInputs (G : Program) (S : Given) : Prop where
-  /-- The records of the opcodes. -/
-  table : OpcodeRecords G S
-  /-- The type `UtxoEntry`. -/
-  entry : Constant S btcdAMD64CoinEntryTypeBase btcdAMD64CoinEntryType
-  /-- The type `SpentTxOut`. -/
-  spent : Constant S btcdAMD64SpentOutTypeBase btcdAMD64SpentOutType
-  /-- The type `wire.OutPoint`. -/
-  outPoint : Constant S btcdAMD64OutPointTypeBase btcdAMD64OutPointType
-  /-- The limits of the consensus rules and the zero hash. -/
-  gl : Globals G S
-  /-- Other types. -/
-  types : BtcdTypes S
-  /-- The types of the functions that hash. -/
-  types' : MerkleTypes S
-
-/-- The code of the functions that change the coins. -/
-structure CoinCode (G : Program) (m : Memory) : Prop where
-  /-- The tokenizer. -/
-  sigs : Linked G.p BtcdSigOpsAMD64.image m
-  /-- The functions for scripts. -/
-  scripts : Linked G.p BtcdScriptAMD64.image m
-  /-- The functions for the ids. -/
-  merkle : Linked G.p BtcdMerkleAMD64.image m
-  /-- The functions for the sizes. -/
-  sizes : Linked G.p BtcdSizesAMD64.image m
-  /-- The functions for the coins. -/
-  coins : Linked G.p BtcdCoinsAMD64.image m
 
 variable {G : Program} {S : Given} {V : CoinMapView} {A : Activation} {r : Nat → Word}
   {m m' heap : Memory} {t : CoinTable} {sp v b p : Word} {depth k n i height : Nat}

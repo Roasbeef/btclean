@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.Chain.BtcdInputCheck
+import BtcLean.Impl.ISA.X86.Chain.InputSlots
 
 /-!
   # The loop over the inputs in btcd's CheckTransactionInputs on x86-64
@@ -20,13 +21,6 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start :
   {ws hs : List (Word × Nat)} {cost depth k height n i : Nat} {p d : Word} {bs : List Word}
   {txs : List Tx} {tx : Tx} {t : CoinTable} {claim : (Nat → Word) → Memory → Prop}
   {g₀ : Flags} {fs : Word} {D : Nat}
-
-/-- What the loop keeps on the stack besides the arguments. The array of the inputs is at `d`. -/
-structure InputSlots (x d : Word) (len : Nat) (m : Memory) : Prop where
-  /-- The number of inputs. -/
-  size : readLE m (x + 18446744073709551392#64) 8 = BitVec.ofNat 64 len
-  /-- The array. -/
-  list : readLE m (x + 18446744073709551600#64) 8 = d
 
 /-- The registers at the head of the loop. -/
 structure InputLoopRegs (u : Nat → Word) (d : Word) (len j sum : Nat) (q : Nat → Word) :

@@ -3,6 +3,8 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCoinLost
 import BtcLean.Impl.ISA.X86.Chain.BtcdSpendMark
 import BtcLean.Impl.ISA.X86.Chain.BtcdSpentPush
 import BtcLean.Impl.ISA.X86.Chain.Go.Scaled
+import BtcLean.Impl.ISA.X86.Chain.SpendKept
+import BtcLean.Impl.ISA.X86.Chain.SpendState
 
 /-!
   # Spending the inputs of a transaction in a coin view of btcd on x86-64
@@ -24,42 +26,6 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r u : Nat → Word} {m sta
   {n height : Nat} {p d x v h : Word} {hs zs ws new : List (Word × Nat)}
   {A : Activation} {depth k cost D : Nat} {bs : List Word} {txs : List Tx}
   {g g₀ : Flags} {fs : Word}
-
-/-- The state of `connectTransaction` between two inputs. The view has the entries of `t`. The
-slice of spent coins has the coins `l` and room for `e` more. -/
-structure SpendState (G : Program) (S : Given) (V : CoinMapView) (A : Activation) (x v : Word)
-    (depth : Nat) (new : List (Word × Nat)) (k : Nat) (p : Word) (bs : List Word) (txs : List Tx)
-    (hs zs : List (Word × Nat)) (h : Word) (n : Nat) (t : CoinTable) (l : List Coin) (e : Nat)
-    (heap : Memory) : Prop where
-  /-- The code. -/
-  code : CoinCode G heap
-  /-- The run goes on. -/
-  now : Now G.base S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new
-    k heap
-  /-- The function owns the coins, the ids and the slice. -/
-  pool : Pool G.base S A (x + 18446744073709551432#64) (connectHolds x v) (hs ++ zs) heap
-  /-- The coins and the ids. -/
-  coins : BlockCoins G.base S V heap p bs txs hs t n
-  /-- The slice. -/
-  spent : SpentAt G.base S heap h zs l e
-
-/-- What the function keeps on its stack during the loop over the inputs. The pointers to the
-inputs start at `d`. -/
-structure SpendKept (u : Nat → Word) (height len : Nat) (d p : Word) (m : Memory) : Prop where
-  /-- The number of inputs. -/
-  count : readLE m (u 4 + 18446744073709551512#64) 8 = BitVec.ofNat 64 len
-  /-- The pointers. -/
-  ins : readLE m (u 4 + 18446744073709551584#64) 8 = d
-  /-- The view. -/
-  view : readLE m (u 4 + 8#64) 8 = u 0
-  /-- The transaction. -/
-  tx : readLE m (u 4 + 16#64) 8 = u 3
-  /-- The height. -/
-  at_ : readLE m (u 4 + 24#64) 4 = BitVec.ofNat 64 height
-  /-- The pointer to the slice of spent coins. -/
-  list : readLE m (u 4 + 32#64) 8 = u 7
-  /-- The map of the view. -/
-  map : readLE m (u 0) 8 = p
 
 /-- What the function has in its registers before the input with the number `i`. -/
 structure SpendSlots (u : Nat → Word) (height len : Nat) (d p : Word) (i : Nat) (q : Nat → Word)
@@ -116,7 +82,7 @@ theorem leads_spendNext
   obtain ⟨mem, here, set⟩ := found
   refine leads_then (at_ := 0x7bfcb4#64) (out := fun q heap =>
     Midway G 176 u start q heap ∧ q 8 = r 8 ∧ Changes [(a, 40)] m heap ∧
-      CoinEntryAt G.base S heap a c.spend) (leads_spendMark state.code.coins ready big mid here
+      CoinEntryAt G.base S heap a c.spend) (leads_spendMark state.code.coins mid here
         (state.pool.away _ (List.mem_append_left _ mem)) at2) ?_
   clear mid
   intro q g heap ⟨mid, at8', stores, here'⟩ frozen
