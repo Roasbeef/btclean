@@ -85,7 +85,8 @@ def Extract.programmed (e : Extract) (hs : List Nat) (last : Nat) (links : List 
       (all.flatMap fun b => b.1.zip b.2) && e.numbered hs.length last &&
     Link.fitsDown e.ops last e.ops last links.reverse && all.all fun b => b.1.length.beq b.2.length
 
-private theorem call_words (trace : Trace F e last args w) {f : Nat} {x : List Operand} :
+/-- The words of a call. -/
+theorem call_words (trace : Trace F e last args w) {f : Nat} {x : List Operand} :
     ∀ {z : List Operand} {j : Nat}, Link.ops e.ops last (.call f x) j z = true →
       z.map (·.of w) = (List.range' j z.length).map (F f (x.map (·.of w)))
   | [], _, _ => rfl

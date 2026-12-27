@@ -48,9 +48,13 @@ def forceOperands {α : Type} : List Operand → (List Operand → α) → α
   | .node i :: rest, k => forceNat i fun i => forceOperands rest fun rest => k (.node i :: rest)
   | .const c :: rest, k => forceNat c fun c => forceOperands rest fun rest => k (.const c :: rest)
 
-/-- The offsets are full words, and the last words are short. -/
+/-- The last words are short. The offsets are full words, or an object of four bytes is in the
+second half of a word. -/
 def neat : List Object → List Place → Bool
-  | o :: os, q :: qs => Nat.ble o.tail 8 && (q.offset % 8).beq 0 && neat os qs
+  | o :: os, q :: qs => Nat.ble o.tail 8 &&
+      ((q.offset % 8).beq 0 ||
+        (o.words.beq 0 && o.tail.beq 4 && !o.full && (q.offset % 8).beq 4)) &&
+      neat os qs
   | _, _ => true
 
 /-- Write down the results of a function. -/
@@ -58,11 +62,16 @@ def emit (t : Log) (f : Nat) (args : List Operand) : Nat → Log
   | 0 => t
   | n + 1 => (emit t f args n).write (.call f args n)
 
+/-- The slot of result word `k` of an object at a place. The word has the number `i`. -/
+def resultSlot (o : Object) (q : Place) (k i : Nat) : Slot := match (q.offset % 8).beq 4 with
+  | true => ⟨4, [.top, .word i]⟩
+  | false => ⟨o.width k, [.word i]⟩
+
 /-- The slots of the results. The first result has the number `size`. -/
 def results (size : Nat) : List Object → List Place → List (Place × Slot)
   | o :: os, q :: qs => match o.written with
     | true => (List.range o.count).map (fun k =>
-        (⟨q.range, q.offset + 8 * k⟩, ⟨o.width k, [.word (size + k)]⟩)) ++
+        (⟨q.range, q.offset + 8 * k⟩, resultSlot o q k (size + k))) ++
           results (size + o.count) os qs
     | false => results size os qs
   | _, _ => []
@@ -179,7 +188,9 @@ theorem emit_grows {f : Nat} : t.Grows (emit t f xs n) := by
   | succ n ih => exact ih.trans Log.write_grows
 
 theorem neat_get {os : List Object} {k : Nat} {o : Object} (h : neat os qs = true)
-    (one : os[k]? = some o) (two : qs[k]? = some q) : o.tail ≤ 8 ∧ q.offset % 8 = 0 := by
+    (one : os[k]? = some o) (two : qs[k]? = some q) :
+    o.tail ≤ 8 ∧
+      (q.offset % 8 = 0 ∨ o.words = 0 ∧ o.tail = 4 ∧ o.full = false ∧ q.offset % 8 = 4) := by
   induction os generalizing qs k with
   | nil => contradiction
   | cons o' os ih =>
@@ -191,7 +202,12 @@ theorem neat_get {os : List Object} {k : Nat} {o : Object} (h : neat os qs = tru
       | zero =>
         cases one
         cases two
-        exact ⟨Nat.ble_eq.mp h.1.1, Nat.eq_of_beq_eq_true h.1.2⟩
+        refine ⟨Nat.ble_eq.mp h.1.1, ?_⟩
+        rcases Bool.or_eq_true_iff.mp h.1.2 with whole | half
+        · exact .inl (Nat.eq_of_beq_eq_true whole)
+        · rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at half
+          exact .inr ⟨Nat.eq_of_beq_eq_true half.1.1.1, Nat.eq_of_beq_eq_true half.1.1.2,
+            half.1.2, Nat.eq_of_beq_eq_true half.2⟩
       | succ k => exact ih h.2 one two
 
 theorem neat_rest {os : List Object} {o : Object} (h : neat (o :: os) (q :: qs) = true) :
@@ -204,7 +220,8 @@ theorem grab_holds {need : Shape} {a : Word} (sound : t.Sound W.inputs)
     (held : slots.Holds W t shapes m)
     {o : Object} (part : Reached W.place shapes need a q s) (le : n ≤ o.count)
     (size : need.size = o.size)
-    (aligned : q.offset % 8 = 0) (short : o.tail ≤ 8) (h : grab o t slots q n = .ok (t', xs)) :
+    (aligned : q.offset % 8 = 0 ∨ o.words = 0 ∧ o.tail = 4 ∧ o.full = false ∧ q.offset % 8 = 4)
+    (short : o.tail ≤ 8) (h : grab o t slots q n = .ok (t', xs)) :
     Operand.values (t'.words W.calls W.inputs) xs = some (o.firstWords m a n) := by
   induction n generalizing t' xs with
   | zero =>
@@ -218,10 +235,17 @@ theorem grab_holds {need : Shape} {a : Word} (sound : t.Sound W.inputs)
     have inside := Object.bound (o := o) (k := n) le
     have pos := Object.width_pos (o := o) (k := n) le
     have small := Object.width_le (k := n) short
+    have within : (q.offset + 8 * n) % 8 + o.width n ≤ 8 := by
+      rcases aligned with whole | ⟨none, four, -, half⟩
+      · omega
+      · have one : o.count = 1 := by rw [Object.count, four, none]
+        obtain rfl : n = 0 := by omega
+        have : o.width 0 = 4 := by rw [Object.width, none]; exact four
+        omega
     have loaded := Slots.load_gives (q := ⟨q.range, q.offset + 8 * n⟩) (width := o.width n) (s := s)
       (base := s.base) (off := s.offset + (q.offset + 8 * n)) (write := false)
       (grown.sound sound) (held.later grown.extends) (by omega)
-      ⟨part.range, rfl, rfl, by dsimp only; omega, nofun⟩ (by dsimp only; omega)
+      ⟨part.range, rfl, rfl, by dsimp only; omega, nofun⟩ within
     unfold Log.next at h
     dsimp only at h loaded
     split at h
@@ -369,13 +393,29 @@ private theorem results_holds {os : List Object} {size : Nat} (_ : Layout W.plac
           obtain ⟨short, aligned⟩ := neat_get (k := 0) clean rfl rfl
           change q.offset + o.size ≤ s'.size at bound
           have within := Object.bound lt
-          have at_ : 8 * ((q.offset + 8 * k) / 8) = q.offset + 8 * k := by omega
           have word := found k _ (by
             rw [List.getElem?_append_left (by simpa using lt), Object.wordsAt_get lt])
           have start : o.address r = s'.start W.place + BitVec.ofNat 64 q.offset := one.start
-          refine Slot.first_holds (Object.width_pos lt) (Object.width_le short) ?_
-          change pick _ _ = some (readLE _ (BitVec.ofNat 64 (8 * ((q.offset + 8 * k) / 8))) _)
-          rw [at_, Shape.read_view (by omega), word, start, BitVec.add_assoc, ← BitVec.ofNat_add]
+          dsimp only [resultSlot]
+          cases half : (q.offset % 8).beq 4
+          · have whole : q.offset % 8 = 0 := aligned.resolve_right fun four => by
+              rw [four.2.2.2] at half
+              contradiction
+            have at_ : 8 * ((q.offset + 8 * k) / 8) = q.offset + 8 * k := by omega
+            refine Slot.first_holds (Object.width_pos lt) (Object.width_le short) ?_
+            change pick _ _ = some (readLE _ (BitVec.ofNat 64 (8 * ((q.offset + 8 * k) / 8))) _)
+            rw [at_, Shape.read_view (by omega), word, start, BitVec.add_assoc, ← BitVec.ofNat_add]
+          · have half := Nat.eq_of_beq_eq_true half
+            obtain ⟨none, four, -, -⟩ := aligned.resolve_left (by omega)
+            have count : o.count = 1 := by rw [Object.count, four, none]
+            obtain rfl : k = 0 := by omega
+            have width : o.width 0 = 4 := by rw [Object.width, none]; exact four
+            have at_ : 8 * ((q.offset + 8 * 0) / 8) + 4 = q.offset := by omega
+            refine Slot.second_holds ?_
+            change pick _ _ =
+              some (readLE _ (BitVec.ofNat 64 (8 * ((q.offset + 8 * 0) / 8)) + BitVec.ofNat 64 4) _)
+            rw [← BitVec.ofNat_add, at_, Shape.read_view (by omega), word, width, start,
+              Nat.mul_zero, BitVec.add_zero]
         · refine ih rest (neat_rest clean) (fun j x eq => ?_) e mem s range inside
           have := found (o.count + j) x (by
             rw [List.getElem?_append_right (by simp), Object.wordsAt_length,
@@ -398,10 +438,8 @@ private theorem outside (layout : Layout W.place p shapes)
     (rest : ∀ x, (∀ s ∈ c.shapes, s.writable = true →
       s.size ≤ (x - s.start (c.place back r)).toNat) → m' x = m x)
     {i j : Nat} (range : shapes[i]? = some s) (here : 8 * j < s.size)
-    (even : ∀ (k : Nat) (need : Shape) (q : Place), c.shapes[k]? = some need → qs[k]? = some q →
-      q.offset % 8 = 0)
     (free : ∀ (k : Nat) (need : Shape) (q : Place), c.shapes[k]? = some need → qs[k]? = some q →
-      need.writable = true → q.range = i → 8 * j < q.offset ∨ q.offset + need.size ≤ 8 * j) :
+      need.writable = true → q.range = i → 8 * j + 8 ≤ q.offset ∨ q.offset + need.size ≤ 8 * j) :
     Slots.bytes W m' s j = Slots.bytes W m s j := by
   refine read_same fun b lt => ?_
   rw [← BitVec.ofNat_add]
@@ -415,7 +453,6 @@ private theorem outside (layout : Layout W.place p shapes)
     obtain ⟨q, s', here', part⟩ := parts.get at_
     have bound := part.bound
     have large := Nat.le_trans (Nat.le_add_left _ _) (layout.fits _ _ part.range).readable.1
-    have whole := even k need q at_ here'
     rw [part.start]
     by_cases same : q.range = i
     · obtain rfl : s = s' := Option.some.inj (range.symm.trans (same ▸ part.range))
@@ -452,17 +489,6 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
   rename_i equal
   rw [Bool.and_eq_true] at equal
   obtain ⟨clean, equal⟩ := equal
-  have even (k : Nat) (need : Shape) (q' : Place) (at_ : c.shapes[k]? = some need)
-      (here : (q :: qs)[k]? = some q') : q'.offset % 8 = 0 := by
-    cases k with
-    | zero =>
-      cases here
-      obtain ⟨_, one⟩ := (List.forall₂_cons.mp parts).1
-      have : q.offset % 16 = 0 := one.part
-      omega
-    | succ k =>
-      obtain ⟨o, one, -⟩ := Option.map_eq_some_iff.mp ((List.getElem?_map ..).symm.trans at_)
-      exact (neat_get clean one here).2
   obtain ⟨⟨t1, xs⟩, first, h⟩ := Result.of_bind h
   obtain ⟨ys, second, h⟩ := Result.of_bind h
   rw [forceOperands_eq, forceNat_eq] at h
@@ -481,7 +507,7 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
     have grown' : t1.Grows (emit t1 c.number (List.append xs ys) n) := emit_grows
     refine Slots.setAll_holds _ _ (fun i s j range inside => ?_) ?_
     · by_cases touched : ∃ (k : Nat) (need : Shape) (q' : Place), c.shapes[k]? = some need ∧
-          (q :: qs)[k]? = some q' ∧ need.writable = true ∧ q'.range = i ∧ q'.offset ≤ 8 * j ∧
+          (q :: qs)[k]? = some q' ∧ need.writable = true ∧ q'.range = i ∧ q'.offset < 8 * j + 8 ∧
             8 * j < q'.offset + need.size
       · refine .inl ?_
         obtain ⟨k, need, q', at_, here, own, rfl, low, high⟩ := touched
@@ -502,15 +528,21 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
           obtain ⟨o, one, rfl⟩ := Option.map_eq_some_iff.mp ((List.getElem?_map ..).symm.trans at_)
           have aligned := (neat_get clean one here).2
           change 8 * j < q'.offset + o.size at high
+          have covered : 8 * (j - q'.offset / 8) < o.size ∧
+              (q'.offset + 8 * (j - q'.offset / 8)) / 8 = j := by
+            rcases aligned with whole | ⟨none, four, part_, half⟩
+            · omega
+            · have small : o.size = 4 := by
+                simp only [Object.size, Object.rest, four, part_, none]
+              omega
           obtain ⟨e, mem, eq⟩ := results_touch (size := t1.size) (l := j - q'.offset / 8) one here
-            own (Object.covers (neat_get clean one here).1 (by omega))
+            own (Object.covers (neat_get clean one here).1 covered.1)
           refine ⟨e, List.mem_append_right _ mem, by rw [eq], ?_⟩
           rw [eq]
-          dsimp only
-          omega
+          exact covered.2
       · refine .inr ?_
         rw [outside (m' := m') (m := m) layout parts (fun x away => done.rest x
-            fun need mem own => Callee.start_same mem back 0 ▸ away need mem own) range inside even
+            fun need mem own => Callee.start_same mem back 0 ▸ away need mem own) range inside
             fun k need q' at_ here own eq => ?_]
         · exact (held i s range j inside).later (grown.trans grown').extends
         · by_contra! no

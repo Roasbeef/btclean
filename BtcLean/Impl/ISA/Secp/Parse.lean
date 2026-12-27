@@ -1,6 +1,8 @@
+import BtcLean.Crypto.Secp256k1.Ecdsa
 import BtcLean.Crypto.Secp256k1.PubKey
 import BtcLean.Impl.ISA.Secp.Lift
 import BtcLean.Impl.ISA.Secp.Multiply
+import BtcLean.Impl.ISA.Secp.Scalar
 import BtcLean.Impl.ISA.Secp.Storage
 import Std.Tactic.BVDecide
 
@@ -37,6 +39,29 @@ def ParsesXOnly (f : Result) : Prop :=
     match liftX (bigEndian a) with
     | some P => f a 8 = 1 ∧ IsStorage (Secp.row f 8 a) P
     | none => f a 8 = 0 ∧ Secp.row f 8 a = List.replicate 8 0
+
+/-- The function copies the 32 bytes of four words. The last argument word is the number of
+bytes. -/
+def Copies32 (f : Result) : Prop := ∀ a : List Word, a.length = 4 → Secp.row f 4 (a ++ [32]) = a
+
+/-- The function parses a signature from two numbers with 32 bytes. The eight argument words hold
+the bytes. If both numbers are below the group order, the first eight result words are the two
+scalars and the last one is 1. Otherwise all nine are 0. -/
+def ParsesCompact (f : Result) : Prop :=
+  ∀ a : List Word, a.length = 8 →
+    if bigEndian (a.take 4) < groupOrder ∧ bigEndian (a.drop 4) < groupOrder then
+      f a 8 = 1 ∧ scalar ((Secp.row f 8 a).take 4) = bigEndian (a.take 4) ∧
+        scalar ((Secp.row f 8 a).drop 4) = bigEndian (a.drop 4)
+    else f a 8 = 0 ∧ Secp.row f 8 a = List.replicate 8 0
+
+/-- The function normalizes a signature in its place. The eight argument words are the two scalars.
+The first eight result words are the normalized pair, and the last one is 1 if the second scalar
+was replaced. -/
+def NormalizesSignature (f : Result) : Prop :=
+  ∀ a : List Word, a.length = 8 → scalar (a.drop 4) < groupOrder →
+    f a 8 = (if groupOrder / 2 < scalar (a.drop 4) then 1 else 0) ∧
+      (Secp.row f 8 a).take 4 = a.take 4 ∧
+      scalar ((Secp.row f 8 a).drop 4) = Ecdsa.normalizeS (scalar (a.drop 4))
 
 /-- The result of a comparison. -/
 theorem less_apply (x y : Word) :

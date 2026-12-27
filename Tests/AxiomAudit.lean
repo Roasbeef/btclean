@@ -20197,5 +20197,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.geFromStorage_reads
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.pubkeySave_writes
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.xonlyPubkeyParse_parses
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureParseCompact_parses
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureNormalize_normalizes
 
 end Tests.AxiomAudit

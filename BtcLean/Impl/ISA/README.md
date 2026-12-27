@@ -6344,6 +6344,10 @@ statement about the linked code, and no contract has been removed.
 * The parser for x-only public keys:
   [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
   `memcpy` and `memset` of the C library.
+* The parser for compact signatures and the normalization to a low second
+  scalar: [ParseCompact](RV64/CoreSecp/ParseCompact.lean) and
+  [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for
+  `memcpy`.
 
 The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).

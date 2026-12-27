@@ -162,6 +162,19 @@ theorem whole_holds (h : c.Holds W t w) : (whole c).Holds W t w := by
   change c.Holds W t (part 0 64 w)
   rwa [part_whole]
 
+/-- The last four bytes of a word. -/
+theorem second_holds {m : Memory} {x : Word} (h : c.Holds W t (readLE m (x + 4) 4)) :
+    (⟨4, [.top, c]⟩ : Slot).Holds W t (readLE m x 8) := by
+  refine ⟨show 0 < 4 by decide, fun j lt => ?_⟩
+  dsimp only at lt ⊢
+  match j, lt with
+  | 0, _ => trivial
+  | 1, _ =>
+    have := read_part (m := m) (x := x) (k := 4) (n := 4) le_rfl
+    change c.Holds W t (part (8 * 4) (8 * 4) _)
+    rw [← this]
+    exact h
+
 /-- The first bytes of a word. -/
 theorem first_holds {width : Nat} {m : Memory} {x : Word} (pos : 0 < width) (_ : width ≤ 8)
     (h : c.Holds W t (readLE m x width)) : (⟨width, [c]⟩ : Slot).Holds W t (readLE m x 8) := by
