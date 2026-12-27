@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Symbolic.Reads
+import BtcLean.Impl.ISA.Symbolic.Copies
 
 /-!
   # Finding the region facts for an address
@@ -212,6 +212,10 @@ structure Facts where
   fixed : Array (Expr × Region × Expr) := #[]
   /-- Changes: the list, the old and the new memory. -/
   changes : Array (Expr × Expr × Expr × Expr) := #[]
+  /-- Copies: the old and the new memory, the destination, the source and the size. -/
+  copies : Array (Expr × Expr × Region × Expr × Expr) := #[]
+  /-- Cleared ranges. -/
+  zeros : Array (Expr × Region × Expr) := #[]
   /-- Equations about reads: the memory, the address, the size and the value. -/
   values : Array (Expr × Address × Expr × Expr × Expr) := #[]
 
@@ -258,6 +262,10 @@ def gather : MetaM Facts := do
         facts := { facts with fixed := facts.fixed.push (write, r, proof) }
     | Changes rs m heap =>
       facts := { facts with changes := facts.changes.push (rs, m, heap, proof) }
+    | Copy m heap dst src n =>
+      facts := { facts with copies := facts.copies.push (m, heap, ← regionAt dst n, src, proof) }
+    | Zeros heap dst n =>
+      facts := { facts with zeros := facts.zeros.push (heap, ← regionAt dst n, proof) }
     | Eq _ a b =>
       let_expr readLE m a n := a | continue
       facts := { facts with values := facts.values.push (m, ← splitAddress a, n, b, proof) }
@@ -334,14 +342,24 @@ def proveClear (facts : Facts) (rs a n : Expr) : MetaM (Option Expr) := do
     rest := mkApp3 (mkConst ``List.cons [0]) pair r rest
   return some proof
 
+/-- One range inside another: whether the distances are literals, and the proof
+of the matching condition. -/
+def insideProof (r s : Region) : MetaM (Option (Bool × Expr)) := do
+  unless ← sameBase r.start s.start do return none
+  if let (some o, some o', some n, some k) := (r.start.lit, s.start.lit, r.lit, s.lit) then
+    if dist o o' + n ≤ k then return some (true, truth) else return none
+  let goal := leExpr (← mkAppM ``HAdd.hAdd #[← distExpr r.start.off s.start.off, r.size]) s.size
+  return (← side goal).map (false, ·)
+
 /-- The value of a read if a store or a hypothesis determines it. It may also
 be a read of an older memory. -/
 partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr)) := do
   let target ← regionAt a n
-  let step (h : Expr) (older : Expr) : MetaM (Expr × Expr) := do
+  let stepTo (h older a : Expr) : MetaM (Expr × Expr) := do
     match ← resolve facts older a n with
     | some (v, k) => return (v, ← mkEqTrans h k)
     | none => return (mkApp3 (mkConst ``readLE) older a n, h)
+  let step (h older : Expr) : MetaM (Expr × Expr) := stepTo h older a
   let m := m.consumeMData
   let m := if m.isAppOf ``BtcLean.Impl.Btcd.RiscV.store64 then
       (m.getAppArgs).foldl mkApp (mkApp (mkConst ``storeLE) (mkNatLit 8)) else m
@@ -365,6 +383,29 @@ partial def resolve (facts : Facts) (m a n : Expr) : MetaM (Option (Expr × Expr
       (← mkAppM ``HShiftRight.hShiftRight #[v, mkNatLit s])
     return some (mkApp3 (mkConst ``BitVec.setWidth) (mkNatLit t) (mkNatLit 64) shifted, h)
   | _ =>
+    for (heap, range, h) in facts.zeros do
+      if heap == m then
+        if let some part ← insideProof target range then
+          let (rule, fit) := part
+          let rule := if rule then ``read_zeros_at else ``read_zeros
+          return some (mkWord 0, mkAppN (mkConst rule) #[m, range.start.whole, target.start.base,
+            target.start.off, range.start.off, a, range.size, n, h, target.start.proof,
+            range.start.proof, fit])
+    for (older, heap, range, src, h) in facts.copies do
+      if heap == m && older != m then
+        if let some (literal, fit) ← insideProof target range then
+          let args := #[older, m, range.start.whole, src, target.start.base, target.start.off,
+            range.start.off, a, range.size, n]
+          let tail := #[h, target.start.proof, range.start.proof]
+          if let (true, some o, some o') := (literal, target.start.lit, range.start.lit) then
+            let d := mkNatLit (dist o o')
+            let source ← mkAppM ``HAdd.hAdd #[src, mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) d]
+            let proof := mkAppN (mkConst ``read_copy_at) (args ++ #[d] ++ tail ++ #[fit])
+            return some (← stepTo proof older source)
+          let source ← mkAppM ``HAdd.hAdd #[src,
+            ← mkAppM ``HSub.hSub #[target.start.off, range.start.off]]
+          return some (← stepTo (mkAppN (mkConst ``read_copy) (args ++ tail ++ #[fit])) older
+            source)
     for (rs, older, heap, h) in facts.changes.reverse do
       if heap == m && older != m then
         if let some clear ← proveClear facts rs a n then

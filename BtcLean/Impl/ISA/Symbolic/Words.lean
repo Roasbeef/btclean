@@ -26,6 +26,42 @@ theorem narrow_signed (x : BitVec 32) : (x.signExtend 64).setWidth 32 = x := by
 /-- Narrowing undoes the extension by zeros. -/
 theorem narrow_wide (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by simp
 
+/-- The sum of two literals. The kernel compares the results as numbers. -/
+theorem add_literals {a b c : Nat} (h : Nat.beq ((a + b) % 2 ^ 64) c = true) :
+    BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.ofNat 64 c := by
+  rw [← Nat.eq_of_beq_eq_true h, ← BitVec.ofNat_add]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ofNat, Nat.mod_mod]
+
+/-- The difference of two literals. -/
+theorem sub_literals {a b c : Nat} (h : Nat.beq ((a + (2 ^ 64 - b % 2 ^ 64)) % 2 ^ 64) c = true) :
+    BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 c := by
+  rw [← Nat.eq_of_beq_eq_true h]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_mod]
+  omega
+
+open Lean Meta in
+private def literals (rule : Name) (f : Nat → Nat → Nat) (a b : Expr) : MetaM Simp.Step := do
+  let_expr BitVec.ofNat n a := a | return .continue
+  let_expr BitVec.ofNat _ b := b | return .continue
+  let (some 64, some x, some y) := (← getNatValue? n, ← getNatValue? a, ← getNatValue? b)
+    | return .continue
+  let z := mkNatLit (f x y)
+  let truth := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  return .done { expr := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) z
+                 proof? := some (mkAppN (mkConst rule) #[mkNatLit x, mkNatLit y, z, truth]) }
+
+/-- Add two literal words. -/
+simproc_decl addLiterals ((_ + _ : BitVec 64)) := fun e => do
+  let_expr HAdd.hAdd _ _ _ _ a b := e | return .continue
+  literals ``add_literals (fun a b => (a + b) % 2 ^ 64) a b
+
+/-- Subtract two literal words. -/
+simproc_decl subLiterals ((_ - _ : BitVec 64)) := fun e => do
+  let_expr HSub.hSub _ _ _ _ a b := e | return .continue
+  literals ``sub_literals (fun a b => (a + (2 ^ 64 - b % 2 ^ 64)) % 2 ^ 64) a b
+
 /-- Clearing the lowest bit of an even address changes nothing. -/
 theorem even_target (x : BitVec 64) (even : x.toNat % 2 = 0) :
     x &&& 18446744073709551614#64 = x := by
@@ -44,7 +80,38 @@ theorem even_target (x : BitVec 64) (even : x.toNat % 2 = 0) :
         (lt_of_lt_of_le x.isLt (Nat.pow_le_pow_right (by decide) (by omega)))]
       rfl
 
+/-- The unsigned value of a register that repeats the sign of 32 bits. -/
+theorem toNat_signed (x : BitVec 32) :
+    (x.signExtend 64).toNat = if x.toNat < 2 ^ 31 then x.toNat else 2 ^ 64 - 2 ^ 32 + x.toNat := by
+  have := x.isLt
+  rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth, BitVec.msb_eq_decide]
+  by_cases low : x.toNat < 2 ^ 31
+  · rw [ite_eq_left low, decide_eq_false (by omega), ite_eq_right (by decide)]
+    omega
+  · rw [ite_eq_right low, decide_eq_true (by omega), ite_eq_left rfl]
+    omega
+
+/-- Extending the sign keeps the unsigned order. -/
+theorem signed_lt (x y : BitVec 32) :
+    (x.signExtend 64).toNat < (y.signExtend 64).toNat ↔ x.toNat < y.toNat := by
+  have := x.isLt
+  have := y.isLt
+  rw [toNat_signed, toNat_signed]
+  split_ifs <;> omega
+
 variable {a b : Nat}
+
+/-- One word of 32 bits further down in an array. -/
+theorem down_four (i : Nat) :
+    BitVec.ofNat 64 (4 * (i + 1)) + 18446744073709551612#64 = BitVec.ofNat 64 (4 * i) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mul_succ]
+  omega
+
+/-- One word further up. -/
+theorem step_up (k i : Nat) :
+    BitVec.ofNat 64 (k * i) + BitVec.ofNat 64 k = BitVec.ofNat 64 (k * (i + 1)) := by
+  rw [← BitVec.ofNat_add, Nat.mul_succ]
 
 /-- The value of a small number. -/
 theorem toNat_small (h : a < 2 ^ 64) : (BitVec.ofNat 64 a).toNat = a := by

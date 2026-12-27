@@ -19,35 +19,39 @@ open Lean Meta Elab Tactic
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Symbolic
 
-/-- The value of register `j` in a chain of writes. -/
-partial def registerValue (r : Expr) (j : Nat) : MetaM Expr := do
+private def falsity : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.false)
+
+/-- The value of register `j` in a chain of writes, with a proof if the chain
+has writes. -/
+partial def registerValue (r : Expr) (j : Nat) : MetaM (Expr × Option Expr) := do
   let r := r.consumeMData
+  let same := (mkApp r (mkNatLit j)).headBeta
   match_expr r with
   | put older i v =>
-    let some i ← getNatValue? i | return mkApp r (mkNatLit j)
-    if i = j ∧ i ≠ 0 then return v else registerValue older j
-  | _ => return (mkApp r (mkNatLit j)).headBeta
-
-/-- The kernel evaluates the read. -/
-private def evaluated (e v : Expr) : MetaM Simp.Step := do
-  let type := mkApp (mkConst ``BitVec) (mkNatLit 64)
-  let claim := mkApp3 (mkConst ``Eq [1]) type e v
-  let proof ← mkExpectedTypeHint (mkApp2 (mkConst ``Eq.refl [1]) type v) claim
-  return .visit { expr := v, proof? := proof }
+    let some k ← getNatValue? i | return (same, none)
+    if k = j ∧ k ≠ 0 then
+      return (v, some (mkAppN (mkConst ``put_hit) #[mkNatLit j, older, v, falsity]))
+    let skip := mkAppN (mkConst ``put_skip) #[i, mkNatLit j, older, v, falsity]
+    let (w, proof?) ← registerValue older j
+    match proof? with
+    | some proof => return (w, some (← mkEqTrans skip proof))
+    | none => return (w, some skip)
+  | _ => return (same, none)
 
 /-- Read a register from a chain of writes. -/
 simproc_decl readPut (put _ _ _ _) := fun e => do
   let_expr put r i v j := e | return .continue
   let some k ← getNatValue? j | return .continue
-  let w ← registerValue (mkApp3 (mkConst ``put) r i v) k
-  if w == e then return .continue
-  evaluated e w
+  let (w, some proof) ← registerValue (mkApp3 (mkConst ``put) r i v) k | return .continue
+  return .visit { expr := w, proof? := some proof }
 
 /-- Read an operand register. Register zero is zero. -/
 simproc_decl readOperand (reg _ _) := fun e => do
   let_expr reg r j := e | return .continue
   let some k ← getNatValue? j | return .continue
-  if k = 0 then evaluated e (mkWord 0) else evaluated e (← registerValue r k)
+  if k = 0 then return .done { expr := mkWord 0, proof? := some (mkApp (mkConst ``reg_zero) r) }
+  let w := (mkApp r (mkNatLit k)).headBeta
+  return .visit { expr := w, proof? := some (mkApp3 (mkConst ``reg_other) (mkNatLit k) r falsity) }
 
 /-- Insert a write into an ordered chain. -/
 partial def insertWrite (r : Expr) (j : Nat) (b : Expr) : MetaM (Expr × Option Expr) := do
@@ -61,7 +65,6 @@ partial def insertWrite (r : Expr) (j : Nat) (b : Expr) : MetaM (Expr × Option 
         some (mkApp4 (mkConst ``put_same) older i a b))
     if j < k then return (whole, none)
     let (inner, proof?) ← insertWrite older j b
-    let falsity := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.false)
     let swap := mkAppN (mkConst ``put_swap) #[i, mkNatLit j, older, a, b, falsity]
     let out := mkApp3 (mkConst ``put) inner i a
     match proof? with
@@ -85,8 +88,9 @@ macro "rv_simp" : tactic => `(tactic|
     { decide := true, maxSteps := 1000000, implicitDefEqProofs := false }) only [
     Stretch.owes, Op.execute, Op.Allowed, RV64.Allowed, Wide.Allowed, Btcd.RiscV.execute,
     Wide.execute, resume, store64, ↓readPut, ↓readOperand, sortPut, readMemory, ↓reduceIte,
-    BitVec.ofNat_eq_ofNat, BitVec.reduceAdd, BitVec.reduceNeg, BitVec.reduceNot, BitVec.reduceAnd,
-    BitVec.reduceSub, BitVec.reduceMul, BitVec.reduceOr, BitVec.reduceXOr,
+    BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, BitVec.reduceNeg, BitVec.reduceNot,
+    BitVec.reduceAnd,
+    BitVec.reduceMul, BitVec.reduceOr, BitVec.reduceXOr,
     BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft,
     BitVec.reduceSignExtend, BitVec.reduceSetWidth, BitVec.reduceToNat, BitVec.reduceToInt,
     BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth, BitVec.ushiftRight_zero,
@@ -184,6 +188,42 @@ elab "rv_run " code:ident joins:num* : tactic => withMainContext do
   evalTactic (← `(tactic| rv_simp))
   let goal ← getMainGoal
   replaceMainGoal (← settle goal m)
+
+/-- Write the current value of a register into the chain. -/
+elab "rv_show" ids:(ppSpace num)+ : tactic => do
+  for id in ids do
+    let j := id.raw.toNat
+    let goal ← getMainGoal
+    let next ← goal.withContext do
+      let target := (← instantiateMVars (← goal.getType)).consumeMData
+      let_expr Leads p lib state post := target | throwError "expected a run, got {target}"
+      let state ← whnfR state
+      let_expr BtcLean.Impl.Btcd.RiscV.State.mk pc r m := state
+        | throwError "expected an explicit machine state"
+      let (v, proof?) ← registerValue r j
+      let word := mkApp (mkConst ``BitVec) (mkNatLit 64)
+      let value := proof?.getD (mkApp2 (mkConst ``Eq.refl [1]) word v)
+      let own := mkAppN (mkConst ``put_own) #[r, mkNatLit j, v, value]
+      let (out, proof?) ← insertWrite r j v
+      let back ← mkEqSymm own
+      let proof ← match proof? with
+        | some proof => mkEqTrans back proof
+        | none => pure back
+      let state := mkApp3 (mkConst ``BtcLean.Impl.Btcd.RiscV.State.mk) pc out m
+      let ok ← mkFreshExprSyntheticOpaqueMVar (mkApp4 (mkConst ``Leads) p lib state post)
+      goal.assign (mkAppN (mkConst ``leads_regs) #[p, lib, post, m, pc, out, r, proof, ok])
+      return ok.mvarId!
+    replaceMainGoal [next]
+
+/-- The register file `r` with the listed values, in ascending order. -/
+syntax "regs!" term:max "[" (num " ↦ " term),* "]" : term
+
+macro_rules
+  | `(regs! $r [$[$i ↦ $v],*]) => do
+    let mut out := r
+    for (i, v) in (i.zip v).reverse do
+      out ← `(put $out $i $v)
+    return out
 
 /-- Close a return. What remains is the claim about the result. -/
 macro "rv_return" : tactic => `(tactic|

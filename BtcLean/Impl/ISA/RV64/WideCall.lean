@@ -19,7 +19,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
 
 namespace BtcLean.Impl.ISA.RV64.Wide
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State put put_apply)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State put put_apply reg)
 open CoreSha (Back saved)
 
 /-- The function entered in `s` has returned. It changed at most the ranges
@@ -55,6 +55,24 @@ theorem put_swap (r : Nat → Word) (a b : Word) (h : Nat.beq i j = false) :
   simp only [put_apply]
   split_ifs <;> first | rfl | omega
 
+/-- A register keeps its value when another one is written. -/
+theorem put_skip (r : Nat → Word) (a : Word) (h : Nat.beq i j = false) : put r i a j = r j := by
+  have ne : i ≠ j := fun eq => by rw [eq, Nat.beq_refl] at h; cases h
+  rw [put_apply]
+  split_ifs <;> first | rfl | omega
+
+/-- A register has the value that was written to it. -/
+theorem put_hit (r : Nat → Word) (a : Word) (h : Nat.beq i 0 = false) : put r i a i = a := by
+  have ne : i ≠ 0 := fun eq => by rw [eq] at h; cases h
+  rw [put_apply, ite_eq_right ne, ite_eq_left rfl]
+
+/-- Register zero is zero. -/
+theorem reg_zero (r : Nat → Word) : reg r 0 = 0#64 := rfl
+
+/-- Every other register has its own value. -/
+theorem reg_other (r : Nat → Word) (h : Nat.beq i 0 = false) : reg r i = r i :=
+  ite_eq_right fun eq => by rw [eq] at h; cases h
+
 /-- A write to register zero has no effect. -/
 theorem put_none (r : Nat → Word) (a : Word) : put r 0 a = r := rfl
 
@@ -66,6 +84,10 @@ theorem put_own (h : q i = a) : put q i a = q := by
   · rfl
   · rw [eq, h]
   · rfl
+
+/-- The run depends on the register file, not on the way it is written. -/
+theorem leads_regs (h : q = r) (k : Leads p lib ⟨pc, r, m⟩ post) : Leads p lib ⟨pc, q, m⟩ post :=
+  h ▸ k
 
 /-- The kept registers written over the open ones. -/
 theorem resume_eq (top : q 2 = r 2) (kept : ∀ j ∈ saved, q j = r j) : resume r q = q := by
