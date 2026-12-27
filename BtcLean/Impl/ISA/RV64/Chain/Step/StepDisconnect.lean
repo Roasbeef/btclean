@@ -95,7 +95,8 @@ private theorem undo_call (entry : StepEntry p lib H W K A fits cell c r m k V R
   rw [ite_eq_right live]
   obtain ⟨slot20, slot48, _⟩ := vars
   refine leads_pause (known := fun fin => Changes [(r 2 - 408#64, 8)] out fin ∧
-    StepVars r (q 10) fin) ⟨by region, by rv_fact, by rv_fact, by rv_fact⟩ fun fin ⟨step, vars⟩ => ?_
+    StepVars r (q 10) fin) ⟨by region, by rv_fact, by rv_fact, by rv_fact⟩
+      fun fin ⟨step, vars⟩ => ?_
   refine next q fin _ ⟨here'.stored stack step (List.forall_mem_singleton.mpr (by region)),
     ⟨q2.trans u2, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
       by rv_keeps⟩, ⟨_, vars⟩, rfl, ⟨rfl, rfl⟩, rfl, ?_, alike.trans alike',
@@ -141,8 +142,8 @@ private theorem undo_round (entry : StepEntry p lib H W K A fits cell c r m k V 
   rv_run code' 318
   obtain ⟨enough, ⟨xs, d, two⟩, next⟩ := more fun same => other same.symm
   exact undo_call entry room enough ⟨here, ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact,
-    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, blocks, active, alike,
-      cost⟩ le two (by rv_fact; rfl)
+    by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, ⟨z, vars⟩, stage, valid, blocks, active,
+      alike, cost⟩ le two (by rv_fact; rfl)
         (by rv_fact) (by rv_fact) (by rv_fact) fun q out S state q8 =>
           next q out S state (q8.trans (by rv_fact))
 

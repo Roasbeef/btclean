@@ -107,7 +107,8 @@ theorem StepHere.stored (h : StepHere p lib H W K A cell r m V R ts x y S mid)
   have whole : Changes [slotPart r] mid heap :=
     step.parts fun q mem => ⟨_, .head _, inside q mem⟩
   have write : Span p.writable (r 2 - 432#64) 128 := by region
-  exact h.aside (.changes whole (List.forall_mem_singleton.mpr (h.run.own (slotPart r) (by simp)).1))
+  have taken := (h.run.own (slotPart r) (by simp)).1
+  exact h.aside (.changes whole (List.forall_mem_singleton.mpr taken))
     (changes_frozen whole (List.forall_mem_singleton.mpr write))
       (List.forall_mem_singleton.mpr (.inr (.inl .refl)))
 
@@ -161,7 +162,8 @@ theorem StepHere.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)}
   refine ⟨⟨saved, run.trade (fun q mem => .part (List.mem_append_right _ (List.mem_append_left _
     mem)) .refl) (fun q mem => ⟨.part (List.mem_append_right _ (List.mem_append_right _ mem)) .refl,
       apart q mem⟩) fun q mem => .part (List.mem_append_right _ (List.mem_append_left _ mem)) .refl,
-    h.off, h.reason.moved step.moved (h.run.extra _ (.head _)).1 fun q mem s other => ?_, pair⟩, own⟩
+    h.off, h.reason.moved step.moved (h.run.extra _ (.head _)).1 fun q mem s other => ?_, pair⟩,
+    own⟩
   rw [callee_stack stack] at other
   exact (h.run.extra q mem).2 s (by simpa using other)
 
