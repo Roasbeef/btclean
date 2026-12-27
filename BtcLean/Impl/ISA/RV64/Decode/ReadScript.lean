@@ -140,7 +140,7 @@ private theorem leads_scriptAlloc (rt : Runtime G) (msg : MessageLibrary G) (gl 
     have short : ¬n ≤ ts.length := by omega
     rw [Parse.takeBytes, ite_eq_right short]
     refine (full _ _ ⟨?_, ?_, ?_, arena', ?_, ?_, ?_, ?_, ?_, ?_⟩).mono fun _ h =>
-      h.imp fun _ _ ⟨bad, step⟩ => ⟨bad, s, 0#64, 0, step⟩
+      h.imp fun _ _ ⟨bad, step⟩ => ⟨bad, s, 0#64, 0, step, fresh_none _⟩
     · have room := prior.room
       exact now.credit (by dsimp only at room ⊢; omega)
     all_goals rv_fact
@@ -205,7 +205,7 @@ theorem leads_readScript (rt : Runtime G) (msg : MessageLibrary G) (lib : Decode
     have paid' := now.room
     dsimp only at paid'
     exact ⟨by simp only [readPut]; exact got, s, 0#64, 0,
-      .none (arena.same (by region) (by region)) (by omega)⟩
+      .none (arena.same (by region) (by region)) (by omega), fresh_none _⟩
   · rw [found] at got
     obtain ⟨good, buffer', value⟩ := got
     have fewer : ts.length < bs.length := by
@@ -236,7 +236,7 @@ theorem leads_readScript (rt : Runtime G) (msg : MessageLibrary G) (lib : Decode
       all_goals rv_fact
     · rw [ite_eq_right little, ite_eq_right little]
       refine (large _ _ ⟨?_, ?_, ?_, arena.same ?_ ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩).mono fun _ h =>
-        h.imp fun _ _ ⟨bad, step⟩ => ⟨bad, s, 0#64, 0, step⟩
+        h.imp fun _ _ ⟨bad, step⟩ => ⟨bad, s, 0#64, 0, step, fresh_none _⟩
       · unfold scriptRanges Arena.free
         go_state
       all_goals rv_fact

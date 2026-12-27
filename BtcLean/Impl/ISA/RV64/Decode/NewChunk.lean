@@ -31,4 +31,8 @@ theorem fresh_across {G : Program} {m₀ m heap heap' : Memory} {old : List (Wor
   fun x hit => ⟨(h x hit).1, (h x hit).2.1, last x hit (h x hit).2.2.1,
     fun use => (h x hit).2.2.2 (first x use)⟩
 
+/-- A range without bytes is new. -/
+theorem fresh_none {G : Program} {m heap : Memory} {old : List (Word × Nat)} (a : Word) :
+    Fresh G m heap old (a, 0) := fun _ hit => (Nat.not_lt_zero _ hit).elim
+
 end BtcLean.Impl.ISA.RV64.Decode

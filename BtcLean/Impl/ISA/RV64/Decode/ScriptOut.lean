@@ -7,7 +7,8 @@ import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
 
   Checked claims:
 
-  * `ScriptOut` compares the result with the bytes behind a CompactSize.
+  * `ScriptOut.step`: the reader has made a step in the script buffer, also if it
+    returns an error.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Decode
@@ -26,6 +27,20 @@ def ScriptOut (G : Program) (S : Given) (m : Memory) (b a : Word) (s : Arena)
         Symbolic.Bytes heap (q 10) xs ∧
         ∃ t, ArenaStep G m heap a s t (q 10) xs.length (8 * G.fee) ∧
           Fresh G m heap [s.free] (q 10, xs.length)
-  | none => q 13 ≠ 0#64 ∧ ∃ t p n, ArenaStep G m heap a s t p n (8 * G.fee)
+  | none => q 13 ≠ 0#64 ∧ ∃ t p n, ArenaStep G m heap a s t p n (8 * G.fee) ∧
+      Fresh G m heap [s.free] (p, n)
+
+/-- In both cases the function has made a step in the script buffer. -/
+theorem ScriptOut.step {G : Program} {S : Given} {m heap : Memory} {b a : Word} {s : Arena}
+    {x : Option (List UInt8 × List UInt8)} {q : Nat → Word} (h : ScriptOut G S m b a s x q heap) :
+    ∃ t p n, ArenaStep G m heap a s t p n (8 * G.fee) ∧ Fresh G m heap [s.free] (p, n) ∧
+      ∀ xs rest, x = some (xs, rest) → p = q 10 ∧ n = xs.length := by
+  obtain - | ⟨xs, rest⟩ := x
+  · obtain ⟨_, t, p, n, step, fresh⟩ := h
+    exact ⟨t, p, n, step, fresh, nofun⟩
+  · obtain ⟨_, _, _, _, _, t, step, fresh⟩ := h
+    refine ⟨t, _, _, step, fresh, fun _ _ eq => ?_⟩
+    cases eq
+    exact ⟨rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Decode

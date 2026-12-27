@@ -102,6 +102,6 @@ theorem leads_scriptRead (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decod
     go_run
     go_return
     rw [Parse.takeBytes, ite_eq_right enough]
-    exact ⟨got, t, p, n, step'⟩
+    exact ⟨got, t, p, n, step', fresh.last (now.held (p, n) (by simp))⟩
 
 end BtcLean.Impl.ISA.RV64.Decode
