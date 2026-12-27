@@ -72,8 +72,8 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexAMD
     xgo_run
     refine leads_branch (fun zero => ?_) (fun one => ?_)
     · xgo_run
-      refine leads_next lib now pool (x := x) (todo := todo) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-        ?_ ?_ ?onward
+      refine leads_next lib now pool (x := x) (todo := todo) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        ?_ ?_ ?_ ?_ ?onward
       case refine_1 =>
         simp only [↓readPut]
         refine lib.visits_same visits (by region) (pool.same
@@ -86,7 +86,8 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexAMD
             (u 4 + 18446744073709551504#64, 96)] [(u 4 + 18446744073709551456#64, 16),
             (u 4 + 18446744073709551504#64, 96)] := by region
         xgo_next q heap ⟨pool, bytes, visits⟩
-        refine (ih code (by xgo_midway) now pool visits (fun x mem => nodes x (.tail _ mem))).mono ?_
+        refine (ih code (by xgo_midway) now pool visits
+          (fun x mem => nodes x (.tail _ mem))).mono ?_
         rintro t ⟨tls, mid, now, after, pool, same, ends⟩
         refine ⟨tls, mid, now, fun s mem x hit off => ?_, pool, fun s mem x hit => ?_, ?_⟩
         · refine (after s mem x hit off).trans ((spares s mem x hit ?_).trans (pushed x ?_))

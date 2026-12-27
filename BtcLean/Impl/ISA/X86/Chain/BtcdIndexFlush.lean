@@ -29,7 +29,8 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
     (st : FlushState G V S u start hs d K e r m) (cheap : 3 * G.fee ≤ e) (nodes : Nodes G.base S K)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
     FlushEnds G V S u g₀ start fs hs K 0x7a3425#64 r g m := by
-  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock, dirty⟩ := st
+  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock,
+    dirty⟩ := st
   unfold FlushEnds
   xgo_resume 152
   delta flushRanges flushHeld at now pool
@@ -73,7 +74,6 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
     · xgo_midway
     all_goals first | region | simp only [readMemory]
   all_goals xgo_side
-  all_goals simp only [readMemory]
 
 set_option maxRecDepth 65536 in
 /-- `flushToDB` saves the new nodes and empties their set. -/
@@ -116,11 +116,11 @@ theorem leads_indexFlush (rt : Runtime G) (lib : IndexLibrary G V) (db : Databas
     refine leads_flushEmpty lib (e := 3 * G.fee - 0) (d := d) ⟨ready₀, ?_, now, pool, marks, ?_,
       taken, ?_, ?_, locks, code, spill, lock, dirty⟩
     · xgo_midway
-    all_goals simp only [↓readPut, readMemory]
+    all_goals simp only [readMemory]
   rw [ite_eq_right (first.not.mpr empty)]
   xgo_run
-  refine leads_start lib now pool (hs := hs) (K := K) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?onward
+  refine leads_start lib now pool (hs := hs) (K := K) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?onward
   case refine_1 =>
     simp only [↓readPut]
     refine lib.marks_same marks (pool.same (w := [(r 4 + 18446744073709551456#64, 160)]) ?_ ?_) <;>

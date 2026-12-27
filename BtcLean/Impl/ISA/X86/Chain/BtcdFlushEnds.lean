@@ -49,7 +49,8 @@ set_option maxRecDepth 65536 in
 /-- The set is empty. -/
 theorem leads_flushEmpty (lib : IndexLibrary G V) (st : FlushState G V S u start hs d ∅ e r m) :
     FlushEnds G V S u g₀ start fs hs ∅ 0x7a33e7#64 r g m := by
-  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock, dirty⟩ := st
+  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock,
+    dirty⟩ := st
   unfold FlushEnds
   xgo_resume 152
   delta flushRanges flushHeld at now pool
@@ -132,7 +133,8 @@ theorem leads_flushFailed (lib : IndexLibrary G V)
     (some : readLE m (u 4 + 18446744073709551488#64) 8 ≠ 0#64) (fails : V.fails)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
     FlushEnds G V S u g₀ start fs hs K 0x7a34b9#64 r g m := by
-  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock, dirty⟩ := st
+  obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock,
+    dirty⟩ := st
   unfold FlushEnds
   xgo_resume 152
   delta flushRanges flushHeld at now pool
