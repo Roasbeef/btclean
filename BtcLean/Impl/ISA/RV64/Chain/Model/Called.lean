@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTables
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Layout
 import BtcLean.Impl.ISA.RV64.Chain.Model.Library
+import BtcLean.Impl.ISA.RV64.Chain.Model.Votes
 
 /-!
   # What a caller of a btcd function has prepared
@@ -54,6 +55,10 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   lock : Linked simple.p BtcdLockRV64.image m
   /-- The choice of the best chain. -/
   best : Linked simple.p BtcdBestRV64.image m
+  /-- The functions that count the votes about soft forks. -/
+  voting : VoteInput simple S
+  /-- Their contracts and constants. -/
+  periods : PeriodLibs simple S indexMaps states 0x5de560#64 logObject 0x2bb4a0#64 traceFunction
   /-- The type descriptors. -/
   types : BtcdTypes S
   /-- The types of the arguments of a log line. -/

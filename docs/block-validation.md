@@ -522,7 +522,11 @@ These theorems show that the conditions of each function can hold at once:
 * `runs_checkWitness` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsCheckWitness.lean)
   and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsCheckWitness.lean),
 * `runs_blockContext` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
-  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockContext.lean).
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockContext.lean),
+* `runs_deploymentStates` for
+  [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsVotes.lean). It runs `deploymentState` on a
+  chain with one block, for any six soft forks. The run for `leads_contextVotes`, which has the
+  block and the soft forks in one memory, is open.
 
 ### Connecting a block (M3)
 

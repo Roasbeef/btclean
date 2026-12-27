@@ -14375,6 +14375,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.BigArithmetic
 import BtcLean.Impl.ISA.RV64.Chain.Model.Deployments
 import BtcLean.Impl.ISA.RV64.Chain.Model.DigestLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsBlockContext
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsVotes
+import BtcLean.Impl.ISA.RV64.Chain.Model.StateMaps
+import BtcLean.Impl.ISA.RV64.Chain.Model.Votes
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsCheckWitness
 import BtcLean.Impl.ISA.RV64.Chain.NumberState
 import BtcLean.Impl.ISA.RV64.Chain.WitnessCode

@@ -20367,6 +20367,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextEntry
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockContext
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockContext
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.stateLibrary
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.simple_periodLibs
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_deploymentStates
 #assert_axioms BtcLean.Impl.ISA.BlockRules.periodState_end
 #assert_axioms BtcLean.Impl.ISA.BlockRules.periodState_early
 #assert_axioms BtcLean.Impl.ISA.BlockRules.periodState_step

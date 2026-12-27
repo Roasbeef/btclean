@@ -37,7 +37,7 @@ theorem exists_call (l : List (BitVec 8)) (small : l.length ≤ 0x100000) (r : N
     jumps_linked small', work_linked small', header_linked small', sizes_linked small',
     time_linked small', context_linked small', checkpoint_linked small', accept_linked small',
     index_linked small', view_linked small', lock_linked small', best_linked small',
-    types_loaded small',
+    voteInput_loaded small', simple_periodLibs small', types_loaded small',
     logTypes_loaded small', logger rfl small', infoLogger rfl small', fourValuesType_loaded small',
     nodePointerType_loaded small', flushClosureType_loaded small', listType_constant small',
     elementType_constant small', updateMethod_loaded small',
