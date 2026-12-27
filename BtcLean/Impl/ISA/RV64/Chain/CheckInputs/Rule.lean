@@ -8,6 +8,8 @@ Checked claims:
 
 * `fee_valid`: a transaction without a fault satisfies `Tx.InputsValid`.
 * `fee_invalid`: a transaction with a fault does not.
+* `fee_found`: a transaction that satisfies the rule has coins, and the fee of `CheckTxInputs` is
+  the fee of the loop in `ConnectBlock`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -65,5 +67,23 @@ theorem fee_invalid {fault : FeeFault} (fails : fault.Fails tx utxos height)
   | immature => exact fails fun j lt _ coin found => valid.spends_mature _ (member lt) coin found
   | range => exact fails (sum ▸ valid.input_values_bounded)
   | below => exact Nat.not_lt.mpr valid.values_cover (sum ▸ fails)
+
+/-- A valid transaction has its coins. Its fee is what the loop over the block adds. -/
+theorem fee_found (valid : tx.InputsValid utxos height) (plain : ¬tx.Coinbase) : ∃ coins,
+    tx.inputCoins? utxos = some coins ∧
+      firstValue utxos tx tx.body.inputs.val.length - tx.valueOut =
+        Consensus.loopFee coins tx ∧ Consensus.loopFee coins tx ≤ Consensus.maxMoney := by
+  have size : tx.body.spends.length = tx.body.inputs.val.length := by
+    rw [TxBody.spends, List.length_map]
+  obtain ⟨coins, found⟩ := Option.isSome_iff_exists.mp (all_held plain fun j lt _ =>
+    Finmap.lookup_isSome.mpr (valid.spends_mem _ (List.mem_map.mpr ⟨_, List.getElem_mem lt, rfl⟩)))
+  rw [Tx.inputCoins?, ite_eq_right plain] at found
+  have fee : firstValue utxos tx tx.body.inputs.val.length - tx.valueOut =
+      Consensus.loopFee coins tx := by
+    rw [Consensus.loopFee, ite_eq_right plain, Consensus.txFee, Tx.spentCoins?_coinsValue found,
+      firstValue, ← size, List.take_length]
+  refine ⟨coins, by rwa [Tx.inputCoins?, ite_eq_right plain], fee, ?_⟩
+  rw [← fee, firstValue, ← size, List.take_length]
+  exact (Nat.sub_le _ _).trans valid.input_values_bounded
 
 end BtcLean.Impl.ISA.RV64.Chain

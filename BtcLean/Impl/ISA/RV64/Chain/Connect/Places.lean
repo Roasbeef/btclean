@@ -10,6 +10,7 @@ transactions leaves alone, the parts that it updates, and the parts that any cal
 Checked claims:
 
 * `connectScratch_part`: the parts for calls are in the stack.
+* `scratch_calls`, `scratch_locals`, `scratch_objects`: a range in one of these parts.
 * `connectScratch_apart`: they are apart from all other parts.
 -/
 
@@ -20,6 +21,12 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 variable {r : Nat → Word}
+
+/-- Prove a claim about each range of a literal list. The term proves the conjunction. -/
+macro (name := rvEachTactic) "rv_each " all:term : tactic => `(tactic|
+  (simp only [List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
+     false_implies, implies_true, and_true]
+   exact $all))
 
 /-- The stack of `ConnectBlock` and of the functions that it calls: the frame and 1 MiB. -/
 abbrev connectStack (r : Nat → Word) : Word × Nat := (r 2 - 1051696#64, 1051696)
@@ -47,6 +54,18 @@ theorem connectScratch_part : ∀ z ∈ connectScratch r, Part z (connectStack r
   simp only [connectScratch, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true]
   exact ⟨by region, by region, by region, by region, by region⟩
+
+/-- A range in the stack of the called functions. -/
+theorem scratch_calls {q : Word × Nat} (part : Part q (r 2 - 1051696#64, 1048592)) :
+    ∃ z ∈ connectScratch r, Part q z := ⟨_, .head _, part⟩
+
+/-- A range among the first local objects, such as the fee. -/
+theorem scratch_locals {q : Word × Nat} (part : Part q (r 2 - 2928#64, 704)) :
+    ∃ z ∈ connectScratch r, Part q z := ⟨_, .tail _ (.tail _ (.tail _ (.head _))), part⟩
+
+/-- A range among the later local objects, such as the state object of the transaction. -/
+theorem scratch_objects {q : Word × Nat} (part : Part q (r 2 - 2152#64, 2032)) :
+    ∃ z ∈ connectScratch r, Part q z := ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.head _)))), part⟩
 
 /-- The other parts are in the stack. -/
 theorem connectKept_part : ∀ q ∈ connectFixed r ++ connectVaried r, Part q (connectStack r) := by

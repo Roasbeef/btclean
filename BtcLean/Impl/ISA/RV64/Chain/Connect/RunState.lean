@@ -12,6 +12,7 @@ loop in its frame, and the memory of `RunMemory`.
 
 Checked claims:
 
+* `RunState.turn`: the state after code that changes registers only.
 * `RunState.call`: the state after a call that may change the view.
 * `RunState.stores`: the state after stores to the scratch parts of the stack.
 * `RunState.count`: the state after a store of a new index, cost or fee.
@@ -43,6 +44,12 @@ structure RunState (V : CoinView p H) (lib : Library) (cell : Word) (r : Nat →
   numbers : RunNumbers r i cost fees heap
   /-- The memory. -/
   memory : RunMemory V r K F m coins spent F' o len heap
+
+/-- The state after code that changes registers only. -/
+theorem RunState.turn (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
+    (regs : RunRegs r a' i w) :
+    RunState V lib cell r C K F m a' i cost fees coins spent F' o len w heap :=
+  ⟨regs, h.saved, h.numbers, h.memory⟩
 
 /-- The state after a call. -/
 theorem RunState.call (h : RunState V lib cell r C K F m a i cost fees coins spent F' o len u heap)
