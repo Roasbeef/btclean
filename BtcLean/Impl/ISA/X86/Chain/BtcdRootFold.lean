@@ -45,7 +45,8 @@ set_option maxRecDepth 65536 in
 /-- The method halves the number of nodes while it is even. The loop started with `count`
 nodes and has halved them `j` times. The bound `t` ends the recursion. -/
 theorem leads_rootShift {m : Memory} {r : Nat → Word} {f : Flags} (fix : RootRoom G S c) (t j : Nat)
-    (le : count / 2 ^ j ≤ t) (few : j < 64) (big : count < 2 ^ 63) (level : Level (count / 2 ^ j) roots h)
+    (le : count / 2 ^ j ≤ t) (few : j < 64) (big : count < 2 ^ 63)
+    (level : Level (count / 2 ^ j) roots h)
     (st : RootState G S c d cap (count / 2 ^ j) roots more e m) (mid : Midway G 88 c.u c.start r m)
     (store' : r 0 = c.s) (result : r 2 = c.u 4 + 8#64) (saved_ : r 3 = BitVec.ofNat 64 count)
     (digit : r 1 = BitVec.ofNat 64 j)
@@ -111,7 +112,8 @@ theorem leads_rootAgain {m : Memory} {r : Nat → Word} {x : Hash256} {rest : Li
     fun s mem => apart_parts (away s mem) part .refl
   xgo_run
   rw [length_pred]
-  have inside : (BitVec.ofNat 64 rest.length).toNat < (BitVec.ofNat 64 (rest.length + 1)).toNat := by
+  have inside :
+      (BitVec.ofNat 64 rest.length).toNat < (BitVec.ofNat 64 (rest.length + 1)).toNat := by
     simp only [BitVec.toNat_ofNat]
     omega
   rw [ite_eq_left inside]

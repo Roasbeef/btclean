@@ -103,7 +103,8 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
   refine leads_have (fun heap => Boxes G.base S ⟨u 4, writes_, cost, start⟩
     (u 4 + 18446744073709551456#64) (calcRanges (u 4)) bs txs hs [] heap)
     (boxes.stores now.able (by region) (by region)) fun boxes' => ?_
-  refine leads_boxes (rs := [(u 4 + 18446744073709551456#64 + 8#64, 24)]) (cost := G.fee + 2 * (32 * cap))
+  refine leads_boxes (rs := [(u 4 + 18446744073709551456#64 + 8#64, 24)])
+    (cost := G.fee + 2 * (32 * cap))
     (out := fun q heap => Fresh G.base (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m
       (u 4 + 18446744073709551568#64) (BitVec.ofNat 64 cap)) (u 4 + 18446744073709551456#64)
         0x7b4ea5#64) heap [] (q 0, 32 * cap) ∧ Owned (reads G.p) (writes G.p) 8 (q 0, 32 * cap))
