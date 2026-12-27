@@ -22,10 +22,11 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start m
   {h : BlockHeader} {l : List BlockHeader} {claim : (Nat → Word) → Memory → Prop}
 
 /-- The loop takes at most this much from the heap. The view has at most `n` keys. -/
-def joinCost (G : Program) (V : CoinMapView) : List Tx → Nat → Nat
+def joinInputsCost (G : Program) (V : CoinMapView) : List Tx → Nat → Nat
   | [], _ => 0
   | tx :: txs, n =>
-    inputsCost G tx + (connectCost G V tx n + joinCost G V txs (n + tx.body.outputs.val.length))
+    inputsCost G tx +
+      (connectTxCost G V tx n + joinInputsCost G V txs (n + tx.body.outputs.val.length))
 
 /-- The registers at the head of the loop. -/
 structure JoinInputRegs (G : Program) (u : Nat → Word) (d : Word) (len j fees : Nat)
@@ -68,7 +69,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (d + BitVec.ofNat 64 (8 * i)))) (r : Nat) :
     ∀ (j fees k n : Nat) (q : Nat → Word) (heap : Memory) (new hs : List (Word × Nat))
       (t : CoinTable), j + r = txs.length → fees < 2 ^ 63 →
-    joinCost G V (txs.drop j) n + rest ≤ k →
+    joinInputsCost G V (txs.drop j) n + rest ≤ k →
     JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t n m₁
       heap →
     JoinKept u p heap → JoinSetup u d txs.length p2sh segwit heap →
@@ -102,8 +103,8 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
     rw [List.drop_length] at done cheap
     go_run
     rw [ite_eq_left le_rfl]
-    exact done q heap new hs k n t fees ⟨rfl, rfl⟩ fits (by simpa [joinCost] using cheap) state'
-      kept setup top thread at7 at8 at11
+    exact done q heap new hs k n t fees ⟨rfl, rfl⟩ fits (by simpa [joinInputsCost] using cheap)
+      state' kept setup top thread at7 at8 at11
   | succ r ih =>
     intro j fees k n q heap new hs t eq fits cheap state kept setup regs bad done
     have lt : j < txs.length := by omega
@@ -132,7 +133,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
       rw [Nat.mul_succ, BitVec.ofNat_add]
     rw [← BitVec.add_assoc] at next
     generalize at_z : d + BitVec.ofNat 64 (8 * j) = z at *
-    rw [joinCost] at cheap
+    rw [joinInputsCost] at cheap
     go_run
     rw [ite_eq_right (by rw [toInt_small (by omega), toInt_small (by omega)]; omega)]
     go_run

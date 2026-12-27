@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Activation BlockCoins CoinEntryAt CoinMapView FoundCoin Given
   InputAt Now Pointers Pool SpentAt same_off)
-open BtcLean.Impl.ISA.RV64.Chain (connectWrites)
+open BtcLean.Impl.ISA.RV64.Chain (connectTxWrites)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -47,7 +47,7 @@ structure SpendSlots (u : Nat → Word) (height len : Nat) (d p : Word) (i : Nat
 
 /-- The slots stay while their memory does. -/
 theorem SpendKept.same {len : Nat} (h : SpendKept u height len d p m)
-    (same : ∀ s ∈ connectSlots (u 4) (u 0), Same s m heap) : SpendKept u height len d p heap := by
+    (same : ∀ s ∈ connectTxSlots (u 4) (u 0), Same s m heap) : SpendKept u height len d p heap := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     at same
   obtain ⟨one, two, three, four⟩ := same
@@ -107,7 +107,7 @@ theorem leads_spendNext
   have code := code.coins
   rw [at8] at at8'
   clear one two three stores
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   xgo_resume 176
   xgo_run 262
   refine next _ _ _ state' (by xgo_midway) ⟨kept, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -138,7 +138,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
         (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim)) →
     (∀ q last t' l', (¬∀ x ∈ xs.drop i, (t.entry x.input.prevout).isSome) → q 0 ≠ 0#64 →
       Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
-        (connectHolds (u 4) (u 0)) (hs ++ zs) last →
+        (connectTxHolds (u 4) (u 0)) (hs ++ zs) last →
       BlockCoins G.base S V last p bs txs hs t' n → SpentAt G.base S last (u 7) zs l' e →
       claim q last) →
     Leads G.p G.lib ⟨0x7bfce6#64, q, g, heap, fs⟩
@@ -162,7 +162,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
     have slots' := slots
     obtain ⟨⟨count, ins', saved, saved', at_, list, map⟩, at2, at8, at6, at0, at3, at1, at7⟩ :=
       slots
-    delta connectWrites connectHolds at *
+    delta connectTxWrites connectTxHolds at *
     have lt : i < xs.length := by omega
     obtain ⟨shown, own, input⟩ := ins.at_ lt
     replace shown : Shown (reads G.p) 8 _ := shown
@@ -183,9 +183,9 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
     case onward =>
       clear pool coins
       xgo_next v heap' ⟨pool, bytes, coins, slot, c, value, found⟩
-      replace pool := pool.less (qs := connectHolds (u 4) (u 0)) (by region)
-      replace now := now.less (d := depth) (w' := connectWrites (u 4))
-        (l' := connectHolds (u 4) (u 0)) (n' := new) (by region) (by region)
+      replace pool := pool.less (qs := connectTxHolds (u 4) (u 0)) (by region)
+      replace now := now.less (d := depth) (w' := connectTxWrites (u 4))
+        (l' := connectTxHolds (u 4) (u 0)) (n' := new) (by region) (by region)
         (fun s mem => ⟨s, mem, .refl⟩) le_rfl (Nat.le_refl k)
       have kept : SpendKept u height xs.length d p heap' := by
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]

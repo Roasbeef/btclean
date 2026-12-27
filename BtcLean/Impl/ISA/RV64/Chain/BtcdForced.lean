@@ -74,7 +74,7 @@ theorem leads_checkerForced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.i
       omega
   have on : F.always ≠ 0 := (word_zero (by omega)).not.mp some
   go_run
-  rw [next_word low, half_word small.2.2]
+  rw [next_word low, half_value small.2.2]
   refine leads_branch (fun early => ?_) fun late => ?_
   · rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at early
     go_run

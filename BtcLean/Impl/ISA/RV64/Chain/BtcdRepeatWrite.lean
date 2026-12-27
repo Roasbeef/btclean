@@ -1,5 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedWrite
 import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
+import BtcLean.Impl.ISA.RV64.Chain.RepeatBody
+import BtcLean.Impl.ISA.RV64.Chain.RepeatKept
+import BtcLean.Impl.ISA.RV64.Chain.RepeatState
 
 /-!
   # The outpoints that the transactions of a block create in btcd on RV64
@@ -20,68 +23,6 @@ variable {G : Program} {S : Given} {V : CoinMapView} {A : Activation} {u : Nat �
   {n depth k room i j : Nat} {p a c d x v b : Word} {bs : List Word} {txs : List Tx} {tx : Tx}
   {hs hs₀ cs ks new : List (Word × Nat)} {t : CoinTable} {l : List OutPoint} {o : OutPoint}
   {m : Memory}
-
-/-- What `checkBIP0030` writes besides the coins and the array. -/
-abbrev repeatWrites (x : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551296#64, 320), (x + 8#64, 32)]
-
-/-- What it relies on. The view is at `v`, and the BlockChain is at `b`. -/
-abbrev repeatHolds (x v b : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551296#64, 320), (x + 8#64, 32), (v, 8), (b + 184#64, 8)]
-
-/-- The state of `checkBIP0030` in its first loop. The coin cache in the ranges `cs` has not changed
-since `m`. -/
-structure RepeatState (G : Program) (S : Given) (V : CoinMapView) (A : Activation)
-    (x v b : Word) (depth : Nat) (new : List (Word × Nat)) (k : Nat) (p : Word) (bs : List Word)
-    (txs : List Tx) (hs₀ hs cs ks : List (Word × Nat)) (n : Nat) (t : CoinTable)
-    (m heap : Memory) : Prop where
-  /-- The code. -/
-  code : ConnectCode G.p heap
-  /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551296#64) depth (repeatWrites x) (repeatHolds x v b) new k
-    heap
-  /-- The function owns the coins and the ids. -/
-  pool : Pool G S A (x + 18446744073709551296#64) (repeatHolds x v b) hs heap
-  /-- It owns the cache. -/
-  cache : Pool G S A (x + 18446744073709551296#64) (repeatHolds x v b) cs heap
-  /-- It owns other ranges. -/
-  other : Pool G S A (x + 18446744073709551296#64) (repeatHolds x v b) ks heap
-  /-- These ranges are separate. -/
-  far : ∀ s ∈ hs, Away s (cs ++ ks)
-  /-- The cache is, too. -/
-  off : ∀ s ∈ cs, Away s ks
-  /-- The coins and the ids. -/
-  coins : BlockCoins G S V heap p bs txs hs t n
-  /-- The cache is as before. -/
-  same : ∀ s ∈ cs, Same s m heap
-  /-- The coins are new or belong to the caller. -/
-  fresh : ∀ s ∈ hs, Fresh G A.mem heap hs₀ s
-
-/-- What the function keeps on its stack and in its arguments. -/
-structure RepeatKept (u : Nat → Word) (len : Nat) (p c : Word) (m : Memory) : Prop where
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551296#64) 8 = u 1
-  /-- The BlockChain. -/
-  chain : readLE m (u 2 + 8#64) 8 = u 10
-  /-- The view. -/
-  view : readLE m (u 2 + 32#64) 8 = u 13
-  /-- The number of transactions. -/
-  count : readLE m (u 2 + 18446744073709551528#64) 8 = BitVec.ofNat 64 len
-  /-- The map of the view. -/
-  map : readLE m (u 13) 8 = p
-  /-- The coin cache. -/
-  cache : readLE m (u 10 + 184#64) 8 = c
-
-/-- What it keeps in the loop over the outputs of the transaction with the number `i`. -/
-structure RepeatBody (x a : Word) (i : Nat) (tx : Tx) (m : Memory) : Prop where
-  /-- The number of the transaction. -/
-  index : readLE m (x + 18446744073709551520#64) 8 = BitVec.ofNat 64 i
-  /-- Its place. -/
-  place : readLE m (x + 18446744073709551552#64) 8 = a + BitVec.ofNat 64 (8 * i)
-  /-- The number of its outputs. -/
-  outs : readLE m (x + 18446744073709551512#64) 8 = BitVec.ofNat 64 tx.body.outputs.val.length
-  /-- Its id. -/
-  id : Symbolic.Bytes m (x + 18446744073709551380#64) tx.txid.bytes
 
 /-- The registers at the head of this loop. -/
 structure RepeatRegs (G : Program) (x d : Word) (tx : Tx) (len room j : Nat) (q : Nat → Word) :

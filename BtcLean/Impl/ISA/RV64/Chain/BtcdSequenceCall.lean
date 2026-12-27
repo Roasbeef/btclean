@@ -19,7 +19,8 @@ variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {A : A
   {r : Nat → Word} {m m' : Memory} {sp v b p a chain : Word} {depth k n i : Nat}
   {w lv new hs ds ks : List (Word × Nat)} {bs : List Word} {txs : List Tx} {tx : Tx}
   {t : CoinTable} {h : BlockHeader} {l : List BlockHeader} {post : State → Prop}
-  {active : Word → List BlockHeader → Prop} [Decidable (active 2#64 l)]
+  {active : Word → List BlockHeader → Prop} {seen : List BlockHeader → Prop}
+  [Decidable (active 2#64 l)]
 
 /-- What the caller knows after the call. The ranges `ks` stay as they are. -/
 def LockedCall (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentView) (A : Activation)
@@ -34,8 +35,9 @@ def LockedCall (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentView) 
 
 /-- `calcSequenceLock` for the transaction with the number `i`. -/
 theorem leads_callLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : SequenceInputs G S)
-    (states : DeploymentStates G S D chain active) (now : Now G S A sp depth w lv new k m)
-    (pool : Pool G S A sp lv hs m) (dpool : Pool G S A sp lv ds m) (other : Pool G S A sp lv ks m)
+    (states : DeploymentStates G S D chain seen active) (here : seen l)
+    (now : Now G S A sp depth w lv new k m) (pool : Pool G S A sp lv hs m)
+    (dpool : Pool G S A sp lv ds m) (other : Pool G S A sp lv ks m)
     (far : ∀ s ∈ hs, Away s ks) (off : ∀ s ∈ ds, Away s (hs ++ ks)) (code : SequenceCode G.p m')
     (coins : BlockCoins G S V m' p bs txs hs t n) (holds : D.holds m ds) (one : bs[i]? = some b)
     (two : txs[i]? = some tx) (many : tx.body.inputs.val.length < 2 ^ 31)
@@ -63,9 +65,9 @@ theorem leads_callLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   refine leads_renew (rs := [(r 2 + 8#64, 40)]) (cost := lockCost G D tx) (out := fun q heap =>
     LockResult G S V D m' p bs txs hs ds t n (t.lockOf (active 2#64 l) l tx) q heap ∧
       ∀ s ∈ hs, Fresh G m' heap hs s) now both other ?_
-    ((leads_calcLock lib sort gl states code ready (by omega) (by omega) both.able ?_ ?_ args view
-      map coins (states.same holds (dpool.same inner stores)) node more at14 one two many pos known
-      low).mono fun t back => { back with out := ⟨back.out, back.stay (sp := r 2) pool.able
+    ((leads_calcLock lib sort gl states here code ready (by omega) (by omega) both.able ?_ ?_ args
+      view map coins (states.same holds (dpool.same inner stores)) node more at14 one two many pos
+      known low).mono fun t back => { back with out := ⟨back.out, back.stay (sp := r 2) pool.able
         fun s mem => ready.shown s ?_⟩ })
     stores rfl thread sub use inner cheap
     fun q heap top thread was after still spares out frozen => ?_

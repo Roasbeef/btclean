@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinAddAll
+import BtcLean.Impl.ISA.RV64.Chain.CoinCode
+import BtcLean.Impl.ISA.RV64.Chain.CoinInputs
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockCoins
 import BtcLean.Impl.ISA.RV64.Chain.Go.ErrorLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
@@ -8,10 +10,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
   # What btcd's functions for the coins of a block rely on
 
   The functions that connect the transactions of a block call each other. All of them need the
-  same parts of the runtime, the same constants and the same code.
+  same parts of the runtime.
 
   Checked claims:
-  * `CoinCode.frozen`: the code stays.
   * `leads_callAddAll`: a call of `AddTxOuts` for one transaction of a block.
 -/
 
@@ -38,53 +39,10 @@ structure CoinRuntime (G : Program) (V : CoinMapView) : Prop where
   /-- The messages of the errors. -/
   errors : ErrorLibrary G
 
-/-- The constants of the binary. -/
-structure CoinInputs (G : Program) (S : Given) : Prop where
-  /-- The records of the opcodes. -/
-  table : OpcodeRecords G S
-  /-- The type `UtxoEntry`. -/
-  entry : Constant S btcdRV64CoinEntryTypeBase btcdRV64CoinEntryType
-  /-- The type `SpentTxOut`. -/
-  spent : Constant S btcdRV64SpentOutTypeBase btcdRV64SpentOutType
-  /-- The type `wire.OutPoint`. -/
-  outPoint : Constant S btcdRV64OutPointTypeBase btcdRV64OutPointType
-  /-- The limits of the consensus rules and the zero hash. -/
-  gl : Globals G S
-  /-- Other types. -/
-  types : BtcdTypes S
-  /-- The types of the functions that hash. -/
-  types' : MerkleTypes S
-
-/-- The code of the functions that change the coins. -/
-structure CoinCode (p : Permissions) (m : Memory) : Prop where
-  /-- The jumps to other packages. -/
-  jumps : Linked p BtcdJumpsRV64.image m
-  /-- The functions for the block index. -/
-  reads : Linked p BtcdIndexRV64.image m
-  /-- The tokenizer. -/
-  sigs : Linked p BtcdSigOpsRV64.image m
-  /-- The functions for scripts. -/
-  scripts : Linked p BtcdScriptRV64.image m
-  /-- The functions for the ids. -/
-  merkle : Linked p BtcdMerkleRV64.image m
-  /-- The functions for the sizes. -/
-  sizes : Linked p BtcdSizesRV64.image m
-  /-- The jump to `convTnoptr`. -/
-  sanity : Linked p BtcdSanityRV64.image m
-  /-- The functions for the coins. -/
-  coins : Linked p BtcdCoinsRV64.image m
-
 variable {G : Program} {S : Given} {V : CoinMapView} {A : Activation} {r : Nat → Word}
   {m m' heap : Memory} {t : CoinTable} {sp v b p : Word} {depth k n i height : Nat}
   {w l new hs ks : List (Word × Nat)} {bs : List Word} {txs : List Tx} {tx : Tx}
   {post : State → Prop}
-
-/-- The code stays. -/
-theorem CoinCode.frozen {p : Permissions} (h : CoinCode p m) (frozen : Frozen p m heap) :
-    CoinCode p heap := by
-  obtain ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, coins⟩ := h
-  rv_transport frozen
-  exact ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, coins⟩
 
 /-- `AddTxOuts` for the transaction with the number `i`. The ranges `ks` stay as they are. -/
 theorem leads_callAddAll (lib : CoinRuntime G V) (gl : CoinInputs G S)

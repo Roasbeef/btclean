@@ -11,7 +11,7 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (BlockCoins CoinMapView Fresh Given Held SpentAt)
-open BtcLean.Impl.ISA.RV64.Chain (connectWrites)
+open BtcLean.Impl.ISA.RV64.Chain (connectTxWrites)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
@@ -46,7 +46,7 @@ theorem leads_connectPut {at_ : Word} {claim : (Nat → Word) → Memory → Pro
       (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim) := by
   obtain ⟨code, now, pool, coins, spent⟩ := state
   have code' := code.coins
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   xgo_resume 176
   rcases here with rfl | rfl
   all_goals

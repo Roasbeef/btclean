@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
+import BtcLean.Impl.ISA.RV64.Chain.Go.Bip34At
 import BtcLean.Impl.ISA.RV64.Chain.Go.Compare
-import BtcLean.Impl.ISA.RV64.Chain.Go.RepeatParams
+import BtcLean.Impl.ISA.RV64.Chain.Go.RepeatHashes
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 
 /-!

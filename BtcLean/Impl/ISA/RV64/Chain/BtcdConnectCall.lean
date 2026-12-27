@@ -48,12 +48,12 @@ theorem leads_callConnect (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (at11 : r 11 = b) (at_ : r 12 = BitVec.ofNat 64 height) (at13 : r 13 = h)
     (deep : G.deep + 768 ≤ depth) (sub : Covered [(sp + 8#64, 32)] w)
     (use : Covered [(sp + 8#64, 32)] l) (inner : Covered w l) (own : Covered [(v, 8)] l)
-    (cheap : connectCost G V tx n ≤ k)
+    (cheap : connectTxCost G V tx n ≤ k)
     (args : Owned G.p.readable G.p.writable 8 (sp + 8#64, 32))
     (view : Shown G.p.readable 8 (v, 8)) (map : readLE m' v 8 = p)
     (clear : Away (sp + 8#64, 32) [(v, 8)])
     (next : ∀ q heap, q 2 = sp → q 27 = G.thread → Now G S A sp depth w l new k m' →
-      Now G S A sp depth w l new (k - connectCost G V tx n) heap →
+      Now G S A sp depth w l new (k - connectTxCost G V tx n) heap →
       Still S.I S.start heap → Spares l [(sp + 8#64, 32)] m' heap →
       ConnectedCall G S V A sp l hs zs ks m p bs txs h (n + tx.body.outputs.val.length) c e
         (t.connectTx? height tx) q heap → Frozen G.p m' heap →
@@ -62,9 +62,10 @@ theorem leads_callConnect (lib : CoinRuntime G V) (gl : CoinInputs G S)
   subst top at10 at11 at13
   have ready := now.ready_pool pool stores link rfl thread sub use own deep cheap
     ⟨by simpa using clear, trivial⟩
-  refine leads_renew (rs := [(r 2 + 8#64, 32)]) (cost := connectCost G V tx n) (out := fun q heap =>
-    ConnectResult G S V m' p bs txs hs zs (r 13) (n + tx.body.outputs.val.length) c e
-      (t.connectTx? height tx) q heap ∧ ∀ s ∈ zs, Fresh G m' heap zs s) now pool other off
+  refine leads_renew (rs := [(r 2 + 8#64, 32)]) (cost := connectTxCost G V tx n)
+    (out := fun q heap => ConnectResult G S V m' p bs txs hs zs (r 13)
+      (n + tx.body.outputs.val.length) c e (t.connectTx? height tx) q heap ∧
+      ∀ s ∈ zs, Fresh G m' heap zs s) now pool other off
     ((leads_coinConnect lib gl code ready pool.able (fun s mem q one x hit other' => ?_) far args
       view map coins spent one two small many few short at_ low).mono fun t back =>
         { back with out := ⟨back.out, back.stay (sp := r 2)

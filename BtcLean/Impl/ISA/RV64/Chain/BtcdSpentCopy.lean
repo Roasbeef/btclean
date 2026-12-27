@@ -21,11 +21,11 @@ variable {G : Program} {S : Given} {V : CoinMapView} {r u : Nat → Word} {m sta
 
 /-- The ranges that `connectTransaction` writes, apart from the coins, the ids and the spent
 coins. The caller has the stack pointer `x`. -/
-abbrev connectWrites (x : Word) : List (Word × Nat) :=
+abbrev connectTxWrites (x : Word) : List (Word × Nat) :=
   [(x + 18446744073709551432#64, 184), (x + 8#64, 32)]
 
 /-- The ranges that it relies on. The view is at `v`. -/
-abbrev connectHolds (x v : Word) : List (Word × Nat) :=
+abbrev connectTxHolds (x v : Word) : List (Word × Nat) :=
   [(x + 18446744073709551432#64, 184), (x + 8#64, 32), (v, 8)]
 
 /-- The coinbase flag of an entry. -/
@@ -36,7 +36,7 @@ theorem flag_first (e : CoinEntry) : 0 < (BitVec.ofNat 64 (flagByte e) &&& 1#64)
     decide
 
 /-- The slots of the frame and the arguments that stay. -/
-abbrev connectSlots (x v : Word) : List (Word × Nat) :=
+abbrev connectTxSlots (x v : Word) : List (Word × Nat) :=
   [(x + 18446744073709551432#64, 8), (x + 18446744073709551512#64, 24),
     (x + 18446744073709551592#64, 8), (x + 8#64, 32), (v, 8)]
 
@@ -53,25 +53,25 @@ structure SpentPushed (G : Program) (S : Given) (A : Activation) (x v : Word) (d
   /-- The slice header. -/
   header : q 6 = h
   /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new k
+  now : Now G S A (x + 18446744073709551432#64) depth (connectTxWrites x) (connectTxHolds x v) new k
     heap
   /-- The coins and the ids. -/
-  pool : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) hs heap
+  pool : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v) hs heap
   /-- They stay as they are. -/
   bytes : ∀ s ∈ hs, Same s m heap
   /-- The slice. -/
-  other : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) [(h, 24), (d, 40 * N)] heap
+  other : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v) [(h, 24), (d, 40 * N)] heap
   /-- It has one more coin. -/
   slice : SpentSlice G S heap h d l n N
   /-- The other slots stay. -/
-  slots : ∀ s ∈ connectSlots x v, Same s m heap
+  slots : ∀ s ∈ connectTxSlots x v, Same s m heap
 
 set_option maxRecDepth 65536 in
 /-- The copy of the coin into the array. -/
 theorem leads_spentCopy (code : Linked G.p BtcdCoinsRV64.image heap)
-    (now : Now G S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new k
-      heap)
-    (pool : Pool G S A (x + 18446744073709551432#64) (connectHolds x v)
+    (now : Now G S A (x + 18446744073709551432#64) depth (connectTxWrites x) (connectTxHolds x v)
+      new k heap)
+    (pool : Pool G S A (x + 18446744073709551432#64) (connectTxHolds x v)
       (hs ++ [(h, 24), (d, 40 * N)]) heap)
     (far : ∀ s ∈ hs, Away s [(h, 24), (d, 40 * N)])
     (frame : Owned G.p.readable G.p.writable 8 (x + 18446744073709551432#64, 184))
@@ -81,14 +81,14 @@ theorem leads_spentCopy (code : Linked G.p BtcdCoinsRV64.image heap)
     (data : readLE heap h 8 = d)
     (len : readLE heap (h + 8#64) 8 = BitVec.ofNat 64 (l.length + 1))
     (cap : readLE heap (h + 16#64) 8 = BitVec.ofNat 64 N) (before : Same (d, 40 * N) m heap)
-    (bytes : ∀ s ∈ hs, Same s m heap) (slots : ∀ s ∈ connectSlots x v, Same s m heap)
+    (bytes : ∀ s ∈ hs, Same s m heap) (slots : ∀ s ∈ connectTxSlots x v, Same s m heap)
     (saved : readLE heap (x + 18446744073709551576#64) 8 = a)
     (top : r 2 = x + 18446744073709551432#64) (thread : r 27 = G.thread) (at6 : r 6 = h)
     (at11 : r 11 = d + BitVec.ofNat 64 (40 * l.length))
     (at12 : r 12 = x + 18446744073709551536#64) :
     Leads G.p G.lib ⟨0x2f2652#64, r, heap⟩ fun t => t.pc = 0x2f267c#64 ∧
       SpentPushed G S A x v depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
-  delta connectWrites connectHolds connectSlots at *
+  delta connectTxWrites connectTxHolds connectTxSlots at *
   have still := now.world.still
   have skirts := now.skirts
   have cells := slice.cells

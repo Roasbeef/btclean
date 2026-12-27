@@ -28,7 +28,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word}
 /-- The transactions take at most this much from the heap. The view has at most `n` keys. -/
 def connectAllCost (G : Program) (V : CoinMapView) : List Tx → Nat → Nat
   | [], _ => 0
-  | tx :: txs, n => connectCost G V tx n + connectAllCost G V txs (n + tx.body.outputs.val.length)
+  | tx :: txs, n => connectTxCost G V tx n + connectAllCost G V txs (n + tx.body.outputs.val.length)
 
 /-- What the function keeps on its stack. The pointers to the transactions start at `d`. -/
 structure ConnectKept (u : Nat → Word) (height len : Nat) (d p : Word) (m : Memory) : Prop where

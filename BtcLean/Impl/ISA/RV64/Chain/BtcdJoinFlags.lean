@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
 import BtcLean.Impl.ISA.RV64.Chain.Go.Leaf
+import BtcLean.Impl.ISA.RV64.Chain.JoinRules
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 
 /-!

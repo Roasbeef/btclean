@@ -47,7 +47,7 @@ theorem next_word (low : n + 1 < 2 ^ 31) :
   omega
 
 /-- A 32-bit number stays the same if the code clears the upper half. -/
-theorem half_word (small : n < 2 ^ 32) :
+theorem half_value (small : n < 2 ^ 32) :
     BitVec.ofNat 64 n <<< 32 >>> 32 = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat]

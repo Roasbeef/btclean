@@ -23,7 +23,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : N
   {p : Word} {bs : List Word} {b : BtcLean.Block} {txs : List Tx}
   {p2sh segwit run der check csv : Prop} [Decidable p2sh] [Decidable segwit] [Decidable run]
   [Decidable der] [Decidable check] [Decidable csv] {h : BlockHeader} {l : List BlockHeader}
-  {active : Word → List BlockHeader → Prop}
+  {active : Word → List BlockHeader → Prop} {seen : List BlockHeader → Prop}
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {q : Nat → Word}
 
 /-- The function returns no error. The view has the coins behind the block and the hash of the
@@ -49,7 +49,7 @@ theorem view_away {A : Activation} {x v : Word} {rs : List (Word × Nat)} {m : M
 
 set_option maxRecDepth 65536 in
 /-- The function copies the hash and returns. -/
-theorem leads_joinLast (lib : CoinRuntime G V) (states : DeploymentStates G S D (u 10) active)
+theorem leads_joinLast (lib : CoinRuntime G V) (states : DeploymentStates G S D (u 10) seen active)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
     (place : Owned G.p.readable G.p.writable 8 (u 13 + 8#64, 32))
     (away : Separate (joinWrites (u 2) (u 13)) [(u 13, 8)])
@@ -99,7 +99,7 @@ theorem leads_joinLast (lib : CoinRuntime G V) (states : DeploymentStates G S D 
 set_option maxRecDepth 65536 in
 /-- The function checks the scripts. -/
 theorem leads_joinScripts [Decidable (active 4#64 l)] {deep : Nat} {price : BtcLean.Block → Nat}
-    (lib : CoinRuntime G V) (states : DeploymentStates G S D (u 10) active)
+    (lib : CoinRuntime G V) (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
     (scripts_ : ScriptStates G S V D (u 10) deep price)
     (deep₁ : D.deep ≤ depth) (deep₂ : deep ≤ depth) (cheap : D.cost + price b ≤ k)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
@@ -145,7 +145,7 @@ theorem leads_joinScripts [Decidable (active 4#64 l)] {deep : Nat} {price : BtcL
   have skirts := now.skirts
   go_run
   refine leads_askDeployment (ds := ds) (ks := hs ++ ks) (hl := l) states now dpool
-    (pool.join others) off holds ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
+    (pool.join others) off holds ?_ ?_ here ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     go_next v last ⟨all, bytes, ⟨ds', holds, dpool, off, live⟩, error, tap⟩
     obtain ⟨pool, others⟩ := all.split

@@ -7,8 +7,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
 
   Checked claims:
   * `keep_keep`: a run can add inputs in two steps.
-  * `Extends.ids`: the transactions of a block and their ids stay in memory.
-  * `Extends.blockCoins`: so do the coins of a view.
+  * `Extends.blockBox`: a block of btcutil stays in memory.
+  * `Extends.blockCoins`: so do the coins of a view and the ids of the transactions.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -25,6 +25,20 @@ theorem keep_keep : (S.keep m N).keep heap N' = S.keep heap (N ++ N') := by
   congr 1
   funext x
   simp only [List.mem_append, or_and_right, exists_or, or_assoc]
+
+/-- A block of btcutil stays in memory. -/
+theorem Extends.blockBox (e : Extends S S') (h : BlockBoxAt G S b B) : BlockBoxAt G S' b B where
+  shown := h.shown
+  own := e.within h.own
+  own' := e.within h.own'
+  msg := by
+    rw [e.data h.own]
+    exact e.block h.msg
+  count := e.slice (h.own'.part (by region)) h.count
+  txs := by
+    rw [e.data (h.own'.part (by region))]
+    exact e.pointers (fun _ _ => e.box) h.txs
+  complete := (e.read (h.own'.part (by region))).trans h.complete
 
 /-- The transactions of a block stay in memory. -/
 theorem Extends.ids (e : Extends S S') (h : IdsAt G S m bs vs txs) : IdsAt G S' m bs vs txs :=

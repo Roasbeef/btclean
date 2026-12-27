@@ -3,8 +3,11 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSequenceNode
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockCoins
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolBox
+import BtcLean.Impl.ISA.RV64.Chain.LockKept
+import BtcLean.Impl.ISA.RV64.Chain.LockState
 import BtcLean.Impl.ISA.RV64.Chain.LockWords
 import BtcLean.Impl.ISA.RV64.Chain.SequenceCode
+import BtcLean.Impl.ISA.RV64.Chain.SequenceLockAt
 
 /-!
   # The lock of one input in btcd's calcSequenceLock on RV64
@@ -20,53 +23,6 @@ open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
-
-/-- What `calcSequenceLock` writes besides the maps. The lock is at `a`. -/
-abbrev lockWrites (x a : Word) : List (Word × Nat) :=
-  [(a, 16), (x + 18446744073709551392#64, 224), (x + 8#64, 40)]
-
-/-- What it relies on. The view is at `v`. -/
-abbrev lockHolds (x v a : Word) : List (Word × Nat) :=
-  [(a, 16), (x + 18446744073709551392#64, 224), (x + 8#64, 40), (v, 8)]
-
-/-- The state of `calcSequenceLock`. -/
-structure LockState (G : Program) (S : Given) (V : CoinMapView) (A : Activation) (x v a : Word)
-    (depth k : Nat) (p : Word) (bs : List Word) (txs : List Tx) (hs ks : List (Word × Nat))
-    (t : CoinTable) (n : Nat) (heap : Memory) : Prop where
-  /-- The code. -/
-  code : SequenceCode G.p heap
-  /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551392#64) depth (lockWrites x a) (lockHolds x v a) [(a, 16)]
-    k heap
-  /-- The function owns the coins and other ranges. -/
-  pool : Pool G S A (x + 18446744073709551392#64) (lockHolds x v a) (hs ++ ks) heap
-  /-- The coins and the ids. -/
-  coins : BlockCoins G S V heap p bs txs hs t n
-
-/-- What the function keeps on its stack. -/
-structure LockKept (u : Nat → Word) (a : Word) (p : Word) (len : Nat) (m : Memory) : Prop where
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551392#64) 8 = u 1
-  /-- The block. -/
-  node : readLE m (u 2 + 16#64) 8 = u 11
-  /-- The transaction. -/
-  tx : readLE m (u 2 + 24#64) 8 = u 12
-  /-- The view. -/
-  view : readLE m (u 2 + 32#64) 8 = u 13
-  /-- The lock. -/
-  lock : readLE m (u 2 + 18446744073709551520#64) 8 = a
-  /-- The number of inputs. -/
-  count : readLE m (u 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 len
-  /-- The map of the view. -/
-  map : readLE m (u 13) 8 = p
-
-/-- The structure at `a` has the pair of a height and a time. -/
-structure SequenceLockAt (m : Memory) (a : Word) (pair : Int × Int) : Prop where
-  /-- The time. -/
-  time : readLE m a 8 = BitVec.ofInt 64 pair.2
-  /-- The height. -/
-  height : BitVec.signExtend 64 (BitVec.setWidth 32 (readLE m (a + 8#64) 4)) =
-    BitVec.ofInt 64 pair.1
 
 variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start : Memory}
   {ws hs ks : List (Word × Nat)} {cost depth k height n len : Nat} {p a : Word} {bs : List Word}

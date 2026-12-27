@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdPrecise
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProgramInfo
+import BtcLean.Impl.ISA.RV64.Chain.WitnessCountState
 
 /-!
   # btcd's count for a witness program behind a script hash on RV64
@@ -18,32 +19,6 @@ open Wide
 
 variable {G : Program} {S : Given} {r u : Nat → Word} {m start : Memory} {cap : Nat}
   {script key : List UInt8} {flags : Flags} {witness : WitnessStack}
-
-/-- The function `GetWitnessSigOpCount` runs for a caller with the registers `u` and the memory
-`start`. -/
-structure WitnessCountState (G : Program) (S : Given) (u : Nat → Word) (start m : Memory) :
-    Prop where
-  /-- The jumps to other packages. -/
-  jumps : Linked G.p BtcdJumpsRV64.image m
-  /-- The tokenizer. -/
-  tokens : Linked G.p BtcdSigOpsRV64.image m
-  /-- The functions for scripts. -/
-  code : Linked G.p BtcdScriptRV64.image m
-  /-- The storage of the function. -/
-  now : Now G S ⟨u 2, [(u 2 + 8#64, 72)], 6 * G.fee, start⟩
-    (u 2 + 18446744073709551560#64) (G.deep + 352)
-    [(u 2 + 18446744073709551560#64, 56), (u 2 + 8#64, 72)]
-    [(u 2 + 18446744073709551560#64, 56), (u 2 + 8#64, 72)] [] (6 * G.fee) m
-  /-- The frame. -/
-  frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551560#64, 56)
-  /-- The place for the arguments. -/
-  args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 72)
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551560#64) 8 = u 1
-  /-- It is even. -/
-  link : (u 1).toNat % 2 = 0
-  /-- The register of the goroutine. -/
-  thread : u 27 = G.thread
 
 /-- The scripts and the witness are arguments of the function. -/
 structure WitnessArgs (G : Program) (S : Given) (u : Nat → Word) (script key : List UInt8)
