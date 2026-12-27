@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Table.Framed
+import BtcLean.Impl.ISA.RV64.Chain.NameRegs
 
 /-!
 # The frame of a function that returns a block
@@ -10,12 +11,11 @@ Checked claims:
 
 * `Framed.held`: a frame has these parts.
 * `FrameHeld.upper`, `FrameHeld.after`: they survive a step that keeps the bytes of the frame.
-* `leads_known`: a proof may forget the exact registers.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
@@ -65,10 +65,5 @@ theorem FrameHeld.after (h : FrameHeld p lib H cell depth guard saves same r u h
     (top : w 2 = u 2) (kept : Keeps same w u)
     (fit : ∀ q ∈ (guard, 0) :: saves, 8 ≤ q.1 ∧ q.1 ≤ depth := by decide) :
     FrameHeld p lib H cell depth guard saves same r w out := h.upper still copy top kept fit
-
-/-- Replace the registers by variables of which only the listed facts are known. -/
-theorem leads_known {known : (Nat → Word) → Prop} {pc : Word} {post : State → Prop} (now : known r)
-    (k : ∀ q, known q → Leads p lib ⟨pc, q, m⟩ post) : Leads p lib ⟨pc, r, m⟩ post :=
-  k r now
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -455,6 +455,8 @@ CoreLinksRV64	coreRV64	EntryHash	_ZNK11CBlockIndex12GetBlockHashEv.isra.0	0x2c29
 CoreLinksRV64	coreRV64	GetBestBlock	_ZNK15CCoinsViewCache12GetBestBlockEv	-	-
 CoreLinksRV64	coreRV64	SetBestBlock	_ZN15CCoinsViewCache12SetBestBlockERK7uint256	-	-
 CoreLinksRV64	coreRV64	UndoDispose	_ZNSt6vectorI7CTxUndoSaIS0_EED1Ev	-	-
+CoreSizesRV64	coreRV64	MostSpent	-	0x93cb40	8
+CoreSizesRV64	coreRV64	MostUndo	-	0x8f7358	8
 CoreCoinsAMD64	coreAMD64	FetchCoin	_ZNK15CCoinsViewCache9FetchCoinERK9COutPoint	-	-
 CoreCoinsAMD64	coreAMD64	AccessCoin	_ZNK15CCoinsViewCache10AccessCoinERK9COutPoint	-	-
 CoreCoinsAMD64	coreAMD64	HaveCoin	_ZNK15CCoinsViewCache8HaveCoinERK9COutPoint	-	-

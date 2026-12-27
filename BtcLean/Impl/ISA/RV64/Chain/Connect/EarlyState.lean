@@ -12,6 +12,8 @@ Checked claims:
 
 * `EarlyState.call`, `EarlyState.beside`, `EarlyState.stores`: the state survives calls and stores
   that leave the arguments, the saved registers and the caches for scripts alone.
+* `early_calls`, `early_slots`, `early_locals`, `early_outside`: the ranges that a
+  step may change.
 * `EarlyState.copy`: other parts of the stack keep their bytes too.
 -/
 
@@ -46,6 +48,26 @@ structure EarlyState (V : CoinView p H) (lib : Library) (cell : Word) (r : Nat �
 /-- A range that a step before the loop may change. -/
 def Early (r : Nat → Word) (S : List (Word × Nat)) (q : Word × Nat) : Prop :=
   Part q (connectStack r) ∧ (∀ z ∈ entryFixed r, Apart q z) ∨ ∃ s ∈ S, Part q s
+
+private theorem early_apart {q z : Word × Nat} (part : Part q z)
+    (gaps : ∀ y ∈ entryFixed r, Apart z y) (inside : Part z (connectStack r)) : Early r S q :=
+  .inl ⟨part.trans inside, fun y mem => (gaps y mem).mono part⟩
+
+/-- A range in the stack of the called functions or in the lowest words of the frame. -/
+theorem early_calls {q : Word × Nat} (part : Part q (r 2 - 1051696#64, 1048600)) : Early r S q :=
+  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+
+/-- A range in the four words between the object and the option. -/
+theorem early_slots {q : Word × Nat} (part : Part q (r 2 - 3088#64, 32)) : Early r S q :=
+  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+
+/-- A range among the other local objects. -/
+theorem early_locals {q : Word × Nat} (part : Part q (r 2 - 3040#64, 2920)) : Early r S q :=
+  early_apart part (by unfold entryFixed; rv_each ⟨by region, by region, by region⟩) (by region)
+
+/-- A range in an object of the caller. -/
+theorem early_outside {q z : Word × Nat} (mem : z ∈ S) (part : Part q z) : Early r S q :=
+  .inr ⟨z, mem, part⟩
 
 /-- A part of the stack keeps its bytes when no changed range hits it. -/
 theorem EarlyState.copy {q : Word × Nat} (h : EarlyState V lib cell r K S F m coins spent F' G heap)
