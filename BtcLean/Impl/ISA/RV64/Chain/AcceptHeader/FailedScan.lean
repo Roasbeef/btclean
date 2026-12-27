@@ -79,7 +79,8 @@ theorem scan_failed (now : Inside p lib H cell x R d [] r m heap)
       Inside p lib H cell x R d [] r m out ∧ FreshState p H (r 12) out := by
     have step : Since H [] [deep r] 0 heap out :=
       (Since.changes changes (List.forall_mem_singleton.mpr (taken_part (now.under site)
-        (show Part (r 2 - 576#64, 32) (r 2 - 17792#64, 17248) by region)))).parts (List.forall_mem_singleton.mpr ⟨_, .head _, part⟩)
+        (show Part (r 2 - 576#64, 32) (r 2 - 17792#64, 17248) by region)))).parts
+          (List.forall_mem_singleton.mpr ⟨_, .head _, part⟩)
     have after := now.quiet site all step (changes_frozen changes (by simpa using by region))
     exact ⟨after, after.fresh site fresh (step.copy fresh.taken (List.forall_mem_singleton.mpr
       (site.stateGap.mono (by region))))⟩
@@ -131,7 +132,8 @@ theorem scan_failed (now : Inside p lib H cell x R d [] r m heap)
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, hold, bytes, null⟩ := now.frame.host
   rv_call (leads_ancestorOf (es := I.branch y) (h := (I.below z).length) (cell := cell)
     now.frame.host now.frame.code.checks.header now.frame.code.index (chain := chain)
-      (some := by simp [HeaderIndex.branch]) (tip := by simp only [↓readPut]; rfl)) with q out changes found
+      (some := by simp [HeaderIndex.branch]) (tip := by simp only [↓readPut]; rfl))
+    with q out changes found
   rw [low'] at changes
   obtain ⟨now, fresh⟩ := quiet out changes
   have regs : Regs cell c r q := ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
