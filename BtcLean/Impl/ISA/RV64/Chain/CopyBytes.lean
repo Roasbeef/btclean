@@ -55,7 +55,7 @@ theorem Written.next {src : Word} {i : Nat} (h : Written d data i heap) (lt : i 
 
 /-- The registers that the loop keeps. -/
 def copyKept : List Nat :=
-  [1, 2, 3, 4, 8, 9, 10, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+  [1, 2, 3, 4, 8, 9, 10, 11, 12, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
 /-- The end of one round. -/
 def CopyRound (d src head done : Word) (n i : Nat) (u : Nat → Word) (heap : Memory)
