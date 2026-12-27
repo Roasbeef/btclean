@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.RV64.Parse.ReadBytes
 import BtcLean.Impl.ISA.RV64.Parse.ScriptLayout
 import BtcLean.Impl.ISA.RV64.Parse.WordRead
@@ -6,8 +7,9 @@ import BtcLean.Impl.ISA.RV64.Parse.WordRead
   # Transaction inputs that are read
 
   Checked claims:
-  * `made_input`: a hash, two numbers and a finished script are a finished
-    input. Its witness stack is still empty.
+  * `made_input`: a hash, two numbers, a finished script and three zero words
+    are a finished input without a witness stack.
+  * `header_zero`, `zero_header`: three zero words are 24 zero bytes.
   * `input_none`, `input_some`: the parts of an input in the stream decide the
     result of the decoder.
 -/
@@ -21,27 +23,58 @@ open BtcLean.Serialize
 open CoreSpend (Data)
 open Chain Wide
 
-/-- An input record whose witness stack has no items and no block. -/
-structure NewInputAt (p : Permissions) (a : Word) (x : TxIn) (m : Memory) : Prop where
-  /-- The input. -/
-  input : InputAt p a x m
-  /-- The start of the items. -/
-  first : readLE m (a + 80#64) 8 = 0#64
-  /-- Their end. -/
-  last : readLE m (a + 88#64) 8 = 0#64
-  /-- The end of the block. -/
-  stop : readLE m (a + 96#64) 8 = 0#64
-
 /-- An input record of 104 bytes. Four bytes behind the number of the output and
-four bytes behind the sequence number are padding. -/
+four bytes behind the sequence number are padding. The header of the witness
+stack behind them is zero. -/
 def inputLayout : Layout TxIn where
-  holds := NewInputAt
+  holds := InputAt
   step := 104
   live i := i < 36 ∨ 40 ≤ i ∧ i < 76 ∨ 80 ≤ i
-  mono t h := { h with input := t.input h.input }
+  core i := i < 36 ∨ 40 ≤ i ∧ i < 76
+  within := fun own => own.imp_right .inl
+  extra f := ∀ i < 24, f (80 + i) = 0#8
+  moves := fun same zero i lt => (same _ (by omega) (.inr (.inr (by omega)))).trans (zero i lt)
+  mono := Tighter.input
 
 variable {p : Permissions} {H : Heap (Data p)} {far : Word → Prop} {a : Word} {x : TxIn}
   {m : Memory} {bs rest xs : List UInt8}
+
+/-- Three zero words are 24 zero bytes. -/
+theorem header_zero (first : readLE m (a + 80#64) 8 = 0#64) (last : readLE m (a + 88#64) 8 = 0#64)
+    (stop : readLE m (a + 96#64) 8 = 0#64) (i : Nat) (lt : i < 24) :
+    m (a + word (80 + i)) = 0#8 := by
+  have byte (o j : Nat) (zero : readLE m (a + BitVec.ofNat 64 o) 8 = 0#64) (small : j < 8) :
+      m (a + word (o + j)) = 0#8 := by
+    have := readLE_byte m (a + BitVec.ofNat 64 o) (w := 8) (le_refl _) small
+    rw [zero] at this
+    rw [word, BitVec.ofNat_add, ← BitVec.add_assoc]
+    exact this.symm.trans (by simp)
+  by_cases one : i < 8
+  · exact byte 80 i first one
+  by_cases two : i < 16
+  · rw [show 80 + i = 88 + (i - 8) by omega]
+    exact byte 88 (i - 8) last (by omega)
+  · rw [show 80 + i = 96 + (i - 16) by omega]
+    exact byte 96 (i - 16) stop (by omega)
+
+/-- And 24 zero bytes are three zero words. -/
+theorem zero_header (all : ∀ i < 24, m (a + word (80 + i)) = 0#8) :
+    readLE m (a + 80#64) 8 = 0#64 ∧ readLE m (a + 88#64) 8 = 0#64 ∧
+      readLE m (a + 96#64) 8 = 0#64 := by
+  have read (o : Nat) (low : o + 8 ≤ 24) : readLE m (a + BitVec.ofNat 64 (80 + o)) 8 = 0#64 := by
+    have bytes (j : Nat) (lt : j < 8) : m (a + BitVec.ofNat 64 (80 + o) + BitVec.ofNat 64 j) = 0#8 := by
+      have := all (o + j) (by omega)
+      rwa [word, ← Nat.add_assoc, BitVec.ofNat_add, ← BitVec.add_assoc] at this
+    have := bytes 0 (by decide)
+    have := bytes 1 (by decide)
+    have := bytes 2 (by decide)
+    have := bytes 3 (by decide)
+    have := bytes 4 (by decide)
+    have := bytes 5 (by decide)
+    have := bytes 6 (by decide)
+    have := bytes 7 (by decide)
+    simp_all [readLE]
+  exact ⟨read 0 (by decide), read 8 (by decide), read 16 (by decide)⟩
 
 /-- The parts of a finished input. -/
 theorem made_input (txid : Spells a x.prevout.txid.bytes m)
@@ -50,23 +83,21 @@ theorem made_input (txid : Spells a x.prevout.txid.bytes m)
     (sequence : readLE m (a + 72#64) 4 = x.sequence.toBitVec.setWidth 64)
     (first : readLE m (a + 80#64) 8 = 0#64) (last : readLE m (a + 88#64) 8 = 0#64)
     (stop : readLE m (a + 96#64) 8 = 0#64) : Made H inputLayout far a x m := by
-  obtain ⟨parts, fresh, all⟩ := script
-  refine ⟨parts, fresh, fun b out record moved keep => ?_⟩
+  obtain ⟨_, parts, fresh, all⟩ := script
+  refine ⟨header_zero first last stop, parts, fresh, fun b out record moved keep => ?_⟩
   have record : Shown p.readable 8 (b, 104) := record
   have part : Part (b + 40#64, 32) (b, 104) := part_slice (o := 40) (by decide)
   have field (o k : Nat) (fit : o + k ≤ 104) (own : ∀ i, o ≤ i → i < o + k →
-      i < 36 ∨ 40 ≤ i ∧ i < 76 ∨ 80 ≤ i) :
+      i < 36 ∨ 40 ≤ i ∧ i < 76) :
       readLE out (b + word o) k = readLE m (a + word o) k := moved.field o k fit own
   have inner : Shown p.readable 8 (b + 40#64, 32) := ⟨by
     have := record.aligned
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this ⊢
     omega, (shown_slice (o := 40) record (by decide)).read⟩
   have length := x.prevout.txid.length_val
-  refine ⟨⟨shut_given record fun _ => .inr, ?_, (field 32 4 (by decide) (by omega)).trans vout,
+  refine ⟨shut_given record fun _ => .inr, ?_, (field 32 4 (by decide) (by omega)).trans vout,
     Tighter.script (shut_tighter ?_) (all _ out inner (fun i lt _ => ?_) keep),
-    (field 72 4 (by decide) (by omega)).trans sequence⟩,
-    (field 80 8 (by decide) (by omega)).trans first, (field 88 8 (by decide) (by omega)).trans last,
-    (field 96 8 (by decide) (by omega)).trans stop⟩
+    (field 72 4 (by decide) (by omega)).trans sequence⟩
   · have := moved.spells (bytes := x.prevout.txid.bytes) 0
       (by change _ ≤ 104; rw [Hash256.bytes, length]; decide)
       (fun i _ lt => .inl (by rw [Hash256.bytes, length] at lt; omega)) (by simpa [word] using txid)
@@ -75,7 +106,7 @@ theorem made_input (txid : Spells a x.prevout.txid.bytes m)
     · exact .inl mem
     · exact .inr (part y hit)
   · have lt : i < 32 := lt
-    have byte := moved (40 + i) (by change 40 + i < 104; omega) (.inr (.inl (by omega)))
+    have byte := moved (40 + i) (by change 40 + i < 104; omega) (.inr (by omega))
     rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at byte
 
 /-- The decoder of an input. -/

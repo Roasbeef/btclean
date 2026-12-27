@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {far : Word → Prop} {a d : Word
 theorem made_short (few : bytes.length ≤ 28)
     (size : readLE m (a + 28#64) 4 = BitVec.ofNat 64 bytes.length) (text : Spells a bytes m) :
     Made H scriptLayout far a bytes m := by
-  refine ⟨fun _ => False, fun _ no => no.elim, fun b out shown moved _ => ?_⟩
+  refine ⟨trivial, fun _ => False, fun _ no => no.elim, fun b out shown moved _ => ?_⟩
   have shown : Shown p.readable 8 (b, 32) := shown
   have top : b.toNat + 32 ≤ 2 ^ 64 := shown.read.1
   have size' := (moved.field 28 4 (by decide) fun _ _ _ => trivial).trans size
@@ -48,7 +48,7 @@ theorem made_long (small : bytes.length < 2 ^ 31) (ptr : readLE m a 8 = d)
     (text : Spells d bytes m) (shown : Shown p.readable 1 (d, bytes.length))
     (fits : d.toNat + bytes.length < 2 ^ 64) (own : H.Owned m d bytes.length)
     (new : ∀ x, Hits (d, bytes.length) x → ¬far x) : Made H scriptLayout far a bytes m := by
-  refine ⟨Hits (d, bytes.length), fun x hit => ⟨own.hit (r := (d, bytes.length)) hit, new x hit⟩,
+  refine ⟨trivial, Hits (d, bytes.length), fun x hit => ⟨own.hit (r := (d, bytes.length)) hit, new x hit⟩,
     fun b out record moved keep => ?_⟩
   have size' := (moved.field 28 4 (by decide) fun _ _ _ => trivial).trans size
   have ptr' := moved.field 0 8 (by decide) fun _ _ _ => trivial

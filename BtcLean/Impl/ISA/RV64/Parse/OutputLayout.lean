@@ -33,8 +33,8 @@ variable {p : Permissions} {H : Heap (Data p)} {far : Word → Prop} {a : Word} 
 theorem made_output (value : readLE m a 8 = x.value.toBitVec)
     (script : Made H scriptLayout far (a + 8#64) x.scriptPubKey.code.val m) :
     Made H outputLayout far a x m := by
-  obtain ⟨parts, fresh, all⟩ := script
-  refine ⟨parts, fresh, fun b out record moved keep => ?_⟩
+  obtain ⟨_, parts, fresh, all⟩ := script
+  refine ⟨trivial, parts, fresh, fun b out record moved keep => ?_⟩
   have record : Shown p.readable 8 (b, 40) := record
   have part : Part (b + 8#64, 32) (b, 40) := part_slice (o := 8) (by decide)
   have value' := moved.field 0 8 (by decide) fun _ _ _ => trivial

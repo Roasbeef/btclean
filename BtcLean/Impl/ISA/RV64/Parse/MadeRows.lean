@@ -116,13 +116,13 @@ theorem made_vector (eight : L.step % 8 = 0) (first : readLE m h 8 = b)
     (own : H.Owned m b (L.step * xs.length))
     (new : ∀ y, Hits (b, L.step * xs.length) y → ¬far y) :
     Made H (vectorLayout L) far h xs m := by
-  choose parts fresh all using rows
-  refine ⟨fun y => Hits (b, L.step * xs.length) y ∨ ∃ i lt, parts i lt y, ?_,
+  choose extra parts fresh all using rows
+  refine ⟨trivial, fun y => Hits (b, L.step * xs.length) y ∨ ∃ i lt, parts i lt y, ?_,
     fun a out record moved keep => ?_⟩
   · rintro y (hit | ⟨i, lt, mem⟩)
     · exact ⟨own.hit (r := (b, L.step * xs.length)) hit, new y hit⟩
     · exact fresh i lt y mem
-  · have live (i : Nat) (lt : i < 16) : (vectorLayout L).live i := lt
+  · have live (i : Nat) (lt : i < 16) : (vectorLayout L).core i := lt
     have first' := moved.field 0 8 (by change 0 + 8 ≤ 24; decide) fun i _ lt =>
       live i (by omega)
     have last' := moved.field 8 8 (by change 8 + 8 ≤ 24; decide) fun i _ lt =>

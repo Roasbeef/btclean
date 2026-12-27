@@ -33,8 +33,9 @@ def Moved (live : Nat → Prop) (step : Nat) (m out : Memory) (b a : Word) : Pro
 `far`. -/
 def Made {p : Permissions} {α : Type} (H : Heap (Data p)) (L : Layout α) (far : Word → Prop)
     (a : Word) (x : α) (m : Memory) : Prop :=
+  L.extra (fun i => m (a + word i)) ∧
   ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬far y) ∧
-    ∀ b out, Shown p.readable 8 (b, L.step) → Moved L.live L.step m out b a →
+    ∀ b out, Shown p.readable 8 (b, L.step) → Moved L.core L.step m out b a →
       (∀ y, parts y → out y = m y) →
       L.holds (shut p fun y => parts y ∨ Hits (b, L.step) y) b x out
 
@@ -74,7 +75,7 @@ theorem Moved.spells {bytes : List UInt8} (h : Moved live n m heap b a) (o : Nat
 theorem Made.now (h : Made H L far a x m) (shown : Shown p.readable 8 (a, L.step)) :
     ∃ parts : Word → Prop, (∀ y, parts y → H.taken m y ∧ ¬far y) ∧
       L.holds (shut p fun y => parts y ∨ Hits (a, L.step) y) a x m := by
-  obtain ⟨parts, fresh, all⟩ := h
+  obtain ⟨extra, parts, fresh, all⟩ := h
   exact ⟨parts, fresh, all a m shown (fun _ _ _ => rfl) fun _ _ => rfl⟩
 
 /-- A copy of the record represents the same value. The step in between may
@@ -82,22 +83,22 @@ have returned blocks, but not those of the record. -/
 theorem Made.move (h : Made H L far a x m) (moved : Moved L.live L.step m heap b a)
     (same : ∀ y, H.taken m y → ¬far y → heap y = m y ∧ H.taken heap y) :
     Made H L far b x heap := by
-  obtain ⟨parts, fresh, all⟩ := h
-  refine ⟨parts, fun y mem => ⟨(same y (fresh y mem).1 (fresh y mem).2).2, (fresh y mem).2⟩,
-    fun b' out shown moved' keep => all b' out shown (moved'.trans moved) fun y mem => ?_⟩
+  obtain ⟨extra, parts, fresh, all⟩ := h
+  refine ⟨L.moves (fun i lt own => moved i lt own) extra, parts, fun y mem => ⟨(same y (fresh y mem).1 (fresh y mem).2).2, (fresh y mem).2⟩,
+    fun b' out shown moved' keep => all b' out shown (moved'.trans fun i lt own => moved i lt (L.within own)) fun y mem => ?_⟩
   exact (keep y mem).trans (same y (fresh y mem).1 (fresh y mem).2).1
 
 /-- A smaller set to avoid. -/
 theorem Made.away (h : Made H L far a x m) (sub : ∀ y, set y → far y) :
     Made H L set a x m := by
-  obtain ⟨parts, fresh, all⟩ := h
-  exact ⟨parts, fun y mem => ⟨(fresh y mem).1, fun own => (fresh y mem).2 (sub y own)⟩, all⟩
+  obtain ⟨extra, parts, fresh, all⟩ := h
+  exact ⟨extra, parts, fun y mem => ⟨(fresh y mem).1, fun own => (fresh y mem).2 (sub y own)⟩, all⟩
 
 /-- A larger set to avoid, if no byte of the difference is in use. -/
 theorem Made.avoid (h : Made H L far a x m)
     (sub : ∀ y, set y → far y ∨ ¬H.taken m y) : Made H L set a x m := by
-  obtain ⟨parts, fresh, all⟩ := h
-  refine ⟨parts, fun y mem => ⟨(fresh y mem).1, fun own => ?_⟩, all⟩
+  obtain ⟨extra, parts, fresh, all⟩ := h
+  refine ⟨extra, parts, fun y mem => ⟨(fresh y mem).1, fun own => ?_⟩, all⟩
   rcases sub y own with own | free
   · exact (fresh y mem).2 own
   · exact free (fresh y mem).1
