@@ -218,6 +218,8 @@ import BtcLean.Impl.ISA.RV64.Chain.HashPairs
 import BtcLean.Impl.ISA.RV64.Chain.GrowHashes
 import BtcLean.Impl.ISA.RV64.Chain.MerkleFrame
 import BtcLean.Impl.ISA.RV64.Chain.MerkleScan
+import BtcLean.Impl.ISA.RV64.Chain.MerkleRound
+import BtcLean.Impl.ISA.RV64.Chain.MerkleRoot
 import BtcLean.Impl.ISA.Symbolic.Regions
 import BtcLean.Impl.ISA.Symbolic.Reads
 import BtcLean.Impl.ISA.Symbolic.Number

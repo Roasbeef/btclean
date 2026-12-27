@@ -74,6 +74,12 @@ theorem taken_part {k : Nat} (h : H.Owned m a n) (part : Part (b, k) (a, n)) : H
 theorem fixed_copy (same : Frozen p m heap) (fixed : Fixed p.writable (a, n)) :
     Copy m heap a a n := fun _ lt => same _ (fixed _ (hits_offset lt))
 
+/-- Changes to writable ranges keep the bytes that the program never writes. -/
+theorem changes_frozen (h : Changes rs m heap) (own : ∀ q ∈ rs, Span p.writable q.1 q.2) :
+    Frozen p m heap := fun x fixed => h x fun q mem => Nat.not_lt.mp fun hit => by
+  obtain ⟨i, lt, rfl⟩ := Hits.offset (r := q) hit
+  exact fixed ((own q mem).2 i lt)
+
 /-- A return through the link register with the caller's registers. -/
 theorem handed_back {x : Word} (link : (r 1).toNat % 2 = 0) (at_ : x = r 1) (top : u 2 = r 2)
     (kept : Keeps saved u r) (keeps : H.Keeps rs m heap) (ok : out u heap) :

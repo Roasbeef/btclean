@@ -104,8 +104,9 @@ structure Level (p : Permissions) (H : Heap (Data p)) (v b : Word) (n cap : Nat)
   blocks : ∀ a k, H.block m a k → a ≠ b → H.block heap a k
   /-- The function takes at most one block of twice the size. -/
   room : ∀ k, H.room m (k + units (64 * n)) → H.room heap k
-  /-- There is place for one more hash, or the vector has not grown yet. -/
-  spare : xs.length < size ∨ xs.length = n ∧ c = b ∧ ∀ k, H.room m k → H.room heap k
+  /-- An odd level has place for one more hash, or the vector has not grown yet. -/
+  spare : xs.length % 2 = 1 → xs.length < size ∨
+    xs.length = n ∧ c = b ∧ ∀ k, H.room m k → H.room heap k
   /-- There are not too many hashes. -/
   short : 32 * xs.length ≤ largeLimit
 
@@ -120,8 +121,8 @@ theorem Level.changes {c : Word} {size : Nat} (h : Level p H v b n cap r m c siz
     (first : readLE out v 8 = c)
     (last : readLE out (v + 8#64) 8 = c + BitVec.ofNat 64 (32 * ys.length))
     (full : readLE out (v + 16#64) 8 = c + BitVec.ofNat 64 (32 * size)) (row : Hashes c ys out)
-    (fit : ys.length ≤ xs.length)
-    (spare : ys.length < size ∨ ys.length = n ∧ xs.length = n) :
+    (fit : ys.length ≤ size) (short : 32 * ys.length ≤ largeLimit)
+    (spare : ys.length % 2 = 1 → ys.length < size ∨ ys.length = n ∧ xs.length = n) :
     Level p H v b n cap r m c size ys out := by
   have own : ∀ q ∈ [(v, 24), (c, 32 * size), (r 2 - 4320#64, 4320)], H.Owned heap q.1 q.2 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
@@ -131,10 +132,10 @@ theorem Level.changes {c : Word} {size : Nat} (h : Level p H v b n cap r m c siz
     · exact Heap.block_owned (h.row.live pos).2
   obtain ⟨taken, block, room'⟩ := Heap.same new own
   refine ⟨⟨first, last, full, h.row.own, h.row.wrap, fun pos =>
-    ⟨(h.row.live pos).1, block ▸ (h.row.live pos).2⟩, fit.trans h.row.fit, row⟩, h.from_,
+    ⟨(h.row.live pos).1, block ▸ (h.row.live pos).2⟩, fit, row⟩, h.from_,
     fun i lt => taken ▸ h.stack i lt, fun i lt => taken ▸ h.vector i lt, fun x own' gap => ?_,
     fun a k live ne => block ▸ h.blocks a k live ne, fun k all => room' ▸ h.room k all, ?_,
-    (Nat.mul_le_mul_left 32 fit).trans h.short⟩
+    short⟩
   · have old := h.keeps x own' gap
     refine ⟨(new x fun q mem => ?_).trans old.1, taken ▸ old.2⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -143,9 +144,10 @@ theorem Level.changes {c : Word} {size : Nat} (h : Level p H v b n cap r m c siz
     · refine Nat.not_lt.mp fun hit => ?_
       exact absurd (h.from_ x hit own') (Nat.not_lt.mpr (gap _ (.tail _ (.head _))))
     · exact gap _ (.tail _ (.tail _ (.head _)))
-  · rcases spare with less | ⟨now, before⟩
+  · intro odd
+    rcases spare odd with less | ⟨now, before⟩
     · exact .inl less
-    · refine h.spare.imp (fun less => ?_) fun old =>
+    · refine (h.spare (by omega)).imp (fun less => ?_) fun old =>
         ⟨now, old.2.1, fun k all => room' ▸ old.2.2 k all⟩
       omega
 
@@ -176,18 +178,20 @@ theorem hashes_copy {c d : Word} (h : Hashes d xs m) (copy : Copy m heap c d (32
 /-- The move to a block of twice the size. The new hash was at the end of the
 row. -/
 theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
-    (h : Level p H v b n cap r m c size xs heap) (some : 1 < xs.length)
-    (full : ¬xs.length < size)
-    (keeps : H.Keeps [(v, 24), (c, 32 * size), (q 2 - 4208#64, 4208)] heap out)
-    (part : Part (q 2 - 4208#64, 4208) (r 2 - 4320#64, 4320))
-    (q12 : q 12 = c + BitVec.ofNat 64 (32 * (xs.length - 1)))
-    (done : Appended H v c d xs.length q heap out) (site : RootSite p H v b n cap r m)
+    (h : Level p H v b n cap r m c size xs heap) (odd : xs.length % 2 = 1)
+    (some : 1 < xs.length) (full : ¬xs.length < size)
+    (done : Appended H v c d xs.length q heap out)
+    (keeps : H.Keeps [(v, 24), (c, 32 * size), (r 2 - 112#64 - 4208#64, 4208)] heap out)
+    (q2 : q 2 = r 2 - 112#64) (q12 : q 12 = c + BitVec.ofNat 64 (32 * (xs.length - 1)))
+    (site : RootSite p H v b n cap r m)
     (offStack : Apart (c, 32 * size) (r 2 - 4320#64, 4320)) :
     Level p H v b n cap r m d (2 * xs.length) (xs ++ [xs[xs.length - 1]]) out := by
   obtain ⟨own, wrap, nonzero, live, free, first, last, third, copied, added, stack, vector, blocks,
     room⟩ := done
+  rw [q2] at stack
+  have part : Part (r 2 - 112#64 - 4208#64, 4208) (r 2 - 4320#64, 4320) := by region
   have double : 32 * (2 * xs.length) = 64 * xs.length := by omega
-  obtain less | ⟨now, rfl, before⟩ := h.spare
+  obtain less | ⟨now, rfl, before⟩ := h.spare odd
   · exact absurd less full
   have inUse (x : Word) (old : H.taken m x) (gap : ¬Hits (c, 32 * cap) x) : H.taken heap x := by
     by_cases one : Hits (v, 24) x
@@ -200,7 +204,7 @@ theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
   refine ⟨⟨first, by simpa using last, by rw [double]; exact third, by rw [double]; exact own,
     by rw [double]; exact wrap, fun _ => ⟨nonzero, by rw [double]; exact live⟩, by simp; omega,
     hashes_append (hashes_copy h.row.row copied) ?_⟩, fun x hit old => ?_, fun i lt => ?_, vector,
-    fun x own gap => ?_, fun a k live ne => ?_, fun k all => ?_, .inl (by simp; omega),
+    fun x own gap => ?_, fun a k live ne => ?_, fun k all => ?_, fun _ => .inl (by simp; omega),
     (by simp; omega : 32 * (xs ++ [xs[xs.length - 1]]).length ≤ 64 * n).trans site.small⟩
   · have := h.row.row (xs.length - 1) (by omega)
     refine spells_copy this ?_
@@ -208,8 +212,8 @@ theorem Level.grow {c d : Word} {size : Nat} {q : Nat → Word}
     rwa [q12] at added
   · by_contra gap
     exact free x (by rwa [double] at hit) (inUse x old gap)
-  · by_cases mine : Hits (q 2 - 4208#64, 4208) (r 2 - 4320#64 + word i)
-    · exact stack.hit (r := (q 2 - 4208#64, 4208)) mine
+  · by_cases mine : Hits (r 2 - 112#64 - 4208#64, 4208) (r 2 - 4320#64 + word i)
+    · exact stack.hit (r := (r 2 - 112#64 - 4208#64, 4208)) mine
     refine (keeps _ (h.stack i lt) (outside_iff.mpr fun q mem hit => ?_)).2
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl
@@ -241,8 +245,8 @@ theorem Level.quiet {c : Word} {size : Nat} (h : Level p H v b n cap r m c size 
     (h.apart site.stackTaken site.two.symm).symm.mono part
   have offVector : Apart (a, k) (v, 24) := site.one.mono part
   have object := site.vector
-  refine h.changes (changes_parts new ?_) ?_ ?_ ?_ (hashes_keep h.row.row new ?_) (Nat.le_refl _)
-    (h.spare.imp_right fun old => ⟨old.1, old.1⟩)
+  refine h.changes (changes_parts new ?_) ?_ ?_ ?_ (hashes_keep h.row.row new ?_) h.row.fit h.short
+    (fun odd => (h.spare odd).imp_right fun old => ⟨old.1, old.1⟩)
   · simpa using .inr (.inr part)
   · rw [← h.row.first]
     rv_fact
@@ -302,8 +306,8 @@ theorem RootSaved.changed {rs : List (Word × Nat)} (h : RootSaved p lib cell r 
   h.copied host code (changes_copy changes frame) (changes_copy changes guard)
 
 /-- The registers at the start of a round. `f` tells whether two neighbours
-were equal so far, and `k` is the number of hashes. -/
-structure RootRegs (cell v c : Word) (f : Bool) (k : Nat) (r u : Nat → Word) : Prop where
+were equal so far. -/
+structure RootRegs (cell v c : Word) (f : Bool) (r u : Nat → Word) : Prop where
   /-- The stack pointer. -/
   u2 : u 2 = r 2 - 112#64
   /-- The first hash. -/
@@ -320,8 +324,6 @@ structure RootRegs (cell v c : Word) (f : Bool) (k : Nat) (r u : Nat → Word) :
   u23 : u 23 = 1#64
   /-- The address of the guard. -/
   u24 : u 24 = cell
-  /-- The end of the hashes. -/
-  u26 : u 26 = c + BitVec.ofNat 64 (32 * k)
   /-- Registers that the function never touches. -/
   kept : Keeps [3, 4, 27] u r
 

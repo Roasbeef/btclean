@@ -108,4 +108,25 @@ theorem pairs_word (some : 1 < n) (small : 32 * n < 2 ^ 63) :
   congr 2
   omega
 
+/-- Half of an even number. -/
+theorem half_word {k : Nat} (small : 2 * k < 2 ^ 64) :
+    BitVec.ofNat 64 (2 * k) >>> 1 = BitVec.ofNat 64 k := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, toNat_small small, toNat_small (by omega),
+    Nat.shiftRight_eq_div_pow]
+  omega
+
+/-- The size of a row of hashes. -/
+theorem row_size {k : Nat} (small : 32 * k < 2 ^ 64) :
+    BitVec.ofNat 64 k <<< 5 = BitVec.ofNat 64 (32 * k) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, toNat_small small, toNat_small (by omega), Nat.shiftLeft_eq]
+  omega
+
+/-- The number of hashes in a row of this size. -/
+theorem row_count {k : Nat} (small : 32 * k < 2 ^ 63) :
+    (BitVec.ofNat 64 (32 * k)).sshiftRight 5 = BitVec.ofNat 64 k := by
+  have := hash_count (b := 0#64) small
+  rwa [BitVec.zero_add, BitVec.sub_zero] at this
+
 end BtcLean.Impl.ISA.RV64.Chain
