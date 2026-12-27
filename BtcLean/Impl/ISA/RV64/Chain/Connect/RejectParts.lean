@@ -80,4 +80,13 @@ theorem connectLocks_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) 
     Loaded p connectLocks m :=
   h.part 7698 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a transaction that `CheckTxInputs` has refused. -/
+def connectInputs : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 7488#64, code_bytes% coreRV64ConnectBlock 7488 210⟩
+
+/-- It is loaded. -/
+theorem connectInputs_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectInputs m :=
+  h.part 7488 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain

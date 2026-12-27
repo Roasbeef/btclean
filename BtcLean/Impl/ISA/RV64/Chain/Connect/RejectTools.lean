@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.MessageLibrary
 import BtcLean.Impl.ISA.BlockImages.CoreIndexRV64
 import BtcLean.Impl.ISA.BlockImages.CoreRejectRV64
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectLibrary
@@ -20,6 +21,8 @@ structure RejectTools (p : Permissions) (lib : Library) (H : Heap (Data p)) (m :
     Prop where
   /-- The functions of the log, `ToString`, `_` and `FatalError`. -/
   log : lib.Covers (rejectLibrary H)
+  /-- The printing functions of `uint256` and `tinyformat`. -/
+  maker : lib.Covers (makerLibrary H)
   /-- The texts of the rejections of `ConnectBlock`. -/
   texts : Constant p coreRV64RejectTextsBase coreRV64RejectTexts m
   /-- The empty text. -/
