@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
   * The contract has a reply for every admitted call.
   * `leads_hashPairs`: a call turns a row with an even number of hashes into
     the next level.
+  * `pairs_folded`: the hashes of the pairs are the next level.
   * `foldLevel_even`, `foldLevel_odd`: Core first repeats the last hash of a
     row with an odd number of hashes. The next level is the same.
 -/
@@ -135,6 +136,21 @@ private theorem pair_bytes {i : Nat} (row : Hashes b xs m) (lt : 2 * i + 1 < xs.
   have := bytesAt_spells this
   rwa [all] at this
 
+/-- The hashes of the pairs are the next level. -/
+theorem pairs_folded {k : Nat} (row : Hashes b xs m) (size : xs.length = 2 * k)
+    (hashed : ∀ i < k, bytesAt heap (b + word (32 * i)) 32 =
+      Sha256.sha256d (bytesAt m (b + word (64 * i)) 64)) : Hashes b (foldLevel xs) heap := by
+  intro i lt
+  have lt' : i < k := by
+    rw [foldLevel_length, size] at lt
+    omega
+  have entry := foldLevel_even size i lt'
+  rw [List.getElem?_eq_getElem lt, Option.some.injEq] at entry
+  refine spells_of_bytesAt ?_
+  rw [show (foldLevel xs)[i].bytes.length = 32 from (foldLevel xs)[i].length_val, hashed i lt',
+    pair_bytes row (by omega), entry]
+  rfl
+
 /-- A call of `SHA256D64` on a whole row. -/
 theorem leads_hashPairs {k : Nat} (cover : lib.Covers (pairLibrary p)) (link : (r 1).toNat % 2 = 0)
     (stack : Owned p.readable p.writable 16 (r 2 - 4096#64, 4096)) (same : r 11 = r 10)
@@ -153,15 +169,6 @@ theorem leads_hashPairs {k : Nat} (cover : lib.Covers (pairLibrary p)) (link : (
   refine .call ready live fun t reply => .done ?_
   obtain ⟨back, changes, hashed⟩ := allowed t reply
   simp only [count'] at changes hashed
-  refine ⟨back, changes, fun i lt => ?_⟩
-  have lt' : i < k := by
-    rw [foldLevel_length, size] at lt
-    omega
-  have entry := foldLevel_even size i lt'
-  rw [List.getElem?_eq_getElem lt, Option.some.injEq] at entry
-  refine spells_of_bytesAt ?_
-  rw [show (foldLevel xs)[i].bytes.length = 32 from (foldLevel xs)[i].length_val, hashed i lt',
-    pair_bytes row (by omega), entry]
-  rfl
+  exact ⟨back, changes, pairs_folded row size hashed⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

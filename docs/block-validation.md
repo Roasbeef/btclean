@@ -290,6 +290,20 @@ The contracts for x86-64 have the same names and are in
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
 | `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |
+| `CScript::GetSigOpCount` | Core x86-64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/X86/Chain/SigOps.lean) |
+| `GetLegacySigOpCount` | Core x86-64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/X86/Chain/LegacySigOps.lean) |
+| `CTransaction::IsCoinBase` | Core x86-64 | [`leads_isCoinBase`](../BtcLean/Impl/ISA/X86/Chain/IsCoinBase.lean) |
+| `IsFinalTx` | Core x86-64 | [`leads_isFinalTx`](../BtcLean/Impl/ISA/X86/Chain/IsFinalTx.lean) |
+| `SerializeTransaction` with a size counter | Core x86-64 | [`leads_transactionLength`](../BtcLean/Impl/ISA/X86/Chain/TransactionLength.lean) |
+| `std::set<COutPoint>::insert` | Core x86-64 | [`leads_setInsert`](../BtcLean/Impl/ISA/X86/Chain/SetInsert.lean) |
+| `_Rb_tree<COutPoint>::_M_erase` | Core x86-64 | [`leads_setErase`](../BtcLean/Impl/ISA/X86/Chain/SetErase.lean) |
+| `CheckTransaction` | Core x86-64 | [`leads_checkTransaction`](../BtcLean/Impl/ISA/X86/Chain/CheckTransaction.lean) |
+| `ComputeMerkleRoot` | Core x86-64 | [`leads_computeMerkleRoot`](../BtcLean/Impl/ISA/X86/Chain/MerkleStore.lean) |
+| `BlockMerkleRoot` | Core x86-64 | [`leads_txRoot`](../BtcLean/Impl/ISA/X86/Chain/BlockLeaves.lean) |
+| `BlockWitnessMerkleRoot` | Core x86-64 | [`leads_wtxRoot`](../BtcLean/Impl/ISA/X86/Chain/WitnessLeaves.lean) |
+| `CheckMerkleRoot` | Core x86-64 | [`leads_checkMerkleRoot`](../BtcLean/Impl/ISA/X86/Chain/CheckMerkleRoot.lean) |
+| `std::string(const std::string&)` | Core x86-64 | [`leads_stringCopy`](../BtcLean/Impl/ISA/X86/Chain/StringCopy.lean) |
+| `CheckBlock` | Core x86-64 | [`leads_checkBlock`](../BtcLean/Impl/ISA/X86/Chain/CheckBlock.lean) |
 | `HashToBig` | btcd x86-64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) |
 | `CompactToBig` | btcd x86-64 | [`leads_compactToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompactToBig.lean) |
 | `checkProofOfWork` | btcd x86-64 | [`leads_checkPow`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckPow.lean) |

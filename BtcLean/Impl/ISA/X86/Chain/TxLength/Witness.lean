@@ -80,7 +80,7 @@ theorem itemStep (host : Host p lib fs) (site : Site p counter r m) {x : List UI
   refine leads_branch (fun zero => ?_) fun more => ?_
   · have none : x.length = 0 := by
       refine ofNat_zero small ?_
-      first | exact self_add zero | exact self_add zero.symm
+      exact self_add zero
     x_run code' 456 498
     item_done
   · x_run code' 456 498

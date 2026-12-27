@@ -450,7 +450,7 @@ theorem blockRoot (cover : RootCover p lib H) (site : BlockSite p H 4464 txs r m
       obtain ⟨eq, none⟩ := done.same zero
       exact eq.trans (fresh.null none)
     refine leads_branch (fun _ => ?_) fun no => absurd null no
-    have finished := fresh.finish (q := w) (a := r 2 - 4240#64) (fin := out) places'
+    have finished := fresh.finish (q := w) (j := 4096) (a := r 2 - 4240#64) (fin := out) places'
       (by rw [top]; exact low) object keeps done (fun pos => absurd zero (by omega)) (fun _ => rfl)
       (by region)
     rw [w10, w12] at finished
@@ -476,7 +476,7 @@ theorem blockRoot (cover : RootCover p lib H) (site : BlockSite p H 4464 txs r m
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       exact ⟨clear, by region⟩
     have saved := saved.copied (by assumption) (by assumption) frame (fixed_copy same guardFixed)
-    have finished := fresh.finish (q := w) (a := r 2 - 4240#64) (fin := fin) places'
+    have finished := fresh.finish (q := w) (j := 4096) (a := r 2 - 4240#64) (fin := fin) places'
       (by rw [top]; exact low) object keeps done (fun _ => ?_) (fun none => absurd none (by omega))
       (by region)
     · rw [w10, w12] at finished

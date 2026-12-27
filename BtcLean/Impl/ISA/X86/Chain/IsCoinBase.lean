@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.Chain.Host
 
   Checked claims:
   * `leads_isCoinBase`: the function decides `Tx.Coinbase`.
+  * `byte_zero`, `ones_four`: the tests of the code speak of the stored numbers.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -38,13 +39,13 @@ private structure Frame (p : Permissions) (fs : Word) (r : Nat → Word) (m : Me
   changes : Changes [(r 4 - 24#64, 24)] m heap
 
 /-- The test of a byte. -/
-private theorem byte_zero (a : Word) : (readLE m a 1).setWidth 8 = 0#8 ↔ readLE m a 1 = 0#64 := by
+theorem byte_zero (a : Word) : (readLE m a 1).setWidth 8 = 0#8 ↔ readLE m a 1 = 0#64 := by
   rw [readByte]
   generalize m a = x
   constructor <;> intro eq <;> bv_omega
 
 /-- The test of the number behind the hash. -/
-private theorem full (a : Word) :
+theorem ones_four (a : Word) :
     (readLE m a 4).setWidth 32 = 4294967295#32 ↔ readLE m a 4 = 4294967295#64 := by
   have clip := clip_four m a
   constructor
@@ -134,7 +135,7 @@ private theorem loop (host : Host p lib fs) (link : Canonical (readLE m (r 4) 8)
             refine finish host link df stack top ?_ ?_
             · constructor <;> x_fact
             · x_fact
-              simp only [full, NullPoint, and_iff_right (show ZeroHash m b from zeros)]
+              simp only [ones_four, NullPoint, and_iff_right (show ZeroHash m b from zeros)]
               split <;> rfl
           · have : i ≠ 7 := by rintro rfl; exact no rfl
             refine loop (i := i + 1) (k := k - 1) host link df stack top shown apart (by omega)

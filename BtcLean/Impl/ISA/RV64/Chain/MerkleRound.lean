@@ -41,15 +41,15 @@ theorem last_hash {k : Nat} (some : 0 < k) : BitVec.ofNat 64 (32 * k) + 18446744
   rw [show 32 * k = 32 * (k - 1) + 32 by omega, BitVec.ofNat_add, BitVec.add_assoc]
   simp
 
-/-- A full vector meets the duties for growing it. -/
+/-- A full vector meets the duties for growing it. The move uses the stack below `q 2`. -/
 theorem Level.site {q : Nat → Word} (level : Level p H v b n cap r m c xs.length xs heap)
     (site : RootSite p H v b n cap r m) (odd : xs.length % 2 = 1) (some : 1 < xs.length)
-    (link : (q 1).toNat % 2 = 0) (q2 : q 2 = r 2 - 112#64) (q10 : q 10 = v)
+    (link : (q 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (q 2 - 4208#64, 4208))
+    (inner : Part (q 2 - 4208#64, 4208) (r 2 - 4320#64, 4320)) (q10 : q 10 = v)
     (q11 : q 11 = c + BitVec.ofNat 64 (32 * xs.length))
     (q12 : q 12 = c + BitVec.ofNat 64 (32 * (xs.length - 1))) :
     Full p H v c xs.length xs.length q heap := by
-  have top : q 2 - 4208#64 = r 2 - 4320#64 := by rw [q2, BitVec.sub_sub]; rfl
-  have offStack := (level.apart site.stackTaken site.two.symm).symm
+  have offStack := (level.apart site.stackTaken site.two.symm).symm.mono inner
   have offVector := (level.apart site.vectorTaken site.three.symm).symm
   have part : Part (c + BitVec.ofNat 64 (32 * (xs.length - 1)), 32) (c, 32 * xs.length) :=
     part_slice (by omega)
@@ -61,17 +61,14 @@ theorem Level.site {q : Nat → Word} (level : Level p H v b n cap r m c xs.leng
     · omega
     · exact old.1 ▸ site.small
   have taken : H.Owned heap c (32 * xs.length) := Heap.block_owned live
-  obtain ⟨_, stack, vector, _, _, _, _, _, one, _⟩ := site
+  obtain ⟨_, _, vector, _, _, _, _, _, one, _⟩ := site
+  replace one := one.mono inner
+  replace stackIn := taken_part stackIn inner
   constructor
   all_goals first
     | assumption
-    | (rw [top]; first
-      | region
-      | exact one.mono (.head (by decide))
-      | exact offStack.mono (.head (by decide))
-      | exact taken_part stackIn (.head (by decide))
-      | (rw [q12]; exact (offStack.mono (.head (by decide))).mono_right part))
     | (rw [q12]; first
+      | exact offStack.mono_right part
       | exact shown_slice own.toShown (by omega)
       | exact taken_part taken part)
     | omega
@@ -155,10 +152,11 @@ theorem leads_pad (heaps : lib.Covers (heapLibrary H))
       · rw [now]
         exact room.imp fun k => same _
     rv_heap (leads_growHashes host code heaps (level.site site odd some
-      (by simp only [↓readPut]; decide) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))
+      (by simp only [↓readPut]; decide) (by simp only [↓readPut]; region)
+      (by simp only [↓readPut]; region) (by rv_fact) (by rv_fact) (by rv_fact))
       more) with q out same keeps ⟨d, grown⟩
     have next := level.grow odd some (Nat.lt_irrefl _) grown keeps (by simp only [↓readPut])
-      (by simp only [↓readPut]) site offStack.symm
+      (by region) (by simp only [↓readPut]) site offStack.symm
     have frame : Copy heap out (r 2 - 112#64) (r 2 - 112#64) 112 := by
       refine keeps_copy keeps (taken_part stackIn (by region)) ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]

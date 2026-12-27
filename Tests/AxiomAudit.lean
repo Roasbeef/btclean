@@ -20566,4 +20566,21 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_checkWitness
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_contextualCheckBlock
 
+/-! ## The block structure checks of Core on x86-64 -/
+
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sigOpCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_legacySigOpCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_isCoinBase
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_isFinalTx
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_transactionLength
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setInsert
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setErase
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkTransaction
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_computeMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_txRoot
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_wtxRoot
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stringCopy
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkBlock
+
 end Tests.AxiomAudit
