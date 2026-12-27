@@ -64,24 +64,21 @@ structure ProgramCaller (p : Permissions) (lib : Library) (H : GoHeap) (V E : Se
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need fee e sum inner deep big : Nat} {m : Memory} {r : Nat → Word}
-  {old vm pair main alt wit : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
+  {old vm pair main alt wit x : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {items : List Item} {hash : Bool} {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
 
-namespace EngineCaller
-
 /-- The new engine has all that `Execute` needs for the call of verifyWitnessProgram. -/
-theorem call_needs
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
+theorem ProgramCaller.call_needs
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     ProgramCallNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
       (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib deep big := by
   have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
     ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
-      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
+      (more x (.inl (wide x mem))).2.trans (ret.same x mem)⟩
   exact {
     code := fun J heap more => A.verify.move (after more).1 (after more).2
     pay := fun J heap more => A.pay.carry (after more).1 (after more).2
@@ -91,28 +88,27 @@ theorem call_needs
 
 /-- The new engine has all that `Execute` needs for a version-zero program. The caller gives
 the cached hashes of the transaction. -/
-theorem program_needs
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
+theorem ProgramCaller.program_needs
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
-    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) ctx.tx.body)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (present : x ≠ 0) (hashes : CachedHashes (Seen p K) s.mem x ctx.tx.body)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     WitnessNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
       (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib V E ctx e sum inner
         deep big := by
-  have caches := ret.fields.caches
+  have caches := ret.caches
   have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
     ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
-      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
+      (more x (.inl (wide x mem))).2.trans (ret.same x mem)⟩
   have amount {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : readLE heap (vm + 416) 8 = r 8 :=
     (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 416 8 (by decide)).1, fun k lt =>
         .inr (.inr ⟨(vm + 416, 8), by simp [fixedWords], hits_offset lt⟩)⟩).trans caches.2.2
   have cache {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
-      heap x = s.mem x) : readLE heap (vm + 96) 8 = r 17 :=
+      heap x = s.mem x) : readLE heap (vm + 96) 8 = x :=
     (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 96 8 (by decide)).1, fun k lt =>
         .inr (.inr ⟨(vm, 128), .head _, by
@@ -127,19 +123,21 @@ theorem program_needs
         hashes := by
           change CachedHashes _ _ (readLE heap (vm + 96) 8) _
           rw [cache more]
-          exact hashes.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩) fun x mem =>
-            (after more).2 x mem.2
+          exact hashes.now (fun y mem => ⟨mem.1, (more y (.inl mem.2)).1⟩) fun y mem =>
+            (more y (.inl mem.2)).2
         cached := A.cached }
       serves := fun J heap more => A.serves.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩)
         fun x mem => (after more).2 x mem.2
       price := A.price }
-    toProgramCallNeeds := h.call_needs A ret wide }
+    toProgramCallNeeds := A.call_needs ret wide }
+
+namespace EngineCaller
 
 /-- The new engine leads to the witness of the input. -/
 theorem witness_slice
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     InputSlice p vm i wit items.length space (taken vm pair K) s.mem := by
@@ -149,7 +147,7 @@ theorem witness_slice
       checks.own.1.2 k lt⟩⟩
   refine ⟨checks.tx, checks.lined, ⟨seen, checks.index.1,
     (BitVec.add_assoc vm 8 8 : vm + 8 + 8 = vm + 16) ▸ checks.index.2.2⟩, ?_⟩
-  have kept (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
+  have kept (x : Word) (seen : Seen p I x) : s.mem x = m x := ret.same x seen.2
   have lt : i < Spend.TxRead.count m (r 13 + 8) := by
     have fits := at_.fits
     have := at_.valid

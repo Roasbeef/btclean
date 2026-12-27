@@ -30,7 +30,7 @@ open BtcLean.Serialize
 variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need fee spare depth cost inner e sum deep big : Nat} {m : Memory}
-  {r : Nat → Word} {old ra vm pair main alt wit c : Word} {sig pk redeem program : List UInt8}
+  {r : Nat → Word} {old ra vm pair main alt wit c x : Word} {sig pk redeem program : List UInt8}
   {lib : Library} {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -47,7 +47,7 @@ the rest of the script `k` after `d` bytes. -/
 theorem program_input {hash : Bool} {g : Fin 4 → Word}
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash g I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) {k d : Nat}
     (lt : k < 2) (later : 0 < d) (some' : 0 < program.length)
     (part : (given sig pk at_.script at_.cap r k).1.drop d = program)
@@ -60,7 +60,7 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
   have length := congrArg List.length part
   rw [List.length_drop] at length
   refine ⟨tx, lined, index, slice, A.witness.kept fun x mem =>
-    ⟨.inl (wide x mem), h.same ret x mem⟩, A.few,
+    ⟨.inl (wide x mem), ret.same x mem⟩, A.few,
     ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
   · rw [← length]
     exact span.field d _ (by omega)
@@ -74,32 +74,35 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
     omega
 
 /-- Execute agrees with the full Script check on every engine with a native version-zero
-witness program. This covers P2WPKH and P2WSH outputs. -/
-theorem judges_native
-    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
+witness program. This covers P2WPKH and P2WSH outputs. The engine can point to any valid hashes. -/
+theorem runs_native
+    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_
       flags ⟨coins.map Coin.output, i, tx⟩)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : x ≠ 0)
+    (hashes : CachedHashes (Seen p K) s.mem x tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
     (none' : sig = []) (found : witnessProgram? pk = some (0, program))
     (active : flags.witness = true)
-    (ret : Built false (words (word 0) (r 10 + 2) (word program.length) (r 12 + -2)) rest p live
-      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
+    (ret : Rested false (words (word 0) (r 10 + 2) (word program.length) (r 12 + -2)) I vm pair
+      main alt r x m at_.script (word sig.length) at_.cap s)
+    (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) (wide : ∀ y, I y → K y)
+    (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
   obtain ⟨shape, low, -⟩ := program_shape found
   have input := h.program_input A ret arrival (k := 1) (d := 2) (program := program) (by decide)
-    (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl)
+    (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl) wide
   have list := arrival.list.read
-  exact ((h.needs G ret arrival).native_accepts (h.program_needs A present hashes ret arrival)
+  exact ((h.needs G ret arrival wide).native_accepts
+    (A.program_needs present hashes ret arrival wide)
     ⟨h.called ret arrival (by rw [none']; rfl) stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
-        (.inr (program_bare found)), ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
+        (.inr (program_bare found)) wide, ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
       ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
         (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
           ret.fields.list.1.2.2,
@@ -113,15 +116,39 @@ theorem judges_native
     ordered selected spent left right A.same found active).mono fun _ done =>
       h.judged ⟨rfl, rfl⟩ done
 
-/-- Execute agrees with the full Script check on every engine with a version-zero witness
-program inside P2SH. -/
-theorem judges_nested
+/-- The same if NewEngine got the hashes from its caller. -/
+theorem judges_native
     (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
       flags ⟨coins.map Coin.output, i, tx⟩)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
-    (slim : items.length ≤ 1001) (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
+    (none' : sig = []) (found : witnessProgram? pk = some (0, program))
+    (active : flags.witness = true)
+    (ret : Built false (words (word 0) (r 10 + 2) (word program.length) (r 12 + -2)) rest p live
+      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
+    Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
+  exact h.runs_native G A slim present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
+    (h.rested ret).same x seen.2) stack rich ordered selected spent left right none' found active
+    (h.rested ret) arrival (fun _ => id) enough
+
+/-- Execute agrees with the full Script check on every engine with a version-zero witness
+program inside P2SH. The engine can point to any valid hashes. -/
+theorem runs_nested
+    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_
+      flags ⟨coins.map Coin.output, i, tx⟩)
+    (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
+    (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
+      inner need deep big)
+    (slim : items.length ≤ 1001) (present : x ≠ 0)
+    (hashes : CachedHashes (Seen p K) s.mem x tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -129,22 +156,24 @@ theorem judges_nested
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (0, program))
     (p2sh : flags.p2sh = true) (active : flags.witness = true)
-    (ret : Built true (words (word 0) (at_.script + 3) (word program.length) c) rest p live
-      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
+    (ret : Rested true (words (word 0) (at_.script + 3) (word program.length) c) I vm pair
+      main alt r x m at_.script (word sig.length) at_.cap s)
+    (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) (wide : ∀ y, I y → K y)
+    (enough : 10000 * fee + spare ≤ H.room s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
   obtain ⟨shape, low, -⟩ := program_shape found
   have whole := (FinalToken.nested_shape found).2.1
   have input := h.program_input A ret arrival (k := 0) (d := 3) (program := program) (by decide)
-    (by decide) (by omega) (by change sig.drop 3 = program; rw [only, whole, shape]; rfl)
+    (by decide) (by omega) (by change sig.drop 3 = program; rw [only, whole, shape]; rfl) wide
   have filled : sig ≠ [] := by
     rw [only, whole]
     exact List.cons_ne_nil _ _
   have list := arrival.list.read
-  exact ((h.needs G ret arrival).nested_accepts (h.program_needs A present hashes ret arrival)
+  exact ((h.needs G ret arrival wide).nested_accepts
+    (A.program_needs present hashes ret arrival wide)
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
-        (.inr (nested_bare only found)), ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
+        (.inr (nested_bare only found)) wide, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
       ⟨⟨input, slim⟩, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
       (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
         ret.fields.list.1.2.2,
@@ -159,6 +188,30 @@ theorem judges_nested
       omega⟩
     ordered selected spent left right A.same only lock found p2sh active).mono fun _ done =>
       h.judged ⟨rfl, rfl⟩ done
+
+/-- The same if NewEngine got the hashes from its caller. -/
+theorem judges_nested
+    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
+      flags ⟨coins.map Coin.output, i, tx⟩)
+    (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
+    (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
+      inner need deep big)
+    (slim : items.length ≤ 1001) (present : r 17 ≠ 0)
+    (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
+    (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
+    (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
+    (found : witnessProgram? redeem = some (0, program))
+    (p2sh : flags.p2sh = true) (active : flags.witness = true)
+    (ret : Built true (words (word 0) (at_.script + 3) (word program.length) c) rest p live
+      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
+    Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
+  exact h.runs_nested G A slim present (hashes.now (fun x seen => ⟨seen.1, seen.2⟩) fun x seen =>
+    (h.rested ret).same x seen.2) stack rich ordered selected spent left right only lock found p2sh
+    active (h.rested ret) arrival (fun _ => id) enough
 
 end EngineCaller
 
