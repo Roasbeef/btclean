@@ -28,7 +28,7 @@ open Chain Wide
 variable {p : Permissions}
 
 /-- The stack below the return address that a library function may use. -/
-abbrev below (s : State) : List (Word × Nat) := [(s.regs 4 - 4096#64, 4096)]
+abbrev failStack (s : State) : List (Word × Nat) := [(s.regs 4 - 4096#64, 4096)]
 
 /-- What a caller of each function must establish. RDI is the first argument,
 RSI the second and RDX the third. The error code at RDX has a number and the
@@ -47,9 +47,9 @@ def FailService.needs (H : Heap (UserData p)) (kind : Word) (s : State) : FailSe
 
 /-- What each function does. -/
 def FailService.effect (H : Heap (UserData p)) (kind : Word) (s t : State) : FailService → Prop
-  | .allocate => H.Grant (below s) s.mem t.mem 32 (t.regs 0)
-  | .category => H.Quiet (below s) s.mem t.mem ∧ t.regs 0 = kind
-  | .describe => H.Keeps ((s.regs 7, 32) :: below s) s.mem t.mem
+  | .allocate => H.Grant (failStack s) s.mem t.mem 32 (t.regs 0)
+  | .category => H.Quiet (failStack s) s.mem t.mem ∧ t.regs 0 = kind
+  | .describe => H.Keeps ((s.regs 7, 32) :: failStack s) s.mem t.mem
 
 /-- The contract for the three functions, selected by the program counter. The
 address of the category for stream errors is `kind`. -/
