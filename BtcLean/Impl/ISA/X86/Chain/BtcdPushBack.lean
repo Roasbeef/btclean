@@ -97,7 +97,8 @@ theorem leads_pushBack (rt : Runtime G)
   xgo_meet_keep pool 0x7a499a [0, 1 ↦ a, 2 ↦ xs.getLastD D, 6 ↦ D] with q₃ heap
   replace all := same_all all bytes
   xgo_run
-  refine leads_name (fun mid => Linked G.p BtcdBestAMD64.image mid ∧ (readLE mid (xs.getLastD D) 8 = y 0 ∧
+  refine leads_name (fun mid => Linked G.p BtcdBestAMD64.image mid ∧ (readLE mid (xs.getLastD D) 8 =
+      y 0 ∧
     readLE mid (D + 8#64) 8 = xs.getLastD D ∧
     readLE mid (D + 40#64) 8 = readLE m (D + 40#64) 8 ∧
     readLE mid (y 0) 8 = D ∧ readLE mid (y 0 + 8#64) 8 = xs.getLastD D ∧

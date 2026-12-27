@@ -38,7 +38,8 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (split : d + 408 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 408#64, 48)] f)
     (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 408#64, 48)])
     (spill : Owned (reads G.p) (writes G.p) 8 (sp + 408#64, 48))
-    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D) (a₂ : q 1 = L)
+    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D)
+        (a₂ : q 1 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept) (few : vs.length < 2 ^ 64)
     (first : vs.head? = some v₀) (tip : ChainAt G.base S v₀ l) :
@@ -49,7 +50,8 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
       StartSlots sp back base H.b D L t x.mem := by
   have sub : sp = H.sp - BitVec.ofNat 64 408 := by rw [at_]; bv_omega
   have top' : q 4 = sp + 408#64 := run.regs.top.trans at_
-  have bound : (readLE S.start (G.thread + 16#64) 8).toNat < _ := run.now.stack.bound_below (n := 272) (e := 18446744073709551344) rfl
+  have bound : (readLE S.start (G.thread + 16#64) 8).toNat < _ := run.now.stack.bound_below (n :=
+      272) (e := 18446744073709551344) rfl
     (by omega)
   rw [at_] at bound
   have guard : Shown (reads G.p) 8 (G.thread + 16#64, 8) := run.now.world.guard

@@ -104,7 +104,8 @@ references to the block of the caller now. -/
 theorem Climbing.quiet {c j z : Nat} {o q' : Nat → Word} {i : Stage} {V' : ChainView}
     {R' E' : List (Word × Nat)}
     (h : Climbing p lib H W K A fits fs r m k V R ts x y t bs a n bound b cap xs S u mid)
-    (stack : o 4 = r 4 - 400#64) (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop o) mid
+    (stack : o 4 = r 4 - 400#64) (step : NodeStep (user p) H W K c 1048576 S.view S.rest []
+        (stackTop o) mid
       (Rests K ⟨j, true, z⟩ S.view []) q heap i V' R' E') (same : Frozen (user p) mid heap)
     (regs : StepRegs K r t q') (le : z ≤ S.view.active.length) :
     Climbing p lib H W K A fits fs r m j V R ts x y t bs a n (bound + c) b cap xs

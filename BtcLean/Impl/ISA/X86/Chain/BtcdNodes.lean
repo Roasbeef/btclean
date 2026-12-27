@@ -23,7 +23,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64.Go
-  (Able BestSite Constant ChainAt Fresh Given IndexView Lasting ViewIn back elements same_all same_trans shown_prefix)
+  (Able BestSite Constant ChainAt Fresh Given IndexView Lasting ViewIn back elements same_all
+      same_trans shown_prefix)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Impl.ISA.RV64.Chain
@@ -101,8 +102,10 @@ theorem leads_reorganizeNodes (rt : Runtime G) (lib : IndexLibrary G V)
     (ready : Ready G S r m [(r 4 + 8#64, 16), (i + 24#64, 24), (v, 4)]
       ([(i + 56#64, 8)] ++ (ks ++ hs)) (G.deep + 104 + 96)
       (nodesCost G V K.card (a.length - c) (l.length - c)))
-    (able : ∀ s ∈ ks ++ hs, Able G.base S s) (away : ∀ s ∈ ks ++ hs, Away s [(r 4, 8), (i + 56#64, 8)])
-    (home : Away (r 4, 8) [(i + 56#64, 8)]) (site : BestSite G.base S (r 0) i v) (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
+    (able : ∀ s ∈ ks ++ hs, Able G.base S s) (away : ∀ s ∈ ks ++ hs, Away s [(r 4, 8), (i + 56#64,
+        8)])
+    (home : Away (r 4, 8) [(i + 56#64, 8)]) (site : BestSite G.base S (r 0) i v) (spill : Owned
+        (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
     (free : LockAt m (i + 24#64) 0#64 0#64 0#64) (free' : readLE m v 4 = 0#64)
     (single : ∀ s ∈ ks, ∀ s' ∈ ks, s ≠ s' → Apart s s')
     (bytes : ∀ s ∈ ks, Owned (reads G.p) (writes G.p) 1 s) (apart : ∀ s ∈ hs, Away s ks)

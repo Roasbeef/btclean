@@ -23,7 +23,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {fs kind v a 
   {r u : Nat → Word}
 
 /-- The outcome of the reader of outputs. -/
-abbrev OutputsParsed (H : Heap (UserData p)) (r : Nat → Word) (m : Memory) (a b h : Word) (size : Nat)
+abbrev OutputsParsed (H : Heap (UserData p)) (r : Nat → Word) (m : Memory) (a b h : Word) (size :
+    Nat)
     (bs : List UInt8) : State → Prop :=
   Parsed H 3 ⟨coreAMD64ReadOutputsBase, r, f, m, fs⟩ a b size
     [(a, 32), (h, 24), (r 4 - 4592#64, 4592)] bs (Codec.decode (α := CountedList TxOut) bs)

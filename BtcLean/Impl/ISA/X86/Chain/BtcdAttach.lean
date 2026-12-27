@@ -217,7 +217,8 @@ theorem leads_attachStep (rt : Runtime G)
       by_cases nil : xs = []
       · rw [ite_eq_left (zero.mpr nil)]
         xgo_run 992
-        refine .done ⟨rfl, old, empty, .inr ⟨fun no => bad (clean_byte.mpr no), rfl, ?_, ?_, { walk with state := { walk.state with
+        refine .done ⟨rfl, old, empty, .inr ⟨fun no => bad (clean_byte.mpr no), rfl, ?_, ?_, { walk
+            with state := { walk.state with
           mid := ?_ } }⟩⟩
         on_goal 3 => xgo_midway
         all_goals simp only [↓readPut, nil, List.headD_nil]
@@ -227,7 +228,8 @@ theorem leads_attachStep (rt : Runtime G)
           | nil => exact absurd rfl nil
           | cons x _ => rfl
         xgo_run 992
-        refine .done ⟨rfl, old, empty, .inr ⟨fun no => bad (clean_byte.mpr no), rfl, ?_, ?_, { walk with state := { walk.state with
+        refine .done ⟨rfl, old, empty, .inr ⟨fun no => bad (clean_byte.mpr no), rfl, ?_, ?_, { walk
+            with state := { walk.state with
           mid := ?_ } }⟩⟩
         on_goal 3 => xgo_midway
         all_goals simp only [↓readPut]

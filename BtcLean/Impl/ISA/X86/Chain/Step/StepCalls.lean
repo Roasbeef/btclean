@@ -76,7 +76,8 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W
             (∀ s ∈ callStack 1048576 r :: (verdictParts A.verdict ts ++ nodeParts K V R),
               Apart s (r 1, 16)) → readLE m (r 1) 8 = x → readLE m (r 1 + 8#64) 8 = y →
               (x = 0#64 ∧ y = 0#64 ∨ x = A.block ∧ y = A.control ∧ y ≠ 0#64 ∧ e = A.most) →
-                Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts) coreAMD64ConnectTipBase r f m
+                Performs p lib H W K c 1048576 V R (verdictParts A.verdict ts)
+                    coreAMD64ConnectTipBase r f m
                   fs (Connected p H K A.verdict ⟨k, true, z⟩ V fits e)
   /-- The counter of the references to the block of the caller is a part of the node. -/
   counts : ∀ {i V R Q m}, FullNode (user p) H W K i V R Q m → A.control ≠ 0#64 →
@@ -94,8 +95,10 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W
         ((readLE m (A.control + 8#64) 4).setWidth 32 - 1#32).setWidth 64 →
           W.Holds ⟨k, b, z⟩ V R heap
   /-- `InvalidChainFound` notes the best failed entry. -/
-  blames : ∀ {i V R r f m x}, CallReady p H W K m0 c 1048576 i V R [] r m → r 7 = K.state → r 6 = x →
-    x ∈ K.known → Performs p lib H W K c 1048576 V R [] coreAMD64InvalidChainBase r f m fs (Rests K i V [])
+  blames : ∀ {i V R r f m x}, CallReady p H W K m0 c 1048576 i V R [] r m → r 7 = K.state → r 6 = x
+      →
+    x ∈ K.known → Performs p lib H W K c 1048576 V R [] coreAMD64InvalidChainBase r f m fs (Rests K
+        i V [])
   /-- `MaybeUpdateMempoolForReorg` puts the transactions of disconnected blocks back. -/
   refills : ∀ {k z V R r f m}, CallReady p H W K m0 c 1048576 ⟨k, true, z⟩ V R [] r m →
     r 7 = K.state → r 6 = A.pool → r 2 = 1#64 →
@@ -115,6 +118,7 @@ structure StepCalls (p : Permissions) (lib : Library) (H : Heap (UserData p)) (W
   the pool back. -/
   closes : ∀ {k z V R r f m}, CallReady p H W K m0 c 1048576 ⟨k, true, z⟩ V R [] r m →
     r 7 = A.pool →
-    Performs p lib H W K c 1048576 V R [] 4979312#64 r f m fs (Rests K ⟨k, false, z⟩ V [(A.pool, 112)])
+    Performs p lib H W K c 1048576 V R [] 4979312#64 r f m fs (Rests K ⟨k, false, z⟩ V [(A.pool,
+        112)])
 
 end BtcLean.Impl.ISA.X86.Chain
