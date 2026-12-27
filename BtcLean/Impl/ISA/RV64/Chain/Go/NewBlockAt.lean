@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Freeze
 import BtcLean.Impl.ISA.RV64.Chain.Go.RawAt
 
 /-!
@@ -22,6 +23,8 @@ structure NewBlockAt (G : Program) (S : Given) (m : Memory) (a : Word) (b : BtcL
   shown : Shown G.p.readable 8 (a, 104)
   /-- The place of the slice and of the flag can be written. -/
   cells : Owned G.p.readable G.p.writable 8 (a + 72#64, 32)
+  /-- It is not on the stack. -/
+  off : Off G (a + 72#64, 32)
   /-- No function changes the pointer to the block and the slice of the stored bytes. -/
   own : Within S.I (a, 32)
   /-- The block. -/

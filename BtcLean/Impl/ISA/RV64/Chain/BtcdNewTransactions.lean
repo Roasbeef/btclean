@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListLoop
+import BtcLean.Impl.ISA.RV64.Chain.Go.NewList
 
 /-!
   # The first call of btcd's Block.Transactions on RV64
@@ -17,27 +18,6 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {b : BtcLean.Block} {r : Nat → Word} {m : Memory}
-
-/-- The slice and the structures that the method makes. The array is at `d` and the
-structures are at `bs`. All of them are new since the memory `m`. -/
-structure NewList (G : Program) (S : Given) (m heap : Memory) (a d : Word) (bs : List Word)
-    (txs : List Tx) : Prop where
-  /-- The block has the slice. -/
-  ptr : readLE heap (a + 72#64) 8 = d
-  /-- It has the length. -/
-  len : readLE heap (a + 80#64) 8 = BitVec.ofNat 64 txs.length
-  /-- It has the capacity. -/
-  cap : readLE heap (a + 88#64) 8 = BitVec.ofNat 64 txs.length
-  /-- The flag is set. -/
-  flag : readLE heap (a + 96#64) 1 = 1#64
-  /-- The array is new. -/
-  fresh : Fresh G m heap [] (d, 8 * txs.length)
-  /-- It can be written. -/
-  array : Owned G.p.readable G.p.writable 8 (d, 8 * txs.length)
-  /-- The structures. -/
-  boxes : NewBoxes G S m heap d bs txs
-  /-- They do not meet the array. -/
-  away : ∀ s ∈ boxRanges bs, Away s [(d, 8 * txs.length)]
 
 /-- The method finds the size of the count without a call. -/
 theorem leads_countWidth {n : Nat} {post : Btcd.RiscV.State → Prop}
@@ -87,7 +67,7 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S)
             q 12 = BitVec.ofNat 64 b.txs.val.length ∧
             NewList G S m heap (r 10) d bs b.txs.val) := by
   have flag := rt.flag
-  obtain ⟨shown, cells, own, msg, raw, empty, unset⟩ := at_
+  obtain ⟨shown, cells, -, own, msg, raw, empty, unset⟩ := at_
   have shown' := msg.shown
   have own' := msg.own
   have count := msg.count.len
@@ -95,7 +75,8 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S)
   simp only [BitVec.add_assoc, addLiterals] at count
   go_start 88
   go_run
-  go_call rt.makeSlice _ _ _ 8 b.txs.val.length b.txs.val.length 8 with p older ⟨fresh, array, zeros⟩
+  go_call rt.makeSlice _ _ _ 8 b.txs.val.length b.txs.val.length 8 with
+    p older ⟨fresh, array, zeros⟩
   · exact types.txPointer.own
   · exact types.txPointer.read 0 8 8 (by decide)
   go_run
