@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
   # The parts of btcd's transaction check on RV64
 
   CheckTransactionSanity is proved in parts. They pass on the state of the
-  frame, which this structure describes.
+  frame, which this structure describes. The tactic `tx_state` proves it behind
+  a stretch of code, and `tx_fact` proves what a register or the frame holds.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -36,5 +37,17 @@ structure TxState (G : Program) (S : Given) (A : Activation) (sp tx self back : 
   own : readLE heap (sp + 392#64) 8 = tx
   /-- The caller's slot has the argument. -/
   arg : readLE heap (sp + 592#64) 8 = self
+
+/-- Prove what a register or a place in the frame holds. -/
+macro "tx_fact" : tactic => `(tactic| first
+  | with_reducible assumption
+  | (simp only [readMemory]; done)
+  | (simp only [↓readPut, BitVec.ofNat_add]; done)
+  | (simp only [↓readPut]; with_reducible assumption))
+
+/-- Prove that the state is that of the check between two parts. -/
+macro "tx_state" : tactic => `(tactic|
+  refine ⟨by first | with_reducible assumption | go_state, by with_reducible assumption,
+    by with_reducible assumption, by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
