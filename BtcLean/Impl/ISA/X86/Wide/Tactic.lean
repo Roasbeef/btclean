@@ -98,6 +98,21 @@ simproc_decl readKnown (_) := fun e => do
   let (w, some proof) ← registerValue e.appFn! k | return .continue
   return .visit { expr := w, proof? := some proof }
 
+/-- Read a number that a hypothesis gives for an older memory. -/
+simproc_decl readNumber (number _ _ _) := fun e => do
+  let_expr number heap a n := e | return .continue
+  let facts ← gather
+  let r ← regionAt a n
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let_expr Eq _ x v := (← instantiateMVars decl.type).consumeMData | continue
+    let_expr number older b k := x | continue
+    unless ← withReducible <| isDefEq b a <&&> isDefEq k n do continue
+    let some same ← proveSame facts r older heap | continue
+    let proof ← mkEqTrans (mkAppN (mkConst ``Same.number) #[older, heap, a, n, same]) decl.toExpr
+    return .visit { expr := v, proof? := some proof }
+  return .continue
+
 /-- Prove that the listed registers have the same values in two files. -/
 elab "x_keeps" : tactic => withMainContext do
   let goal ← getMainGoal
@@ -333,7 +348,7 @@ macro_rules
 
 /-- Settle a condition of a function theorem at a call. -/
 macro "x_side" : tactic => `(tactic|
-  (try simp only [↓readPut, readKnown, readMemory, Forward]) <;> first
+  (try simp only [↓readPut, readKnown, readMemory, Forward, narrow_wide]) <;> first
     | with_reducible assumption
     | region
     | decide
@@ -353,6 +368,7 @@ macro "x_fact" : tactic => `(tactic| first
   | with_reducible assumption
   | x_keeps
   | region
+  | (simp only [↓readPut, readKnown, Forward]; with_reducible assumption)
   | simp only [↓readPut, readKnown, readMemory, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero, Nat.mul_zero, Nat.reduceMul, step_up]
   | skip)
@@ -375,6 +391,7 @@ macro_rules
      intro $q flags $heap top kept forward $changes out frozen
      try simp only [↓readPut, addLiterals, subLiteral, BitVec.add_assoc, BitVec.add_zero]
        at top $changes:ident out
+     try simp only [readNumber] at out
      x_transport frozen
      try simp only [↓readPut, readKnown, readMemory]
      revert out
