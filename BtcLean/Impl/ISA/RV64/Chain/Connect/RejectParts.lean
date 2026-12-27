@@ -89,4 +89,13 @@ theorem connectInputs_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock)
     Loaded p connectInputs m :=
   h.part 7488 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
+/-- The rejection of a transaction with a script that fails. -/
+def connectScripts : CodeImage :=
+  ⟨coreRV64ConnectBlockBase + 7042#64, code_bytes% coreRV64ConnectBlock 7042 272⟩
+
+/-- It is loaded. -/
+theorem connectScripts_loaded (h : Loaded p (CoreConnectRV64.image .connectBlock) m) :
+    Loaded p connectScripts m :=
+  h.part 7042 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
 end BtcLean.Impl.ISA.RV64.Chain

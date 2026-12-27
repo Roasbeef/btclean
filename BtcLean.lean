@@ -1298,6 +1298,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectFees
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectLocks
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectCopy
 import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectInputs
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ChecksDrop
+import BtcLean.Impl.ISA.RV64.Chain.Connect.RejectScripts
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant.Constant
 import BtcLean.Impl.ISA.RV64.Chain.Constant

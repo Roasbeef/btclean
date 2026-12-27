@@ -27,5 +27,7 @@ structure RejectTools (p : Permissions) (lib : Library) (H : Heap (Data p)) (m :
   texts : Constant p coreRV64RejectTextsBase coreRV64RejectTexts m
   /-- The empty text. -/
   empty : Constant p coreRV64EmptyTextBase coreRV64EmptyText m
+  /-- The destructor of the vector of script checks. -/
+  checksDrop : Loaded p (CoreRejectRV64.image .checksDrop) m
 
 end BtcLean.Impl.ISA.RV64.Chain

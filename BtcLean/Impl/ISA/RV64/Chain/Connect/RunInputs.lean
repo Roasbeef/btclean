@@ -65,6 +65,9 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     ⟨by region, object, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ ?_
   clear object code' height shown fixed feePlace
   rintro mid ⟨stores, object, word, reason, message, first, second⟩
+  have hashShown : Shown p.readable 1 (a + 57#64, 32) := by
+    have := object.object.shown
+    region
   have still := changes_frozen (p := p) stores (by simpa using ⟨by region, by region⟩)
   replace now := now.stores (w := u) stores still (by
     rv_each ⟨scratch_locals (by region), scratch_objects (by region)⟩) fun _ _ => rfl
@@ -171,7 +174,9 @@ theorem runInputs (checks : ChecksInputs V lib m) (site : RunSite p lib r C txs 
     rv_run code'
     exact .done (.inl ⟨⟨.inputs, rfl, a, i, cost, fees, coins, _, F'', o, len, few, now, ⟨mid,
       F'', refused, fun g mem => (List.mem_append.mp mem).imp_right (owned g), before⟩,
-      by rv_fact, by rv_fact⟩,
+      by rv_fact, by rv_fact, by
+        refine (congrArg (fun z => Shown p.readable 1 (z + 57#64, 32)) (?_ : _ = a)).mpr hashShown
+        exact (saved 8 (by decide)).trans regs.u8⟩,
       fun _ _ valid => absurd valid invalid⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
