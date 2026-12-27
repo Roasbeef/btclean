@@ -29,7 +29,7 @@ the stack `S`. The cache stands for the same set, and `a` is the address of the 
 def Fetched (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (o : OutPoint)
     (S : Word × Nat) (m : Memory) (a : Word) (heap : Memory) : Prop :=
-  (∃ z G', CacheHolds p H B v coins z w under G' heap ∧
+  (∃ z G', CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [S] (B.cost + 7) m (z.ranges v ++ G') heap ∧
     (a = 0#64 ∧ coins.lookup o = none ∨ ∃ e ∈ z.entries, e.key = o ∧ a = e.node))
 

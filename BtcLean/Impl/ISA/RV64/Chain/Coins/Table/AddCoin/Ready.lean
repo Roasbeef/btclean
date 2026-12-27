@@ -30,7 +30,7 @@ def StoreReady (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinBa
     (G : List (Word × Nat)) (o : OutPoint) (r : Nat → Word) (m : Memory) (u : Nat → Word)
     (heap : Memory) : Prop :=
   StoreFrame p lib H cell v r u heap ∧ ∃ z xs e ys, u 8 = e.node ∧
-    StoreEntry p H B v coins s w under G o (r 2 - 4480#64, 4480) m z xs e ys heap
+    StoreEntry p H coreRV64CacheSlots B v coins s w under G o (r 2 - 4480#64, 4480) m z xs e ys heap
 
 set_option maxRecDepth 65536 in
 /-- The cache has an entry, so the new node goes back to the pool. -/

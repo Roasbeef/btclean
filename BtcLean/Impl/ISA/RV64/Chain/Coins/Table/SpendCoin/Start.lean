@@ -39,7 +39,8 @@ def SpendStarted (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : Coin
     (G : List (Word × Nat)) (o : OutPoint) (c : Coin) (k : Nat) (r : Nat → Word) (m : Memory)
     (u : Nat → Word) (heap : Memory) : Prop :=
   SpendFrame p lib H cell v r u heap ∧ ∃ z G' xs e ys, z.entries = xs ++ e :: ys ∧ e.key = o ∧
-    e.coin = some c ∧ u 10 = e.node ∧ CacheHolds p H B v coins z w under G' heap ∧
+    e.coin = some c ∧ u 10 = e.node ∧ CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap
+        ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [stackBelow (r 2) (k + 160)] (B.cost + 7) m
       (z.ranges v ++ G') heap
 

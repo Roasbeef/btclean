@@ -25,23 +25,24 @@ open Wide
 
 /-- The cache at `v` with the shape `s` stands for `coins`. The view below is at `w`, stands for
 `under` and has the ranges `G`. -/
-structure CacheHolds (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+structure CacheHolds (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
-    (m : Memory) : Prop extends CacheBelow p H B v w under (s.ranges v) G m where
+    (m : Memory) : Prop extends CacheBelow p H slots B v w under (s.ranges v) G m where
   /-- The table of the entries. -/
   cache : CacheAt p H v s m
   /-- The coins. -/
   means : CacheCoins s coins under
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {coins under : UtxoSet} {s : CacheShape} {S T G : List (Word × Nat)} {k : Nat}
   {m heap : Memory}
 
 /-- The cache survives a step that leaves its ranges alone. -/
-theorem CacheHolds.after (h : CacheHolds p H B v coins s w under G m)
+theorem CacheHolds.after (h : CacheHolds p H slots B v coins s w under G m)
     (step : Through H H.room S T k m heap) (same : Frozen p m heap)
     (off : ∀ q ∈ S ++ T, ∀ f ∈ s.ranges v ++ G, Apart q f) :
-    CacheHolds p H B v coins s w under G heap := by
+    CacheHolds p H slots B v coins s w under G heap := by
   have one : ∀ q ∈ S ++ T, ∀ f ∈ s.ranges v, Apart q f := fun q mem f inside =>
     off q mem f (List.mem_append_left _ inside)
   have copy : Copy m heap v v 456 := step.copy h.cache.taken fun q mem => one q mem _ (.head _)
@@ -53,7 +54,7 @@ theorem CacheHolds.after (h : CacheHolds p H B v coins s w under G m)
     exact h.virtual.frozen same
 
 /-- Such a step uses up what it requests. -/
-theorem CacheHolds.room_after (h : CacheHolds p H B v coins s w under G m)
+theorem CacheHolds.room_after (h : CacheHolds p H slots B v coins s w under G m)
     (step : Through H H.room S T k m heap) (same : Frozen p m heap)
     (off : ∀ q ∈ S ++ T, ∀ f ∈ s.ranges v ++ G, Apart q f) :
     ∀ n, cacheRoom B v m (n + k) → cacheRoom B v heap n := by
@@ -67,9 +68,9 @@ theorem CacheHolds.room_after (h : CacheHolds p H B v coins s w under G m)
     omega
 
 /-- A step that writes only to the stack. -/
-theorem CacheHolds.quiet {q : Word × Nat} (h : CacheHolds p H B v coins s w under G m)
+theorem CacheHolds.quiet {q : Word × Nat} (h : CacheHolds p H slots B v coins s w under G m)
     (changes : Changes [q] m heap) (own : H.Owned m q.1 q.2) (write : Span p.writable q.1 q.2)
-    (off : ∀ f ∈ s.ranges v ++ G, Apart q f) : CacheHolds p H B v coins s w under G heap ∧
+    (off : ∀ f ∈ s.ranges v ++ G, Apart q f) : CacheHolds p H slots B v coins s w under G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [q] 0 m (s.ranges v ++ G) heap := by
   have step := Since.changes (H := H) changes (List.forall_mem_singleton.mpr own)
   have same : Frozen p m heap := changes_frozen changes (List.forall_mem_singleton.mpr write)

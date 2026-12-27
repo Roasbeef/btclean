@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {s : CacheShape} {x y : Entry} {xs ys es : List Entry} {ring : List Word}
   {G S T : List (Word × Nat)} {m heap : Memory}
 
@@ -32,14 +32,14 @@ theorem CacheShape.renewed_ranges (order : s.entries = xs ++ x :: ys) (same : y.
 
 /-- The changes `T` are inside the cache or inside the ranges `S`, which are apart from the
 cache and from the view below. -/
-theorem CacheBelow.edited (h : CacheBelow p H B v w under (s.ranges v) G m)
+theorem CacheBelow.edited (h : CacheBelow p H slots B v w under (s.ranges v) G m)
     (old : CacheAt p H v s m) (new : CacheAt p H v (s.renewed es ring) heap)
     (length : es.length = s.entries.length) (since : Since H [] T 0 m heap)
     (same : Frozen p m heap)
     (inside : ∀ q ∈ T, (∃ f ∈ s.ranges v, Part q f) ∨ ∃ c ∈ S, Part q c)
     (off : ∀ c ∈ S, ∀ f ∈ s.ranges v ++ G, Apart c f) (low : ∀ q ∈ T, Apart q (v, 16))
     (spread : Spread H m (s.ranges v) ((s.renewed es ring).ranges v)) :
-    CacheBelow p H B v w under ((s.renewed es ring).ranges v) G heap ∧
+    CacheBelow p H slots B v w under ((s.renewed es ring).ranges v) G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) S 0 m ((s.renewed es ring).ranges v ++ G)
         heap := by
   have step : Through H H.room (s.ranges v) S 0 m heap :=

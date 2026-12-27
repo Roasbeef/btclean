@@ -19,17 +19,17 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {s : CacheShape} {x : Entry} {xs ys : List Entry} {G : List (Word × Nat)}
   {q : Word × Nat} {m heap : Memory}
 
 /-- The entry `x` without a coin leaves the cache. The range `q` is the stack. -/
-theorem CacheBelow.erased (h : CacheBelow p H B v w under (s.ranges v) G m)
+theorem CacheBelow.erased (h : CacheBelow p H slots B v w under (s.ranges v) G m)
     (old : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys) (blank : x.coin = none)
     (new : CacheAt p H v (s.erased x (xs ++ ys)) heap)
     (since : Since H [] (q :: cutWork v s) 0 m heap) (same : Frozen p m heap)
     (off : ∀ f ∈ s.ranges v ++ G, Apart q f) :
-    CacheBelow p H B v w under ((s.erased x (xs ++ ys)).ranges v) G heap ∧
+    CacheBelow p H slots B v w under ((s.erased x (xs ++ ys)).ranges v) G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [q] 0 m
         ((s.erased x (xs ++ ys)).ranges v ++ G) heap := by
   have ranges := CacheShape.erased_ranges (v := v) order blank

@@ -27,10 +27,11 @@ abbrev Entry.blank (x : Word) (o : OutPoint) : Entry := ⟨x, o, none, 0#64, fal
 
 /-- The cache at `v` had the shape `s`. Now it has the shape `z` with the new entry at `x`. The
 step from the memory `m` to the memory `heap` has used the stack `S`. -/
-structure CacheNew (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+structure CacheNew (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v : Word)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (o : OutPoint)
     (S : Word × Nat) (m : Memory) (x : Word) (z : CacheShape) (heap : Memory) : Prop
-    extends CacheBelow p H B v w under (z.ranges v) G heap where
+    extends CacheBelow p H slots B v w under (z.ranges v) G heap where
   /-- The table. -/
   cache : CacheAt p H v z heap
   /-- The entries. -/
@@ -42,7 +43,8 @@ structure CacheNew (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v :
   /-- What has changed. -/
   step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [S] 7 m (z.ranges v ++ G) heap
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w x : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {v w x : Word}
   {under : UtxoSet} {G : List (Word × Nat)} {s : CacheShape} {o : OutPoint}
   {r : Nat → Word} {m heap : Memory}
 
@@ -76,12 +78,12 @@ theorem CacheAt.node (h : CacheAt p H v s m) (whole : s.extra = [])
 made the node. -/
 theorem CacheBelow.inserted {free links chunks : List (Word × Nat)} {rest S : Word × Nat}
     {z : CacheShape} {a : Word} {c : Nat} {mid : Memory}
-    (h : CacheBelow p H B v w under (s.ranges v) G m) (old : CacheAt p H v s m)
+    (h : CacheBelow p H slots B v w under (s.ranges v) G m) (old : CacheAt p H v s m)
     (step : ViewStep p H H.room (s.ranges v) [S] 6 m
       ((s.allocated x free rest links chunks).ranges v) mid)
     (low : Copy m mid v v 56) (off : ∀ g ∈ G, Apart S g) (part : Part (a - 4352#64, 4352) S)
     (new : InsertedAs p H v (s.allocated x free rest links chunks) (.blank x o) a mid z c heap)
-    (same : Frozen p mid heap) : CacheNew p H B v s w under G o S m x z heap := by
+    (same : Frozen p mid heap) : CacheNew p H slots B v s w under G o S m x z heap := by
   obtain ⟨cache, order, ⟨-, -, -, ring⟩, whole, next, cost, spread, words⟩ := new
   have all := step.trans ⟨next, spread, same⟩ (List.forall_mem_singleton.mpr
     (.inl ⟨S, by simp, part⟩))
@@ -94,10 +96,10 @@ theorem CacheBelow.inserted {free links chunks : List (Word × Nat)} {rest S : W
 
 /-- The cache after changes of the stack. -/
 theorem CacheNew.quiet {S q : Word × Nat} {z : CacheShape} {out : Memory}
-    (h : CacheNew p H B v s w under G o S m x z heap) (changes : Changes [q] heap out)
+    (h : CacheNew p H slots B v s w under G o S m x z heap) (changes : Changes [q] heap out)
     (own : H.Owned heap q.1 q.2) (write : Span p.writable q.1 q.2)
     (off : ∀ f ∈ z.ranges v ++ G, Apart q f) (part : Part q S) :
-    CacheNew p H B v s w under G o S m x z out := by
+    CacheNew p H slots B v s w under G o S m x z out := by
   have since := Since.changes (H := H) changes (List.forall_mem_singleton.mpr own)
   have same : Frozen p heap out := changes_frozen changes (List.forall_mem_singleton.mpr write)
   have offC : ∀ f ∈ z.ranges v, Apart q f := fun f mem => off f (List.mem_append_left _ mem)

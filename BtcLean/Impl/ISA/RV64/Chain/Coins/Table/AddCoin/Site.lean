@@ -32,7 +32,7 @@ structure StoreSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   /-- The stack is in use. -/
   stackTaken : H.Owned m (r 2 - 4480#64) 4480
   /-- The cache. -/
-  holds : CacheHolds p H B v coins s w under G m
+  holds : CacheHolds p H coreRV64CacheSlots B v coins s w under G m
   /-- The cache and the view below are not on the stack. -/
   off : ∀ f ∈ s.ranges v ++ G, Apart (r 2 - 4480#64, 4480) f
   /-- The address of the cache. -/
@@ -60,7 +60,7 @@ structure StoreSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
 def StoreBack (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (d a : Word)
     (S : Word × Nat) (m : Memory) (heap : Memory) : Prop :=
-  ∃ z, CacheHolds p H B v coins z w under G heap ∧
+  ∃ z, CacheHolds p H coreRV64CacheSlots B v coins z w under G heap ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G ++ coinBlock d c) [S, (a, 48)] 7 m
       (z.ranges v ++ G) heap ∧
     CoinLeft H a c d (z.ranges v ++ G) heap

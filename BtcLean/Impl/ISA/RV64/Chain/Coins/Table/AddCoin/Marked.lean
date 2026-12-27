@@ -34,14 +34,16 @@ def StoreMarked (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinB
     (u : Nat → Word) (heap : Memory) : Prop :=
   StoreFrame p lib H cell v r u heap ∧ ∃ (z : CacheShape) (xs : List Entry) (y : Entry)
     (ys : List Entry), z.entries = xs ++ y :: ys ∧ CacheCoins z (coins.insert o c) under ∧
-    u 8 = y.node ∧ StoreFull p H B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m z heap
+    u 8 = y.node ∧ StoreFull p H coreRV64CacheSlots B v s w under G c d (r 12)
+        (r 2 - 4480#64, 4480) m z heap
 
 /-- A step from one table to another. -/
-theorem StoreFull.after (h : StoreFull p H B v s w under G c d a S m t heap)
-    (cache : CacheAt p H v t' out) (below : CacheBelow p H B v w under (t'.ranges v) G out)
+theorem StoreFull.after (h : StoreFull p H coreRV64CacheSlots B v s w under G c d a S m t heap)
+    (cache : CacheAt p H v t' out) (below : CacheBelow p H coreRV64CacheSlots B v w under
+      (t'.ranges v) G out)
     (step : ViewStep p H (cacheRoom B v) (t.ranges v ++ G) T 0 heap (t'.ranges v ++ G) out)
     (part : ∀ q ∈ T, Part q S) (gap : Apart S (a, 48)) :
-    StoreFull p H B v s w under G c d a S m t' out := by
+    StoreFull p H coreRV64CacheSlots B v s w under G c d a S m t' out := by
   have copy := step.copy h.object.1 fun q mem => (List.mem_append.mp mem).elim (h.object.2 q)
     fun mem => gap.mono (part q mem)
   exact ⟨cache, below, h.step.trans step fun q mem => .inl ⟨S, by simp, part q mem⟩,
@@ -50,7 +52,7 @@ theorem StoreFull.after (h : StoreFull p H B v s w under G c d a S m t heap)
 
 /-- The frame survives such a step. -/
 theorem StoreFrame.after {q : Nat → Word} (frame : StoreFrame p lib H cell v r u heap)
-    (full : StoreFull p H B v s w under G c d a (r 2 - 4480#64, 4480) m t heap)
+    (full : StoreFull p H coreRV64CacheSlots B v s w under G c d a (r 2 - 4480#64, 4480) m t heap)
     (stack : Span p.writable (r 2 - 4480#64) 4480)
     (step : ViewStep p H (cacheRoom B v) (t.ranges v ++ G) T 0 heap (t'.ranges v ++ G) out)
     (part : ∀ q ∈ T, Apart q (r 2 - 128#64, 128)) (kept : Keeps storeKept q u) :
@@ -221,7 +223,7 @@ theorem storeCount (site : StoreSite p lib H B v coins s w under G o c d cell r 
   dsimp only at at_ changes kept
   subst at_
   have low : Part (r 2 - 4480#64, 0) (r 2 - 4480#64, 4480) := .head (Nat.zero_le _)
-  have holds : CacheHolds p H B v (coins.insert o c) z w under G heap :=
+  have holds : CacheHolds p H coreRV64CacheSlots B v (coins.insert o c) z w under G heap :=
     { full.below with cache := full.cache, means := means }
   obtain ⟨new, step⟩ := holds.counted (S := (r 2 - 4480#64, 0)) order (changes.parts
       (List.forall_mem_singleton.mpr ⟨_, .tail _ (.head _), .refl⟩))

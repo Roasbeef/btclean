@@ -32,7 +32,7 @@ def StoreMoved (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinBa
     (ys : List Entry) (d' : Word), z.extra = [] ∧ CoinsBeside (xs ++ ys) coins under o ∧
     e.key = o ∧ (e.fresh = true → under.lookup o = none) ∧ u 8 = e.node ∧
     (u 14 = 1#64 ∨ u 14 = 3#64 ∧ under.lookup o = none) ∧
-    StoreFull p H B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
+    StoreFull p H coreRV64CacheSlots B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
       (z.renewed (xs ++ e.filled c d' :: ys) z.ring) heap
 
 /-- The frame after a step that changes only the entry and the object of the caller. -/
@@ -57,8 +57,9 @@ theorem StoreFrame.stored {q : Nat → Word} {out : Memory}
 /-- The facts about the entry and about the caller's coin that both cases need. -/
 theorem StoreSite.lend {z : CacheShape} {xs ys : List Entry} {e : Entry}
     (site : StoreSite p lib H B v coins s w under G o c d cell r m)
-    (entry : StoreEntry p H B v coins s w under G o (r 2 - 4480#64, 4480) m z xs e ys heap) :
-    StoreLent p H B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
+    (entry : StoreEntry p H coreRV64CacheSlots B v coins s w under G o
+      (r 2 - 4480#64, 4480) m z xs e ys heap) :
+    StoreLent p H coreRV64CacheSlots B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
         (z.renewed (xs ++ e.lend :: ys) z.ring) e.blocks heap ∧
       Owned p.readable p.writable 8 (e.node, 120) ∧
       Apart (r 2 - 4480#64, 4480) (e.node, 120) ∧ Apart (r 12, 48) (e.node, 120) := by
@@ -73,9 +74,10 @@ theorem StoreSite.lend {z : CacheShape} {xs ys : List Entry} {e : Entry}
 /-- The copy completes the move. -/
 theorem StoreEntry.moved {z : CacheShape} {xs ys : List Entry} {e : Entry} {q : Nat → Word}
     {mid out : Memory}
-    (entry : StoreEntry p H B v coins s w under G o (r 2 - 4480#64, 4480) m z xs e ys heap)
+    (entry : StoreEntry p H coreRV64CacheSlots B v coins s w under G o
+      (r 2 - 4480#64, 4480) m z xs e ys heap)
     (site : StoreSite p lib H B v coins s w under G o c d cell r m)
-    (lent : StoreLent p H B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
+    (lent : StoreLent p H coreRV64CacheSlots B v s w under G c d (r 12) (r 2 - 4480#64, 4480) m
       (z.renewed (xs ++ e.lend :: ys) z.ring) [] mid)
     (frame : StoreFrame p lib H cell v r u mid) (stored : CoinStored (r 12) e.node mid out)
     (u8 : u 8 = e.node) (q14 : q 14 = 1#64 ∨ q 14 = 3#64 ∧ under.lookup o = none)

@@ -22,13 +22,14 @@ abbrev Entry.filled (x : Entry) (c : Coin) (d : Word) : Entry :=
 
 /-- The cache at `v` has the shape `t`. The function has moved the coin from the object at `a` into
 the cache. -/
-structure StoreFull (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+structure StoreFull (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v : Word)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (d a : Word)
     (S : Word × Nat) (m : Memory) (t : CacheShape) (heap : Memory) : Prop where
   /-- The table. -/
   cache : CacheAt p H v t heap
   /-- The view below. -/
-  below : CacheBelow p H B v w under (t.ranges v) G heap
+  below : CacheBelow p H slots B v w under (t.ranges v) G heap
   /-- What has changed. -/
   step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G ++ coinBlock d c) [S, (a, 48)] 7 m
     (t.ranges v ++ G) heap
@@ -39,7 +40,8 @@ structure StoreFull (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v 
   /-- It has no script now. -/
   empty : readLE heap (a + 36#64) 4 = 0#64
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w a d : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {v w a d : Word}
   {under : UtxoSet} {s z t : CacheShape} {G : List (Word × Nat)} {c : Coin}
   {S : Word × Nat} {xs ys : List Entry} {e : Entry} {m heap out : Memory}
 
@@ -54,13 +56,13 @@ theorem ViewStep.more {R : Memory → Nat → Prop} {F F' F'' T : List (Word × 
   still := h.still
 
 /-- The function has moved the coin into the entry `e`. -/
-theorem StoreLent.filled (h : StoreLent p H B v s w under G c d a S m
+theorem StoreLent.filled (h : StoreLent p H slots B v s w under G c d a S m
       (z.renewed (xs ++ e.lend :: ys) z.ring) [] heap)
     (changes : Changes [(a + 36#64, 4), (e.node + 72#64, 48)] heap out)
     (copy : Copy heap out (e.node + 72#64) a 40)
     (origin : readLE out (e.node + 112#64) 4 = readLE heap (a + 40#64) 4)
     (empty : readLE out (a + 36#64) 4 = 0#64) :
-    ∃ d', coinBlock d' c = coinBlock d c ∧ StoreFull p H B v s w under G c d a S m
+    ∃ d', coinBlock d' c = coinBlock d c ∧ StoreFull p H slots B v s w under G c d a S m
       (z.renewed (xs ++ e.filled c d' :: ys) z.ring) out := by
   have at_ : e.lend ∈ (z.renewed (xs ++ e.lend :: ys) z.ring).entries := by
     simp [CacheShape.renewed]
@@ -99,7 +101,7 @@ theorem StoreLent.filled (h : StoreLent p H B v s w under G c d a S m
     rfl moved fun b mem f at_ => h.blockOff b (by
       have mem : b ∈ coinBlock d' c := mem
       rwa [eq] at mem) f (by simp [subset at_])
-  have base : CacheBelow p H B v w under
+  have base : CacheBelow p H slots B v w under
       ((z.renewed (xs ++ e.lend :: ys) z.ring).ranges v ++ coinBlock d c) G heap := by
     refine { h.below with apart := fun f mem g at_ => ?_ }
     rcases List.mem_append.mp mem with mem | mem

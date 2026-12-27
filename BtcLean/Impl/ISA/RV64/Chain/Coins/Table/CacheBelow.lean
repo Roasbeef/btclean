@@ -30,14 +30,19 @@ def cacheRoom {p : Permissions} {H : Heap (Data p)} (B : CoinBase p H) (v : Word
   B.room (readLE m (v + 8#64) 8) m (k + reserve (readLE m (v + 400#64) 8).toNat) ∧
     (readLE m (v + 416#64) 8).toNat + k ≤ entryLimit
 
-/-- The table of the virtual functions of the cache. The program never writes it. -/
-def CacheVirtual (p : Permissions) (t : Word) (m : Memory) : Prop :=
-  Shown p.readable 8 (t, 16) ∧ Fixed p.writable (t, 16) ∧ readLE m t 8 = coreRV64CacheGetCoinBase ∧
-    readLE m (t + 8#64) 8 = coreRV64HaveCoinBase
+/-- The first two virtual functions of the cache of the RV64 program, `GetCoin` and `HaveCoin`. -/
+def coreRV64CacheSlots : Word × Word := (coreRV64CacheGetCoinBase, coreRV64HaveCoinBase)
+
+/-- The table of the virtual functions of the cache. It starts with the functions `slots`. The
+program never writes it. -/
+def CacheVirtual (p : Permissions) (slots : Word × Word) (t : Word) (m : Memory) : Prop :=
+  Shown p.readable 8 (t, 16) ∧ Fixed p.writable (t, 16) ∧ readLE m t 8 = slots.1 ∧
+    readLE m (t + 8#64) 8 = slots.2
 
 /-- The view below the cache at `v` is at `w`, stands for `under` and has the ranges `G`. The
 cache has the ranges `F`. -/
-structure CacheBelow (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v w : Word)
+structure CacheBelow (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v w : Word)
     (under : UtxoSet) (F G : List (Word × Nat)) (m : Memory) : Prop where
   /-- The address of the view below. -/
   below : readLE m (v + 8#64) 8 = w
@@ -46,24 +51,25 @@ structure CacheBelow (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v
   /-- It is apart from the cache. -/
   apart : ∀ f ∈ F, ∀ g ∈ G, Apart f g
   /-- The virtual functions of the cache. -/
-  virtual : CacheVirtual p (readLE m v 8) m
+  virtual : CacheVirtual p slots (readLE m v 8) m
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H}
+  {v w : Word}
   {under : UtxoSet} {F F' G S : List (Word × Nat)} {c d : Nat} {m heap : Memory}
 
 /-- The virtual functions stay. -/
-theorem CacheVirtual.frozen {t : Word} (h : CacheVirtual p t m) (same : Frozen p m heap) :
-    CacheVirtual p t heap := by
+theorem CacheVirtual.frozen {t : Word} (h : CacheVirtual p slots t m) (same : Frozen p m heap) :
+    CacheVirtual p slots t heap := by
   obtain ⟨shown, fixed, one, two⟩ := h
   have copy := fixed_copy same fixed
   exact ⟨shown, fixed, (read_copied (copy_head copy (by omega))).trans one,
     (read_copied (copy_slice copy (o := 8) (k := 8) (by omega))).trans two⟩
 
 /-- A step of the table leaves the view below alone. The first words of the object stay. -/
-theorem CacheBelow.own (h : CacheBelow p H B v w under F G m)
+theorem CacheBelow.own (h : CacheBelow p H slots B v w under F G m)
     (step : Through H H.room F S c m heap) (same : Frozen p m heap) (spread : Spread H m F F')
     (low : Copy m heap v v 16) (off : ∀ q ∈ S, ∀ g ∈ G, Apart q g) :
-    CacheBelow p H B v w under F' G heap ∧ ∀ k, B.room w m (k + c) → B.room w heap k := by
+    CacheBelow p H slots B v w under F' G heap ∧ ∀ k, B.room w m (k + c) → B.room w heap k := by
   have clear : ∀ q ∈ F ++ S, ∀ g ∈ G, Apart q g := List.forall_mem_append.mpr ⟨h.apart, off⟩
   refine ⟨⟨?_, B.after h.base step same clear, fun f mem g inside => ?_, ?_⟩,
     B.room_after h.base step same clear⟩

@@ -154,7 +154,7 @@ def FetchAdded (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinBa
     (cell v : Word) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
     (o : OutPoint) (r : Nat → Word) (m : Memory) (u : Nat → Word) (heap : Memory) : Prop :=
   FetchOpened p lib H cell v s o r u heap ∧ readLE heap (r 2 - 88#64) 8 = u 18 ∧
-    ∃ z, CacheNew p H B v s w under G o (r 2 - 4448#64, 4448) m (u 18) z heap
+    ∃ z, CacheNew p H coreRV64CacheSlots B v s w under G o (r 2 - 4448#64, 4448) m (u 18) z heap
 
 set_option maxRecDepth 65536 in
 /-- The function adds the node to the table. -/

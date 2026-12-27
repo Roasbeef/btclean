@@ -23,7 +23,8 @@ open Wide
 /-- An entry whose coin object is in the hands of another function. -/
 abbrev Entry.lend (x : Entry) : Entry := { x with coin := none, lent := true }
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w a : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {v w a : Word}
   {coins under : UtxoSet} {s : CacheShape} {x : Entry} {xs ys : List Entry} {c : Coin}
   {G : List (Word × Nat)} {m heap : Memory}
 
@@ -39,14 +40,14 @@ structure CoinTaken (a x v : Word) (m heap : Memory) : Prop where
   size : readLE heap (x + 108#64) 4 = 0#64
 
 /-- The coin of the entry `x` moves to the object at `a`. -/
-theorem CacheHolds.lend (h : CacheHolds p H B v coins s w under G m)
+theorem CacheHolds.lend (h : CacheHolds p H slots B v coins s w under G m)
     (order : s.entries = xs ++ x :: ys) (some : x.coin = some c)
     (move : CoinTaken a x.node v m heap) (own : Owned p.readable p.writable 8 (a, 48))
     (taken : H.Owned m a 48)
     (off : ∀ f ∈ s.ranges v ++ G, Apart f (a, 48)) :
     ∃ d, TempCoin p H a c d heap ∧
       CacheAt p H v (s.renewed (xs ++ x.lend :: ys) s.ring) heap ∧
-      CacheBelow p H B v w under ((s.renewed (xs ++ x.lend :: ys) s.ring).ranges v) G heap ∧
+      CacheBelow p H slots B v w under ((s.renewed (xs ++ x.lend :: ys) s.ring).ranges v) G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [(a, 48)] 0 m
         ((s.renewed (xs ++ x.lend :: ys) s.ring).ranges v ++ G ++ coinBlock d c) heap ∧
       ∀ b ∈ coinBlock d c, ∀ f ∈ (s.renewed (xs ++ x.lend :: ys) s.ring).ranges v ++ G,

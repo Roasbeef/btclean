@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {s : CacheShape} {e : Entry} {xs ys : List Entry} {ring : List Word}
   {G : List (Word × Nat)} {S : Word × Nat} {m heap : Memory}
 
@@ -48,11 +48,11 @@ theorem CacheAt.counted (h : CacheAt p H v s m) (order : s.entries = xs ++ e :: 
   rwa [← order] at this
 
 /-- The view below the cache and its first words after such a change. -/
-theorem CacheBelow.quiet {F : List (Word × Nat)} (h : CacheBelow p H B v w under F G m)
+theorem CacheBelow.quiet {F : List (Word × Nat)} (h : CacheBelow p H slots B v w under F G m)
     (object : (v, 456) ∈ F) (taken : H.Owned m v 456)
     (changes : Changes [S, (v + 448#64, 8)] m heap) (own : H.Owned m S.1 S.2)
     (same : Frozen p m heap) (off : ∀ f ∈ F ++ G, Apart S f) :
-    CacheBelow p H B v w under F G heap ∧ ∀ k, B.room w m k → B.room w heap k := by
+    CacheBelow p H slots B v w under F G heap ∧ ∀ k, B.room w m k → B.room w heap k := by
   have step := Since.changes (H := H) changes (List.forall_mem_cons.mpr ⟨own,
     List.forall_mem_singleton.mpr (taken_part taken (part_slice (o := 448) (by omega)))⟩)
   have clear : ∀ q ∈ [S, (v + 448#64, 8)], ∀ g ∈ G, Apart q g := List.forall_mem_cons.mpr
@@ -64,10 +64,10 @@ theorem CacheBelow.quiet {F : List (Word × Nat)} (h : CacheBelow p H B v w unde
   exact h.own (c := 0) (F' := F) (step.plain) same .refl low clear
 
 /-- The whole cache after such a change. -/
-theorem CacheHolds.counted {coins : UtxoSet} (h : CacheHolds p H B v coins s w under G m)
+theorem CacheHolds.counted {coins : UtxoSet} (h : CacheHolds p H slots B v coins s w under G m)
     (order : s.entries = xs ++ e :: ys) (changes : Changes [S, (v + 448#64, 8)] m heap)
     (own : H.Owned m S.1 S.2) (write : Span p.writable S.1 S.2)
-    (off : ∀ f ∈ s.ranges v ++ G, Apart S f) : CacheHolds p H B v coins s w under G heap ∧
+    (off : ∀ f ∈ s.ranges v ++ G, Apart S f) : CacheHolds p H slots B v coins s w under G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [S] 0 m (s.ranges v ++ G) heap := by
   have same : Frozen p m heap := changes_frozen changes (List.forall_mem_cons.mpr ⟨write,
     List.forall_mem_singleton.mpr (h.cache.object.write.field 448 8 (by omega))⟩)

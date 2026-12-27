@@ -21,12 +21,12 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {z : CacheShape} {x y : Entry} {xs ys : List Entry}
   {G G' : List (Word × Nat)} {S : Word × Nat} {m heap : Memory}
 
 /-- The entry `x` had no coin. The entry `y` in its place may have one. -/
-theorem CacheBelow.asked (h : CacheBelow p H B v w under (z.ranges v) G m)
+theorem CacheBelow.asked (h : CacheBelow p H slots B v w under (z.ranges v) G m)
     (cache : CacheAt p H v z m) (order : z.entries = xs ++ x :: ys) (blank : x.coin = none)
     (step : Through H (B.room w) G [S, (x.node + 72#64, 48)] B.cost m heap)
     (same : Frozen p m heap) (base : B.holds w under G' heap)
@@ -35,7 +35,7 @@ theorem CacheBelow.asked (h : CacheBelow p H B v w under (z.ranges v) G m)
     (node : y.node = x.node) (key : y.key = x.key) (dirty : y.dirty = x.dirty)
     (fresh : y.fresh = x.fresh) (coin : EntryCoin p H y heap) :
     CacheAt p H v (z.renewed (xs ++ y :: ys) z.ring) heap ∧
-      CacheBelow p H B v w under ((z.renewed (xs ++ y :: ys) z.ring).ranges v) G' heap ∧
+      CacheBelow p H slots B v w under ((z.renewed (xs ++ y :: ys) z.ring).ranges v) G' heap ∧
       ViewStep p H (cacheRoom B v) (z.ranges v ++ G) [S] B.cost m
         ((z.renewed (xs ++ y :: ys) z.ring).ranges v ++ G') heap := by
   have at_ : x ∈ z.entries := order ▸ by simp

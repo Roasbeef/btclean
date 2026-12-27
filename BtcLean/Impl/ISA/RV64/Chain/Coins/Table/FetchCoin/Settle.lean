@@ -31,7 +31,7 @@ set_option maxRecDepth 65536 in
 private theorem fetchCount (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (held : FrameHeld p lib H cell 96 72 fetchSaves fetchSame r u heap) (u8 : u 8 = v)
     (u21 : u 21 = cell) (slot : readLE heap (r 2 - 88#64) 8 = e.node)
-    (holds : CacheHolds p H B v coins z w under G' heap)
+    (holds : CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap)
     (step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [stackBelow (r 2) (k + 96)] (B.cost + 7)
       m (z.ranges v ++ G') heap) (order : z.entries = xs ++ e :: ys) (key : e.key = o) :
     Leads p lib ⟨coreRV64FetchCoinBase + 184#64, u, heap⟩
@@ -68,7 +68,7 @@ set_option maxRecDepth 65536 in
 theorem fetchSome (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (held : FrameHeld p lib H cell 96 72 fetchSaves fetchSame r u heap) (u8 : u 8 = v)
     (u21 : u 21 = cell) (slot : readLE heap (r 2 - 88#64) 8 = e.node)
-    (holds : CacheHolds p H B v coins z w under G' heap)
+    (holds : CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap)
     (step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [stackBelow (r 2) (k + 96)] (B.cost + 7)
       m (z.ranges v ++ G') heap) (order : z.entries = xs ++ e :: ys) (key : e.key = o)
     (coin : e.coin = some c) (u18 : u 18 = e.node) (u10 : u 10 ≠ 0#64) :
@@ -109,7 +109,7 @@ set_option maxRecDepth 65536 in
 theorem fetchNone (site : FetchSite p lib H B v coins s w under G o k cell r m)
     (held : FrameHeld p lib H cell 96 72 fetchSaves fetchSame r u heap) (u8 : u 8 = v)
     (u21 : u 21 = cell) (u22 : u 22 = v + 368#64) (cache : CacheAt p H v z heap)
-    (below : CacheBelow p H B v w under (z.ranges v) G' heap)
+    (below : CacheBelow p H coreRV64CacheSlots B v w under (z.ranges v) G' heap)
     (step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [stackBelow (r 2) (k + 96)] (B.cost + 7)
       m (z.ranges v ++ G') heap) (order : z.entries = xs ++ e :: ys) (blank : e.coin = none)
     (short : (readLE heap (e.node + 108#64) 4).toNat ≤ 28) (rest : (xs ++ ys).Perm s.entries)

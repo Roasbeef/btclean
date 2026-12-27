@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {s : CacheShape} {x y : Entry} {xs ys : List Entry} {ring : List Word}
   {G T : List (Word × Nat)} {q : Word × Nat} {m heap : Memory}
 
@@ -54,11 +54,11 @@ theorem CacheAt.place_inside (h : CacheAt p H v s m) (at_ : x ∈ s.entries)
     · exact node d inside (part.trans (part_slice (o := 48) (by omega)))
 
 /-- The view below after a change inside the entry `x` or inside the ring. -/
-theorem CacheBelow.touched (h : CacheBelow p H B v w under (s.ranges v) G m)
+theorem CacheBelow.touched (h : CacheBelow p H slots B v w under (s.ranges v) G m)
     (old : CacheAt p H v s m) (order : s.entries = xs ++ x :: ys)
     (new : CacheAt p H v (s.renewed (xs ++ y :: ys) ring) heap) (blocks : y.blocks = x.blocks)
     (changes : Changes T m heap) (touch : ∀ q ∈ T, TouchRange v s x q) :
-    CacheBelow p H B v w under ((s.renewed (xs ++ y :: ys) ring).ranges v) G heap ∧
+    CacheBelow p H slots B v w under ((s.renewed (xs ++ y :: ys) ring).ranges v) G heap ∧
       ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [] 0 m
         ((s.renewed (xs ++ y :: ys) ring).ranges v ++ G) heap := by
   have at_ : x ∈ s.entries := order ▸ by simp

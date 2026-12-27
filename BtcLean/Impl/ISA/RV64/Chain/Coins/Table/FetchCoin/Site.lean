@@ -42,7 +42,7 @@ structure FetchSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : C
   /-- The stack pointer stays aligned. -/
   round : k % 16 = 0
   /-- The cache. -/
-  holds : CacheHolds p H B v coins s w under G m
+  holds : CacheHolds p H coreRV64CacheSlots B v coins s w under G m
   /-- The cache and the view below are not on the stack. -/
   off : ∀ f ∈ s.ranges v ++ G, Apart f (stackBelow (r 2) (k + 96))
   /-- The address of the cache. -/

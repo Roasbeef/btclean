@@ -22,7 +22,8 @@ open Wide
 
 /-- The cache at `v` had the shape `s`. Now it has the shape `z`, and `e` is the entry of the
 outpoint `o`. The function has not changed the coin of this entry yet. -/
-structure StoreEntry (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+structure StoreEntry (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat))
     (o : OutPoint) (S : Word × Nat) (m : Memory) (z : CacheShape) (xs : List Entry) (e : Entry)
     (ys : List Entry) (heap : Memory) : Prop where
@@ -37,7 +38,7 @@ structure StoreEntry (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v
   /-- The table. -/
   cache : CacheAt p H v z heap
   /-- The view below. -/
-  below : CacheBelow p H B v w under (z.ranges v) G heap
+  below : CacheBelow p H slots B v w under (z.ranges v) G heap
   /-- What has changed. -/
   step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [S] 7 m (z.ranges v ++ G) heap
   /-- No other function works on the entry. -/
@@ -48,13 +49,14 @@ structure StoreEntry (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v
   /-- The view below has no coin for a fresh entry. -/
   fresh : e.fresh = true → under.lookup o = none
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w x : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {v w x : Word}
   {coins under : UtxoSet} {s : CacheShape} {G : List (Word × Nat)} {o : OutPoint}
   {S : Word × Nat} {xs ys : List Entry} {e : Entry} {m mid heap out : Memory}
 
 /-- The cache has the entry `e` for the outpoint, and the new node at `x` is free again. -/
 theorem CacheHolds.returned {free links chunks : List (Word × Nat)} {rest : Word × Nat}
-    (h : CacheHolds p H B v coins s w under G m)
+    (h : CacheHolds p H slots B v coins s w under G m)
     (cache : CacheAt p H v (s.allocated x free rest links chunks) mid)
     (step : ViewStep p H H.room (s.ranges v) [S] 6 m
       ((s.allocated x free rest links chunks).ranges v) mid)
@@ -64,7 +66,7 @@ theorem CacheHolds.returned {free links chunks : List (Word × Nat)} {rest : Wor
     (link : readLE heap x 8 = readLE mid (headOf s.pool 15).1 8)
     (head : readLE heap (headOf s.pool 15).1 8 = x)
     (count : Changes [(v + 448#64, 8)] heap out) :
-    StoreEntry p H B v coins s w under G o S m
+    StoreEntry p H slots B v coins s w under G o S m
       ((s.allocated x free rest links chunks).released x) xs e ys out := by
   generalize eq : s.allocated x free rest links chunks = t at *
   have pool : t.pool = s.pool := eq ▸ rfl
@@ -123,9 +125,9 @@ theorem CacheHolds.returned {free links chunks : List (Word × Nat)} {rest : Wor
     fun flag => key ▸ h.means.fresh e at_ flag⟩
 
 /-- The cache has a new entry for the outpoint. -/
-theorem CacheNew.entry {z : CacheShape} (new : CacheNew p H B v s w under G o S m x z heap)
+theorem CacheNew.entry {z : CacheShape} (new : CacheNew p H slots B v s w under G o S m x z heap)
     (means : CacheCoins s coins under) (none : ∀ e ∈ s.entries, e.key ≠ o) :
-    ∃ xs ys, StoreEntry p H B v coins s w under G o S m z xs (.blank x o) ys heap := by
+    ∃ xs ys, StoreEntry p H slots B v coins s w under G o S m z xs (.blank x o) ys heap := by
   obtain ⟨below, cache, order, -, whole, step⟩ := new
   obtain ⟨xs, ys, eq⟩ := List.append_of_mem (order.mem_iff.mpr (.head _))
   have same : (xs ++ ys).Perm s.entries :=

@@ -35,7 +35,7 @@ structure TakeSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : Co
   /-- The stack pointer stays aligned. -/
   round : k % 16 = 0
   /-- The cache. -/
-  holds : CacheHolds p H B v coins s w under G m
+  holds : CacheHolds p H coreRV64CacheSlots B v coins s w under G m
   /-- The cache and the view below are not on the stack. -/
   off : ∀ f ∈ s.ranges v ++ G, Apart f (stackBelow (r 2) (k + 160))
   /-- The address of the cache. -/
@@ -63,7 +63,7 @@ the ranges `S`. The cache stands for `coins` now, and the object at `a` has the 
 def Taken (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word) (coins : UtxoSet)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (a : Word)
     (S : List (Word × Nat)) (m : Memory) (heap : Memory) : Prop :=
-  ∃ z G' d, CacheHolds p H B v coins z w under G' heap ∧
+  ∃ z G' d, CacheHolds p H coreRV64CacheSlots B v coins z w under G' heap ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G) S (B.cost + 7) m
       (z.ranges v ++ G' ++ coinBlock d c) heap ∧
     TempCoin p H a c d heap ∧ ∀ b ∈ coinBlock d c, ∀ f ∈ z.ranges v ++ G', Apart f b

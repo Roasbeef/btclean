@@ -78,7 +78,8 @@ def SpendMoved (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : CoinBa
     u 8 = e.node ∧ CacheCoins z coins under ∧ readLE heap (e.node + 108#64) 4 = 0#64 ∧
     TempCoin p H (r 12) c d heap ∧
     CacheAt p H v (z.renewed (xs ++ e.lend :: ys) z.ring) heap ∧
-    CacheBelow p H B v w under ((z.renewed (xs ++ e.lend :: ys) z.ring).ranges v) G' heap ∧
+    CacheBelow p H coreRV64CacheSlots B v w under ((z.renewed
+        (xs ++ e.lend :: ys) z.ring).ranges v) G' heap ∧
     ViewStep p H (cacheRoom B v) (s.ranges v ++ G) [stackBelow (r 2) (k + 160), (r 12, 48)]
       (B.cost + 7) m ((z.renewed (xs ++ e.lend :: ys) z.ring).ranges v ++ G' ++ coinBlock d c)
         heap ∧

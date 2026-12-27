@@ -20,7 +20,8 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {coins under : UtxoSet}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {coins under : UtxoSet}
   {F G S T gone : List (Word × Nat)} {s : CacheShape} {e : Entry} {o : OutPoint} {c : Coin}
   {a d v w : Word} {k : Nat} {m heap : Memory}
 
@@ -124,7 +125,8 @@ theorem CacheAt.node_part (h : CacheAt p H v s m) (mem : e ∈ s.entries) :
     piece.part⟩
 
 /-- The object of an entry shows the coin of the set. -/
-theorem CacheHolds.shown (h : CacheHolds p H B v coins s w under G m) (short : ShortCoins coins)
+theorem CacheHolds.shown (h : CacheHolds p H slots B v coins s w under G m)
+    (short : ShortCoins coins)
     (mem : e ∈ s.entries) (all : ∀ f ∈ s.ranges v ++ G, f ∈ F) :
     CoinShown p H F (e.node + 72#64) (coins.lookup e.key) m := by
   have entry := h.cache.entries e mem

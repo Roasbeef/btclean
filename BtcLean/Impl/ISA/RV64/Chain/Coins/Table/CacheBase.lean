@@ -51,7 +51,8 @@ theorem ShortCoins.insert (h : ShortCoins coins) (spend : c.isSpendable = true) 
 below. -/
 def CacheStands (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
     (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
-  ShortCoins coins ∧ ∃ s w under G, F = s.ranges v ++ G ∧ CacheHolds p H B v coins s w under G m
+  ShortCoins coins ∧ ∃ s w under G, F = s.ranges v ++ G ∧ CacheHolds p H coreRV64CacheSlots B v
+      coins s w under G m
 
 /-- A cache on top of the views `B`. -/
 def cacheBase (B : CoinBase p H) : CoinBase p H where

@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 open Wide
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w : Word}
   {under : UtxoSet} {F F' G G' S : List (Word × Nat)} {s z : CacheShape} {c d : Nat}
   {m heap : Memory}
 
@@ -68,13 +68,13 @@ theorem CacheAt.all_taken (h : CacheAt p H v s m) : ∀ f ∈ s.ranges v, H.Owne
 
 /-- A step of the table with `c` requests and at most `d` new entries. The ranges `F` of the table
 are those of the cache, and sometimes a script that no entry has any more. -/
-theorem CacheBelow.table (h : CacheBelow p H B v w under F G m)
+theorem CacheBelow.table (h : CacheBelow p H slots B v w under F G m)
     (old : CacheAt p H v s m) (new : CacheAt p H v z heap)
     (step : ViewStep p H H.room F S c m F' heap)
     (low : Copy m heap v v 16) (off : ∀ q ∈ S, ∀ g ∈ G, Apart q g)
     (cost : c + reserve z.count ≤ d + reserve s.count)
     (size : z.entries.length ≤ s.entries.length + d) :
-    CacheBelow p H B v w under F' G heap ∧
+    CacheBelow p H slots B v w under F' G heap ∧
       ViewStep p H (cacheRoom B v) (F ++ G) S d m (F' ++ G) heap := by
   obtain ⟨below, room⟩ := h.own step.through step.still step.spread low off
   have whole := step.through.view (F' := F ++ G) (T := S)

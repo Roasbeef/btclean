@@ -39,7 +39,7 @@ structure GiveSite (p : Permissions) (lib : Library) (H : Heap (Data p)) (B : Co
 def GiveStarted (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (coins : UtxoSet)
     (F : List (Word × Nat)) (o : OutPoint) (k : Nat) (r : Nat → Word) (m : Memory)
     (u : Nat → Word) (heap : Memory) : Prop :=
-  ∃ z w under G, CacheHolds p H B (r 10) coins z w under G heap ∧
+  ∃ z w under G, CacheHolds p H coreRV64CacheSlots B (r 10) coins z w under G heap ∧
     ViewStep p H (cacheRoom B (r 10)) F [stackBelow (r 2) (k + 208)] (B.cost + 7) m
       (z.ranges (r 10) ++ G) heap ∧
     (u 10 = 0#64 ∧ coins.lookup o = none ∨ ∃ e ∈ z.entries, e.key = o ∧ u 10 = e.node)

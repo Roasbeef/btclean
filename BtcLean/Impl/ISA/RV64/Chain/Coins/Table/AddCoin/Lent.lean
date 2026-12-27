@@ -25,14 +25,15 @@ open Wide
 /-- The cache at `v` has the shape `t`. The coin object of one entry is in the hands of the
 function. The blocks `E` do not belong to the cache any more. The caller has the coin `c`, whose
 script is at `d`, in the object at `a`. The function has used the stack `S`. -/
-structure StoreLent (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
+structure StoreLent (p : Permissions) (H : Heap (Data p))
+    (slots : Word × Word) (B : CoinBase p H) (v : Word)
     (s : CacheShape) (w : Word) (under : UtxoSet) (G : List (Word × Nat)) (c : Coin) (d a : Word)
     (S : Word × Nat) (m : Memory) (t : CacheShape) (E : List (Word × Nat)) (heap : Memory) :
     Prop where
   /-- The table. -/
   cache : CacheAt p H v t heap
   /-- The view below. -/
-  below : CacheBelow p H B v w under (t.ranges v ++ E) G heap
+  below : CacheBelow p H slots B v w under (t.ranges v ++ E) G heap
   /-- What has changed. -/
   step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G ++ coinBlock d c) [S, (a, 48)] 7 m
     (t.ranges v ++ E ++ G ++ coinBlock d c) heap
@@ -47,7 +48,8 @@ structure StoreLent (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v 
   /-- The old blocks are in use, and they are apart from the cache. -/
   old : ∀ b ∈ E, H.block heap b.1 b.2 ∧ ∀ f ∈ t.ranges v, Apart f b
 
-variable {p : Permissions} {H : Heap (Data p)} {B : CoinBase p H} {v w a d : Word}
+variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
+  {B : CoinBase p H} {v w a d : Word}
   {coins under : UtxoSet} {s z t : CacheShape} {G E : List (Word × Nat)} {o : OutPoint} {c : Coin}
   {S q : Word × Nat} {xs ys : List Entry} {e : Entry} {m heap out : Memory}
 
@@ -70,12 +72,12 @@ theorem CacheAt.script_live (h : CacheAt p H v s m) (mem : e ∈ s.entries) {b :
   · exact live
 
 /-- The function takes the coin object of the entry `e`. -/
-theorem StoreEntry.lend (h : StoreEntry p H B v coins s w under G o S m z xs e ys heap)
+theorem StoreEntry.lend (h : StoreEntry p H slots B v coins s w under G o S m z xs e ys heap)
     (object : TempCoin p H a c d m) (taken : H.Owned m S.1 S.2)
     (off : ∀ f ∈ s.ranges v ++ G, Apart f S)
     (apart : ∀ q ∈ s.ranges v ++ G ++ [S], Apart q (a, 48))
     (block : ∀ b ∈ coinBlock d c, ∀ q ∈ s.ranges v ++ G ++ [S, (a, 48)], Apart q b) :
-    StoreLent p H B v s w under G c d a S m (z.renewed (xs ++ e.lend :: ys) z.ring) e.blocks
+    StoreLent p H slots B v s w under G c d a S m (z.renewed (xs ++ e.lend :: ys) z.ring) e.blocks
       heap := by
   have at_ : e ∈ z.entries := h.order ▸ by simp
   have cache := h.cache.swapped_here (y := e.lend) h.order rfl rfl rfl rfl (.inl rfl) (by
@@ -122,11 +124,11 @@ theorem StoreEntry.lend (h : StoreEntry p H B v coins s w under G o S m z xs e y
 
 /-- The state after a step that keeps the shape of the cache. -/
 theorem StoreLent.after {E' T : List (Word × Nat)}
-    (h : StoreLent p H B v s w under G c d a S m t E heap) (cache : CacheAt p H v t out)
+    (h : StoreLent p H slots B v s w under G c d a S m t E heap) (cache : CacheAt p H v t out)
     (step : ViewStep p H H.room (t.ranges v ++ E) T 0 heap (t.ranges v ++ E') out)
     (part : ∀ q ∈ T, Part q S) (low : Copy heap out v v 16) (sub : ∀ b ∈ E', b ∈ E)
     (live : ∀ b ∈ E', H.block out b.1 b.2) :
-    StoreLent p H B v s w under G c d a S m t E' out := by
+    StoreLent p H slots B v s w under G c d a S m t E' out := by
   obtain ⟨below, whole⟩ := h.below.table (c := 0) (d := 0) h.cache cache step low
     (fun q mem g inside => ((h.stack.2 g (List.mem_append_right _ inside)).mono_right
       (part q mem)).symm) (Nat.le_refl _) (Nat.le_refl _)
@@ -152,10 +154,11 @@ theorem StoreLent.after {E' T : List (Word × Nat)}
     · exact h.blockOff b inside q (List.mem_append_right _ mem)
 
 /-- A write to the coin object that the function has taken. -/
-theorem StoreLent.touched (h : StoreLent p H B v s w under G c d a S m
+theorem StoreLent.touched (h : StoreLent p H slots B v s w under G c d a S m
       (z.renewed (xs ++ e.lend :: ys) z.ring) E heap)
     (changes : Changes [(e.node + 72#64, 48)] heap out) :
-    StoreLent p H B v s w under G c d a S m (z.renewed (xs ++ e.lend :: ys) z.ring) E out := by
+    StoreLent p H slots B v s w under G c d a S m (z.renewed (xs ++ e.lend :: ys) z.ring)
+      E out := by
   have at_ : e.lend ∈ (z.renewed (xs ++ e.lend :: ys) z.ring).entries := by
     simp [CacheShape.renewed]
   have entry := h.cache.entries _ at_
@@ -178,10 +181,10 @@ theorem StoreLent.touched (h : StoreLent p H B v s w under G c d a S m
 
 /-- The function has freed the block of the old script. -/
 theorem StoreLent.released {S' b : Word × Nat}
-    (h : StoreLent p H B v s w under G c d a S m t [b] heap)
+    (h : StoreLent p H slots B v s w under G c d a S m t [b] heap)
     (since : Since H [b] [S'] 0 heap out) (same : Frozen p heap out) (part : Part S' S)
     (some : 0 < b.2) :
-    StoreLent p H B v s w under G c d a S m t [] out := by
+    StoreLent p H slots B v s w under G c d a S m t [] out := by
   have plain : Through H H.room [b] [S'] 0 heap out := since.through
     (List.forall_mem_singleton.mpr ⟨b, .head _, .refl⟩) (List.forall_mem_singleton.mpr some)
     since.room

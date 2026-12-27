@@ -60,7 +60,7 @@ theorem TakeSite.done {z : CacheShape} {F G' S : List (Word × Nat)} {d : Word} 
     (gap : ∀ b ∈ coinBlock d c, ∀ f ∈ F ++ G', Apart f b)
     (last : ViewStep p H (cacheRoom B v) (F ++ G') S 0 heap (z.ranges v ++ G') out)
     (part : ∀ q ∈ S, Part q (stackBelow (r 2) (k + 160)))
-    (holds : CacheHolds p H B v (coins.erase o) z w under G' out) :
+    (holds : CacheHolds p H coreRV64CacheSlots B v (coins.erase o) z w under G' out) :
     Taken p H B v (coins.erase o) s w under G c (r 12) [stackBelow (r 2) (k + 160), (r 12, 48)] m
       out := by
   obtain ⟨-, offStack⟩ := first.stays site.stackTaken site.off
@@ -84,7 +84,8 @@ theorem spendErase (site : TakeSite p lib H B v coins s w under G o c k cell r m
     (means : CacheCoins z coins under) (size : readLE heap (e.node + 108#64) 4 = 0#64)
     (moved : TempCoin p H (r 12) c d heap)
     (cache : CacheAt p H v (z.renewed (xs ++ e.lend :: ys) z.ring) heap)
-    (below : CacheBelow p H B v w under ((z.renewed (xs ++ e.lend :: ys) z.ring).ranges v) G'
+    (below : CacheBelow p H coreRV64CacheSlots B v w under ((z.renewed
+      (xs ++ e.lend :: ys) z.ring).ranges v) G'
       heap)
     (step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G)
       [stackBelow (r 2) (k + 160), (r 12, 48)] (B.cost + 7) m
@@ -162,7 +163,7 @@ theorem spendSettle (site : TakeSite p lib H B v coins s w under G o c k cell r 
       [stackBelow (r 2) (k + 160), (r 12, 48)] (B.cost + 7) m (F ++ G' ++ coinBlock d c) heap)
     (gap : ∀ b ∈ coinBlock d c, ∀ f ∈ F ++ G', Apart f b)
     (cache : CacheAt p H v (z.renewed (xs ++ e.lend.flagged true false :: ys) ring) mid)
-    (below : CacheBelow p H B v w under
+    (below : CacheBelow p H coreRV64CacheSlots B v w under
       ((z.renewed (xs ++ e.lend.flagged true false :: ys) ring).ranges v) G' mid)
     (step : ViewStep p H (cacheRoom B v) (F ++ G') [] 0 heap
       ((z.renewed (xs ++ e.lend.flagged true false :: ys) ring).ranges v ++ G') mid) :
@@ -215,7 +216,8 @@ theorem spendKeep (site : TakeSite p lib H B v coins s w under G o c k cell r m)
     (size : readLE heap (e.node + 108#64) 4 = 0#64)
     (moved : TempCoin p H (r 12) c d heap)
     (cache : CacheAt p H v (z.renewed (xs ++ e.lend :: ys) z.ring) heap)
-    (below : CacheBelow p H B v w under ((z.renewed (xs ++ e.lend :: ys) z.ring).ranges v) G'
+    (below : CacheBelow p H coreRV64CacheSlots B v w under ((z.renewed
+      (xs ++ e.lend :: ys) z.ring).ranges v) G'
       heap)
     (step : ViewStep p H (cacheRoom B v) (s.ranges v ++ G)
       [stackBelow (r 2) (k + 160), (r 12, 48)] (B.cost + 7) m
