@@ -22,8 +22,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {m heap : Memory}
 
 set_option maxRecDepth 65536 in
 /-- The block has room for the zero byte. -/
-theorem signPlaced (stack : Owned p.readable p.writable 16 (r 2 - 17488#64, 17488))
-    (stackTaken : H.Owned m (r 2 - 17488#64) 17488)
+theorem signPlaced (stackTaken : H.Owned m (r 2 - 17488#64) 17488)
     (now : Spelled p lib H cell r v m spent bytes b cap u heap) (left : bytes.length < cap)
     (few : cap ≤ 8) (u24 : u 24 = 0#64) (u15 : u 15 = b + BitVec.ofNat 64 cap)
     (next : ∀ u heap, Spelled p lib H cell r v m spent (bytes ++ [0]) b cap u heap →

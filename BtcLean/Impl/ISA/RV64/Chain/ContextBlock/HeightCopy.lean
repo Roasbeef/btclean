@@ -43,7 +43,8 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Chain.TempScript.copied {a : Word} {fin : M
   exact read_copied (copy_slice copy (o := 28) (k := 4) (by omega))
 
 /-- The script object with the length and the bytes of the height. -/
-theorem height_text {a : Word} (box : Owned p.readable p.writable 1 (a, 32)) (few : bytes.length ≤ 5)
+theorem height_text {a : Word} (box : Owned p.readable p.writable 1 (a, 32))
+    (few : bytes.length ≤ 5)
     (size : readLE heap (a + 28#64) 4 = BitVec.ofNat 64 (bytes.length + 1))
     (first : readLE heap a 1 = BitVec.ofNat 64 bytes.length)
     (more : Spells (a + 1#64) bytes heap) :
