@@ -20542,6 +20542,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_contextualCheckBlock
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateSequenceLocks
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sequenceLocks
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_isPayToScriptHash
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_readToken
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_redeemSigOpCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_isPushOnly
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_isWitnessProgram
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_witnessSigOps
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_readNull
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_countSeen
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkBlock
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_checkWitness
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.CoreModel.runs_contextualCheckBlock
