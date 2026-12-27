@@ -91,7 +91,8 @@ theorem leads_activateStep (entry : StepEntry p lib H W K A fits fs c r m k V R 
   refine leads_stepPool entry regs opened (room_less room one)
     fun q g out V' R' regs q3 calm here vars => ?_
   refine leads_stepDisconnect entry chains.old chains.active chains.past path.common.some at_'
-    room many path.common.left (Nat.le_refl _) ⟨here, regs, ⟨_, vars⟩, rfl, ⟨rfl, rfl⟩, rfl, rfl, ?_, calm.2,
+    room many path.common.left (Nat.le_refl _) ⟨here, regs, ⟨_, vars⟩, rfl, ⟨rfl, rfl⟩, rfl, rfl,
+      ?_, calm.2,
       ?_⟩ q3 fun q g out S state q3 => step_climb entry path at_ old room state q3
   · rw [List.take_length]
     exact calm.1

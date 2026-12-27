@@ -20,7 +20,8 @@ open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {b f n : List (Word × Nat)} {s : BestStore} {t g sp D L fs : Word} {l : List BlockHeader}
-  {back base : Word} {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {P : BtcLean.Block} {W : Word → Word}
+  {back base : Word} {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {P : BtcLean.Block}
+    {W : Word → Word}
   {c : CoinState} {depth d e T N : Nat} {q : Nat → Word} {o : Flags} {m : Memory}
 
 /-- The ranges of the three arrays. -/
@@ -40,7 +41,8 @@ theorem leads_verify (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibr
     (far : ∀ r ∈ b, Away r [(sp + 408#64, 48)])
     (cover : ∀ r ∈ f, ∀ x, Hits r x → ∃ u ∈ [(sp + 408#64, 48)] ++ b, Hits u x)
     (spill : Owned (reads G.p) (writes G.p) 8 (sp + 408#64, 48))
-    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D) (a₂ : q 1 = L)
+    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D)
+    (a₂ : q 1 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept)
     (plan : SwitchPlan G.base C S W s.status c t l vs ws xs ys F P)
@@ -62,11 +64,13 @@ theorem leads_verify (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibr
   have low : Canonical back := by
     rw [← link, ← at_]
     exact run.link
-  refine ((leads_verifyOpen rt blocks lib coins types views parts states run at_ split deep
-    use leave far spill link saved a₀ a₁ a₂ lists kept plan store cache cache' index (by omega)).frozen
+  refine ((leads_verifyOpen rt blocks lib coins types views parts run at_ split deep
+    use leave far spill link saved a₀ a₁ a₂ lists kept plan store cache cache' index
+      (by omega)).frozen
       G.keep).bind ?_
   clear run
-  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, one, two, three, cs, p, site, head, run, slots⟩, frozen⟩
+  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, one, two, three, cs, p, site, head, run, slots⟩,
+    frozen⟩
   dsimp only at here₁ tls₁ head run slots frozen
   x_transport frozen
   subst here₁ tls₁

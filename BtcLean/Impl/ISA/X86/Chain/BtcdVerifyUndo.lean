@@ -69,7 +69,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   obtain ⟨shown₁, input₁, shown₂, input₂, method, low⟩ := id store
   have lt : k < J.vs.length := (List.getElem?_eq_some_iff.mp here).1
   have flag := rt.flag
-  hold_facts
+  xhold_facts
   have far₁ : Away (J.one, 8 * J.vs.length) [(J.two, 24 * J.vs.length), (u, 24), (z, 16),
     (x, 8), (H.sp, 408), (H.sp + 408#64, 48)] := by region
   have far₂ : Away (J.two, 24 * J.vs.length) [(J.one, 8 * J.vs.length), (u, 24), (z, 16),
@@ -112,7 +112,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   xgo_run
   rw [ite_eq_right small]
   xgo_run
-  hold_meet 0x7a6ac7 [0, 2, 3, 10, 11] with q₁ heap
+  xhold_meet 0x7a6ac7 [0, 2, 3, 10, 11] with q₁ heap
   xgo_run
   rw [slot₁] at parts code ⊢
   refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧ readLE h d₁ 8 = w)
@@ -124,7 +124,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       readLE h (d₂ + 8#64) 8 = b)
     ⟨.store (.store (.of_same (by region)) (by region) (.head _) _) (by region) (.head _) _,
       by simp only [readMemory]⟩ fun kept₂ => ?_
-  hold_meet 0x7a6b8c [6, 9 ↦ a, 10 ↦ x, 13, 15 ↦ u] with q₂ heap
+  xhold_meet 0x7a6b8c [6, 9 ↦ a, 10 ↦ x, 13, 15 ↦ u] with q₂ heap
   xgo_run 320
   rw [slot₄] at parts code ⊢
   have last₂ : readLE heap (d₂ + 8#64) 8 = b := by
@@ -138,11 +138,11 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       readLE h d₁ 8 = w) ⟨kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2⟩ fun kept₁ => ?_
   case one => region
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).undo (B := B) (p := p) (vs := vs) (T := T) lib coins
+  xhold_call (run.enter lib coins ?_ ?_ ?_).undo (B := B) (p := p) (vs := vs) (T := T) lib coins
     undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_
     with [cs, j, q₃, g₃, heap] ⟨le, ok⟩
   xgo_run
-  hold_meet 0x7a6bec [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
+  xhold_meet 0x7a6bec [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here
   rw [at_] at element
@@ -163,7 +163,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2, kept₃.1.same ?two,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.1,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.2⟩
-    all_goals hold_side
+    all_goals xhold_side
   · xgo_run
     rw [ite_eq_right other.symm]
     xgo_run 44
@@ -173,6 +173,6 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       kept₁.1.same ?one, (Same.read ?one part₁).trans kept₁.2, kept₃.1.same ?two,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.1,
       (Same.read ?two (.trans ?_ part₂)).trans kept₃.2.2⟩
-    all_goals hold_side
+    all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

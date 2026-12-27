@@ -39,7 +39,8 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (here : J.vs[k]? = some v) (at_ : xs[k]? = some B)
     (block : SwitchBlock G.base C S c.stored v B (xs.drop (k + 1) ++ F)) (member : B ∈ c.chain)
-    (head : DetachHead J k q) (rows : DetachRows J.toVerifyPlace xs F c m k) (settled : c.ahead = none)
+    (head : DetachHead J k q) (rows : DetachRows J.toVerifyPlace xs F c m k)
+    (settled : c.ahead = none)
     (view : c.view = some (p, xs.drop k ++ F)) (fits : c.count + 5 * B.size ≤ T)
     (cheap : detachCost G C T ≤ e) :
     Leads G.p G.lib ⟨0x7a67c7#64, q, o, m, fs⟩ fun out => out.pc = 0x7a67c7#64 ∧ out.fsBase = fs ∧
@@ -56,7 +57,8 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
   refine ((leads_verifyLoad rt lib coins undo types parts code deep deep' site slots run here
     block head (T := T) (by omega) (by omega)).frozen G.keep).bind ?_
   clear run slots head
-  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, x, z, w, cs₁, j₁, le₁, run, slots, loop, cells, own₄, own₅,
+  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, x, z, w, cs₁, j₁, le₁, run, slots, loop, cells,
+    own₄, own₅,
     one₁, two₁⟩, frozen⟩
   dsimp only at here₁ tls₁ run slots loop cells one₁ two₁ frozen
   x_transport frozen
@@ -65,7 +67,8 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
     lib coins undo parts code deep deep' site slots loop cells own₄ own₅ run block
     (.inr ⟨rfl, rfl, rfl⟩) settled view (by dsimp only; omega) (by omega)).frozen G.keep).bind ?_
   clear run slots loop cells
-  rintro ⟨at₂, q₂, g₂, heap₂, fs₂⟩ ⟨⟨here₂, tls₂, cs₂, j₂, le₂, run, slots, loop, cells, one₂, two₂⟩, frozen⟩
+  rintro ⟨at₂, q₂, g₂, heap₂, fs₂⟩ ⟨⟨here₂, tls₂, cs₂, j₂, le₂, run, slots, loop, cells, one₂,
+    two₂⟩, frozen⟩
   dsimp only at here₂ tls₂ run slots loop cells one₂ two₂ frozen le₂
   x_transport frozen
   subst here₂ tls₂
@@ -73,7 +76,8 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
     coins undo types parts code deep deep' site slots loop cells own₄ own₅ run
     (.inr ⟨rfl, rfl, rfl⟩) member (by dsimp only; omega) (by omega)).frozen G.keep).bind ?_
   clear run slots loop cells
-  rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨⟨here₃, tls₃, u, a, b, cs₃, j₃, le₃, run, slots, loop, cells, own₆, place₆,
+  rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨⟨here₃, tls₃, u, a, b, cs₃, j₃, le₃, run, slots, loop, cells,
+    own₆, place₆,
     data, size, one₃, two₃⟩, frozen⟩
   dsimp only at here₃ tls₃ run slots loop cells one₃ two₃ frozen le₃ place₆ data size
   x_transport frozen
@@ -85,7 +89,8 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
   · dsimp only
     rw [view, split, List.cons_append]
   clear run slots loop cells
-  rintro ⟨at₄, q₄, g₄, heap₄, fs₄⟩ ⟨here₄, tls₄, head, cs₄, j₄, le₄, run, slots, one₄, value, two₄, data', size'⟩
+  rintro ⟨at₄, q₄, g₄, heap₄, fs₄⟩ ⟨here₄, tls₄, head, cs₄, j₄, le₄, run, slots, one₄, value, two₄,
+    data', size'⟩
   dsimp only at here₄ tls₄ head run slots one₄ value two₄ data' size' le₄
   refine ⟨here₄, tls₄, head, cs₄, _, ?_, ?_, rfl, run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
     (by omega), slots, ?_⟩
@@ -116,7 +121,8 @@ private theorem leads_detachFrom (rt : Runtime G) (blocks : BlockLibrary G)
           c''.count ≤ c'.count + switchCount (xs.drop k) ∧ c''.view = some (p, F) ∧
           HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W c'' depth
             (e - left * detachCost G C T) out.regs out.mem ∧
-          VerifySlots H.sp H.b p J out.mem ∧ DetachRows J.toVerifyPlace xs F c'' out.mem J.vs.length := by
+          VerifySlots H.sp H.b p J out.mem ∧ DetachRows J.toVerifyPlace xs F c'' out.mem J.vs.length
+            := by
   induction left with
   | zero =>
     intro k cs c' e q o m fs eq _ _ slots run head rows more view _ _
@@ -139,7 +145,8 @@ private theorem leads_detachFrom (rt : Runtime G) (blocks : BlockLibrary G)
       (by rw [more.chain, chain]; exact List.mem_append_left _ (List.getElem_mem lt')) head rows
       (more.ahead.trans settled) view (by omega) (by omega)).frozen G.keep).bind ?_
     clear run slots head rows
-    rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, head, cs₁, c₁, more₁, count, view₁, run, slots, rows⟩, frozen⟩
+    rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, head, cs₁, c₁, more₁, count, view₁, run, slots,
+      rows⟩, frozen⟩
     dsimp only at here₁ tls₁ head run slots rows frozen
     x_transport frozen
     subst here₁ tls₁

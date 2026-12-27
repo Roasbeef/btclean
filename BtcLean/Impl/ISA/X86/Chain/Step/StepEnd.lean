@@ -69,7 +69,8 @@ theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
   refine ⟨⟨here, regs, ⟨z, vars.copied copy⟩, ?_, h.blocks, Nat.add_le_add_right h.cost c,
     h.stage.calm rfl calm.1, h.valid⟩, calm⟩
   have own (s : Word × Nat) (mem : s ∈ stepOwn r S.blocks) (q : Word × Nat)
-      (inside : q ∈ RV64.Chain.callStack 1048576 (stackTop o) :: ([] ++ nodeParts K S.view S.rest)) :
+      (inside : q ∈ RV64.Chain.callStack 1048576 (stackTop o) :: ([] ++ nodeParts K S.view S.rest))
+        :
       Apart q s := by
     rw [callee_top stack] at inside
     exact (h.here.run.own s mem).2 q ((List.mem_cons.mp inside).elim (fun e => e ▸ .head _)

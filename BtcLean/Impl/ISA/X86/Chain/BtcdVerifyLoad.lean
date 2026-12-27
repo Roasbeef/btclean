@@ -67,36 +67,36 @@ theorem leads_verifyLoad (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   have size₂ : readLE S.start 0x9f5940#64 8 = 16#64 := types.error.read 0 8 16 (by decide)
   have size₃ : readLE S.start 0xa405a0#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
   have flag := rt.flag
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_right some]
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 8 8
+  xhold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 8 8
     ?_ ?_ (by decide) rfl rfl ?_
     with [q₁, g₁, heap] ⟨own₄, zeros₁⟩
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 16 8
+  xhold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 16 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₂, g₂, heap] ⟨own₅, zeros₂⟩
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
+  xhold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₃, g₃, heap] ⟨own₆, zeros₃⟩
   xgo_run
-  hold_meet 0x7a6892 [1 ↦ q₁ 0, 2 ↦ v, 0] with q₄ heap
+  xhold_meet 0x7a6892 [1 ↦ q₁ 0, 2 ↦ v, 0] with q₄ heap
   obtain ⟨shown₁, input₁, shown₂, input₂, method, low⟩ := id store
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).load (x := q₁ 0) (y := v)
+  xhold_call (run.enter lib coins (by region) ?_ ?_).load (x := q₁ 0) (y := v)
     (a := (C.after a).headers) lib coins undo code store
     deep' ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inl ?_) ?_ ?_ block.node block.stored fits ?_
     with [cs, j, q₅, g₅, heap] ⟨le, ok⟩
   obtain ⟨w, pointer⟩ : ∃ w, readLE heap (q₁ 0) 8 = w := ⟨_, rfl⟩
   simp only [pointer, after_length] at run
   xgo_run
-  hold_meet 0x7a68da [1 ↦ q₂ 0, 0 ↦ 0#64, 3] with q₆ heap
+  xhold_meet 0x7a68da [1 ↦ q₂ 0, 0 ↦ 0#64, 3] with q₆ heap
   xgo_run
   refine .done ⟨rfl, rfl, q₁ 0, q₂ 0, w, cs, j, le, (run.stores lib coins ?_ ?_).less
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ (.tail _ mem)), .refl⟩) ?_,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, own₄, own₅,
     ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

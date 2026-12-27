@@ -34,7 +34,7 @@ set_option maxRecDepth 65536 in
 /-- The function creates a view that shows the coins behind the best chain. -/
 theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (types : SwitchTypes S)
-    (code : Linked G.p BtcdIndexAMD64.image m) (parts : Linked G.p VerifyPart.image m)
+    (parts : Linked G.p VerifyPart.image m)
     (deep : G.deep + 512 ≤ depth)
     (site : VerifySite G S H g J) (some : J.vs ≠ [])
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
@@ -58,15 +58,15 @@ theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   obtain ⟨hd, rest, rfl⟩ := List.exists_cons_of_ne_nil run.index.some
   have node : Shown (reads G.p) _ _ := best.1.shown
   have own := best.1.own
-  hold_facts
+  xhold_facts
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).small lib coins ?_ ?_
+  xhold_call (run.enter lib coins ?_ ?_ ?_).small lib coins ?_ ?_
     with [hs, q₁, g₁, heap] ⟨empty, guests⟩
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 40 8 ?_ ?_ (by decide) rfl
+  xhold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 40 8 ?_ ?_ (by decide) rfl
     rfl ?_ with [q₂, g₂, heap] ⟨own₄, zeros⟩
   xgo_run
-  hold_meet 0x7a6732 [2 ↦ q₁ 0, 0] with q₃ heap
+  xhold_meet 0x7a6732 [2 ↦ q₁ 0, 0] with q₃ heap
   have now₁ := lists.same fun r mem => same_all guests.2
     (fun r mem => run.quiet r (List.mem_append_right _ mem)) r (kept r mem)
   obtain ⟨start, full⟩ := now₁.one.start some (by omega)
@@ -78,13 +78,13 @@ theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, (q₂ 0, 40) :: (hs ++ s.coins), q₂ 0,
     ((run.stores lib coins ?_ ?_).deposit guests (.head _) ?_).less (.refl _)
       (fun r mem => ⟨r, .tail _ mem, .refl⟩) ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
-  all_goals hold_side
+  all_goals xhold_side
   have done := run.stores lib coins (q' := q₃)
     (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8
       (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 heap (q₂ 0) (q₁ 0)) (q₂ 0 + 8#64)
         (readLE S.start (t + 16#64) 8)) (q₂ 0 + 16#64) (readLE S.start (t + 24#64) 8))
           (q₂ 0 + 24#64) (readLE S.start (t + 32#64) 8)) (q₂ 0 + 32#64)
-            (readLE S.start (t + 40#64) 8)) (H.sp + 152#64) (q₂ 0)) (by hold_side) (by hold_regs)
+            (readLE S.start (t + 40#64) 8)) (H.sp + 152#64) (q₂ 0)) (by xhold_side) (by hold_regs)
   have mine : (q₂ 0, 40) ∈ holdRanges H.i H.v ((q₂ 0, 40) :: verifyFrame H.sp J) :=
     mem_ranges.mpr (.inr (.head _))
   refine coins.view done.coins settled (coins.empty_same empty fun r mem => done.quiet r

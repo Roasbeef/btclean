@@ -67,7 +67,8 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
   refine ((leads_verifyAttach rt lib coins undo types parts code deep deep' site slots loop
     run here (more.stored ▸ block) head (T := T) (by omega) (by omega)).frozen G.keep).bind ?_
   clear run slots loop head
-  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, x, w, cs₁, j₁, le₁, run, slots, loop, line, cells, own₄, one₁,
+  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, x, w, cs₁, j₁, le₁, run, slots, loop, line, cells,
+    own₄, one₁,
     two₁, three₁⟩, frozen⟩
   dsimp only at here₁ tls₁ run slots loop line cells one₁ two₁ three₁ frozen
   x_transport frozen
@@ -75,7 +76,8 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
   refine ((leads_verifyAppend rt lib coins parts states deep site slots loop line cells own₄
     run lt (moved.status ▸ known)).frozen G.keep).bind ?_
   clear run slots loop line cells
-  rintro ⟨at₂, q₂, g₂, heap₂, fs₂⟩ ⟨⟨here₂, tls₂, status, run, slots, loop, line, cells, one₂, two₂, three₂,
+  rintro ⟨at₂, q₂, g₂, heap₂, fs₂⟩ ⟨⟨here₂, tls₂, status, run, slots, loop, line, cells, one₂, two₂,
+    three₂,
     value⟩, frozen⟩
   dsimp only at here₂ tls₂ status run slots loop line cells one₂ two₂ three₂ value frozen
   x_transport frozen
@@ -94,10 +96,12 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
         slots loop line cells own₄ run here (moved.status ▸ known) (more.stored ▸ block) start
         (.inr ⟨rfl, rfl, rfl⟩) (more.ahead.trans settled) view status (same ▸ bit) yes
         (by dsimp only; omega) (by dsimp only; omega)).mono ?_
-      rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨here₃, tls₃, head, cs₃, hs, j₃, le₃, run, slots, loop, one₃, two₃, three₃⟩
+      rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨here₃, tls₃, head, cs₃, hs, j₃, le₃, run, slots, loop, one₃,
+        two₃, three₃⟩
       dsimp only at here₃ tls₃ head run slots loop one₃ two₃ three₃ le₃
       rw [raise_push out, ← next] at run
-      refine .inl ⟨here₃, tls₃, head, yes, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
+      refine .inl ⟨here₃, tls₃, head, yes, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
+        ?_,
         more.trans ⟨rfl, rfl, rfl, fun _ _ _ one => .inl one, fun _ _ one => one⟩,
         moved.trans ⟨rfl, rfl, rfl⟩, ?_, ?_, ?_, slots, loop, rows₁.same le_rfl one₃ two₃
           (fun _ _ _ one => .inl one) (fun _ _ one => one), rows₂.same lt three₃
@@ -114,7 +118,8 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
         (same ▸ bit) yes (by dsimp only; omega) (by omega)).mono ?_
       rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨here₃, tls₃, error, cs₃, j₃, le₃, run, slots, cells⟩
       dsimp only at here₃ tls₃ error run slots cells le₃
-      refine .inr ⟨here₃, tls₃, yes, x, w, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
+      refine .inr ⟨here₃, tls₃, yes, x, w, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
+        ?_,
         more.trans ⟨rfl, rfl, rfl, fun _ _ _ one => .inl one, fun _ _ one => one⟩,
         moved.trans ⟨rfl, rfl, rfl⟩, few, ?_, ⟨rfl, rfl⟩, slots, cells, error⟩⟩
       · omega
@@ -124,7 +129,8 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
     refine (leads_verifyKnown (T := T) lib coins undo parts code deep' site slots loop line
       cells own₄ run here (more.stored ▸ block) (.inr ⟨rfl, rfl, rfl⟩) (more.ahead.trans settled)
       view status (same ▸ bit) exist (by dsimp only; omega) (by omega)).mono ?_
-    rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨here₃, tls₃, head, cs₃, j₃, le₃, run, slots, loop, one₃, two₃, three₃⟩
+    rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨here₃, tls₃, head, cs₃, j₃, le₃, run, slots, loop, one₃, two₃,
+      three₃⟩
     dsimp only at here₃ tls₃ head run slots loop one₃ two₃ three₃ le₃
     have byte : (W v).toNat < 256 := by
       have value := run.index.status v (moved.status ▸ known)
@@ -132,7 +138,8 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
       rw [← value, readLE_toNat _ _ (by decide)]
       exact number_lt _ _ 1
     rw [raise_known out (or_valid bit byte), ← next] at run
-    refine .inl ⟨here₃, tls₃, head, yes, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
+    refine .inl ⟨here₃, tls₃, head, yes, _, _, ⟨run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
+      ?_,
       more.trans ⟨rfl, rfl, rfl, fun _ _ _ one => .inl one, fun _ _ one => one⟩,
       moved.trans ⟨rfl, rfl, rfl⟩, ?_, ?_, ?_, slots, loop, rows₁.same le_rfl one₃ two₃
         (fun _ _ _ one => .inl one) (fun _ _ one => one), rows₂.same lt three₃
@@ -163,10 +170,12 @@ private theorem leads_attachFrom (rt : Runtime G) (lib : IndexLibrary G V)
       AttachTurn G V C S H J n s t l W c p ds xs F depth k s' c' e q m → AttachHead J k q →
       Passing C xs F k → left * attachCost G V C T N ≤ e →
       Leads G.p G.lib ⟨0x7a6e41#64, q, o, m, fs⟩ fun out =>
-        (out.pc = 0x7a6e41#64 ∧ out.fsBase = fs ∧ AttachHead J J.ws.length out.regs ∧ Passing C xs F J.ws.length ∧
+        (out.pc = 0x7a6e41#64 ∧ out.fsBase = fs ∧ AttachHead J J.ws.length out.regs ∧ Passing C xs F
+          J.ws.length ∧
           ∃ s' c', AttachTurn G V C S H J n s t l W c p ds xs F depth J.ws.length s' c'
             (e - left * attachCost G V C T N) out.regs out.mem) ∨
-        out.pc = 0x7a7085#64 ∧ out.fsBase = fs ∧ ∃ j v B, k ≤ j ∧ J.ws[j]? = some v ∧ xs[j]? = some B ∧
+        out.pc = 0x7a7085#64 ∧ out.fsBase = fs ∧ ∃ j v B, k ≤ j ∧ J.ws[j]? = some v ∧ xs[j]? = some
+          B ∧
           Passing C xs F j ∧ ¬C.accepts (C.after ((xs.take j).reverse ++ F)) B ∧ ∃ x w s' c' e',
             e ≤ e' + (j + 1 - k) * attachCost G V C T N ∧
               AttachStop G V C S H J n s t l W c p xs depth j v x w s' c' e' out.regs out.mem := by
@@ -224,14 +233,17 @@ theorem leads_attachLoop (rt : Runtime G) (lib : IndexLibrary G V)
         C.exist (C.after ((xs.take j).reverse ++ F)) B)
     (size : s.dirty.card + J.ws.length ≤ N) (fits : c.count + switchCount xs ≤ T)
     (view : c.view = some (p, F)) (slots : VerifySlots H.sp H.b p J m)
-    (loop : DetachSlots H.sp J J.vs.length m) (old : DetachRows J.toVerifyPlace ds F c m J.vs.length)
+    (loop : DetachSlots H.sp J J.vs.length m) (old : DetachRows J.toVerifyPlace ds F c m
+    J.vs.length)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m) (head : AttachHead J 0 q)
     (cheap : J.ws.length * attachCost G V C T N ≤ e) :
     Leads G.p G.lib ⟨0x7a6e41#64, q, o, m, fs⟩ fun out =>
-      (out.pc = 0x7a6e41#64 ∧ out.fsBase = fs ∧ AttachHead J J.ws.length out.regs ∧ Passing C xs F J.ws.length ∧
+      (out.pc = 0x7a6e41#64 ∧ out.fsBase = fs ∧ AttachHead J J.ws.length out.regs ∧ Passing C xs F
+        J.ws.length ∧
         ∃ s' c', AttachTurn G V C S H J n s t l W c p ds xs F depth J.ws.length s' c'
           (e - J.ws.length * attachCost G V C T N) out.regs out.mem) ∨
-      out.pc = 0x7a7085#64 ∧ out.fsBase = fs ∧ ∃ j v B, J.ws[j]? = some v ∧ xs[j]? = some B ∧ Passing C xs F j ∧
+      out.pc = 0x7a7085#64 ∧ out.fsBase = fs ∧ ∃ j v B, J.ws[j]? = some v ∧ xs[j]? = some B ∧
+        Passing C xs F j ∧
         ¬C.accepts (C.after ((xs.take j).reverse ++ F)) B ∧ ∃ x w s' c' e',
           e ≤ e' + (j + 1) * attachCost G V C T N ∧
             AttachStop G V C S H J n s t l W c p xs depth j v x w s' c' e' out.regs out.mem := by

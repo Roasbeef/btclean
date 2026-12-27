@@ -41,11 +41,11 @@ theorem leads_verifyDone (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     kept⟩ := id site
   obtain ⟨r₅, r₆, r₇, r₈, r₉, r₁₁, r₁₂, r₁₃, r₁₄, r₁₅⟩ := head
   rw [(lists.same fun r mem => run.quiet r (kept r mem)).two.stop le_rfl] at r₅
-  hold_facts
+  xhold_facts
   xgo_run
   xgo_run
   refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     run.stores lib coins ?_ run.regs, ?_, ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

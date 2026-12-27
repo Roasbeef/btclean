@@ -21,7 +21,8 @@ open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {b f n : List (Word × Nat)} {s : BestStore} {t g sp D L fs : Word} {l : List BlockHeader}
-  {back base : Word} {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {P : BtcLean.Block} {W : Word → Word}
+  {back base : Word} {ds ls vs ws : List Word} {xs ys F : List BtcLean.Block} {P : BtcLean.Block}
+    {W : Word → Word}
   {c : CoinState} {depth d e : Nat} {q : Nat → Word} {o : Flags} {m : Memory}
 
 /-- This bounds the cost of the part before the loops for `a` blocks to detach and `b` blocks to
@@ -33,12 +34,13 @@ and creates a view. -/
 theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (types : SwitchTypes S)
     (views : Linked G.p BtcdViewAMD64.image m)
-    (parts : Linked G.p VerifyPart.image m) (states : Linked G.p BtcdIndexAMD64.image m)
+    (parts : Linked G.p VerifyPart.image m)
     (run : HoldCall G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 408#64)
     (split : d + 408 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 408#64, 48)] f)
     (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 408#64, 48)])
     (spill : Owned (reads G.p) (writes G.p) 8 (sp + 408#64, 48))
-    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D) (a₂ : q 1 = L)
+    (link : readLE m (sp + 408#64) 8 = back) (saved : q 5 = base) (a₀ : q 0 = H.b) (a₁ : q 3 = D)
+    (a₂ : q 1 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept)
     (plan : SwitchPlan G.base C S W s.status c t l vs ws xs ys F P)
@@ -88,14 +90,16 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
   refine ((leads_verifyRoom (H := H.inner sp b m) rt lib coins types parts deep run slots
     frame spill lists kept few few' head (by omega)).frozen G.keep).bind ?_
   clear run slots head
-  rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨⟨here₃, tls₃, one, two, three, run, slots, rooms, own₁, own₂, own₃⟩, frozen⟩
+  rintro ⟨at₃, q₃, g₃, heap₃, fs₃⟩ ⟨⟨here₃, tls₃, one, two, three, run, slots, rooms, own₁, own₂,
+    own₃⟩, frozen⟩
   dsimp only at here₃ tls₃ run slots rooms frozen
   x_transport frozen
   subst here₃ tls₃
-  have site : VerifySite G S (H.inner sp b m) g ⟨⟨D, L, ds, ls, vs, ws, one, two, three, back⟩, base⟩ :=
+  have site : VerifySite G S (H.inner sp b m) g ⟨⟨D, L, ds, ls, vs, ws, one, two, three, back⟩,
+    base⟩ :=
     ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists, kept⟩
   have some : vs ≠ [] := fun nil => by rw [nil] at first; cases first
-  refine (leads_verifyView (H := H.inner sp b m) rt lib coins types states parts deep site
+  refine (leads_verifyView (H := H.inner sp b m) rt lib coins types parts deep site
     some run slots rooms plan.tip plan.settled (by omega)).mono ?_
   rintro ⟨at₄, q₄, g₄, heap₄, fs₄⟩ ⟨here₄, tls₄, head, cs, p, run, slots⟩
   exact ⟨here₄, tls₄, one, two, three, cs, p, site, head, run.less (.refl _)

@@ -93,11 +93,13 @@ theorem HoldCall.grow (run : HoldCall G V C S H f n s t l W c depth e q m)
       fun mem => .tail _ (List.mem_append_left _ mem)) fun mem =>
         .tail _ (List.mem_append_right _ mem), .refl⟩
   refine next q' g' heap result (run.back (HoldCore.next (f' := (q' 0, size) :: f) run.toHoldRun lib
-    coins (grown.less (fun r mem => ⟨r, (swap r mem).elim (fun eq => eq ▸ .head _) (.tail _), .refl⟩) whole self
+    coins (grown.less (fun r mem => ⟨r, (swap r mem).elim (fun eq => eq ▸ .head _) (.tail _),
+      .refl⟩) whole self
       le_rfl le_rfl) (pool.cons new run.pool.live |>.less whole) ?_ (fun r mem u at_ => ?_)
         (fun r mem => same (List.mem_append_right _ mem) (far r mem)) bytes
         (lock.same (same (.head _) one)) (same (.tail _ (.head _)) two)
-        (fun x hit => third x (part x hit)) ((third.read (by region)).trans free)) top same' forward)
+        (fun x hit => third x (part x hit)) ((third.read (by region)).trans free)) top same'
+          forward)
     (fun r mem x hit off => spares r (List.mem_append_left _ (.tail _ (.tail _ (.tail _ mem)))) x
       hit off) frozen
   · refine List.pairwise_cons.mpr ⟨fun r mem => ?_, List.pairwise_cons.mpr ⟨fun r mem => ?_,

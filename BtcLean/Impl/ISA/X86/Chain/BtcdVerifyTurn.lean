@@ -46,13 +46,13 @@ theorem leads_verifyTurn (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
   obtain ⟨first, full⟩ := lists.two.start some (by omega)
   have shown := lists.shown _ (.tail _ (.head _))
   have away := run.clear _ (kept _ (.tail _ (.head _)))
-  hold_facts
+  xhold_facts
   xgo_run
   xgo_run
   rw [ite_eq_right full]
   xgo_run 108
   refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, run.stores lib coins ?_ ?_,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

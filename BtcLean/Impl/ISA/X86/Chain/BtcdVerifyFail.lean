@@ -50,9 +50,9 @@ theorem leads_failFirst (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
   obtain ⟨shown₃, input₃, place₃, -, -, -⟩ := id run.site
-  hold_facts
+  xhold_facts
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 4#64) lib coins locks states ?_ ?_ deep ?_
+  xhold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 4#64) lib coins locks states ?_ ?_ deep ?_
     ?_ ?_ known chain cheap with [hs, W', q₁, g₁, heap] rfl
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).two.step here
@@ -65,12 +65,12 @@ theorem leads_failFirst (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   · xgo_run
     refine .done ⟨rfl, rfl, stop.symm, ⟨?_, ?_, ?_, ?_, ?_⟩, hs, (run.stores lib coins ?_ ?_).less
       (List.sublist_cons_self _ _) (fun r mem => ⟨r, mem, .refl⟩) le_rfl⟩
-    all_goals hold_side
+    all_goals xhold_side
   · xgo_run
     rw [ite_eq_right other.symm]
     refine .done ⟨rfl, rfl, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, hs, (run.stores lib coins ?_ ?_).less
       (List.sublist_cons_self _ _) (fun r mem => ⟨r, mem, .refl⟩) le_rfl⟩
-    all_goals hold_side
+    all_goals xhold_side
 
 set_option maxRecDepth 65536 in
 /-- The function marks one of the nodes behind it. -/
@@ -94,11 +94,11 @@ theorem leads_failStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   rw [at_] at head
   have shown := lists.shown _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem))))
   have away := run.clear _ (kept _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem)))))
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_right some]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 8#64) lib coins locks states ?_ ?_ deep ?_
+  xhold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 8#64) lib coins locks states ?_ ?_ deep ?_
     ?_ ?_ known chain cheap with [hs, W', q₁, g₁, heap] rfl
   clear next list type value
   obtain ⟨y', mem', at', some', ⟨list, -⟩, next⟩ :=
@@ -109,11 +109,11 @@ theorem leads_failStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   rcases next with ⟨link, stop⟩ | ⟨link, other⟩
   · xgo_run 0
     refine .done ⟨rfl, rfl, stop.symm, ⟨?_, ?_, ?_, ?_, ?_⟩, hs, run.stores lib coins ?_ ?_⟩
-    all_goals hold_side
+    all_goals xhold_side
   · xgo_run
     rw [ite_eq_right other.symm]
     refine .done ⟨rfl, rfl, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, hs, run.stores lib coins ?_ ?_⟩
-    all_goals hold_side
+    all_goals xhold_side
 
 /-- The function returns the error. -/
 theorem leads_failLast (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
@@ -128,10 +128,10 @@ theorem leads_failLast (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   obtain ⟨back, base, chain', table, error⟩ := slots
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
-  hold_facts
+  xhold_facts
   xgo_run
   xgo_run
   refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, run.stores lib coins ?_ run.regs⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

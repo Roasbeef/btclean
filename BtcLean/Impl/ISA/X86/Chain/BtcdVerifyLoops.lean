@@ -51,16 +51,19 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     (cheap : verifyCost G V C T N J.vs.length J.ws.length ≤ e) :
     Leads G.p G.lib ⟨0x7a67c7#64, q, o, m, fs⟩ fun out => out.pc = J.back ∧ out.fsBase = fs ∧
       VerifyExit G H.sp J out.regs ∧ ∃ s' c' q',
-        (VerifyResult J out.regs out.mem ∧ VerifyPassed G V C S H J (verifyFrame H.sp J) n s t l W c xs ys F
+        (VerifyResult J out.regs out.mem ∧ VerifyPassed G V C S H J (verifyFrame H.sp J) n s t l W c
+          xs ys F
           depth s' c' (e - verifyCost G V C T N J.vs.length J.ws.length) q' out.mem) ∨
-        readLE out.mem (H.sp + 416#64) 8 = ruleErrorTable ∧ ∃ k v B, VerifyFailed G V C S H J (verifyFrame H.sp J) n s t l
+        readLE out.mem (H.sp + 416#64) 8 = ruleErrorTable ∧ ∃ k v B, VerifyFailed G V C S H J
+          (verifyFrame H.sp J) n s t l
           W c xs ys F depth k v B s' c' (e - verifyCost G V C T N J.vs.length J.ws.length) q'
             out.mem := by
   unfold verifyCost at cheap ⊢
   refine ((leads_detachLoop (T := T) rt blocks lib coins undo types parts code deep deep' site
     slots run down chain head settled view (by omega) (by omega)).frozen G.keep).bind ?_
   clear run slots head
-  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, head, cs₁, c₁, more₁, count₁, view₁, run, slots, rows⟩, frozen⟩
+  rintro ⟨at₁, q₁, g₁, heap₁, fs₁⟩ ⟨⟨here₁, tls₁, head, cs₁, c₁, more₁, count₁, view₁, run, slots,
+    rows⟩, frozen⟩
   dsimp only at here₁ tls₁ head run slots rows frozen
   x_transport frozen
   subst here₁ tls₁

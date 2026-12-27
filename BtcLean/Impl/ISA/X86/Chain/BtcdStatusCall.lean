@@ -129,14 +129,16 @@ theorem leads_writeStatus (lib : IndexLibrary G V) (now : Now G.base S A sp dept
   have ready := ready_pool (rs := [(r 4 + 8#64, 24), (r 0 + 24#64, 24),
     (r 3 + 112#64, 1)]) (qs := [(r 0 + 56#64, 8)]) (d := G.deep + 56 + 48)
     (cost := V.total K.card) (now.with_pool one) pool'
-      (stores.mono fun _ => List.mem_append_left _) link high clear forward low_zero high_zero rfl thread
+      (stores.mono fun _ => List.mem_append_left _) link high clear forward low_zero high_zero rfl
+        thread
     (covered_append sub) (covered_append use) (covered_front place) deep cheap
     ⟨List.forall_mem_cons.mpr ⟨far _ (.head _), List.forall_mem_cons.mpr
       ⟨(near use (.head _)).symm, List.forall_mem_singleton.mpr (far _ (.tail _ (.head _)))⟩⟩,
       List.forall_mem_cons.mpr ⟨(near use (.tail _ (.head _))).symm,
         List.forall_mem_singleton.mpr (by region)⟩,
       List.forall_mem_singleton.mpr (near place (.head _)), trivial⟩
-  have call := leads_indexSetStatus (f := g) (fs := fs) lib locks code ready pool.able (fun s mem' t two => by
+  have call := leads_indexSetStatus (f := g) (fs := fs) lib locks code ready pool.able
+    (fun s mem' t two => by
     obtain ⟨q, three, part⟩ := wide t two
     exact (pool.away s mem' q three).mono_right part) spill obj lock free set
     (lib.marks_same marks (pool.same inner stores)) byte

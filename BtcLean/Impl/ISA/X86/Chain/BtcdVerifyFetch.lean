@@ -57,13 +57,13 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   obtain ⟨element, node, cell, error, pointer⟩ := cells
   have flag := rt.flag
   have shown : Shown (reads G.p) _ _ := block.node.1.shown
-  hold_facts
+  xhold_facts
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).hash (B := B) (j := i) (T := T) lib coins undo code
+  xhold_call (run.enter lib coins ?_ ?_ ?_).hash (B := B) (j := i) (T := T) lib coins undo code
     deep' ?_ ?_ ?_ ?_ ?_ with [cs, j, q₁, g₁, heap] ⟨le, shown₁, last, -, bytes⟩
   have off : Apart (q₁ 0, 32) (H.sp, 408) := HoldCore.beside run.toHoldRun last high
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).equal lib coins blocks ?_ deep B.header.hash
+  xhold_call (run.enter lib coins ?_ ?_ ?_).equal lib coins blocks ?_ deep B.header.hash
     B.header.hash block.node.1.hash ?_ ?_ (fun k lt => ?_) ?_
     with [q₂, g₂, heap] equal
   case refine_6 => exact HoldCore.lasting run.toHoldRun last (by region)
@@ -75,15 +75,15 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   xgo_run
   rw [ite_eq_right (by rw [equal]; decide)]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).fetch (B := B) (j := i) (p := p) (vs' := a) (T := T)
+  xhold_call (run.enter lib coins ?_ ?_ ?_).fetch (B := B) (j := i) (p := p) (vs' := a) (T := T)
     lib coins undo code deep' ?_ ?_ cache' ?_ ?_ settled ?_ view block.passes ?_ ?_
     with [cs', j', q₃, g₃, heap] ⟨le', ok⟩
   xgo_run
-  hold_meet 0x7a6978 [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
+  xhold_meet 0x7a6978 [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
   xgo_run
   refine .done ⟨rfl, rfl, cs', j', ?_, (run.stores lib coins ?_ ?_).less
     (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

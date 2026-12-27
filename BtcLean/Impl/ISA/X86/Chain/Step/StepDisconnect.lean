@@ -93,7 +93,8 @@ private theorem undo_call {o : Nat → Word}
     rw [show 2 + (V.active.length - n) = 1 + (V.active.length - n) + 1 by omega, Nat.mul_succ]
     exact Nat.add_le_add_right cost c
   have ready := here.ready stack u4 (callee_link u4 ret) df (room_less room (bound.trans enough))
-  refine leads_handed (entry.calls.removes ready u7 u6 u2 here.reason last old tip link) here.saved.1.keep
+  refine leads_handed (entry.calls.removes ready u7 u6 u2 here.reason last old tip link)
+    here.saved.1.keep
     fun q g out q4 kept df' keeps ⟨i', V', R', E', step⟩ same => ?_
   obtain ⟨live, rfl, active', alike', us, rfl, reason⟩ := step.out
   obtain ⟨here', copies⟩ := here.told u4 step same reason

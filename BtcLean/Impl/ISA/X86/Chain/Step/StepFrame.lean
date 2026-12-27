@@ -265,7 +265,8 @@ theorem StepFrame.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)}
 theorem StepFrame.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)} {o q q' : Nat → Word}
     (h : StepFrame p lib H W K A fs r m V R ts x y t bound b cap xs S u mid)
     (stack : o 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop o) mid out q heap i V' R' [])
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop o) mid out q heap i V' R'
+    [])
     (same : Frozen (user p) mid heap) (regs : StepRegs K r t q') :
     StepFrame p lib H W K A fs r m V R ts x y t (bound + c) b cap xs
         ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ q' heap ∧

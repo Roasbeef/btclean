@@ -56,7 +56,7 @@ theorem leads_verifyNext (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
   rw [at_] at element
   have shown := lists.shown _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem))))
   have away := run.clear _ (kept _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem)))))
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_right lists.some.2]
   rcases next with ⟨link, stop⟩ | ⟨link, other⟩
@@ -65,13 +65,13 @@ theorem leads_verifyNext (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     refine .done ⟨rfl, rfl, ⟨stop.symm, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl,
       (run.stores lib coins ?_ ?_).less (List.sublist_cons_self _ _)
         (fun r mem => ⟨r, mem, .refl⟩) le_rfl⟩
-    all_goals hold_side
+    all_goals xhold_side
   · xgo_run
     rw [ite_eq_right other.symm]
     xgo_run 108
     refine .done ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl, (run.stores lib coins
       ?_ ?_).less (List.sublist_cons_self _ _) (fun r mem => ⟨r, mem, .refl⟩) le_rfl⟩
-    all_goals hold_side
+    all_goals xhold_side
 
 /-- The flag for valid blocks is in the low byte of a status word. -/
 private theorem valid_byte (x : Word) : BitVec.setWidth 8 x &&& 2#8 = 0#8 ↔ x &&& 2#64 = 0#64 := by
@@ -106,15 +106,15 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
   obtain ⟨element, node, cell, pointer⟩ := id cells
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_right (mt (valid_byte _).mp valid)]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).fetch (B := B) (j := a.length + 1) (p := p) (vs' := a)
+  xhold_call (run.enter lib coins ?_ ?_ ?_).fetch (B := B) (j := a.length + 1) (p := p) (vs' := a)
     (T := T) lib coins undo code deep ?_ ?_ cache' ?_ ?_ settled ?_ view block.passes ?_ ?_
     with [cs, j, q₁, g₁, heap] ⟨le, ok⟩
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).redo (B := B) (p := p) (vs := a) (T := T) lib coins
+  xhold_call (run.enter lib coins ?_ ?_ ?_).redo (B := B) (p := p) (vs := a) (T := T) lib coins
     undo code deep ?_ ?_ ?_ ?_ settled ?_ view rfl block.passes exist ?_ ?_
     with [cs', j', q₂, g₂, heap] ⟨le', ok'⟩
   xgo_run 174
@@ -127,8 +127,8 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     subst same
     refine ⟨here₁, tls₁, head, cs', j', ?_, run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
       ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-    all_goals hold_side
-  all_goals hold_side
+    all_goals xhold_side
+  all_goals xhold_side
 
 set_option maxRecDepth 65536 in
 /-- The function checks a block that is not known to be valid. If the block passes, then the
@@ -165,15 +165,15 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
   obtain ⟨shown₃, input₃, place₃, -, -, -⟩ := id run.site
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_left ((valid_byte _).mpr valid)]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).accepted (p := p) (vs := a) (T := T) lib coins code yes
+  xhold_call (run.enter lib coins ?_ ?_ ?_).accepted (p := p) (vs := a) (T := T) lib coins code yes
     deep' ?_ ?_ ?_ block.node settled ?_ ?_ view ?_ block.passes start ?_ ?_
     with [cs, j, q₁, g₁, heap] ⟨le, ok⟩
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 2#64) lib coins locks states ?_ ?_ deep ?_
+  xhold_call (run.enter lib coins ?_ ?_ ?_).mark (b := 2#64) lib coins locks states ?_ ?_ deep ?_
     ?_ ?_ known block.node ?_ with [hs, W', q₂, g₂, heap] rfl
   xgo_run 174
   refine ((leads_verifyNext (p := p) (w := w) lib coins parts site
@@ -185,8 +185,8 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     subst same
     refine ⟨here₁, tls₁, head, cs, hs, j, le, run.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,
       ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-    all_goals hold_side
-  all_goals hold_side
+    all_goals xhold_side
+  all_goals xhold_side
 
 /-- If the check fails, then the loop ends. -/
 theorem leads_verifyRefuse (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
@@ -210,16 +210,17 @@ theorem leads_verifyRefuse (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
   obtain ⟨element, node, cell, pointer⟩ := id cells
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_left ((valid_byte _).mpr valid)]
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).refused (p := p) (vs := a) (T := T) lib coins code no
+  xhold_call (run.enter lib coins ?_ ?_ ?_).refused (p := p) (vs := a) (T := T) lib coins code no
     deep' ?_ ?_ ?_ block.node settled ?_ ?_ view ?_ block.passes start ?_ ?_
     with [cs, j, q₁, g₁, heap] ⟨le, ok⟩
   xgo_run
-  refine .done ⟨rfl, rfl, ok, cs, j, le, run.stores lib coins ?_ ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+  refine .done ⟨rfl, rfl, ok, cs, j, le, run.stores lib coins ?_ ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_⟩,
     ⟨?_, ?_, ?_, ?_⟩⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -369,6 +369,7 @@ state the same as on RV64.
 | `blockIndex.flushToDB` | btcd x86-64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexFlush.lean) |
 | `blockIndex.SetStatusFlags` | btcd x86-64 | [`leads_indexSetStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdSetStatus.lean) |
 | `BlockChain.getReorganizeNodes` | btcd x86-64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/X86/Chain/BtcdNodes.lean) |
+| `BlockChain.verifyReorganizationValidity` | btcd x86-64 | [`leads_verify`](../BtcLean/Impl/ISA/X86/Chain/BtcdVerifyWhole.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd x86-64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd x86-64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/X86/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd x86-64 | [`leads_txSize`](../BtcLean/Impl/ISA/X86/Chain/BtcdTxSize.lean) |
@@ -614,6 +615,15 @@ to be invalid, it marks the blocks above that one and returns two empty lists. T
 `connectBestChain` leaves the chain as it is but returns true.
 [`runs_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsNodes.lean) has a memory
 with two such chains.
+
+On x86-64, `verifyReorganizationValidity` is proved too
+([`leads_verify`](../BtcLean/Impl/ISA/X86/Chain/BtcdVerifyWhole.lean)). It loads the blocks
+above the last common one and checks those of the new branch in order. It accepts the branch
+if and only if `checkConnectBlock` accepts each of its blocks. Otherwise it marks the first
+refused block and the blocks behind it, and it returns an error. The functions for blocks,
+coins and scripts are contracts here
+([`CoinLibrary`](../BtcLean/Impl/ISA/X86/Chain/CoinLibrary.lean),
+[`UndoLibrary`](../BtcLean/Impl/ISA/X86/Chain/UndoLibrary.lean)).
 
 ### Parsing (M5)
 

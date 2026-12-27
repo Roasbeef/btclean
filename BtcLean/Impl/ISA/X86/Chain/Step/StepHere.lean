@@ -177,7 +177,8 @@ theorem callee_top (stack : u 4 = r 4 - 400#64) :
 /-- A function of the node that gets the verdict has returned. -/
 theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} {a b : Word}
     (h : StepHere p lib H W K A fs r m V R ts x y S mid) (stack : u 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c 1048576 S.view S.rest (verdictParts A.verdict S.texts) (stackTop u)
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest (verdictParts A.verdict S.texts)
+    (stackTop u)
       mid out q heap i V' R' (verdictParts A.verdict us)) (same : Frozen (user p) mid heap)
     (reason : VerdictAt (user p) H A.verdict a b us heap) :
     StepHere p lib H W K A fs r m V R ts x y
@@ -190,7 +191,8 @@ theorem StepHere.told {i : Stage} {V' : ChainView} {R' us : List (Word × Nat)} 
 /-- A function of the node that does not get the verdict has returned. -/
 theorem StepHere.quiet {i : Stage} {V' : ChainView} {R' : List (Word × Nat)}
     (h : StepHere p lib H W K A fs r m V R ts x y S mid) (stack : u 4 = r 4 - 400#64)
-    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop u) mid out q heap i V' R' [])
+    (step : NodeStep (user p) H W K c 1048576 S.view S.rest [] (stackTop u) mid out q heap i V' R'
+    [])
     (same : Frozen (user p) mid heap) :
     StepHere p lib H W K A fs r m V R ts x y
         ⟨i, V', R', S.mode, S.code, S.texts, S.blocks, S.cost + c, S.flag⟩ heap ∧

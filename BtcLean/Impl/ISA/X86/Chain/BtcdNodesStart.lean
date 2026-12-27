@@ -84,7 +84,8 @@ theorem leads_nodesStart (rt : Runtime G)
     have grown := pool.stores now.able wrote
     have last := pool.same (by region) wrote
     replace now := now.stores wrote
-    refine .done ⟨rfl, rfl, z 0, y 0, _, ⟨ready'.link, ready'.high, top, thread, low_zero, high_zero, below, site, frame, spill, mine', mine, by region,
+    refine .done ⟨rfl, rfl, z 0, y 0, _, ⟨ready'.link, ready'.high, top, thread, low_zero,
+      high_zero, below, site, frame, spill, mine', mine, by region,
       by region, by region, by region, by region, by region, by region,
       made'.ne_zero (by decide), made.ne_zero (by decide)⟩,
       ⟨⟨now.less ?_ ?_ ?_ le_rfl (by omega), ?_, set, slots⟩, ?_, attach,

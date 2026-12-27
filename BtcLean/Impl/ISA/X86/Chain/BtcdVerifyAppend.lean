@@ -54,7 +54,7 @@ theorem leads_verifyAppend (rt : Runtime G) (lib : IndexLibrary G V) (coins : Co
     kept⟩ := id site
   obtain ⟨shown₃, input₃, place₃, -, -, -⟩ := id run.site
   have flag := rt.flag
-  hold_facts
+  xhold_facts
   have far : Away (J.three, 8 * J.ws.length) [(J.one, 8 * J.vs.length), (J.two, 24 * J.vs.length),
     (x, 8), (H.sp, 408), (H.sp + 408#64, 48)] := by region
   have part := word_part J.three lt
@@ -76,17 +76,17 @@ theorem leads_verifyAppend (rt : Runtime G) (lib : IndexLibrary G V) (coins : Co
   xgo_run
   rw [ite_eq_right small]
   xgo_run
-  hold_meet 0x7a6f80 [0, 3, 6 ↦ w] with q₁ heap
+  xhold_meet 0x7a6f80 [0, 3, 6 ↦ w] with q₁ heap
   xgo_run 125
   rw [slot] at parts states ⊢
   refine leads_note (fun h => Spares [(J.three, 8 * J.ws.length)] [(d, 8)] m h ∧ readLE h d 8 = w)
     ⟨.store (.of_same (by region)) .refl (.head _) _, by simp only [readMemory]⟩ fun kept₁ => ?_
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).status lib coins states ?_ deep ?_ ?_
+  xhold_call (run.enter lib coins ?_ ?_ ?_).status lib coins states ?_ deep ?_ ?_
     with [q₂, g₂, heap] ok
   refine .done ⟨rfl, rfl, ok, run.stores lib coins ?_ ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
     ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, kept₁.1.same ?three, (Same.read ?three part).trans kept₁.2⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

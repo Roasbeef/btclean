@@ -20264,6 +20264,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexFlush
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_indexSetStatus
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_reorganizeNodes
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_verify
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptFirst
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptGrow
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptRest

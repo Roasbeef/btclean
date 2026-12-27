@@ -118,7 +118,8 @@ private theorem test_call (entry : StepEntry p lib H W K A fits fs c r m k V R t
     h.2.2.2.2 ▸ entry.few
   refine leads_handed (entry.calls.connects (x := v) (y := w) ready u7 u6 u2 u8 u9 reason
     last known prev sound small few (by omega) (by rw [u1]; region) (used_part own.1 part)
-      (fun s mem => ?_) (by rw [u1]; exact one) two' ?_) state.here.saved.1.keep fun q g out q4 kept df' keeps
+      (fun s mem => ?_) (by rw [u1]; exact one) two' ?_) state.here.saved.1.keep fun q g out q4 kept
+        df' keeps
         ⟨i', V', R', E', step⟩ same => ?_
   · rw [callee_stack u4] at mem
     exact (own.2 s mem).mono_right part
@@ -234,7 +235,8 @@ private theorem test_drop (entry : StepEntry p lib H W K A fits fs c r m k V R t
       (by region : RV64.Span (writes p) (A.control + 8#64) 4))) (holds step value)
         (regs := ⟨u4, u5, u15, df⟩)
   have slots : Copy heap out (r 4 - 392#64) (r 4 - 392#64) 144 := copies (slotPart r) (by simp)
-  exact next _ _ out _ { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } ⟨z', rfl, le⟩
+  exact next _ _ out _ { frame with regs := ⟨by x_fact, by x_fact, by x_fact, by x_fact⟩ } ⟨z', rfl,
+    le⟩
     (tested_moved tested (by x_fact; exact result_word)) ⟨by x_fact, by x_fact, by x_fact,
         by x_fact⟩
 

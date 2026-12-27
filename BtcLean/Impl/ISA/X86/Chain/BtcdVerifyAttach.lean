@@ -68,21 +68,21 @@ theorem leads_verifyAttach (rt : Runtime G) (lib : IndexLibrary G V)
   have size₁ : readLE S.start 0xa6bb40#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
   have size₃ : readLE S.start 0xa405a0#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
   have flag := rt.flag
-  hold_facts
+  xhold_facts
   xgo_run
   rw [ite_eq_right some]
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 8 8
+  xhold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 8 8
     ?_ ?_ (by decide) rfl rfl ?_
     with [q₁, g₁, heap] ⟨own₄, zeros₁⟩
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
+  xhold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₂, g₂, heap] ⟨own₅, zeros₂⟩
   xgo_run
-  hold_meet 0x7a6eeb [1 ↦ q₁ 0, 2 ↦ v, 0] with q₃ heap
+  xhold_meet 0x7a6eeb [1 ↦ q₁ 0, 2 ↦ v, 0] with q₃ heap
   obtain ⟨shown₁, input₁, shown₂, input₂, method, low⟩ := id store
   xgo_run
-  hold_call (run.enter lib coins (by region) ?_ ?_).load (x := q₁ 0) (y := v)
+  xhold_call (run.enter lib coins (by region) ?_ ?_).load (x := q₁ 0) (y := v)
     (a := (C.after a).headers) lib coins undo code store
     deep' ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (.inr ?_) ?_ ?_ block.node block.stored fits ?_
     with [cs, j, q₄, g₄, heap] ⟨le, ok⟩
@@ -93,6 +93,6 @@ theorem leads_verifyAttach (rt : Runtime G) (lib : IndexLibrary G V)
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ mem), .refl⟩) ?_,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩,
     own₄, ?_, ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain

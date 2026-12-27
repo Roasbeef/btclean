@@ -63,29 +63,29 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   have bytes₁ : readLE S.start 0x9c0bc0#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
   have bytes₂ : readLE S.start 0xa53820#64 8 = 32#64 := types.undo.read 0 8 32 (by decide)
   have flag := rt.flag
-  hold_facts
+  xhold_facts
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 24 8
+  xhold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 24 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₁, g₁, heap] ⟨own₆, zeros₁⟩
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 32 8
+  xhold_call (run.enter lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 32 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₂, g₂, heap] ⟨own₇, zeros₂⟩
   xgo_run
-  hold_meet 0x7a69fe [1 ↦ q₁ 0, 2 ↦ z, 6 ↦ x, 0] with q₃ heap
+  xhold_meet 0x7a69fe [1 ↦ q₁ 0, 2 ↦ z, 6 ↦ x, 0] with q₃ heap
   xgo_run
-  hold_call (run.enter lib coins ?_ ?_ ?_).spent (x := x) (y := q₁ 0) (z := z) (B := B)
+  xhold_call (run.enter lib coins ?_ ?_ ?_).spent (x := x) (y := q₁ 0) (z := z) (B := B)
     (j := i) (T := T) lib coins undo code store deep' ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     member ?_ ?_ with [cs, j, q₄, g₄, heap] ⟨le, ok⟩
   obtain ⟨a, first⟩ : ∃ a, readLE heap (q₁ 0) 8 = a := ⟨_, rfl⟩
   obtain ⟨b, second⟩ : ∃ b, readLE heap (q₁ 0 + 8#64) 8 = b := ⟨_, rfl⟩
   simp only [first, second] at run
   xgo_run
-  hold_meet 0x7a6a4c [1 ↦ z, 0 ↦ 0#64, 3] with q₅ heap
+  xhold_meet 0x7a6a4c [1 ↦ z, 0 ↦ 0#64, 3] with q₅ heap
   xgo_run
   refine .done ⟨rfl, rfl, q₁ 0, a, b, cs, j, ?_, (run.stores lib coins ?_ ?_).less
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ mem), .refl⟩) ?_,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, own₆, ?_, ?_,
     ?_, ?_, ?_⟩
-  all_goals hold_side
+  all_goals xhold_side
 
 end BtcLean.Impl.ISA.X86.Chain
