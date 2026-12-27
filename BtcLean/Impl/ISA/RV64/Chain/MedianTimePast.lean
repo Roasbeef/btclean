@@ -25,7 +25,7 @@ variable {p : Permissions} {lib : Library} {cell : Word} {m : Memory} {r : Nat �
   {es : Branch} {lo : Nat} {xs : List Nat}
 
 /-- The time that the function stores at the index `j`. The tip is the last. -/
-private def stamp (es : Branch) (j : Nat) : Nat :=
+def stamp (es : Branch) (j : Nat) : Nat :=
   ((es.headers[10 - j]?).map fun x => x.time.toNat).getD 0
 
 /-- The frame while the function collects the times from the index `lo`. -/
@@ -60,7 +60,8 @@ private abbrev Rest (p : Permissions) (lib : Library) (cell : Word) (r : Nat →
     u 20 = BitVec.ofNat 64 (8 * (11 - lo)) →
     Leads p lib ⟨coreRV64GetMedianTimePastBase + 74#64, u, heap⟩ post
 
-private theorem eighth {n : Nat} (small : n < 2 ^ 32) :
+/-- The number of times as a shift of the size. -/
+theorem eighth {n : Nat} (small : n < 2 ^ 32) :
     (BitVec.ofNat 64 (8 * n)).sshiftRight 3 = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_toInt_eq
   rw [BitVec.toInt_sshiftRight, toInt_small (by omega), toInt_small (by omega),
@@ -282,7 +283,7 @@ private theorem sorting (moves : lib.Covers (moveLibrary p)) (link : (r 1).toNat
       all_goals rv_fact
 
 /-- The collected times are those of the last eleven headers. -/
-private theorem slots_stamp (lo : Nat) (all : lo = 11 - min 11 es.length) :
+theorem slots_stamp (lo : Nat) (all : lo = 11 - min 11 es.length) :
     (slots (stamp es) lo 11).Perm
       ((es.headers.take medianTimeSpan).map fun x => x.time.toNat) := by
   have wide : es.headers.length = es.length := List.length_map _
