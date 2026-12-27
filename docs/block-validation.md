@@ -45,6 +45,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `CheckBlockHeader` | Core RV64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/CheckBlockHeader.lean) |
 | `std::sort` for block times | Core RV64 | [`leads_sortBlockTimes`](../BtcLean/Impl/ISA/RV64/Chain/SortBlockTimes.lean) |
 | `ContextualCheckBlockHeader` | Core RV64 | [`leads_contextualCheckBlockHeader`](../BtcLean/Impl/ISA/RV64/Chain/ContextualCheckBlockHeader.lean) |
+| `find` in the table of all headers | Core RV64 | [`leads_headerFind`](../BtcLean/Impl/ISA/RV64/Chain/HeaderFind.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `CScript::GetSigOpCount` | Core RV64 | [`leads_sigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/SigOps.lean) |
 | `GetLegacySigOpCount` | Core RV64 | [`leads_legacySigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/LegacySigOps.lean) |
