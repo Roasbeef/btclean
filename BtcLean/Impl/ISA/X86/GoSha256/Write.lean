@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.GoSha256.WriteChunks
+import BtcLean.Impl.ISA.X86.HashBytes
 
 /-!
   # The Write method of btcd's SHA-256 digest on x86-64
@@ -26,24 +27,6 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {m heap : Memory} {r u : Nat → Word} {f g : Flags}
   {fs : Word} {n c k : Nat} {msg : List UInt8}
-
-/-- The buffer has some free bytes. -/
-theorem free_mask {w : Nat} (small : w < 64) :
-    (BitVec.ofNat 64 w + 18446744073709551552#64).sshiftRight 63 = BitVec.allOnes 64 := by
-  rw [show 18446744073709551552#64 = -BitVec.ofNat 64 64 from rfl, ← BitVec.sub_eq_add_neg,
-    count_mask (by omega) (by decide), ite_eq_left small]
-
-/-- The number of free bytes in the buffer. -/
-theorem free_room {w : Nat} (some : 0 < w) (small : w < 64) :
-    -(BitVec.ofNat 64 w + 18446744073709551552#64) = BitVec.ofNat 64 (64 - w) := by
-  bv_omega
-
-/-- The smaller one of two numbers. -/
-theorem least {a b : Nat} : (if (a : Int) < b then BitVec.ofNat 64 a else BitVec.ofNat 64 b) =
-    BitVec.ofNat 64 (min a b) := by
-  split
-  · rw [Nat.min_eq_left (by omega)]
-  · rw [Nat.min_eq_right (by omega)]
 
 set_option maxRecDepth 65536
 

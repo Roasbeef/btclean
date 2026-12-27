@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Core.ShaPieces
 import BtcLean.Impl.ISA.GoDigest
 import BtcLean.Impl.ISA.PieceCopy
+import BtcLean.Impl.ISA.RV64.WideCounts
 import BtcLean.Impl.ISA.X86.Wide.Machine
 
 /-!
@@ -13,8 +14,9 @@ import BtcLean.Impl.ISA.X86.Wide.Machine
   * Four or eight bytes of a reversed register are the bytes of the word in
     the order of the standard.
   * Cleared words consist of zero bytes.
-  * Equal words consist of equal bytes.
-  * The compiled Go code computes the size of the padding.
+  * Equal words consist of equal bytes, also if the words overlap.
+  * The compiled Go code computes the size of the padding, the free bytes of
+    the buffer and the smaller one of two numbers.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wide
@@ -88,6 +90,29 @@ theorem copied_words {heap : Memory} {b : Word} {k : Nat}
       readLE m (b + BitVec.ofNat 64 (8 * i)) 8) : slice heap a (8 * k) = slice m b (8 * k) :=
   Core.Sha.slice_congr (copied_bytes h)
 
+/-- The code copies 20 bytes with two vectors that overlap. -/
+theorem copied_twenty {heap : Memory} {b : Word}
+    (first : readLE heap a 4 = ((readLE m b 8 >>> 0).setWidth 32).setWidth 64)
+    (mid : readLE heap (a + 4#64) 8 = readLE m (b + 4#64) 8)
+    (last : readLE heap (a + 12#64) 8 = readLE m (b + 12#64) 8) :
+    slice heap a 20 = slice m b 20 := by
+  refine Core.Sha.slice_congr fun j lt => ?_
+  have part {o k i : Nat} (same : readLE heap (a + word o) k = readLE m (b + word o) k)
+      (le : k ≤ 8) (small : i < k) : heap (a + word (o + i)) = m (b + word (o + i)) := by
+    have split (c : Word) : c + word (o + i) = c + word o + word i := by
+      rw [word, word, word, BitVec.add_assoc, ← BitVec.ofNat_add]
+    rw [split, split, ← readLE_byte heap _ le small, ← readLE_byte m _ le small, same]
+  rcases Nat.lt_or_ge j 4 with low | low
+  · rw [← readLE_byte heap a (w := 4) (by decide) low, first,
+      ← readLE_byte m b (w := 8) (by decide) (by omega)]
+    clear * - low
+    interval_cases j <;> simp only [Nat.reduceMul] <;> bv_decide
+  rcases Nat.lt_or_ge j 12 with high | high
+  · have := part (o := 4) (i := j - 4) mid (by decide) (by omega)
+    rwa [Nat.add_sub_cancel' low] at this
+  · have := part (o := 12) (i := j - 12) last (by decide) (by omega)
+    rwa [Nat.add_sub_cancel' high] at this
+
 /-- The size of the padding in front of the length, as the Go code computes it. -/
 theorem pad_count {n : Nat} (small : n < 2 ^ 63) :
     (if (BitVec.setWidth 32 (BitVec.ofNat 64 n) &&& 63#32).toNat < 56 then
@@ -106,5 +131,23 @@ theorem pad_count {n : Nat} (small : n < 2 ^ 63) :
   have lt : n % 64 < 64 := Nat.mod_lt _ (by decide)
   rw [rest, low, GoDigest.padSize]
   split <;> bv_omega
+
+/-- The buffer has some free bytes. -/
+theorem free_mask {w : Nat} (small : w < 64) :
+    (BitVec.ofNat 64 w + 18446744073709551552#64).sshiftRight 63 = BitVec.allOnes 64 := by
+  rw [show 18446744073709551552#64 = -BitVec.ofNat 64 64 from rfl, ← BitVec.sub_eq_add_neg,
+    RV64.Wide.count_mask (by omega) (by decide), ite_eq_left small]
+
+/-- The number of free bytes in the buffer. -/
+theorem free_room {w : Nat} (some : 0 < w) (small : w < 64) :
+    -(BitVec.ofNat 64 w + 18446744073709551552#64) = BitVec.ofNat 64 (64 - w) := by
+  bv_omega
+
+/-- The smaller one of two numbers. -/
+theorem least {a b : Nat} : (if (a : Int) < b then BitVec.ofNat 64 a else BitVec.ofNat 64 b) =
+    BitVec.ofNat 64 (min a b) := by
+  split
+  · rw [Nat.min_eq_left (by omega)]
+  · rw [Nat.min_eq_right (by omega)]
 
 end BtcLean.Impl.ISA.X86.Wide

@@ -12643,6 +12643,15 @@ import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCall
 import BtcLean.Impl.ISA.RV64.CoreSha256.TransformCode
 import BtcLean.Impl.ISA.RV64.GoSha256.BlockCode
 import BtcLean.Impl.ISA.RV64.GoSha256.BlockRun
+import BtcLean.Impl.ISA.X86.GoSha1.Digest
+import BtcLean.Impl.ISA.X86.GoSha1.DigestCall
+import BtcLean.Impl.ISA.X86.GoSha1.DigestStage
+import BtcLean.Impl.ISA.X86.GoSha1.Program
+import BtcLean.Impl.ISA.X86.GoSha1.Single
+import BtcLean.Impl.ISA.X86.GoSha1.SingleCall
+import BtcLean.Impl.ISA.X86.GoSha1.Write
+import BtcLean.Impl.ISA.X86.GoSha1.WriteCall
+import BtcLean.Impl.ISA.X86.GoSha1.WriteStage
 import BtcLean.Impl.ISA.BlockImages.GoHash160AMD64
 import BtcLean.Impl.ISA.BlockImages.GoMoveAMD64
 import BtcLean.Impl.ISA.BlockImages.GoRipemd160AMD64
