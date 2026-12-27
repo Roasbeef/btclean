@@ -44,6 +44,7 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
     (tip : l = (C.after c.chain).headers) (node : ChainAt G S v (B.header :: l))
     (settled : c.ahead = none)
     (block : c.blocks (readLE m (J.three + BitVec.ofNat 64 (8 * k)) 8) B (c.chain.length + 1))
+    (tall : c.chain.length + 1 < 2 ^ 31)
     (passes : BlockPasses C.pow C.params (C.after c.chain) B) (even : back'.toNat % 2 = 0)
     (fits : c.count + 3 * B.size ≤ T) (cheap : 3 * C.cost T + (G.fee + 80 * T) ≤ e) :
     Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
@@ -104,7 +105,7 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
   go_run
   by_cases ok : C.exist (C.after c.chain) B
   · hold_call (run.scratch lib coins ?_ ?_ ?_).store (B := B) (x := H.sp + 128#64) (d := q₂ 10)
-      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ passes ?_ ?_ ?_ ?_ (.head _)
+      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_ ?_ ?_ ?_ (.head _)
       own₅ ?_ ?_ ?_ with [cs₂, k₂, q₃, heap] ⟨le₂, ok₂⟩
     go_run
     hold_call (run.scratch lib coins ?_ ?_ ?_).connect (B := B) (x := v) (T := T) coins code deep'
@@ -142,7 +143,7 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩)
       all_goals hold_side
   · hold_call (run.scratch lib coins ?_ ?_ ?_).missing (B := B) (x := H.sp + 128#64) (d := q₂ 10)
-      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ passes ?_ ?_ ?_ ?_ (.head _)
+      (T := T) lib coins code ok deep' ?_ ?_ ?_ cache' ?_ ?_ settled ?_ tall passes ?_ ?_ ?_ ?_ (.head _)
       own₅ ?_ ?_ ?_ with [q₃, heap] ⟨some₂, other₂⟩
     go_run
     rw [ite_eq_right some₂]

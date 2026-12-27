@@ -95,7 +95,7 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     Ready G S r m [(r 2 + 8#64, 24), (r 12, 24)] cs C.deep (C.cost (c.count + B.size)) →
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24) →
     Within S.I (b + 184#64, 8) → r 10 = S.data (b + 184#64) → C.holds S m b cs c →
-    c.ahead = none → c.blocks (r 11) B (c.chain.length + 1) →
+    c.ahead = none → c.blocks (r 11) B (c.chain.length + 1) → c.chain.length + 1 < 2 ^ 31 →
     BlockPasses C.pow C.params (C.after c.chain) B →
     Owned G.p.readable G.p.writable 8 (r 12, 24) → readLE m (r 12 + 8#64) 8 = 0#64 →
     readLE m (r 12 + 16#64) 8 = BitVec.ofNat 64 cap →

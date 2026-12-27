@@ -33,7 +33,8 @@ theorem leads_switchNext (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (site : SwitchSite G S H g J) (up : Upward G C S c.stored J.ws ys F)
     (turn : ConnectTurn G V C S H J n s back' p t f W c ys F depth k x s' c' e q m)
     (head : ConnectHead J f x k q) (lt : k < J.ws.length) (even : back'.toNat % 2 = 0)
-    (fits : c.count + switchCount ys ≤ T) (cheap : connectStepCost G C T ≤ e) :
+    (fits : c.count + switchCount ys ≤ T) (tall : F.length + ys.length < 2 ^ 31)
+    (cheap : connectStepCost G C T ≤ e) :
     Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
       (o.pc = 0x2dd9d2#64 ∧ ∃ x' s' c', ConnectHead J f x' (k + 1) o.regs ∧
         ConnectTurn G V C S H J n s back' p t f W c ys F depth (k + 1) x' s' c'
@@ -54,6 +55,7 @@ theorem leads_switchNext (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   have loaded := new k _ lt at_
   refine (leads_switchConnect (B := ys[k]) (T := T) rt lib coins type jumps parts code deep deep'
     site slots fork run here head (by rw [chain]) block.node settled (by rwa [chain])
+    (by rw [chain, List.length_append, List.length_reverse, List.length_take]; omega)
     (by rw [chain]; exact block.passes) even (by omega) cheap).mono ?_
   rw [chain]
   rintro ⟨at₁, q₁, heap₁⟩ (⟨here₁, ok, head, s₁, j, status₁, clean₁, le, run, slots, fork, three⟩ |
@@ -83,7 +85,7 @@ private theorem leads_switchOn (rt : Runtime G) (lib : IndexLibrary G V)
     (type : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
     (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth) (site : SwitchSite G S H g J)
     (up : Upward G C S c.stored J.ws ys F) (even : back'.toNat % 2 = 0)
-    (fits : c.count + switchCount ys ≤ T) (left : Nat) :
+    (fits : c.count + switchCount ys ≤ T) (tall : F.length + ys.length < 2 ^ 31) (left : Nat) :
     ∀ (k : Nat) (x : Word) (s' : BestStore) (c' : CoinState) (e : Nat) (q : Nat → Word)
       (m : Memory), left + k = J.ws.length → Linked G.p BtcdJumpsRV64.image m →
       Linked G.p SwitchPart.image m → Linked G.p C.code m →
@@ -107,7 +109,7 @@ private theorem leads_switchOn (rt : Runtime G) (lib : IndexLibrary G V)
     intro k x s' c' e q m eq jumps parts code turn head cheap
     rw [Nat.succ_mul] at cheap ⊢
     refine ((leads_switchNext (T := T) rt lib coins type jumps parts code deep deep' site up turn
-      head (by omega) even fits (by omega)).frozen G.keep).bind ?_
+      head (by omega) even fits tall (by omega)).frozen G.keep).bind ?_
     clear turn head
     rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨here₁, x₁, s₁, c₁, head, turn⟩ |
       ⟨here₁, some, other, top, thread, x₁, B, s₁, q', out⟩, frozen⟩
@@ -130,7 +132,8 @@ theorem leads_switchUp (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLi
     (site : SwitchSite G S H g J) (up : Upward G C S c.stored J.ws ys F)
     (turn : ConnectTurn G V C S H J n s back' p t f W c ys F depth 0 f s' c' e q m)
     (head : ConnectHead J f f 0 q) (even : back'.toNat % 2 = 0)
-    (fits : c.count + switchCount ys ≤ T) (cheap : J.ws.length * connectStepCost G C T ≤ e) :
+    (fits : c.count + switchCount ys ≤ T) (tall : F.length + ys.length < 2 ^ 31)
+    (cheap : J.ws.length * connectStepCost G C T ≤ e) :
     Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
       (o.pc = 0x2dd9d2#64 ∧ ∃ x' s' c', ConnectHead J f x' J.ws.length o.regs ∧
         ConnectTurn G V C S H J n s back' p t f W c ys F depth J.ws.length x' s' c'
@@ -139,7 +142,7 @@ theorem leads_switchUp (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLi
         o.regs 2 = H.sp + 248#64 ∧ o.regs 27 = G.thread ∧ ∃ j x B s' q',
           SwitchMissing G V C S H J (switchFrame H.sp J) n s f W ys F depth j x B s'
             (e - J.ws.length * connectStepCost G C T) q' o.mem :=
-  leads_switchOn rt lib coins type deep deep' site up even fits J.ws.length 0 f s' c' e q m rfl
+  leads_switchOn rt lib coins type deep deep' site up even fits tall J.ws.length 0 f s' c' e q m rfl
     jumps parts code turn head cheap
 
 end BtcLean.Impl.ISA.RV64.Chain

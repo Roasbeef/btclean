@@ -89,7 +89,8 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
       undo db works types types' logs list elem closure output logger code jumps locks index views
       parts starts checks coinCode deep deep' known.chain fork pos (by omega) (by omega)
       (fun i lt => known.status i (by omega)) (fun clean => ?_) rfl settled store cache cache'
-      (by omega) (bound _ _) run (by rw [size, size']; omega)).mono fun x back => back.imp
+      (by omega) (bound _ _)
+      (by rw [List.length_drop, List.length_reverse, List.length_take]; omega) run (by rw [size, size']; omega)).mono fun x back => back.imp
         fun q heap result => ?_
     · rw [size] at clean
       rw [size, size']
