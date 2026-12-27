@@ -38,26 +38,31 @@ structure HashBody (p : Permissions) (lib : Library) (fs v h q : Word) (r : Nat 
   df : Forward u
   /-- The flag for witness data. -/
   flag : readLE heap (r 4 - 121#64) 1 = if mark then 1#64 else 0#64
+  /-- Only writable bytes have changed. -/
+  quiet : Frozen (user p) m heap
 
 variable {p : Permissions} {lib : Library} {fs v q h l : Word} {m heap out : Memory}
   {r u : Nat → Word} {message left : List UInt8} {f : Flags} {tx : Tx} {mark allow : Bool}
 
-/-- A register file after a call keeps the registers of the function. -/
-theorem HashBody.after {t : State} {heap : Memory}
-    (s : HashBody p lib fs v h q r l m message (left) mark u heap) {next : List UInt8}
-    {w : Nat → Word} {m1 : Memory}
+/-- The function continues behind a call of the hasher. The stores before the
+call are in the locals and below. -/
+theorem HashBody.after {t : State} {m1 : Memory} {next : List UInt8} {w : Nat → Word}
+    (s : HashBody p lib fs v h q r l m message left mark u heap)
+    (sink : HashSink p r q h 4312 m) (stores : Changes [(r 4 - 4312#64, 4248)] heap m1)
+    (flag : readLE m1 (r 4 - 121#64) 1 = if mark then 1#64 else 0#64)
     (done : Hashed p lib fs v h r l m message next w m1 t)
-    (keeps : Keeps [3, 5, 12, 13, 14, 15] w u)
-    (same : Copy heap m1 (r 4 - 136#64) (r 4 - 136#64) 72) :
-    HashBody p lib fs v h q r l m message next mark t.regs t.mem := by
-  obtain ⟨_, _, u4, kept, df, hashing, _, locals⟩ := done
-  have flag : readLE t.mem (r 4 - 121#64) 1 = if mark then 1#64 else 0#64 := by
-    have part := RV64.Chain.copy_slice (o := 15) (k := 1) (RV64.Chain.copy_trans locals same)
-      (by omega)
-    rw [show r 4 - 136#64 + BitVec.ofNat 64 15 = r 4 - 121#64 by bv_omega] at part
-    exact (read_copied part).trans s.flag
-  exact ⟨hashing, u4, (kept 3 (by simp)).trans ((keeps 3 (by simp)).trans s.u3),
-    (kept 12 (by simp)).trans ((keeps 12 (by simp)).trans s.u12), df, flag⟩
+    (keeps : ∀ j ∈ [3, 5, 12, 13, 14, 15], w j = u j) :
+    HashBody p lib fs v h q r l m message next mark t.regs t.mem ∧
+      ∀ j ∈ [3, 5, 12, 13, 14, 15], t.regs j = u j := by
+  obtain ⟨_, _, u4, kept, df, hashing, frozen, locals⟩ := done
+  have same : ∀ j ∈ [3, 5, 12, 13, 14, 15], t.regs j = u j := fun j mem =>
+    (kept j mem).trans (keeps j mem)
+  have part := RV64.Chain.copy_slice (o := 15) (k := 1) locals (by omega)
+  rw [show r 4 - 136#64 + BitVec.ofNat 64 15 = r 4 - 121#64 by bv_omega] at part
+  have quiet := s.quiet.trans ((sink.silent (changes_parts stores (by
+    simpa using (by region : Part (r 4 - 4312#64, 4248) (r 4 - 4312#64, 4320))))).trans frozen)
+  exact ⟨⟨hashing, u4, (same 3 (by simp)).trans s.u3, (same 12 (by simp)).trans s.u12, df,
+    (read_copied part).trans flag, quiet⟩, same⟩
 
 set_option maxRecDepth 65536 in
 /-- The version, and the marker with its flag. -/
@@ -69,7 +74,7 @@ theorem hashStart (env : HashEnv p lib fs v m) (sink : HashSink p r (r 6) h 4312
     Leads p lib ⟨coreAMD64HashTxBase, r, f, m, fs⟩ fun t =>
       t.pc = coreAMD64HashTxBase + 88#64 ∧ t.fsBase = fs ∧
       HashBody p lib fs v h (r 6) r (readLE m (r 4) 8) m message left (allow && tx.isSegWit)
-        t.regs t.mem ∧ Frozen (user p) m t.mem := by
+        t.regs t.mem := by
   have ⟨link, df, stack, stream, target, object, one, two, three⟩ := sink
   have stack : Owned (reads p) (writes p) 16 (r 4 - 4312#64, 4320) := stack
   have one : Apart (r 4 - 4312#64, 4320) (r 6 + 8#64, 8) := one
@@ -142,7 +147,7 @@ theorem hashStart (env : HashEnv p lib fs v m) (sink : HashSink p r (r 6) h 4312
   cases allow with
   | false =>
     refine leads_branch (fun _ => ?_) fun no => absurd (by decide) no
-    exact .done ⟨rfl, rfl, ⟨by simpa using s1, u4, w3, w12, dir, by x_fact; simp⟩, quiet1⟩
+    exact .done ⟨rfl, rfl, ⟨by simpa using s1, u4, w3, w12, dir, by x_fact; simp, quiet1⟩⟩
   | true =>
     refine leads_branch (fun no => absurd no (by decide)) fun _ => ?_
     x_run code'
@@ -151,7 +156,7 @@ theorem hashStart (env : HashEnv p lib fs v m) (sink : HashSink p r (r 6) h 4312
       refine leads_branch (fun _ => ?_) fun no => absurd (by simp) no
       x_run code' 88
       exact .done ⟨rfl, rfl, ⟨by simpa [segwit] using s1, u4, w3, w12, dir,
-        by x_fact; simp⟩, quiet1⟩
+        by x_fact; simp, quiet1⟩⟩
     | true =>
       refine leads_branch (fun no => absurd no (by simp)) fun _ => ?_
       x_run code'
@@ -222,8 +227,8 @@ theorem hashStart (env : HashEnv p lib fs v m) (sink : HashSink p r (r 6) h 4312
           (storeLE 1 m6 (r 4 + 18446744073709551495#64) 1) := by region
       have s6 := s5.stores sink stores4
       exact .done ⟨rfl, rfl, ⟨by simpa [segwit] using s6, by x_fact, by x_fact, by x_fact, dir'',
-        by x_fact; rfl⟩, quiet3.trans (frozen''.trans (sink.silent (changes_parts stores4 (by
-          simpa using (by region : Part (r 4 - 4312#64, 4248) (r 4 - 4312#64, 4320))))))⟩
+        by x_fact; rfl, quiet3.trans (frozen''.trans (sink.silent (changes_parts stores4 (by
+          simpa using (by region : Part (r 4 - 4312#64, 4248) (r 4 - 4312#64, 4320))))))⟩⟩
 
 
 
