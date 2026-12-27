@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.BlockImages.CoreDataAMD64
-import BtcLean.Impl.ISA.RV64.Chain.StringAt
+import BtcLean.Impl.ISA.RV64.Chain.FormatLibrary
 import BtcLean.Impl.ISA.X86.Chain.Literals
 import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 
@@ -14,14 +14,15 @@ import BtcLean.Impl.ISA.X86.Chain.OutsideCalls
 
   Checked claims:
   * The contract has a reply for every admitted call.
+  * `answer_back`: a state that a reply may have.
   * `leads_format`: a call builds a string.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Chain (StringAt Since Unused)
+open BtcLean.Impl.ISA.RV64.Chain (StringAt Since Unused empty_string)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
@@ -60,26 +61,38 @@ def formatLibrary (H : Heap (UserData p)) : Library where
     ∃ n bs, n + 1 ≤ 57344 ∧ StringAt (user p) H (s.regs 7) n bs t.mem ∧
       ∀ q ∈ bs, Unused H s.mem q
 
-/-- An empty string at `a`. -/
-private theorem empty {a : Word} (taken : H.Owned m a 32) :
-    ∃ heap, Since H [] [(a, 32)] 0 m heap ∧ StringAt (user p) H a 0 [] heap := by
-  refine ⟨storeLE 8 (storeLE 8 m a (a + 16#64)) (a + 8#64) 0#64,
-    .changes (by region) (by simpa using taken), ⟨?_, _, ?_, .inl ⟨rfl, by decide, rfl⟩⟩⟩ <;>
-  x_fact
+/-- A state behind the call that was entered in `s`. The result is `v`. -/
+def answer (s : State) (v : Word) (heap : Memory) : State :=
+  { s with
+    pc := readLE s.mem (s.regs 4) 8
+    mem := heap
+    regs := fun j =>
+      if j = 4 then s.regs 4 + 8 else if j = dfSlot then 0 else if j = 0 then v else s.regs j }
+
+/-- This state keeps what a function has to keep. -/
+theorem answer_back (s : State) (v : Word) (heap : Memory) :
+    CoreSha.Back s (answer s v heap) := by
+  refine ⟨rfl, rfl, fun j mem => ?_, rfl, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  · simp [answer, State.directionFlag, dfSlot]
+
+/-- The entry of a function that may use 16 KiB of the stack. -/
+theorem wide_entry (link : Canonical (readLE m (r 4) 8)) (df : Forward r)
+    (stack : Owned (reads p) (writes p) 16 (r 4 - 16392#64, 16392))
+    (top : Shown (reads p) 8 (r 4, 8)) (pc : Word) : SysVEntry p 16384 ⟨pc, r, f, m, fs⟩ := by
+  have aligned := stack.aligned
+  have low : Owned (reads p) (writes p) 1 (r 4 - 16384#64, 16384) := by region
+  refine ⟨?_, ⟨top.read, link⟩, df, low.read, low.write⟩
+  simp only [BitVec.toNat_sub, BitVec.toNat_ofNat] at aligned ⊢
+  omega
 
 /-- Every admitted call has a reply. The empty string is one. -/
 theorem formatLibrary_live (H : Heap (UserData p)) (s : State) (h : (formatLibrary H).ready s) :
     ∃ t, (formatLibrary H).reply s t := by
-  obtain ⟨heap, step, string⟩ := empty h.2.2.taken
-  refine ⟨{ s with
-    pc := readLE s.mem (s.regs 4) 8
-    mem := heap
-    regs := fun j => if j = 4 then s.regs 4 + 8 else if j = dfSlot then 0 else s.regs j },
-    ⟨rfl, rfl, fun j mem => ?_, rfl, ?_⟩,
-    (step.parts (by simpa using .inl .refl)).less (by decide), 0, [], by decide, string, by simp⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  · simp [State.directionFlag, dfSlot]
+  obtain ⟨heap, step, string⟩ := empty_string h.2.2.taken
+  exact ⟨answer s 0#64 heap, answer_back .., (step.parts (by simpa using .inl .refl)).less
+    (by decide), 0, [], by decide, string, by simp⟩
 
 /-- A call of `tinyformat::format<int>`. -/
 theorem leads_format (cover : lib.Covers (formatLibrary H))
@@ -91,12 +104,8 @@ theorem leads_format (cover : lib.Covers (formatLibrary H))
         Since H [] [(r 7, 32), (r 4 - 16384#64, 16384)] 4 m heap ∧
           ∃ n bs, n + 1 ≤ 57344 ∧ StringAt (user p) H (r 7) n bs heap ∧
             ∀ q ∈ bs, Unused H m q) := by
-  have aligned := stack.aligned
-  have low : Owned (reads p) (writes p) 1 (r 4 - 16384#64, 16384) := by region
   obtain ⟨ready, live, allowed⟩ := cover ⟨1655296#64, r, f, m, fs⟩
-    ⟨rfl, ⟨by
-      simp only [BitVec.toNat_sub, BitVec.toNat_ofNat] at aligned ⊢
-      omega, ⟨top.read, link⟩, df, low.read, low.write⟩, site⟩
+    ⟨rfl, wide_entry link df stack top _, site⟩
   refine .call ready live fun t reply => .done ?_
   obtain ⟨back, step, built⟩ := allowed t reply
   exact ⟨back, step.keeps, step, built⟩
