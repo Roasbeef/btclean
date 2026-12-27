@@ -4,6 +4,10 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Returned
 /-!
   # What a Go function expects at its entry on x86-64
 
+  The machine code of a callee stores its arguments in the spill area of its
+  caller. It could destroy an operand that overlaps this area. So the ranges
+  that a function writes must meet no other range of the call.
+
   Checked claims:
   * `Ready.linked`: calls and writes to the ranges leave the return address
     alone.
@@ -46,6 +50,8 @@ structure Ready (G : Program) (S : Given) (r : Nat → Word) (m : Memory)
   held : ∀ s ∈ rs, Held G.base (r 4) m s
   /-- The caller leaves alone the ranges to read. -/
   shown : ∀ s ∈ l, Held G.base (r 4) m s
+  /-- No range to write meets another range. -/
+  separate : RV64.Go.Separate rs l
   /-- The heap has room. -/
   room : cost ≤ G.heap.room m
 

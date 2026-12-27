@@ -20110,8 +20110,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.mark_entries
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.refuse_marks
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_ancestor
-#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_added
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.call_new
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_tail
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_body
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_acceptBlockHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.HeaderOutcome.rule
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
@@ -20184,7 +20187,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptHeader
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderPass.rule
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderRefusal.reason
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderOutcome.choice
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.NodeOutcome.choice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_headerChoice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexFlush
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeLock
@@ -20235,6 +20238,42 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockSanity
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_boxed
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockSanity
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_doubleHashSlice
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_extractWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_witnessNone
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_witnessScan
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_witnessEntry
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_witnessHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_validateWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_checkWitness
+#assert_axioms BtcLean.Impl.ISA.BlockRules.finalAt_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_isFinalized
+#assert_axioms BtcLean.Impl.ISA.BlockRules.encode_steps
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_pushData
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_addData
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_addInt
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_newBuilder
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_compareScript
+#assert_axioms BtcLean.Impl.ISA.BlockRules.push_read
+#assert_axioms BtcLean.Impl.ISA.BlockRules.push_unique
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_judgeHeight
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_coinbaseHeight
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_serializedHeight
+#assert_axioms BtcLean.Impl.ISA.BlockRules.bodyContext_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextFinal
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextHeight
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextBody
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextEntry
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockContext
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockContext
+#assert_axioms BtcLean.Impl.ISA.BlockRules.BlockStructure.of_connects
+#assert_axioms BtcLean.Impl.ISA.BlockRules.connects_nodup
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.structure
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.of_connects
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.blockPasses_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.of_answers
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.BlockPasses.answers
 
 /-! ## The block structure checks of Core on RV64 -/
 

@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Verdict
   the rules for witnesses are active.
 
   Checked claims:
-  * `leads_checkWitness`: the function returns no error exactly if the block
+  * `leads_validateWitness`: the function returns no error exactly if the block
     passes the rule `WitnessMalleationChecked`.
 -/
 
@@ -32,7 +32,7 @@ def witnessCost (G : Program) (txs : List Tx) : Nat := calcCost G txs + 7 * G.fe
 set_option maxRecDepth 65536 in
 /-- ValidateWitnessCommitment gets a block. The rule is active at this height. No input
 lies at the address zero. -/
-theorem leads_checkWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
+theorem leads_validateWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
     (ready : Ready G S r m ([(r 2 + 8#64, 8)] ++ boxCells bs) hs (G.deep + 504 + 304)
       (witnessCost G b.txs.val))
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8)) (box : BlockBoxAt G S (r 10) b)
@@ -121,7 +121,7 @@ theorem leads_checkWitness (libs : WitnessLibs G S) (code : WitnessCode G m)
     have rule : b.WitnessMalleationChecked start height ↔ b.witnessCommits :=
       Block.witnessMalleationChecked_of_le_of_isSome (segwitHeight := start) (height := height) b
         active (by rw [recorded]; rfl)
-    obtain ⟨x, single, -⟩ := (coinbase_iff tx).mp base
+    obtain ⟨x, single, -⟩ := (coinbase_slots tx).mp base
     have items := box.txs
     rw [txs] at items
     obtain ⟨-, -, one, -⟩ := items

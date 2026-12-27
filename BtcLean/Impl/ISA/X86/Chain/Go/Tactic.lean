@@ -29,7 +29,7 @@ import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 namespace BtcLean.Impl.ISA.X86.Go
 
 open Lean Meta Elab Tactic
-open BtcLean.Impl.ISA.RV64.Go (applyWith clearNamed imageRange lastFact Now Scratch)
+open BtcLean.Impl.ISA.RV64.Go (applyWith clearNamed imageRange lastFact splitReady Now Scratch)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
@@ -110,6 +110,7 @@ macro (name := xgoSideTactic) "xgo_side" : tactic => `(tactic|
   (try simp only [↓readPut, readKnown, readMemory, subLiteral, addLiterals, BitVec.add_assoc,
       BitVec.add_zero, Forward]) <;> first
     | with_reducible assumption
+    | go_separate
     | region
     | omega
     | decide
@@ -160,6 +161,7 @@ elab "xgo_start " n:num : tactic => do
        | rw [ite_eq_right (Nat.not_le.mpr (Ready.bound $ready (by omega)))]
        | rw [ite_eq_right (Nat.not_le.mpr
            (Ready.bound_below $ready (n := $n - 136) rfl (by omega)))])))
+  splitReady ready type
 
 /-- Settle the conditions of a call. -/
 def settleCall (now : Ident) (goals : List MVarId) : TacticM (List MVarId) := do
@@ -170,7 +172,7 @@ def settleCall (now : Ident) (goals : List MVarId) : TacticM (List MVarId) := do
     let type := (← goal.withContext <| instantiateMVars (← goal.getType)).consumeMData
     if type.isAppOf ``Ready then
       evalTactic (← `(tactic|
-        (refine leads_ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> xgo_side)))
+        (refine leads_ready $now ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> xgo_side)))
     else
       evalTactic (← `(tactic| xgo_side))
     open_ := open_ ++ (← getGoals)
@@ -198,12 +200,13 @@ elab "xgo_call " spec:term " with " q:ident heap:ident pat:rcasesPat : tactic =>
     (clear $now
      intro $q flags $heap top same forward $(id `was) $(id `now) $(id `still) $(id `spares) out
        frozen
+     replace out := And.intro out True.intro
      try simp only [↓readPut, subLiteral, addLiterals, BitVec.add_assoc, BitVec.add_zero] at top
      try simp only [↓readPut, readKnown, subLiteral, addLiterals, BitVec.add_assoc,
        BitVec.add_zero] at $(id `spares):ident out
      x_transport frozen
      try simp only [↓readPut, readKnown, readMemory]
-     obtain $pat := out
+     obtain ⟨$pat, -⟩ := out
      go_new)))
   setGoals (open_ ++ (← getGoals) ++ others)
 
@@ -274,7 +277,8 @@ partial def runSide (stop : Nat) (keep : Expr) : TacticM Unit := do
       let entry := mkIdent rule
       let library := mkIdent rt.userName
       evalTactic (← `(tactic|
-        xgo_call $entry $library _ _ _ _ _ with q heap ⟨kept, own, spot⟩))
+        (xgo_call $entry $library _ _ _ _ _ with q heap ⟨kept, own, spot⟩
+         have aside := Now.scratch_away $(mkIdent `now) spot)))
       runSide stop keep
     else
       let some _ ← runStretch [stop] | throwError "no image has the address {at_}"

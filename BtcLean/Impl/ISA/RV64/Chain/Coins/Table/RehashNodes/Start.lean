@@ -90,8 +90,7 @@ theorem CacheRehashSite.arraySite (site : CacheRehashSite p lib H v s n cell r m
 
 set_option maxRecDepth 65536 in
 /-- The function has the new array. -/
-theorem rehashStart (site : CacheRehashSite p lib H v s n cell r m)
-    (named : ∀ e ∈ s.entries, name e.node = e.key) :
+theorem rehashStart (site : CacheRehashSite p lib H v s n cell r m) :
     Leads p lib ⟨coreRV64RehashNodesBase, r, m⟩
       (Reached (coreRV64RehashNodesBase + 76#64) fun u heap =>
         (∃ b, Relinking p lib H cell v s b n name r m [] s.entries u heap) ∧
@@ -146,7 +145,8 @@ theorem rehashStart (site : CacheRehashSite p lib H v s n cell r m)
       ∀ x xs, s.entries = x :: xs → Chained heap x.node (xs.map Entry.node) := by
     obtain ⟨_, row, -⟩ := cache.row
     have words : Copy mid heap (v + 408#64) (v + 408#64) 8 := by
-      refine step.copy (taken_part cache.taken front) (List.forall_mem_cons.mpr ⟨?_, fun w mem => ?_⟩)
+      refine step.copy (taken_part cache.taken front)
+        (List.forall_mem_cons.mpr ⟨?_, fun w mem => ?_⟩)
       · exact (objectOff.mono low).mono_right front
       · exact ((cache.pooled.idle mem).2.2 _ cache.pool_off).symm.mono_right front
     have chain := row.chain.copied words list

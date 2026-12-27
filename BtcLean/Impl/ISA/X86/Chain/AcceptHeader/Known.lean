@@ -39,7 +39,7 @@ private theorem known_failed (now : Inside p H fs x R d [] r m heap)
   have ⟨guard, guardFixed, keep, bytes, null⟩ := site.host
   simp only [subLiteral] at s2
   have code' := now.frame.code.index .acceptBlockHeader
-  ask_log now site cover all s2 code' out1 stay
+  x_ask_log now site cover all s2 code' out1 stay
   have fresh := now.fresh site fresh stay
   x_run code'
   refine leads_branch (fun _ => ?_) fun _ => ?_
