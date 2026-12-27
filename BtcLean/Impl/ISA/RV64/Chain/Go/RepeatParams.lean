@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
 import BtcLean.Impl.ISA.RV64.Chain.Go.Text
 
 /-!
-  # The parameters of BIP30 in btcd on RV64
+  # The parameters for the coins in btcd on RV64
 
   Two blocks repeat the coinbase of an earlier block. Their hashes are global variables. The
   parameters of the chain have the height and the hash of the first block that follows BIP34.
@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Text
   Checked claims:
   * `Bip34At`: the parameters of the consensus model are in memory.
   * `RepeatHashes`: the two hashes are in memory.
+  * `MaturityAt`: a coinbase can be spent after 100 blocks.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -55,5 +56,14 @@ structure RepeatHashes (G : Program) (S : Given) : Prop where
   first : Text G S (S.data 0xa76db0#64) ChainParams.bip30RepeatHash91842.bytes
   /-- The second hash. -/
   second : Text G S (S.data 0xa76db8#64) ChainParams.bip30RepeatHash91880.bytes
+
+/-- The parameters at `a` say how old a coinbase must be. -/
+structure MaturityAt (G : Program) (S : Given) (a : Word) : Prop where
+  /-- The field can be read. -/
+  shown : Shown G.p.readable 2 (a + 120#64, 2)
+  /-- No function changes it. -/
+  own : Within S.I (a + 120#64, 2)
+  /-- The number of blocks. -/
+  value : readLE S.start (a + 120#64) 2 = BitVec.ofNat 64 coinbaseMaturity
 
 end BtcLean.Impl.ISA.RV64.Go
