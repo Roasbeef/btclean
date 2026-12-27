@@ -33,7 +33,8 @@ private theorem BlockHeld.early (h : BlockHeld G S r m₀ A given p a d n s N k 
 theorem BlockHeld.allowed (h : BlockHeld G S r m₀ A given p a d n s N k m)
     (grown : ∀ y, G.heap.live A.mem y → G.heap.live m' y)
     (made : ArenaMade G m' heap a (arenaRanges s) N' t) : ∀ y, G.heap.live A.mem y →
-    ISA.Outside given y → ISA.Outside (arenaRanges s ++ (arenaRanges t ++ [(a, 72), (p, 8)])) y := by
+    ISA.Outside given y →
+      ISA.Outside (arenaRanges s ++ (arenaRanges t ++ [(a, 72), (p, 8)])) y := by
   intro y use out
   have old := outside_iff.mp (h.cover y use out)
   refine outside_iff.mpr fun q mem hit => ?_

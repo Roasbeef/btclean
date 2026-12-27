@@ -171,7 +171,8 @@ theorem leads_blockNext (lib : BlockLibrary G S pool) (args : BlockArgs G r)
         rw [slots₁.read (Chain.part_slice (o := 8 * i) (k := 8) (by omega))]
         exact (extends_more was.world.still still (fun q mem => ⟨q, .tail _
           (List.mem_append_right _ mem), .refl⟩) fun q mem x hit =>
-            (bytes' q mem x hit).trans (saved q (List.mem_append_right _ mem) x hit)).tx (items i lt)
+            (bytes' q mem x hit).trans
+              (saved q (List.mem_append_right _ mem) x hit)).tx (items i lt)
       · have := Parse.tx_takes found
         omega
       · exact (extends_more still still (fun q mem => ⟨q, (List.mem_cons.mp mem).elim

@@ -41,7 +41,8 @@ theorem leads_blockArena (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   obtain ⟨now, vars, buf, apart, buffer⟩ := state
   have near := blockArena.loaded (vars.code .blockDecode)
   have near₂ := blockNext.loaded (vars.code .blockDecode)
-  have ⟨code, jumps, back, cap₀, slot, back_fn, back_chan, back_buf, back_cap, back_vars, msg, table,
+  have ⟨code, jumps, back, cap₀, slot, back_fn, back_chan, back_buf, back_cap, back_vars, msg,
+    table,
     self₀, enc⟩ := vars
   have rt := lib.rt
   have barrier := rt.flag

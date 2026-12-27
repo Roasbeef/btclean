@@ -89,7 +89,8 @@ theorem leads_scripts (site : TxSite G S pool r start ws old)
     read'.outputs.ptr (by omega) (fun j lt => read'.output_link apart lt) ?_ loop all
     (Nat.zero_add _) v2 v27 v5 v6 v7 v10 v12
   intro heap q loop q10 made
-  refine next lock rest q heap ((Z, s.used) :: txRows A P B O D ins wits outs W) found q10 fun tx inputs items outputs version lockTime => ?_
+  refine next lock rest q heap ((Z, s.used) :: txRows A P B O D ins wits outs W) found q10
+    fun tx inputs items outputs version lockTime => ?_
   have behind : Behind G (S.keep heap ((r 10, 64) :: (Z, s.used) ::
       txRows A P B O D ins wits outs W)) r A P B O Z s.used D ins wits outs W M heap := by
     refine ⟨?_, loop.msg, ?_, small, array.toShown, rfl, fun q mem => keep_within mem, apart⟩

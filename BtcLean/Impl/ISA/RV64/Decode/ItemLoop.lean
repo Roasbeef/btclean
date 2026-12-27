@@ -57,7 +57,8 @@ theorem leads_itemStep (site : TxSite G S pool r start ws old) {n i : Nat}
         ((d + BitVec.ofNat 64 (24 * i), 24) :: R) heap t rest →
       ItemFields (d + BitVec.ofNat 64 (24 * i)) heap p x →
       (∀ q ∈ (r 10, 64) :: (s.kept ++ R), Same q m heap) → Inside s.kept t.kept →
-      Inside [(p, x.val.length)] t.kept → Shown G.p.readable 1 (p, x.val.length) → t.used = s.used + x.val.length →
+      Inside [(p, x.val.length)] t.kept → Shown G.p.readable 1 (p, x.val.length) →
+        t.used = s.used + x.val.length →
       Same (r 2 + 18446744073709551416#64, 16) m heap →
       Same (r 2 + 18446744073709551552#64, 8) m heap →
       ItemRegs G r d e n (i + 1) t.used v heap →
@@ -192,7 +193,8 @@ theorem leads_itemStep (site : TxSite G S pool r start ws old) {n i : Nat}
         rest u (List.mem_append_left _ mem) x hit)
       (fun mem => rest q (List.mem_append_right _ mem) x hit)).trans (saved q mem x hit)
   refine next _ _ _ _ _ decoded ⟨now, own, whole.same code jumps (by region)
-    (by region) (by region), buffer'.same (by region), by omega, ?_⟩ ⟨?_, ?_, ?_, text.same rfl held⟩
+    (by region) (by region), buffer'.same (by region), by omega, ?_⟩
+    ⟨?_, ?_, ?_, text.same rfl held⟩
     (List.forall_mem_cons.mpr ⟨by region, saved⟩) inside
     bytes' step.own.toShown used ?_ ?_ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [used]

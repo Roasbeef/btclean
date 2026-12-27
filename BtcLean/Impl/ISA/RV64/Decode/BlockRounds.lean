@@ -82,7 +82,8 @@ theorem leads_blockRounds (lib : BlockLibrary G S pool) (args : BlockArgs G r)
       refine leads_blockAppend lib args ready l made (by omega) top thread index new ?_
       intro q heap top thread q7 q6 l
       refine ih (txs ++ [tx]) s N k k heap M ws given t q l (by simp; omega) top thread q7 q6
-        (fun none => refused fun ys rest found => ?_) fun ys rest q heap N found fine q10 filled => ?_
+        (fun none => refused fun ys rest found => ?_)
+        fun ys rest q heap N found fine q10 filled => ?_
       · obtain ⟨tx', t', zs, one', two, rfl⟩ := elems_first found
         rw [one] at one'
         cases one'

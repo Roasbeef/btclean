@@ -37,7 +37,8 @@ variable {bs t r r' rest : List UInt8} {n c : UInt64} {b : Word} {v lock : UInt3
   {ins : List TxIn} {outs : CountedList TxOut} {wits : List WitnessStack}
 
 /-- The count and the flag have one result. -/
-theorem Flagged.same {b' : Word} {c' : UInt64} (h : Flagged n bs b c r) (h' : Flagged n bs b' c' r') :
+theorem Flagged.same {b' : Word} {c' : UInt64} (h : Flagged n bs b c r)
+    (h' : Flagged n bs b' c' r') :
     b = b' ∧ c = c' ∧ r = r' := by
   rcases h with ⟨some, rfl, rfl, rfl⟩ | ⟨none, rfl, t, rfl, count⟩ <;>
     rcases h' with ⟨some', rfl, rfl, rfl⟩ | ⟨none', rfl, t', eq, count'⟩
@@ -177,7 +178,8 @@ theorem parts_of_tx (found : Codec.decode bs = some (tx, rest)) (full : slots tx
     rename_i witness
     cases found
     obtain ⟨c, r', count, rows⟩ := counted_parts inputs
-    refine ⟨v, _, 0, _, 1#64, c, r', xs.val, ys, ws, lock, rfl, two, .inr ⟨rfl, rfl, t', rfl, count⟩,
+    refine ⟨v, _, 0, _, 1#64, c, r', xs.val, ys, ws, lock, rfl, two,
+      .inr ⟨rfl, rfl, t', rfl, count⟩,
       r₁, r₂, r₃, rows, outputs, .inr ⟨by decide, items, ?_⟩, locked⟩
     obtain ⟨x, mem, some⟩ := witness
     rw [← segwitWitnesses_zipInputs xs ws (decodeElems_length _ _ _ _ items)]

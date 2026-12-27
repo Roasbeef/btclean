@@ -130,7 +130,8 @@ theorem leads_txBody (site : TxSite G S pool r start ws old) {c : UInt64} {b : W
   · subst zero
     exact leads_noWitness (W := [(f, 1)]) site st₂ read₁ blank₂ read₂ shown value₂ v2 v27 v11
       (behind _ _ (.inl ⟨rfl, rfl, rfl⟩))
-  · refine leads_witnesses (W := [(f, 1)]) site st₂ read₁ read₂ shown (by rwa [value₂]) reserve v2 v6
+  · refine leads_witnesses (W := [(f, 1)]) site st₂ read₁ read₂ shown (by rwa [value₂]) reserve
+      v2 v6
       v27 v11 (fun no => fail fun _ _ _ _ _ ⟨_, _, _, h, h', h'', last⟩ => ?_)
       fun wits r₃ items some => behind _ _ (.inr ⟨zero, items, some⟩)
     rw [found₁] at h

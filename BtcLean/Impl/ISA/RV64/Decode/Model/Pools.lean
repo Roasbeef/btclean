@@ -160,7 +160,8 @@ theorem scriptPools (send : serve 0x23230#64 = decline) (receive : serve 0x23268
         readLE (record m 72 []) (next m + BitVec.ofNat 64 (8 * i)) 8 = 0#64 := by
       simpa using record_word (words := []) room lt
     refine leads_served ((congrFun get _).trans eq) grows.frozen (grows.returned rfl rfl
-      ⟨rfl, 0#64, 0, ⟨take_owned 8 rfl room, ?_, by decide, by simpa using zero (i := 0) (by decide),
+      ⟨rfl, 0#64, 0, ⟨take_owned 8 rfl room, ?_, by decide,
+        by simpa using zero (i := 0) (by decide),
         zero (i := 1) (by decide), zero (i := 2) (by decide), zero (i := 4) (by decide),
         zero (i := 5) (by decide), zero (i := 6) (by decide)⟩, take_fresh room,
         fun _ hit => absurd hit (Nat.not_lt_zero _), fun _ _ hit => absurd hit (Nat.not_lt_zero _)⟩)
@@ -180,7 +181,8 @@ theorem decodeLibrary (string : serve 0x7a100#64 = boxString) (text : serve 0xcc
     have first := record_word (words := [r 10, r 11]) room (i := 0) (by decide)
     have second := record_word (words := [r 10, r 11]) room (i := 1) (by decide)
     have grows : Grows (r 2) [(r 2 + 8#64, 16)] (program serve).fee m
-        (record m 16 [r 10, r 11]) := (take_grows room).le (show 8 * ((16 + 7) / 8) ≤ 0x10000 by decide)
+        (record m 16 [r 10, r 11]) :=
+      (take_grows room).le (show 8 * ((16 + 7) / 8) ≤ 0x10000 by decide)
     exact leads_serve string grows.frozen (grows.returned rfl rfl
       ⟨take_fresh room, take_owned 8 rfl room, by simpa using first, by simpa using second⟩)
   sprintfFlag S r m p _ _ _ _ _ _ _ _ :=

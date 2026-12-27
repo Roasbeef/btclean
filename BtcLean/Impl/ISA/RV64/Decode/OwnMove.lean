@@ -134,7 +134,8 @@ theorem leads_own {pc : Word} {q : Nat → Word} {heap : Memory}
     (next : ArenaOwn G S A sp ks W heap a s →
       Now G S A sp depth (ks ++ s.open) (ks ++ s.open) new k heap →
       Pool G S A sp (ks ++ s.open) (s.kept ++ W) heap →
-      (∀ q ∈ s.kept ++ W, Same q m heap) → Wide.Leads G.p G.lib ⟨pc, q, heap⟩ post) : Wide.Leads G.p G.lib ⟨pc, q, heap⟩ post :=
+      (∀ q ∈ s.kept ++ W, Same q m heap) → Wide.Leads G.p G.lib ⟨pc, q, heap⟩ post) :
+    Wide.Leads G.p G.lib ⟨pc, q, heap⟩ post :=
   have own := h.stores now stores self
   next own (own.now (now.stores stores)) own.rest fun q mem =>
     h.pool.same (fun q mem => ⟨q, mem, fun _ => id⟩) stores q (List.mem_append_right _ mem)

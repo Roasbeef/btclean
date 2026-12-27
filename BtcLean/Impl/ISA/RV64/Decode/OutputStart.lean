@@ -33,7 +33,7 @@ theorem leads_outputStart (site : TxSite G S pool r start ws old) {c : Nat}
       ArenaMade G m₀ heap (r 8) old N t → out q heap)
     (next : c * 9 ≤ bs.length → ∀ A P heap k' v,
       TxState G S r ⟨r 2, ws, cost, m₀⟩ f 55 (spare + (9 * bs.length - 80 * c)) k'
-        ((A, 32 * c) :: (P, 8 * c) :: W) heap s bs → 
+        ((A, 32 * c) :: (P, 8 * c) :: W) heap s bs →
       OutputRegs G r A P c 0 s.used v heap → Owned G.p.readable G.p.writable 8 (A, 32 * c) →
       Owned G.p.readable G.p.writable 8 (P, 8 * c) → (∀ q ∈ s.kept ++ W, Same q m heap) →
       Same (r 10, 4) m heap → Same (r 10 + 8#64, 24) m heap →

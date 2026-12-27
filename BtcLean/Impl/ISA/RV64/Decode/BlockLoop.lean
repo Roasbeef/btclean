@@ -1,7 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Decode.BlockHeld
 import BtcLean.Impl.ISA.RV64.Decode.HeaderIn
 
-/-! # The state of the loop in btcd's block reader -/
+/-!
+  # The state of the loop in btcd's block reader
+-/
 
 namespace BtcLean.Impl.ISA.RV64.Decode
 

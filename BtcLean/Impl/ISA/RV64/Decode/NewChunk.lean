@@ -5,6 +5,10 @@ import BtcLean.Impl.ISA.RV64.Decode.ChunkAt
 
   The pool hands out a chunk that nobody else uses. Its bytes can have any
   values.
+
+  Checked claims:
+
+  * `fresh_across`: a range that is new in a middle part of a run is new in the whole run.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Decode

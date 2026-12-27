@@ -141,7 +141,8 @@ theorem leads_inputs (site : TxSite G S pool r start ws old) {n : UInt64}
   refine next A P xs rest _ t ps k'' _ found ⟨now, own, whole.same code jumps
     (by region) (by region) (by region), buffer.same (by region), short', by omega⟩ ⟨rows, cells,
       low, ⟨fun j lt => (read.items j lt).1.1, read.inside, read.ptrs⟩,
-        fun j lt => (read.items j lt).2, ?_, ?_, ?_⟩ (fun j lt => (read.items j lt).1.2) ?_ inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
+        fun j lt => (read.items j lt).2, ?_, ?_, ?_⟩ (fun j lt => (read.items j lt).1.2) ?_
+        inside ?_ ?_ (by rwa [none, Nat.zero_add] at used) ?_ ?_ ?_
   · rv_fact
   · rv_fact
   · refine .trans (b := readLE heap' (r 10 + 24#64) 8) (by rv_fact) ?_

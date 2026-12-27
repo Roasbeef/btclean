@@ -66,10 +66,10 @@ theorem runs_blockDecode (bs : List UInt8) (short : bs.length ≤ 200) :
       have one : (x - 0x0f100000#64).toNat < 128 := one
       have two : (x - 0x0f200000#64).toNat < 40 := two
       bv_omega
-  refine (fun base => ?_) (start_ready_of (serve := fun pc => (table.lookup pc).getD id) (r := start)
-    (rs := blockRanges start) (l := []) (depth := blockDepth reading + 296) (cost := 0x8000000)
-    fit guard_mem (by decide) rfl (by decide) (fun s mem x hit => ?_) (fun _ mem => nomatch mem)
-    (separate_of apart fun _ _ => away_nil) le_rfl)
+  refine (fun base => ?_) (start_ready_of (serve := fun pc => (table.lookup pc).getD id)
+    (r := start) (rs := blockRanges start) (l := []) (depth := blockDepth reading + 296)
+    (cost := 0x8000000) fit guard_mem (by decide) rfl (by decide) (fun s mem x hit => ?_)
+    (fun _ mem => nomatch mem) (separate_of apart fun _ _ => away_nil) le_rfl)
   · have writes : Changes (blockRanges start) (first (parts (bs.map UInt8.toBitVec).toArray))
         (filled bs) := fun x off => by
       have off : ¬(x - 0x0f200000#64).toNat < 40 :=
@@ -86,7 +86,8 @@ theorem runs_blockDecode (bs : List UInt8) (short : bs.length ≤ 200) :
         shown := fun _ mem => nomatch mem
         room := by
           exact (room_same base.able writes).symm ▸ base.room }
-    have frozen : Frozen access (first (parts (bs.map UInt8.toBitVec).toArray)) (filled bs) := fun x fixed =>
+    have frozen : Frozen access (first (parts (bs.map UInt8.toBitVec).toArray))
+        (filled bs) := fun x fixed =>
       writes x (outside_iff.mpr fun s mem hit => fixed (base.able s mem x hit).1)
     have own {a : Word} {n : Nat} (mem : (a, n) ∈ blockRanges start) (even : a.toNat % 8 = 0)
         (fits : a.toNat + n ≤ 2 ^ 64) : Owned access.readable access.writable 8 (a, n) :=

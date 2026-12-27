@@ -27,7 +27,8 @@ structure CutAt (G : Program) (S : Given) (r : Nat → Word) (A : Activation) (f
     (txFrame r :: txRanges r ++ [(z, 24), (w, l)]) (txFrame r :: txRanges r ++ [(z, 24), (w, l)])
     [] k heap
   /-- The script buffer and the other ranges. -/
-  own : ArenaOwn G S A (r 2 + 18446744073709551136#64) (txFrame r :: txRanges r ++ [(z, 24), (w, l)])
+  own : ArenaOwn G S A (r 2 + 18446744073709551136#64)
+    (txFrame r :: txRanges r ++ [(z, 24), (w, l)])
     L heap (r 8) s
   /-- The arguments. -/
   frame : TxFrame G r f heap

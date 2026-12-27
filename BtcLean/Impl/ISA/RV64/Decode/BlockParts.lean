@@ -15,7 +15,8 @@ namespace BtcLean.Impl.ISA.RV64.Decode
 open BtcLean.Impl.ISA.BlockRules
 open BtcLean.Serialize
 
-variable {bs t r rest : List UInt8} {n : UInt64} {h : BlockHeader} {txs : List Tx} {b : BtcLean.Block}
+variable {bs t r rest : List UInt8} {n : UInt64} {h : BlockHeader} {txs : List Tx}
+  {b : BtcLean.Block}
 
 /-- A block is a header and a vector of transactions. -/
 private theorem block_pair (one : Codec.decode bs = some (h, t)) : Codec.decode bs =

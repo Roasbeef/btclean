@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Decode.CutAny
-import BtcLean.Impl.ISA.Symbolic.ByteStrings
+import BtcLean.Impl.ISA.RV64.Decode.CopyStep
 
 /-!
   # Scripts with their own memory
@@ -25,32 +24,8 @@ def cellBytes (cs : List (Word × List UInt8)) : Nat := (cs.map fun c => c.2.len
 /-- One of these slices has the address `x`. -/
 def InCells (cs : List (Word × List UInt8)) (x : Word) : Prop := ∃ c ∈ cs, Hits (c.1, 24) x
 
-/-- The slice of the cell has its bytes at offset `o` of the array at `Z`. An empty slice
-points to the start of the array. -/
-structure Moved (heap : Memory) (Z : Word) (o : Nat) (c : Word × List UInt8) : Prop where
-  /-- The address. -/
-  ptr : readLE heap c.1 8 = if c.2.length = 0 then Z else Z + BitVec.ofNat 64 o
-  /-- The length. -/
-  len : readLE heap (c.1 + 8#64) 8 = BitVec.ofNat 64 c.2.length
-  /-- The capacity. -/
-  cap : readLE heap (c.1 + 16#64) 8 = BitVec.ofNat 64 c.2.length
-  /-- The bytes. -/
-  bytes : Symbolic.Bytes heap (Z + BitVec.ofNat 64 o) c.2
-
 variable {W K : List (Word × Nat)} {M m heap : Memory} {Z : Word} {o : Nat}
   {done todo : List (Word × List UInt8)} {c : Word × List UInt8}
-
-/-- The memory `heap` differs from `m` by one cell and its bytes at offset `o`. -/
-structure CopyStep (W K : List (Word × Nat)) (Z : Word) (o : Nat) (c : Word × List UInt8)
-    (m heap : Memory) : Prop where
-  /-- Other parts of the transaction are kept. -/
-  other : Outside W (Hits (c.1, 24)) m heap
-  /-- Other parts of the new array are kept. -/
-  array : ∀ o' n, o' + n ≤ o → Same (Z + BitVec.ofNat 64 o', n) m heap
-  /-- The staged scripts are kept. -/
-  kept : ∀ q ∈ K, Same q m heap
-  /-- The slice points into the array. -/
-  moved : Moved heap Z o c
 
 /-- The scripts `done` were copied, and the scripts `todo` were not. All else is as in the
 memory `M` from the start of the loop. -/
@@ -65,19 +40,11 @@ structure Copied (W K : List (Word × Nat)) (Z : Word) (done todo : List (Word �
   /-- The other slices are as before. -/
   left : ∀ c ∈ todo, Same (c.1, 24) M heap
 
-/-- Stores to other places keep a slice and its bytes. -/
-theorem Moved.same (h : Moved m Z o c) (one : Same (c.1, 24) m heap)
-    (two : Same (Z + BitVec.ofNat 64 o, c.2.length) m heap) : Moved heap Z o c where
-  ptr := (one.read (by region)).trans h.ptr
-  len := (one.read (by region)).trans h.len
-  cap := (one.read (by region)).trans h.cap
-  bytes := Symbolic.Bytes.same h.bytes rfl two
-
 /-- Nothing was copied. -/
 theorem Copied.start : Copied W K Z [] todo M M where
   other _ _ _ _ _ := rfl
   kept _ _ _ _ := rfl
-  moved c mem := nomatch mem
+  moved _ mem := nomatch mem
   left _ _ _ _ := rfl
 
 /-- One more slice points into the new array. -/

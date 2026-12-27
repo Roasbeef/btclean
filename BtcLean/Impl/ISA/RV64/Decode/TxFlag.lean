@@ -75,7 +75,8 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
   replace own := own.keep (hold.less (by region)) same (by region)
   have live := hold.live
-  go_keep hold site.lib.lib.sprintfFlag _ _ _ (0x5e53e0#64 + BitVec.ofNat 64 c) with q heap₂ ⟨short, text, _⟩
+  go_keep hold site.lib.lib.sprintfFlag _ _ _ (0x5e53e0#64 + BitVec.ofNat 64 c)
+    with q heap₂ ⟨short, text, _⟩
   · rv_fact
   · rw [Symbolic.read_eight]
   · exact RV64.Chain.shown_slice (k := 1) small' (by omega)
@@ -204,7 +205,8 @@ theorem leads_txFlag (site : TxSite G S pool r start ws old) {n : UInt64}
     replace now := now.less (w' := txFrame r :: txRanges r) (l' := txFrame r :: txRanges r)
       (n' := []) (by unfold txFrame txRanges; region) (by unfold txFrame txRanges; region)
       (by region) le_rfl le_rfl
-    refine txError_flag site (rate := 64) (spare := spare) ⟨now, mine, frame₂, buffer₂, ?_, ?_⟩ reserve
+    refine txError_flag site (rate := 64) (spare := spare) ⟨now, mine, frame₂, buffer₂, ?_, ?_⟩
+      reserve
       held₁.toShown ?_ ?_ ?_ (fail rfl fun t eq => absurd (List.cons.inj eq).1 one)
     · omega
     · rw [Nat.add_mul, Nat.one_mul] at budget

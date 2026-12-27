@@ -136,7 +136,8 @@ theorem leads_outputRows (site : TxSite G S pool r start ws old) {c : Nat}
     · exact last q (List.mem_append_right _ (List.mem_append_right _ (.tail _ (.tail _ mem)))) x hit
   · have store : Same (r 10, 4) heap' (storeLE 8 heap' (r 2 + 18446744073709551256#64)
         (BitVec.ofNat 64 t.used)) := by region
-    exact fun x hit => (store x hit).trans ((same'.1 x (Nat.lt_of_lt_of_le hit (show 4 ≤ 64 by decide))).trans
+    exact fun x hit => (store x hit).trans
+      ((same'.1 x (Nat.lt_of_lt_of_le hit (show 4 ≤ 64 by decide))).trans
       (version x hit))
   · have store : Same (r 10 + 8#64, 24) heap' (storeLE 8 heap' (r 2 + 18446744073709551256#64)
         (BitVec.ofNat 64 t.used)) := by region

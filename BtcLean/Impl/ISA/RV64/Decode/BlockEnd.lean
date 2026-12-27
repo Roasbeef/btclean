@@ -74,7 +74,8 @@ macro (name := blockEnd) "block_end " w:term:max tail:term : tactic => `(tactic|
       (try simp only [List.cons_append, List.nil_append]) <;> region
   have mine := both.pool (by
     simp only [List.forall_mem_cons]
-    exact ⟨by region, by region, by region, by region, by region, by region, fun _ mem => nomatch mem⟩)
+    exact ⟨by region, by region, by region, by region, by region, by region,
+      fun _ mem => nomatch mem⟩)
   have whole : Pool G S ⟨r 2, ws, cost, M⟩ (r 2 + 18446744073709551320#64)
       [(r 2 + 18446744073709551320#64, 296)]
       (((a, 72) :: arenaRanges s) ++ ((p, 8) :: blockKept r d n N)) m :=
@@ -123,8 +124,9 @@ macro (name := blockEnd) "block_end " w:term:max tail:term : tactic => `(tactic|
     have lower : Same (r 2 + 8#64, 32) m heap := bytes _ (.tail _ (.tail _ (.head _)))
     refine $tail r q m₀ heap heap p _ cost₀ _ _ _ _ _ _ _ lib (vars.same code jumps (by region)
       (by region) (by region) (by region) (by region) lower) ready now' hold' ?_ buf
-        (off _ (.tail _ (.tail _ (.head _)))) ?_ ?_ (by omega) top thread fun w heap' w10 still same live =>
-          next w heap' w10 still (fun t mem x hit => (same t mem x hit).trans (bytes t (.tail _ mem) x
+        (off _ (.tail _ (.tail _ (.head _)))) ?_ ?_ (by omega) top thread
+          fun w heap' w10 still same live => next w heap' w10 still
+            (fun t mem x hit => (same t mem x hit).trans (bytes t (.tail _ mem) x
             hit)) live
     · intro t mem
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem

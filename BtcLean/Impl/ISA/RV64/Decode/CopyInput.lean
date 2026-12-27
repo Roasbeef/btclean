@@ -274,7 +274,8 @@ theorem leads_copyInput (site : TxSite G S pool r start ws old)
   have insideQ := inP.others place' pairs over room farP
   have final heap (same : ∀ q ∈ s.kept ++ L, Same q m heap) (moved : Moved heap Z off
       (e + 40#64, xs)) : CopyStep W s.kept Z off (e + 40#64, xs) m heap :=
-    .of_cut place' pairs part over room (by omega) (fun q mem => same q (List.mem_append_right _ mem))
+    .of_cut place' pairs part over room (by omega)
+      (fun q mem => same q (List.mem_append_right _ mem))
       (fun q mem => same q (List.mem_append_left _ mem)) moved
   have finish heap (st : CutAt G S r ⟨r 2, ws, cost, m₀⟩ f k (e + 40#64) w xs.length L heap s bs) :
       CopyAt G S r ⟨r 2, ws, cost, m₀⟩ f k ((Z, T) :: W) heap s bs :=
@@ -353,7 +354,8 @@ theorem leads_copyInput (site : TxSite G S pool r start ws old)
       dsimp only at lt
       rw [← place' (by omega)]
       exact text i lt
-  have main v := leads_inputBytes (u := v) (pc := pc) (cost := cost) (out := out) site st₂ parts insideQ room small ⟨slot₁, slot₂⟩ count
+  have main v := leads_inputBytes (u := v) (pc := pc) (cost := cost) (out := out) site st₂
+    parts insideQ room small ⟨slot₁, slot₂⟩ count
     head lt few linkQ slot cellP own₁ ptr₁ text size inside shown shownW
   refine leads_branch (fun low => ?_) fun high => ?_
   · obtain rfl : l = T - off := by omega

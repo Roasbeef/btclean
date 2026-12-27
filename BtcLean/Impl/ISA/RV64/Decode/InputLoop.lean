@@ -25,7 +25,8 @@ variable {G : Program} {S : Given} {r pool : Nat → Word} {start m₀ : Memory}
 
 /-- An input that the reader has filled. It has no witness yet. -/
 def InputMade (G : Program) (a : Word) (m : Memory) (p : Word) (x : TxIn) : Prop :=
-  (InputFields a m p x ∧ Zeros m (a + 64#64) 24) ∧ Shown G.p.readable 1 (p, x.scriptSig.code.val.length)
+  (InputFields a m p x ∧ Zeros m (a + 64#64) 24) ∧
+    Shown G.p.readable 1 (p, x.scriptSig.code.val.length)
 
 /-- An input that the reader has not filled yet. -/
 def InputBlank (a : Word) (m : Memory) : Prop := Zeros m (a + 64#64) 24
@@ -160,7 +161,8 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
     rw [ite_eq_left yes]
     go_run 28
     refine next _ _ found ⟨now', own', whole.same code jumps (by region)
-      (by region) (by region), buffer', by omega, ?_⟩ ⟨⟨fields, ?_⟩, size ▸ step.own.toShown⟩ ?_ ?_ inside bytes' used
+      (by region) (by region), buffer', by omega, ?_⟩ ⟨⟨fields, ?_⟩, size ▸ step.own.toShown⟩ ?_ ?_
+      inside bytes' used
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [used]
       exact (budget_step (d := climb G t.size) (n := l) (new := tail.length) (old := bs.length)

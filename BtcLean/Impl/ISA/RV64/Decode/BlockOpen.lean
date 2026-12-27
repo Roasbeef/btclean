@@ -62,7 +62,8 @@ private theorem leads_blockBuffer (lib : BlockLibrary G S pool) (args : BlockArg
     rfl
   refine leads_know (P := fun heap => BufferAt G S heap (r 12) bs) (buffer.same (by region))
     fun buffer => ?_
-  refine next p k _ _ ⟨now.stores (by region), frame, buf, apart, buffer⟩ paid ?_ ?_ ?_ ?_ <;> rv_fact
+  refine next p k _ _ ⟨now.stores (by region), frame, buf, apart, buffer⟩ paid ?_ ?_ ?_ ?_ <;>
+    rv_fact
 
 set_option maxRecDepth 65536 in
 /-- The function stores its arguments and gets a small buffer. -/
@@ -106,7 +107,8 @@ theorem leads_blockOpen (lib : BlockLibrary G S pool) (args : BlockArgs G r)
     rw [Nat.one_mul] at now
     replace buffer := buffer.same (heap := heap₂) (by region)
     go_run 136
-    refine leads_blockBuffer lib args ready code jumps (k := cost - (G.fee + 2 * 8)) ?_ buf ?_ buffer
+    refine leads_blockBuffer lib args ready code jumps (k := cost - (G.fee + 2 * 8)) ?_ buf ?_
+      buffer
       ?_ ?_ ?_ ?_ ?_ (by omega) ?_ ?_ ?_ ?_ next
     · go_state
     · region

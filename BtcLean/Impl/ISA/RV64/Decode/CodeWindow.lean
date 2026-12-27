@@ -23,7 +23,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Loaded.part {p : Permissions} {i : Cod
     {m : Memory} (h : Loaded p i m) {base : Word} {bytes : Array (BitVec 8)} {off : Nat}
     (same : (i.bytes.toList.drop off).take bytes.size = bytes.toList) (some : bytes.size ≠ 0)
     (at_ : base = i.base + BitVec.ofNat 64 off) (even : off % 2 = 0)
-    (small : i.bytes.size < 2 ^ 63) : Loaded p ⟨base, bytes⟩ m := by
+    (_ : i.bytes.size < 2 ^ 63) : Loaded p ⟨base, bytes⟩ m := by
   obtain ⟨code, low, run⟩ := h
   have fit : off + bytes.size ≤ i.bytes.size := by
     have := congrArg List.length same
@@ -39,7 +39,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Wide.Loaded.part {p : Permissions} {i : Cod
       getElem!_pos bytes j lt]
     have := congrArg (fun l : List (BitVec 8) => (l[j]? : Option (BitVec 8))) same
     simp only [List.getElem?_take, List.getElem?_drop, Array.getElem?_toList] at this
-    rw [if_pos lt, Array.getElem?_eq_getElem (by omega), Array.getElem?_eq_getElem lt] at this
+    rw [ite_eq_left lt, Array.getElem?_eq_getElem (by omega), Array.getElem?_eq_getElem lt] at this
     exact Option.some.inj this
   · dsimp only at low ⊢
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]

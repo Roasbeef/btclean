@@ -49,7 +49,8 @@ theorem leads_releaseArena (rt : Runtime G) (pools : ScriptPools G pool)
     go_start 16
     go_run
     replace now := now.widen (hs := chunkRanges s.chunks)
-    have both : Now G S ⟨r 2, [(a, 72), (s.array, 8 * s.room)] ++ chunkRanges s.chunks, 9 * G.fee, m⟩
+    have both : Now G S ⟨r 2, [(a, 72), (s.array, 8 * s.room)] ++ chunkRanges s.chunks,
+        9 * G.fee, m⟩
         (r 2 + 18446744073709551600#64) (G.deep + 80 + 56)
         ([(r 2 + 18446744073709551600#64, 16)] ++ [(a, 72), (s.array, 8 * s.room)])
         ([(r 2 + 18446744073709551600#64, 16), (r 26, 16)] ++ [(a, 72), (s.array, 8 * s.room)])

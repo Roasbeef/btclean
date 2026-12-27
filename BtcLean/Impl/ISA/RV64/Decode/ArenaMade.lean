@@ -34,7 +34,7 @@ variable {G : Program} {S : Given} {A : Activation} {sp : Word} {depth k : Nat}
 
 /-- A pool is new for the caller, except for the ranges that it gave to the function. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.fresh_from (h : Pool G S A sp l hs heap)
-    (now : Now G S A sp depth w L new k heap)
+    (_ : Now G S A sp depth w L new k heap)
     (stack : ∀ x : Word, sp.toNat ≤ x.toNat → x.toNat < A.base.toNat → ∃ q ∈ l, Hits q x)
     (sub : Inside A.writes (l ++ old)) : ∀ q ∈ hs, Fresh G A.mem heap old q := by
   intro q mem x hit
@@ -47,7 +47,7 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.fresh_from (h : Pool G S A sp l hs 
     exact h.away q mem u at_ x hit other
   have wrote := h.mine q mem x hit ⟨live, held.user, high⟩
   rw [outside_iff] at wrote
-  push_neg at wrote
+  push Not at wrote
   obtain ⟨u, one, two⟩ := wrote
   obtain ⟨v, three, four⟩ := sub u one x two
   rcases List.mem_append.mp three with three | three

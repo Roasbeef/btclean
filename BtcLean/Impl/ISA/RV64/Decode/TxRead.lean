@@ -70,7 +70,8 @@ theorem InputsRead.outside (h : InputsRead G r A P ins ps m s) (inA : (A, 96 * i
         Hits (A, 96 * ins.length) x ∧ ¬ InStacks A ins.length x := by
       refine ⟨RV64.Chain.part_slice (by omega) x hit, fun ⟨i, lt', hit'⟩ => ?_⟩
       rw [stackCell_eq] at hit'
-      exact parts_apart (n := 96 * ins.length) (by omega) (by omega) (by omega) (by omega) x hit hit'
+      exact parts_apart (n := 96 * ins.length) (by omega) (by omega) (by omega) (by omega) x
+        hit hit'
     refine ⟨fun j lt => ?_, fun j lt q mem x hit => ?_, fun j lt => ?_⟩
     · refine (h.read.items j lt).same (fun x hit => ?_) (fun x hit => ?_)
         (same_inside (h.read.inside j lt) kept)

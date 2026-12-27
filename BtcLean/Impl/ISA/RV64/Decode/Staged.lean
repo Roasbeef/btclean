@@ -54,7 +54,8 @@ theorem Staged.same (h : Staged G W K m c p) (one : Same (c.1, 24) m heap)
   shown := h.shown
 
 /-- The slice and its place in the new array are ranges of their own. -/
-private theorem exists_cell_at (pairs : ((Z, T) :: W).Pairwise Apart) (mem : (d, N) ∈ W) (fit : o + 24 ≤ N)
+private theorem exists_cell_at (pairs : ((Z, T) :: W).Pairwise Apart) (mem : (d, N) ∈ W)
+    (fit : o + 24 ≤ N)
     (small : N < 2 ^ 63) (fit' : off + n ≤ T) (small' : T < 2 ^ 63) :
     ∃ L, ((d + BitVec.ofNat 64 o, 24) :: (Z + BitVec.ofNat 64 off, n) :: L).Pairwise Apart ∧
       Inside ((d + BitVec.ofNat 64 o, 24) :: (Z + BitVec.ofNat 64 off, n) :: L) ((Z, T) :: W) ∧

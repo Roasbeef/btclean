@@ -159,7 +159,8 @@ theorem leads_outputStep (site : TxSite G S pool r start ws old) {c : Nat}
     rw [ite_eq_left yes]
     go_run 28
     refine next _ _ found ⟨now', own', whole.same code jumps (by region)
-      (by region) (by region), buffer', by omega, ?_⟩ ⟨fields, size ▸ step.own.toShown⟩ ?_ ?_ inside bytes' used
+      (by region) (by region), buffer', by omega, ?_⟩ ⟨fields, size ▸ step.own.toShown⟩ ?_ ?_
+      inside bytes' used
         ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [used]
       exact (budget_step (d := climb G t.size) (n := l) (new := tail.length) (old := bs.length)

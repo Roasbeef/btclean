@@ -176,7 +176,8 @@ private theorem leads_itemBytes (site : TxSite G S pool r start ws old) {xs : Li
       by_contra full
       exact farS (w, l) (by simp) p (by unfold Hits; simp; omega)
         (by rw [← equal]; unfold Hits; simp; omega)
-    refine leads_itemSlice (Z := Z) site st₂ parts way less item room large own ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine leads_itemSlice (Z := Z) site st₂ parts way less item room large own ?_ ?_ ?_ ?_ ?_
+      ?_ ?_ ?_ ?_
       ?_ ?_ ?_
     rotate_right
     · intro heap' v' st' kept same₁ tx' way' ptr₁ len₁ cap₁ v2 v27 v5 v6 v7 v8 v9 v10 v12
@@ -201,7 +202,8 @@ private theorem leads_itemBytes (site : TxSite G S pool r start ws old) {xs : Li
   go_run 126
   refine leads_itemSlice (Z := Z) site ⟨now, all, whole.same code jumps (by region) (by region)
     (by region), buffer.same (by region)⟩ parts (way.same (fun q mem => saved q
-      (List.mem_append_right _ mem)) first ⟨?_, ?_⟩ ?_ ?_) less item room large own ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      (List.mem_append_right _ mem)) first ⟨?_, ?_⟩ ?_ ?_) less item room large own ?_ ?_ ?_ ?_ ?_
+      ?_ ?_ ?_
       ?_ ?_ ?_ ?_
   rotate_right
   · intro heap' v' st' kept same₂ tx' way' ptr₁ len₁ cap₁ v2 v27 v5 v6 v7 v8 v9 v10 v12
@@ -256,7 +258,8 @@ theorem leads_copyItem (site : TxSite G S pool r start ws old)
     (path.inE.others place' pairs over room farE)
   have final heap (same : ∀ q ∈ s.kept ++ L, Same q m heap) (moved : Moved heap Z off
       (z, xs)) : CopyStep W s.kept Z off (z, xs) m heap :=
-    .of_cut place' pairs part over room (by omega) (fun q mem => same q (List.mem_append_right _ mem))
+    .of_cut place' pairs part over room (by omega)
+      (fun q mem => same q (List.mem_append_right _ mem))
       (fun q mem => same q (List.mem_append_left _ mem)) moved
   have finish heap (st : CutAt G S r ⟨r 2, ws, cost, m₀⟩ f k z w xs.length L heap s bs) :
       CopyAt G S r ⟨r 2, ws, cost, m₀⟩ f k ((Z, T) :: W) heap s bs :=

@@ -223,13 +223,15 @@ theorem pools_loaded (small : bytes.size ≤ 0x100000) :
     Pinned.words ((List.range 4).map fun i => BitVec.ofNat 64 (chunkSize i)))) small
     (item (i := 24) rfl)).own
   sizes i lt := by
-    refine (word small (a := 0xa12de0#64) (item (i := 24) rfl) (i := i) (by simpa using lt)).trans ?_
+    refine (word small (a := 0xa12de0#64) (item (i := 24) rfl) (i := i)
+      (by simpa using lt)).trans ?_
     simp
   pools_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   pools_own := (constant (t := (0xa78220#64, Pinned.words ((List.range 4).map poolAt))) small
     (item (i := 25) rfl)).own
   pools i lt := by
-    refine (word small (a := 0xa78220#64) (item (i := 25) rfl) (i := i) (by simpa using lt)).trans ?_
+    refine (word small (a := 0xa78220#64) (item (i := 25) rfl) (i := i)
+      (by simpa using lt)).trans ?_
     simp
   channel_shown i lt := by
     interval_cases i <;> exact ⟨by decide, by decide, fun _ _ => trivial⟩

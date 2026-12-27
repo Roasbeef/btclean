@@ -88,13 +88,15 @@ theorem leads_txDecode (lib : ReaderLibrary G S pool) (args : TxArgs G r)
         (TxResult G S r m s cost spare bs)) := by
   refine leads_txOpen lib args jumps code ready able pairs arena chunks far buffer short budget ?_
   intro m₁ t ws cost' k f u heap ⟨live, room, writes, st, empty, u2, u27, u11, u12, u15, u17⟩
-  have site : TxSite G S pool r m ws (arenaRanges s) := ⟨lib, args, ready.less (fun q mem => ⟨q, List.mem_append_left _ mem, fun _ => id⟩)
+  have site : TxSite G S pool r m ws (arenaRanges s) :=
+    ⟨lib, args, ready.less (fun q mem => ⟨q, List.mem_append_left _ mem, fun _ => id⟩)
       (fun _ mem => nomatch mem) (separate_front ready.separate) le_rfl (Nat.zero_le _), writes⟩
   have refuse : (∀ tx rest, Codec.decode bs = some (tx, rest) → slots tx = []) →
       ∀ q heap t N, q 10 ≠ 0#64 → ArenaMade G m₁ heap (r 8) (arenaRanges s) N t →
       TxResult G S r m s cost spare bs q heap := fun none q heap t N bad made =>
     .refused bad t N none (made.first live)
-  refine leads_txVersion site st u2 u27 u11 u12 u15 u17 (fun no => refuse fun tx rest found => ?_) ?_
+  refine leads_txVersion site st u2 u27 u11 u12 u15 u17 (fun no =>
+    refuse fun tx rest found => ?_) ?_
   · by_contra full
     obtain ⟨v, t, n, r, _, _, _, _, _, _, _, one, two, -⟩ := parts_of_tx found full
     rw [no v t one] at two
@@ -113,7 +115,8 @@ theorem leads_txDecode (lib : ReaderLibrary G S pool) (args : TxArgs G r)
       cases count
   intro f b c rest heap k u three st shown value msg u2 u27 u5
   refine leads_txBody (v := v) site st empty reserve u5 shown value
-    ((msg.read (by region)).trans version) u2 u27 (fun no => refuse fun tx rest found => ?_) ?_
+    ((msg.read (by region)).trans version) u2 u27 (fun no =>
+    refuse fun tx rest found => ?_) ?_
   · by_contra full
     obtain ⟨v, t, n, r, _, _, _, _, _, _, _, one', two', three', four⟩ := parts_of_tx found full
     rw [one] at one'

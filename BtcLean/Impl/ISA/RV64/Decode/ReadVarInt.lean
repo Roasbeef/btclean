@@ -193,7 +193,8 @@ theorem leads_readVarInt (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decod
     by_cases two : h = 253
     · subst two
       rw [ite_eq_left (by decide)]
-      exact varInt_two rt gl tables ready spill self dest ⟨now, code, jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      exact varInt_two rt gl tables ready spill self dest ⟨now, code,
+        jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ (by rv_fact) buffer'
     rw [ite_eq_right fun same : 253#64 = BitVec.ofNat 64 h.toNat =>
       two (byte_eq (k := 253) same)]
@@ -201,7 +202,8 @@ theorem leads_readVarInt (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decod
     by_cases four : h = 254
     · subst four
       rw [ite_eq_left (by decide)]
-      exact varInt_four rt gl tables ready spill self dest ⟨now, code, jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      exact varInt_four rt gl tables ready spill self dest ⟨now, code,
+        jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ (by rv_fact) buffer'
     rw [ite_eq_right fun same : 254#64 = BitVec.ofNat 64 h.toNat =>
       four (byte_eq (k := 254) same)]
@@ -209,7 +211,8 @@ theorem leads_readVarInt (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decod
     by_cases eight : h = 255
     · subst eight
       rw [ite_eq_left (by decide)]
-      exact varInt_eight rt gl tables ready spill self dest ⟨now, code, jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+      exact varInt_eight rt gl tables ready spill self dest ⟨now, code,
+        jumps, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
         by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩ (by rv_fact) (by rv_fact) buffer'
     rw [ite_eq_right fun same : 255#64 = BitVec.ofNat 64 h.toNat =>
       eight (byte_eq (k := 255) same)]
