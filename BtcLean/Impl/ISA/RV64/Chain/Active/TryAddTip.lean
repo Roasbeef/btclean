@@ -177,7 +177,8 @@ private theorem try_place (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
   have site := here.search (Q := (r 2 - 128#64 - 176#64, 176)) (a := r 2 - 120#64) (low.trans part)
     known (by region) name (by region)
   rw [← place] at site
-  rv_call (leads_tipPlace host code (site := site) (sorted := here.sorted)) with q out changes placed
+  rv_call (leads_tipPlace host code (site := site) (sorted := here.sorted)) with q out changes
+    placed
   rw [place] at placed
   replace saved := saved.copied (changes_frozen changes (by simpa using by region))
     (changes_copy changes (by simpa using by region)) (changes_copy changes

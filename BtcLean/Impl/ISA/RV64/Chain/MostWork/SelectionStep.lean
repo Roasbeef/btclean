@@ -182,9 +182,9 @@ theorem SelectionAt.step (h : SelectionAt p H S K V m)
       tips := T, changed := D, changedKey := key, status := s, worst := best } heap := by
   refine h.moved step (fun q within f mem => by
     obtain ⟨r, moving, part⟩ := inside q within
-    exact (h.still r moving f mem).mono part) lost tips (fun y mem => .inl (sub.subset mem)) (h.sorted.sublist sub)
-    (fun x mem => h.known x (sub.subset mem)) count dirty grown (fun q mem r node => ?_) status
-    worst worstAt
+    exact (h.still r moving f mem).mono part) lost tips (fun y mem => .inl (sub.subset mem))
+    (h.sorted.sublist sub) (fun x mem => h.known x (sub.subset mem)) count dirty grown
+    (fun q mem r node => ?_) status worst worstAt
   have old := ((sub.map fun x => (x, 40)).cons_cons (K.state + 160#64, 40)).mem mem
   rcases List.mem_cons.mp node with rfl | node
   · exact (h.beside.2.2.2.1 q old).1 _ (.head _)

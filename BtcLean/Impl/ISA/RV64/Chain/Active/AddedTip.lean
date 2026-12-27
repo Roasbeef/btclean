@@ -67,8 +67,9 @@ theorem SelectionAt.added (h : SelectionAt p H S K V m) (part : Part Q S) (mem :
   have status {e : Word} : Part (e + 88#64, 4) (e, 152) :=
     .at_ (s := (e, 152)) 88#64 4 (Nat.le_of_ble_eq_true rfl)
   refine h.moved (T := T) (tip := key) (D := V.changed) (key := V.changedKey) (s := V.status)
-    (best := V.worst) step ?_ (by simp) tips joined sorted known (by rwa [BitVec.add_assoc] at count)
-    (h.changed.since step ?_) (fun y mem => .inl mem) ?_ (fun e mem => ?_) ?_ h.worstAt
+    (best := V.worst) step ?_ (by simp) tips joined sorted known
+    (by rwa [BitVec.add_assoc] at count) (h.changed.since step ?_) (fun y mem => .inl mem) ?_
+    (fun e mem => ?_) ?_ h.worstAt
   · refine List.forall_mem_cons.mpr ⟨fun f still => (h.still S (.head _) f still).mono part,
       fun q mem => h.still q ?_⟩
     simp only [movingParts, List.mem_cons, List.mem_append]
