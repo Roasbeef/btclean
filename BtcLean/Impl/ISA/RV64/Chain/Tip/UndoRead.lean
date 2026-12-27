@@ -30,7 +30,7 @@ set_option maxRecDepth 65536 in
 /-- The program reads the block of the tip, and it creates a coin view. -/
 theorem leads_undoRead (entry : UndoEntry p lib H C K T cell c most m0 r m i V R ts xs d e)
     (state : UndoState p lib H C K T cell r m i V R ts us ⟨V.active, none, none, []⟩ V
-      ((s, 168) :: undoRanges r) (units 168) mid)
+      ((s, 168) :: tipUndoRanges r) (units 168) mid)
     (regs : UndoRegs K T.pool cell r e s T.verdict u)
     (u1 : u 1 = coreRV64DisconnectTipBase + 384#64) (u10 : u 10 = K.manager)
     (u11 : u 11 = s + 56#64) (u12 : u 12 = e)
@@ -45,7 +45,7 @@ theorem leads_undoRead (entry : UndoEntry p lib H C K T cell c most m0 r m i V R
   have stack : Owned p.readable p.writable 16 (r 2 - 1048576#64, 1048576) := entry.ready.stack
   have member : e ∈ V.active := by rw [entry.active]; simp
   refine leads_undoCall entry (as := []) (X := [(s, 168)])
-    (bs := undoRanges r) state regs u1 (by decide) (by omega)
+    (bs := tipUndoRanges r) state regs u1 (by decide) (by omega)
       (fun V' R' calm ready => entry.calls.loads ready rfl live blank entry.tip
         (.inl (calm.1 ▸ member)) u10 u11 u12) (fun _ _ _ _ h => h.2.1 ▸ .nil)
         fun f' q E heap regs _ state ⟨phase, same, good⟩ _ => ?_

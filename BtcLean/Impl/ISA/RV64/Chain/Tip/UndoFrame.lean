@@ -38,7 +38,7 @@ abbrev undoHash (r : Nat → Word) : Word × Nat := (r 2 - 672#64, 32)
 abbrev undoView (r : Nat → Word) : Word × Nat := (r 2 - 576#64, 456)
 
 /-- The parts of the frame below the saved registers, and the end of the stack. -/
-abbrev undoRanges (r : Nat → Word) : List (Word × Nat) :=
+abbrev tipUndoRanges (r : Nat → Word) : List (Word × Nat) :=
   [undoLow r, undoPair r, undoVector r, undoBest r, undoHash r, undoView r, (r 2 - 640#64, 64),
     (r 2 - 1048576#64, 3184)]
 
@@ -51,21 +51,21 @@ variable {r : Nat → Word}
 
 /-- They are parts of the stack of the function. -/
 theorem undo_parts :
-    ∀ q ∈ undoDeep r :: topPart r :: undoRanges r, Part q (callStack 1048576 r) := by
+    ∀ q ∈ undoDeep r :: topPart r :: tipUndoRanges r, Part q (callStack 1048576 r) := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> region
 
 /-- They do not overlap. -/
-theorem undo_off : (undoDeep r :: topPart r :: undoRanges r).Pairwise Apart := by
+theorem undo_off : (undoDeep r :: topPart r :: tipUndoRanges r).Pairwise Apart := by
   simp only [List.pairwise_cons, List.forall_mem_cons, List.not_mem_nil, false_implies,
     implies_true, and_true, List.Pairwise.nil]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> repeat' apply And.intro
   all_goals region
 
 /-- They cover this stack. -/
-theorem undo_cover : Covered (undoDeep r :: topPart r :: undoRanges r) (callStack 1048576 r) := by
-  have own {q : Word × Nat} (mem : q ∈ undoDeep r :: topPart r :: undoRanges r) :
-      Covered (undoDeep r :: topPart r :: undoRanges r) q := .part mem .refl
+theorem undo_cover : Covered (undoDeep r :: topPart r :: tipUndoRanges r) (callStack 1048576 r) := by
+  have own {q : Word × Nat} (mem : q ∈ undoDeep r :: topPart r :: tipUndoRanges r) :
+      Covered (undoDeep r :: topPart r :: tipUndoRanges r) q := .part mem .refl
   have one := (own (q := (r 2 - 1048576#64, 3184)) (by simp)).split (own (q := undoDeep r)
     (by simp)) (by bv_decide)
   have two := one.split (own (q := undoLow r) (by simp)) (by bv_decide)
