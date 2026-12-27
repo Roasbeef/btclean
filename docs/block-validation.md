@@ -35,6 +35,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `GetNextWorkRequired` | Core RV64 | [`leads_getNextWork`](../BtcLean/Impl/ISA/RV64/Chain/GetNextWork.lean) |
 | `GetBlockProof` | Core RV64 | [`leads_getBlockProof`](../BtcLean/Impl/ISA/RV64/Chain/GetBlockProof.lean) |
 | `CBlockIndexWorkComparator` | Core RV64 | [`leads_workCompare`](../BtcLean/Impl/ISA/RV64/Chain/WorkCompare.lean) |
+| `CBlockIndex::BuildSkip` | Core RV64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/RV64/Chain/BuildSkip.lean) |
+| `CBlockHeader::GetHash` | Core RV64 | [`leads_blockHash`](../BtcLean/Impl/ISA/RV64/Chain/BlockHash.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `HashToBig` | btcd RV64 | [`leads_hashToBig`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHashToBig.lean) |
 

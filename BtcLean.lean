@@ -217,6 +217,9 @@ import BtcLean.Impl.ISA.RV64.Chain.GetCompact.Frame
 import BtcLean.Impl.ISA.RV64.Chain.PowParamsAt
 import BtcLean.Impl.ISA.RV64.Chain.CalculateNextWork
 import BtcLean.Impl.ISA.RV64.Chain.GetNextWork
+import BtcLean.Impl.ISA.RV64.Chain.BuildSkip
+import BtcLean.Impl.ISA.RV64.Chain.Hasher
+import BtcLean.Impl.ISA.RV64.Chain.BlockHash
 import BtcLean.Impl.ISA.RV64.Chain.GetBlockProof
 import BtcLean.Impl.ISA.RV64.Chain.WorkCompare
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
