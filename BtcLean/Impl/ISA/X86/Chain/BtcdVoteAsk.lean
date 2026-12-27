@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.CheckerAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords
 import BtcLean.Impl.ISA.X86.Chain.BtcdNodeHeader
 import BtcLean.Impl.ISA.X86.Chain.BtcdVoteTime
@@ -16,12 +17,14 @@ import BtcLean.Impl.ISA.X86.Chain.VoteSite
     built.
   * `leads_checkerStarted`: the answer is true exactly if the median time behind the block
     has reached the start.
+  * `leads_pointerStarted`: the method behind a pointer gives the same answer.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (ChainAt Given IndexView Lasting extends_keep copy_words live_same)
+open BtcLean.Impl.ISA.RV64.Go
+  (ChainAt CheckerAt Given IndexView Lasting extends_keep copy_words live_same)
 open BtcLean.Impl.ISA.RV64.Chain (VoteSite free_same)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BtcLean.Consensus BlockRules
@@ -142,5 +145,36 @@ theorem leads_checkerStarted (libs : VoteLibs G S V) (code : VoteCode G m)
     xgo_run
     xgo_return
     exact ⟨answer, unlocked⟩
+
+set_option maxRecDepth 65536 in
+/-- `HasStarted` through a pointer compares the median time behind the node at RBX with the
+start. -/
+theorem leads_pointerStarted (libs : VoteLibs G S V) (code : VoteCode G m)
+    (site : VoteSite G.base S V T b i f n) (ask : CheckerAt G.base m (r 0) d b)
+    (fork : ForkAt G S d b F)
+    (ready : Ready G S r m [(i + 40#64, 4)] [(r 0, 16)]
+      (G.deep + 128 + 80 + 256 + 200 + 88 + 184) (15 * G.fee + 176))
+    (free : readLE m (i + 40#64) 4 = 0#64) (chain : ChainAt G.base S (r 3) (h :: y :: l))
+    (known : T y.hash = y :: l) (low : l.length + 2 < 2 ^ 31) :
+    Leads G.p G.lib ⟨btcdAMD64PointerStartedBase, r, g, m, fs⟩
+      (Returned G ⟨btcdAMD64PointerStartedBase, r, g, m, fs⟩ [(i + 40#64, 4)]
+        (15 * G.fee + 176) fun q heap =>
+          (q 0).setWidth 8 =
+            (if ∀ s ∈ F.start, s ≤ medianTimePast (h :: y :: l) then 1#8 else 0#8) ∧
+          readLE heap (i + 40#64) 4 = 0#64) := by
+  obtain ⟨votes, header, index, work, time⟩ := code
+  obtain ⟨some, shown, parameters, chained⟩ := ask
+  replace shown : Shown (reads G.p) 8 (r 0, 16) := shown
+  have lock := site.lock
+  have unread := free
+  xgo_start 32
+  xgo_run
+  rw [ite_eq_right some]
+  xgo_run
+  xgo_call leads_checkerStarted (h := h) libs ⟨votes, header, index, work, time⟩ site
+    with q heap ⟨answer, unlocked⟩
+  xgo_run
+  xgo_return
+  exact ⟨answer, unlocked⟩
 
 end BtcLean.Impl.ISA.X86.Chain
