@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Shrunk
+import BtcLean.Impl.ISA.RV64.Chain.EntrySet.Removed
 import BtcLean.Impl.ISA.RV64.Chain.SinceAfter
 import BtcLean.Impl.ISA.RV64.Chain.Tips.Dropped
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipClear
@@ -107,53 +107,16 @@ private theorem erase_one (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
   rv_call (leads_treeUnlink (t := t) (h := r 10 + 8#64) (xs := xs) (x := x) (ys := ys) cover.unlink
     (tree := nodes.tree) (own := movable _ ?_) (order := order)) with w heap2 linked result
   obtain ⟨w10, t', tree, order'⟩ := result
-  have sub : t'.list.Sublist t.list := by
-    rw [order', order]
-    exact List.Sublist.append_left (List.sublist_cons_self x ys) xs
-  obtain ⟨nodes2, second⟩ := nodes.relinked linked tree sub (used_part stackTaken low) clear
   have mem : x ∈ t.list := by simp [order]
-  have real := nodes.tree.tree.nonzero x mem
-  have block : H.block heap2 x 40 :=
-    second.blocks x 40 (by decide) real (nodes.live x mem) (by simp)
+  have used := used_part stackTaken low
+  obtain ⟨_, second, block, _⟩ := nodes.unlinked linked tree order order' used clear
   have code' := code.chain .tipErase
   rv_run code'
   rv_heap (leads_delete (H := H) (n := 40) cover.heaps) with q heap3 after others3 gone
-  have turn : Std.Symm Apart := ⟨fun _ _ gap => gap.symm⟩
-  have nodup : t.list.Nodup := (List.nodup_cons.mp nodes.nodup).2
-  have out : x ∉ t'.list := by
-    rw [order, List.nodup_middle] at nodup
-    rw [order']
-    exact (List.nodup_cons.mp nodup).1
-  have parts (q : Word × Nat) (inside : q ∈ setParts (r 10 + 8#64) t'.list) :
-      q ∈ setParts (r 10 + 8#64) t.list :=
-    ((sub.map fun x => (x, 40)).cons_cons (r 10 + 8#64, 40)).mem inside
-  have alone (q : Word × Nat) (inside : q ∈ setParts (r 10 + 8#64) t'.list) : Apart (x, 40) q := by
-    refine nodes.apart.forall (node_part mem) (parts q inside) ?_
-    rintro rfl
-    rcases List.mem_cons.mp inside with same | inside
-    · exact (List.nodup_cons.mp nodes.nodup).1 ((Prod.mk.inj same).1 ▸ mem)
-    · obtain ⟨y, inside, same⟩ := List.mem_map.mp inside
-      exact out ((Prod.mk.inj same).1 ▸ inside)
-  have third : Since H [(x, 40)] [(r 2 - 80#64 - 4096#64, 4096)] 0 heap2 heap3 := .release gone
-  have nodes3 := nodes2.across third (by simp) (List.forall_mem_cons.mpr
-    ⟨alone, List.forall_mem_singleton.mpr fun q inside => clear q (parts q inside)⟩)
+  obtain ⟨nodes3, third, same⟩ := nodes.freed linked tree order order' used clear gone
+  rw [place] at same
   have slice : Part (r 10 + 40#64, 8) (r 10 + 8#64, 40) := by region
-  have count2 : readLE heap2 (r 10 + 40#64) 8 = BitVec.ofNat 64 t.list.length := by
-    have same : Copy heap heap2 (r 10 + 40#64) (r 10 + 40#64) 8 := by
-      refine changes_copy linked fun q inside => ?_
-      simp only [List.map_cons, List.mem_cons, List.mem_map] at inside
-      rcases inside with rfl | rfl | ⟨y, inside, rfl⟩
-      · exact (clear _ (.head _)).mono_right slice
-      · region
-      · exact (((List.pairwise_cons.mp nodes.apart).1 (y, 40)
-          (List.mem_map_of_mem (f := fun x => (x, 40)) inside)).symm.mono
-            (.head (by decide))).mono_right slice
-    rv_fact
-  have count3 : readLE heap3 (r 10 + 40#64) 8 = BitVec.ofNat 64 t.list.length := by
-    have same : Copy heap2 heap3 (r 10 + 8#64) (r 10 + 8#64) 40 :=
-      keeps_copy others3 nodes2.taken (List.forall_mem_cons.mpr
-        ⟨alone _ (.head _), List.forall_mem_singleton.mpr (clear _ (.head _))⟩)
-    rv_fact
+  have count3 : readLE heap3 (r 10 + 40#64) 8 = BitVec.ofNat 64 t.list.length := by rv_fact
   have code' := code.chain .tipErase
   rv_run code' 54 102
   have fewer : BitVec.ofNat 64 t.list.length + 18446744073709551615#64 =
@@ -187,11 +150,10 @@ private theorem erase_one (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
     (changes_frozen stores (List.forall_mem_singleton.mpr mine))
     (changes_copy stores (List.forall_mem_singleton.mpr ((far _ (.head _)).mono slice)))
   have total : Since H [(x, 40)] (tipEraseParts (r 10 + 8#64) t r) 0 m fin := by
-    refine ((((first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).trans second
-      (by simp) ?_).before third ?_).after fourth ?_)
-    · exact List.forall_mem_cons.mpr ⟨.inl ⟨_, .head _, low⟩, fun q inside =>
-        .inl ⟨q, .tail _ inside, .refl⟩⟩
-    · exact List.forall_mem_singleton.mpr ⟨_, .head _, low⟩
+    refine ((first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)).before third
+      ?_).after fourth ?_
+    · exact List.forall_mem_cons.mpr ⟨⟨_, .head _, low⟩, fun q inside =>
+        ⟨q, .tail _ inside, .refl⟩⟩
     · exact List.forall_mem_singleton.mpr (.inl ⟨_, .tail _ (.head _), .refl⟩)
   refine erase_exit link stack saved4 (by rv_fact) (by rv_fact) (by rv_keeps)
     (total.keeps.parts ?_) ⟨t', _, .inr ⟨xs, x, ys, order, here, others, order', rfl⟩, nodes4,

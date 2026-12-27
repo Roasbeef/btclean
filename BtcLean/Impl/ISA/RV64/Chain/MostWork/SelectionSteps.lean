@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
   * `SelectionAt.blamed`: the program stored the best failed entry.
   * `SelectionAt.marked`: the program stored the status of an entry.
   * `SelectionAt.noted`: the program added an entry to the set of changed entries.
-  * `SelectionAt.erased`: the program removed a candidate.
+  * `SelectionAt.fewer`, `SelectionAt.erased`: the program removed candidates.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -157,21 +157,15 @@ theorem SelectionAt.noted (h : SelectionAt p H S K V m)
     have old := h.worst
     rv_fact
 
-/-- The program removes the entry `k` from the set of candidates. -/
-theorem SelectionAt.erased (h : SelectionAt p H S K V m) (part : Part Q S)
-    (fewer : TipErased p H (K.state + 160#64) V.tips V.key k
-      (Q :: setParts (K.state + 160#64) V.tips.list) m heap) :
-    ∃ T gone, Dropped V.tips V.key k T gone ∧
-      Since H gone (Q :: setParts (K.state + 160#64) V.tips.list) 0 m heap ∧
-        SelectionAt p H S K { V with tips := T } heap := by
-  obtain ⟨T, gone, dropped, tips, count, step⟩ := fewer
-  refine ⟨T, gone, dropped, step, ?_⟩
+/-- The program removes nodes from the set of candidates and returns them. -/
+theorem SelectionAt.fewer {gone : List (Word × Nat)} (h : SelectionAt p H S K V m)
+    (part : Part Q S) (lost : ∀ q ∈ gone, ∃ x ∈ V.tips.list, q = (x, 40))
+    (sub : T.list.Sublist V.tips.list) (tips : NodesAt p H (K.state + 160#64) T V.key heap)
+    (count : readLE heap (K.state + 160#64 + 32#64) 8 = BitVec.ofNat 64 T.list.length)
+    (step : Since H gone (Q :: setParts (K.state + 160#64) V.tips.list) c m heap) :
+    SelectionAt p H S K { V with tips := T } heap := by
   obtain ⟨_, _, s3, _, s5, s6⟩ := h.below
   obtain ⟨b1, _, _, b4, _, _⟩ := h.beside
-  have lost : ∀ q ∈ gone, ∃ x ∈ V.tips.list, q = (x, 40) := by
-    rcases dropped with ⟨_, _, rfl⟩ | ⟨xs, x, ys, order, _, _, _, rfl⟩
-    · simp
-    · exact List.forall_mem_singleton.mpr ⟨x, by simp [order], rfl⟩
   have moves {r : Word × Nat} (one : Apart S r)
       (two : ∀ q ∈ setParts (K.state + 160#64) V.tips.list, Apart q r) :
       ∀ q ∈ gone ++ Q :: setParts (K.state + 160#64) V.tips.list, Apart q r :=
@@ -183,7 +177,7 @@ theorem SelectionAt.erased (h : SelectionAt p H S K V m) (part : Part Q S)
       Copy m heap a a n := fun _ lt =>
     step.keeps.byte own (fun q mem => (moves one two q mem).reads) lt
   refine h.step (T := T) (D := V.changed) (key := V.changedKey) (s := V.status)
-    (best := V.worst) step ?_ lost tips dropped.sub ?_ (h.changed.across step ?_ fun q mem r own =>
+    (best := V.worst) step ?_ lost tips sub ?_ (h.changed.across step ?_ fun q mem r own =>
       moves (s5 r own) (fun q inside => (b4 q inside).1 r own) q mem) (fun y mem => .inl mem)
     (fun e mem => ?_) ?_ h.worstAt
   · have mine (q : Word × Nat) (mem : q ∈ setParts (K.state + 160#64) V.tips.list) :
@@ -209,5 +203,18 @@ theorem SelectionAt.erased (h : SelectionAt p H S K V m) (part : Part Q S)
         fun q inside => (b1 q inside).symm
     have old := h.worst
     rv_fact
+
+/-- The program removes the entry `k` from the set of candidates. -/
+theorem SelectionAt.erased (h : SelectionAt p H S K V m) (part : Part Q S)
+    (fewer : TipErased p H (K.state + 160#64) V.tips V.key k
+      (Q :: setParts (K.state + 160#64) V.tips.list) m heap) :
+    ∃ T gone, Dropped V.tips V.key k T gone ∧
+      Since H gone (Q :: setParts (K.state + 160#64) V.tips.list) 0 m heap ∧
+        SelectionAt p H S K { V with tips := T } heap := by
+  obtain ⟨T, gone, dropped, tips, count, step⟩ := fewer
+  refine ⟨T, gone, dropped, step, h.fewer part ?_ dropped.sub tips count step⟩
+  rcases dropped with ⟨_, _, rfl⟩ | ⟨xs, x, ys, order, _, _, _, rfl⟩
+  · simp
+  · exact List.forall_mem_singleton.mpr ⟨x, by simp [order], rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Chain
