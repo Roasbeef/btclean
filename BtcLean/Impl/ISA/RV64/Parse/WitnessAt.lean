@@ -34,6 +34,8 @@ structure WitnessAt (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell 
   pair : PairAt p H (r 10) a heap
   /-- What has changed. -/
   since : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] c m heap
+  /-- What the loop has changed. -/
+  later : Since H [] [(a, 32), (d, 104 * ins.length), (r 2 - 4992#64, 4992)] c start heap
   /-- The block of the inputs. -/
   block : RowBlock H m d (104 * ins.length) heap
   /-- The inputs with their witness stacks. -/
@@ -84,12 +86,15 @@ theorem WitnessAt.next (s : WitnessAt p lib H cell kind v r m start a b d size c
     WitnessAt p lib H cell kind v r m start a b d size (c + n) ins bs i (wits ++ [y]) k rest'
       out := by
   have inside := s.inside
-  have ⟨_, _, _, _, since, block, done, todo, progress, first, last, offset, count, low, high⟩ := s
+  have ⟨_, _, _, _, since, later, block, done, todo, progress, first, last, offset, count, low, high⟩ := s
   have total := progress.count
   have new : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] (c + n) m out :=
     since.trans step (by simp) (by
       simpa using ⟨.inl (.inl .refl), .inr fun x hit => block.fresh x (inside x hit),
         .inl (.inr .refl)⟩)
+  have wide : Covered [(a, 32), (d + BitVec.ofNat 64 (104 * wits.length) + 80#64, 24),
+      (r 2 - 4992#64, 4992)] [(a, 32), (d, 104 * ins.length), (r 2 - 4992#64, 4992)] := by
+    simpa [Covered] using ⟨.inl .refl, .inr (.inl inside), .inr (.inr .refl)⟩
   have more : wits.length < ins.length := by omega
   have avoid : ∀ q ∈ [] ++ [(a, 32), (d + BitVec.ofNat 64 (104 * wits.length) + 80#64, 24),
       (r 2 - 4992#64, 4992)], ∀ z, Hits q z → Far H m d (104 * ins.length) z := by
@@ -135,7 +140,7 @@ theorem WitnessAt.next (s : WitnessAt p lib H cell kind v r m start a b d size c
   have high'' : Copy heap out (r 2 - 296#64) (r 2 - 296#64) 176 := by
     have := copy_slice (o := 48) (k := 176) same (by decide)
     rwa [show r 2 - 344#64 + BitVec.ofNat 64 48 = r 2 - 296#64 by bv_omega] at this
-  refine ⟨env, frame, feed, pair, new, block.since step, fun j lt => ?_, fun j lt le => ?_,
+  refine ⟨env, frame, feed, pair, new, later.after step wide, block.since step, fun j lt => ?_, fun j lt le => ?_,
     progress.step one took, first', last', offset', count', copy_trans low'' low,
     copy_trans high'' high⟩
   · have lt' : j < ins.length ∧ j < (wits ++ [y]).length := by

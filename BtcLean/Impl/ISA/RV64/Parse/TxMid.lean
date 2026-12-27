@@ -31,6 +31,8 @@ structure TxMid (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell kind
   since : Since H [] [(a, 32), (r 2 - 4992#64, 4992)] c m heap
   /-- The block of the object. -/
   object : RowBlock H m o 184 heap
+  /-- The address of the vector of inputs. -/
+  arg : readLE heap (r 2 - 336#64) 8 = r 2 - 176#64
   /-- The address of the object. -/
   here : readLE heap (r 2 - 328#64) 8 = o
   /-- The address of the shared pointer. -/
@@ -48,24 +50,26 @@ theorem TxMid.next (s : TxMid p lib H cell kind v r m a b size o ver c rest heap
     (step : Since H [] S n heap out) (env : ParseHost p lib H cell kind v out)
     (feed : StreamAt p H a b size rest' out)
     (inside : Covered S [(a, 32), (r 2 - 4992#64, 4992)])
-    (one : ∀ q ∈ S, Apart q (r 2 - 128#64, 128)) (two : ∀ q ∈ S, Apart q (r 2 - 328#64, 16)) :
+    (one : ∀ q ∈ S, Apart q (r 2 - 128#64, 128)) (two : ∀ q ∈ S, Apart q (r 2 - 336#64, 24)) :
     TxMid p lib H cell kind v r m a b size o ver (c + n) rest' out := by
-  have ⟨_, frame, _, pair, since, object, here, there, version⟩ := s
+  have ⟨_, frame, _, pair, since, object, arg, here, there, version⟩ := s
   have ⟨link, stack, result, sone, stwo, three, four, five, six, seven, eight⟩ := site
   have low := since.owned owns.stack
   have high := step.copy (taken_part low (b := r 2 - 128#64) (k := 128) (by region)) one
-  have words := step.copy (taken_part low (b := r 2 - 328#64) (k := 16) (by region)) two
+  have words := step.copy (taken_part low (b := r 2 - 336#64) (k := 24) (by region)) two
   have saved : Copy heap out (r 2 - 120#64) (r 2 - 120#64) 120 := by
     have := copy_slice (o := 8) (k := 120) high (by decide)
     rwa [show r 2 - 128#64 + BitVec.ofNat 64 8 = r 2 - 120#64 by bv_omega] at this
   refine ⟨env, frame.copied saved, feed, pair.since step ?_, since.after step inside,
-    object.since step, ?_, ?_, ?_⟩
+    object.since step, ?_, ?_, ?_, ?_⟩
   · intro q mem x hit
     obtain ⟨t, own, part⟩ := inside q mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at own
     rcases own with rfl | rfl
     · exact eight x (part x hit)
     · exact four x (part x hit)
+  · clear high
+    rv_fact
   · clear high
     rv_fact
   · clear high

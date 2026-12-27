@@ -152,10 +152,11 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
   refine leads_held (known := fun u out => (u 2 = r 2 - 368#64 ∧ u 8 = 1#64 ∧ u 22 = r 10 ∧
     u 10 = r 10 ∧ u 11 = r 2 - 176#64 ∧ Keeps [3, 4] u r) ∧
     Changes [(r 2 - 344#64, 16), (r 2 - 128#64, 4)] m4 out ∧
-    readLE out (r 2 - 128#64) 4 = ver.toBitVec.setWidth 64 ∧ ParseHost p lib H cell kind v out)
+    readLE out (r 2 - 128#64) 4 = ver.toBitVec.setWidth 64 ∧
+    readLE out (r 2 - 336#64) 8 = r 2 - 176#64 ∧ ParseHost p lib H cell kind v out)
     ⟨⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩, by region,
-      by rv_fact; exact signed_word _, env⟩
-    fun u m5 ⟨⟨u2, u8, u22, u10, u11, kept⟩, stores, version, env⟩ => ?_
+      by rv_fact; exact signed_word _, by rv_fact, env⟩
+    fun u m5 ⟨⟨u2, u8, u22, u10, u11, kept⟩, stores, version, arg, env⟩ => ?_
   have low4 := step3.owned low3
   have step4 := Since.changes (H := H) stores
     (by simpa using ⟨taken_part low4 (by region), taken_part low4 (by region)⟩)
@@ -180,7 +181,7 @@ theorem txStart (site : TxSite p r a b size) (owns : ReaderOwns H r a b (r 11) s
     (step3.copy (top _ low3) (by simpa using ⟨by region, by region, by region⟩))).copied
     (step4.copy (top _ low4) (by simpa using ⟨by region, by region⟩))
   refine .done (.inl ⟨o, ver, _, decoded, by simp; omega, rfl, u10, u11,
-    ⟨env, frame5, feed5, pair5, all, block, by rv_fact, by rv_fact, version⟩, u2, u22, u8, kept,
+    ⟨env, frame5, feed5, pair5, all, block, arg, by rv_fact, by rv_fact, version⟩, u2, u22, u8, kept,
     ⟨by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact, by rv_fact, by rv_fact⟩)
 
 end BtcLean.Impl.ISA.RV64.Parse

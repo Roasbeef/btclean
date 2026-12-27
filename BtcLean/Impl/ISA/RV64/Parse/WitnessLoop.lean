@@ -100,7 +100,7 @@ theorem WitnessAt.turn {i j : Nat} (s : WitnessAt p lib H cell kind v r m start 
     (offset : readLE out (r 2 - 312#64) 8 = BitVec.ofNat 64 (104 * j))
     (count : readLE out (r 2 - 304#64) 8 = BitVec.ofNat 64 j) :
     WitnessAt p lib H cell kind v r m start a b d size c ins bs j wits k rest out := by
-  have ⟨_, frame, feed, pair, since, block, done, todo, progress, first, last, _, _, low, high⟩ := s
+  have ⟨_, frame, feed, pair, since, later, block, done, todo, progress, first, last, _, _, low, high⟩ := s
   have ⟨link, stack, result, one, two, three, four, five, six, seven, eight⟩ := site
   have step := Since.changes (H := H) stores (by
     simpa using taken_part (since.owned owns.stack) (by region))
@@ -125,7 +125,8 @@ theorem WitnessAt.turn {i j : Nat} (s : WitnessAt p lib H cell kind v r m start 
   refine ⟨env, frame.copied (changes_copy stores (by simpa using by region)),
     feed.since step (by simpa using by region) (by simpa using by region),
     pair.since step (by simpa using by region),
-    since.after step (by simpa [Covered] using .inr (by region)), block.since step,
+    since.after step (by simpa [Covered] using .inr (by region)),
+    later.after step (by simpa [Covered] using .inr (.inr (by region))), block.since step,
     fun j lt => ?_, fun j lt le => (todo j lt le).since step avoid (.copy (row j lt)), progress,
     first', last', offset, count, copy_keep low stores (by simpa using by region),
     copy_keep high stores (by simpa using by region)⟩
