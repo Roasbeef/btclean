@@ -117,6 +117,19 @@ theorem SpentAt.fewer {k : Nat} (one : SpentAt G S m h zs l n) (le : k ≤ n) :
   · exact .inl ⟨rfl, rfl⟩
   · exact .inr ⟨d, N, rfl, { one with room := by have := one.room; omega }⟩
 
+/-- More inputs keep the coins. -/
+theorem SpentSlice.extend {S' : Given} (one : SpentSlice G S m h d l n N) (x : Extends S S') :
+    SpentSlice G S' m h d l n N :=
+  { one with
+    coins := fun i lt => { one.coins i lt with script := x.text (one.coins i lt).script } }
+
+/-- More inputs keep the coins. -/
+theorem Extends.spentAt {S' : Given} (x : Extends S S') (one : SpentAt G S m h zs l n) :
+    SpentAt G S' m h zs l n := by
+  rcases one with ⟨rfl, rfl⟩ | ⟨d, N, rfl, one⟩
+  · exact .inl ⟨rfl, rfl⟩
+  · exact .inr ⟨d, N, rfl, one.extend x⟩
+
 /-- The slice has one more coin. -/
 theorem SpentSlice.push (one : SpentSlice G S m h d l (n + 1) N)
     (data : readLE heap h 8 = d) (len : readLE heap (h + 8#64) 8 = BitVec.ofNat 64 (l.length + 1))
