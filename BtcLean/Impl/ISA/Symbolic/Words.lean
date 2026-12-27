@@ -434,4 +434,53 @@ theorem whole_words (h : a < 2 ^ 63) :
   rw [BitVec.toInt_sshiftRight, toInt_small h, toInt_small (by omega), Int.shiftRight_eq_div_pow]
   rfl
 
+/-- A right shift of a small number in 32 bits. -/
+theorem shift_right32 (h : a < 2 ^ 31) (k : Nat) :
+    ((BitVec.ofNat 64 a).setWidth 32 >>> k).signExtend 64 = BitVec.ofNat 64 (a / 2 ^ k) := by
+  have le := Nat.div_le_self a (2 ^ k)
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, narrow_ofNat,
+    toNat_small32 (by omega), ite_eq_left (by omega), toNat_small (by omega)]
+
+/-- A right shift of a small number. -/
+theorem shift_right (h : a < 2 ^ 64) (k : Nat) :
+    BitVec.ofNat 64 a >>> k = BitVec.ofNat 64 (a / 2 ^ k) := by
+  have le := Nat.div_le_self a (2 ^ k)
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, toNat_small h, toNat_small (by omega)]
+
+/-- The lowest bit of a number. -/
+theorem odd_zero (h : a < 2 ^ 64) : BitVec.ofNat 64 a &&& 1#64 = 0#64 ↔ a % 2 = 0 := by
+  rw [← BitVec.toNat_inj, BitVec.toNat_and, toNat_small h]
+  exact iff_of_eq (congrArg (· = 0) (Nat.and_one_is_mod a))
+
+/-- The bits of the bytes above the third. -/
+theorem bytes_up (low : 3 < k) (high : k < 256) :
+    ((BitVec.ofNat 64 k + 18446744073709551613#64).setWidth 32 <<< 3).signExtend 64 =
+      BitVec.ofNat 64 (8 * (k - 3)) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
+    BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- The bits of the bytes missing to three. -/
+theorem bytes_down (low : k ≤ 3) :
+    ((3#64 - BitVec.ofNat 64 k).setWidth 32 <<< 3).signExtend 64 =
+      BitVec.ofNat 64 (8 * (3 - k)) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_signed, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_setWidth,
+    BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  split_ifs <;> omega
+
+/-- A shift amount of 64-bit words. -/
+theorem shift_amount64 (h : a < 64) : (BitVec.ofNat 64 a &&& 63#64).toNat = a := by
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  exact (Nat.and_two_pow_sub_one_eq_mod _ 6).trans (by omega)
+
+/-- A left shift of a number. -/
+theorem shift_left (a k : Nat) : BitVec.ofNat 64 a <<< k = BitVec.ofNat 64 (a * 2 ^ k) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  exact Nat.mod_mul_mod _ _ _
+
 end BtcLean.Impl.ISA.Symbolic

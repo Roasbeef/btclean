@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.Symbolic.Words
   * `limb_changes`: changes elsewhere keep every word.
   * `number_bit`: setting a bit that is not set in one word of a number.
   * `number_quads`: a 256-bit number from its four 64-bit words.
+  * `readLE_small`, `number_low`: the lowest words of a small number.
   * `number_not`: what flipping all bits does to a 256-bit number.
 -/
 
@@ -135,6 +136,28 @@ theorem number_quads (m : Memory) (a : Word) :
     BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
   simp only [readLE_toNat _ _ (le_refl 8)]
   rfl
+
+/-- The lowest 64-bit word of a small number is the number. -/
+theorem readLE_small (h : number m a 32 < 2 ^ 64) :
+    readLE m a 8 = BitVec.ofNat 64 (number m a 32) := by
+  have quads := number_quads m a
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_small h]
+  omega
+
+/-- The two lowest 32-bit words of a small number. -/
+theorem number_low (h : number m a 32 < 2 ^ 32) : readLE m a 4 = BitVec.ofNat 64 (number m a 32) ∧
+    readLE m (a + 4#64) 4 = 0#64 := by
+  have words : number m a 32 = (readLE m a 4).toNat + 2 ^ 32 * ((readLE m (a + 4#64) 4).toNat +
+      2 ^ 32 * number m (a + 8#64) 24) := by
+    rw [show 32 = 4 + (4 + 24) from rfl, number_split, number_split, BitVec.add_assoc]
+    simp only [readLE_toNat _ _ (show 4 ≤ 8 by decide)]
+    rfl
+  constructor <;> apply BitVec.eq_of_toNat_eq
+  · rw [toNat_small (by omega)]
+    omega
+  · change _ = 0
+    omega
 
 private theorem toNat_not (x : Word) :
     (x ^^^ 18446744073709551615#64).toNat + x.toNat = 2 ^ 64 - 1 := by

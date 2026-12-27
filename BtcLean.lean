@@ -207,6 +207,7 @@ import BtcLean.Impl.ISA.RV64.Chain.UintMulWord
 import BtcLean.Impl.ISA.RV64.Chain.UintShl
 import BtcLean.Impl.ISA.RV64.Chain.UintShr
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHashToBig
+import BtcLean.Impl.ISA.RV64.Chain.GetCompact
 import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 import BtcLean.Impl.ISA.RV64.Chain.Go.Big
 import BtcLean.Impl.ISA.RV64.Chain.Go.BigLibrary
