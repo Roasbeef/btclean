@@ -66,8 +66,8 @@ theorem leads_sigOpCount (host : Host p lib fs) (code : Linked p CoreBlockAMD64.
   have counter := code .sigOpCount
   have textReader := fixed_text reader
   have textCounter := fixed_text counter
-  simp only [CoreBlockAMD64.image, same_reader, same_counter] at reader counter textReader
-    textCounter
+  simp only [CoreBlockAMD64.image, same_reader] at reader textReader
+  simp only [CoreBlockAMD64.image, same_counter] at counter textCounter
   have low : r 4 - 72 - word 96 = r 4 - 168#64 := by
     unfold word
     bv_omega
