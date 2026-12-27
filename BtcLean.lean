@@ -14166,6 +14166,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyState
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyStream
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyTimes
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyTip
+import BtcLean.Impl.ISA.RV64.Chain.Tip.ApplyWrite
 import BtcLean.Impl.ISA.RV64.Chain.Tip.BlankBlock
 import BtcLean.Impl.ISA.RV64.Chain.Tip.BlankWords
 import BtcLean.Impl.ISA.RV64.Chain.Tip.ChunkRun

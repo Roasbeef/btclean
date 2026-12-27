@@ -9,6 +9,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Tip.TraceStep
   * `ApplyState.lend`: the program takes the list from the node.
   * `ApplyState.give`: the program gives the list back with one more block.
   * `ApplyState.grant`, `ApplyState.release`: the program requests a block of memory and returns it.
+  * `ApplyState.dispose`: the program returns the blocks of an object.
+  * `ApplyState.deep`: the stack of the callees is in use.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -22,7 +24,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {C C' : TipRest H
   {B : List TipBlock → TipRest H} {K : ChainPlace} {T : TipPlace}
   {fits : List Word → Word → Prop} {lang cell x y d e a b mode code : Word}
   {c k z n s cap : Nat} {m0 m mid heap : Memory} {r : Nat → Word} {i : Stage} {V W : ChainView}
-  {R ts us own S : List (Word × Nat)} {f : TipPhase} {xs : List TipBlock} {h : TipBlock}
+  {R ts us own S X : List (Word × Nat)} {f : TipPhase} {xs : List TipBlock} {h : TipBlock}
 
 /-- The program takes the list of connected blocks from the node. -/
 theorem ApplyState.lend
@@ -81,5 +83,28 @@ theorem ApplyState.release
     (.release step) same some fun q mem => .inl (inside q mem)
   exact ⟨⟨⟨V', R', calm, next⟩, reason.settled (settled.mono fun q mem =>
     List.mem_append_right _ mem)⟩, settled.mono fun q mem => List.mem_append_left _ mem⟩
+
+/-- The program returns the blocks `X` of an object that it has. -/
+theorem ApplyState.dispose
+    (state : ApplyState p lib H C K T cell r m V R ts i mode code us f W (X ++ own) n mid)
+    (step : Since H X S 0 mid heap) (some : ∀ q ∈ X, 0 < q.2) (same : Frozen p mid heap)
+    (inside : ∀ q ∈ S, Part q (applyDeep r)) :
+    ApplyState p lib H C K T cell r m V R ts i mode code us f W own n heap ∧
+      RangesKept H own mid heap := by
+  obtain ⟨⟨V', R', calm, run⟩, reason⟩ := state
+  rw [List.append_assoc] at run
+  have settled := run.still (as := []) (X := X) (bs := own ++ verdictParts T.verdict us)
+    step some fun q mem => .inl (inside q mem)
+  have next := run.release (as := []) (X := X) (bs := own ++ verdictParts T.verdict us)
+    step same some fun q mem => .inl (inside q mem)
+  exact ⟨⟨⟨V', R', calm, next⟩, reason.settled (settled.mono fun q mem =>
+    List.mem_append_right _ mem)⟩, settled.mono fun q mem => List.mem_append_left _ mem⟩
+
+/-- The stack of the callees is in use. -/
+theorem ApplyState.deep
+    (state : ApplyState p lib H C K T cell r m V R ts i mode code us f W own n heap) :
+    H.Owned heap (applyDeep r).1 (applyDeep r).2 :=
+  have ⟨⟨_, _, _, run⟩, _⟩ := state
+  run.run.node.owned _ (.head _)
 
 end BtcLean.Impl.ISA.RV64.Chain
