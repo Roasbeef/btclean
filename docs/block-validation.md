@@ -353,6 +353,10 @@ The contracts for x86-64 have the same names and are in
 | `compareScript` | btcd x86-64 | [`leads_compareScript`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompareScript.lean) |
 | `ExtractCoinbaseHeight` | btcd x86-64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinbaseHeight.lean) |
 | `CheckSerializedHeight` | btcd x86-64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdSerializedHeight.lean) |
+| `blockNode.Header` | btcd x86-64 | [`leads_nodeHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdNodeHeader.lean) |
+| `PastMedianTime` | btcd x86-64 | [`leads_pastMedian`](../BtcLean/Impl/ISA/X86/Chain/BtcdPastMedian.lean) |
+| The start of a soft fork, `HasStarted` | btcd x86-64 | [`leads_checkerStarted`](../BtcLean/Impl/ISA/X86/Chain/BtcdVoteAsk.lean) |
+| `ForceActive`, `MinerConfirmationWindow` of a soft fork | btcd x86-64 | [`leads_pointerForced`](../BtcLean/Impl/ISA/X86/Chain/BtcdForced.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
@@ -722,6 +726,11 @@ that the code relies on, even one that no caller would break: which ranges are
 apart, how long a slice may be, and whether a result is new. `Ready` has the
 conditions that all functions share. `Unseen` describes a result that is either
 new or in a constant table, such as the one of `convT64`.
+
+A contract can also be too weak. On x86-64 the contract of `wbMove` lets it
+write above its return address, where btcd keeps a block header during the call.
+[`QuietMove`](../BtcLean/Impl/ISA/X86/Chain/Go/QuietMove.lean) states that it
+writes nothing there, as its code in the binary shows.
 
 ### The contracts can hold together
 

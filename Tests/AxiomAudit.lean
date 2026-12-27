@@ -20181,6 +20181,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_headerSanity
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_nodeRelative
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_medianTime
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_nodeHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pastMedian
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_starterStarted
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkerStarted
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pointerStarted
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkerForced
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pointerForced
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pointerWindow
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.simple_quietMove
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_noTimeWarp
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_bigToCompact
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calcWork
