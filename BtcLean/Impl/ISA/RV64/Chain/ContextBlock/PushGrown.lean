@@ -99,8 +99,10 @@ theorem growFirst {d : Word} {h0 h1 : Memory}
   have start : readLE heap (r 2 - 792#64) 8 = 0#64 := start
   rv_run code' 1168
   rv_run code' 1168
-  exact growEnd (R := []) stack stackTaken held grant more small (by simp) stores
-    (fun i lt => absurd lt (by simp)) byte (.inl ⟨rfl, rfl⟩) host code later limit script
+  have block := held.renewed (R := [])
+    (taken_part stackTaken (show Part (r 2 - 17488#64, 17368) _ by region)) (by region) (by simp)
+    grant more (by omega) own stores (fun i lt => absurd lt (by simp)) byte (.inl ⟨rfl, rfl⟩) later
+  exact growEnd stack stackTaken block small host code limit script
     (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_keeps)
     fun u heap => next u heap d
 
@@ -215,15 +217,17 @@ theorem growMore {d : Word} {h0 h1 : Memory}
   have limit' : readLE out (r 2 - 800#64) 8 = 9223372036854775807#64 := by rv_fact
   have start' : readLE out (r 2 - 784#64) 8 = d := by rv_fact
   have script' : readLE out (r 2 - 476#64) 4 = 0#64 := by rv_fact
+  have whole := (now.stores.parts (by simp [Part.refl])).trans all
+  have block := held.renewed (R := [(r 2 - 784#64, 8), (r 2 - 4896#64, 4096)])
+    (taken_part stackTaken (show Part (r 2 - 17488#64, 17368) _ by region)) (by region) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      exact ⟨by region, by region⟩) grant more (by omega) own whole copied byte
+    (.inr ⟨some, release⟩) later
+  clear whole
   have code' := code .contextualCheckBlock
   rv_run code' 1168
-  have whole := (now.stores.parts (by simp [Part.refl])).trans all
-  exact growEnd (R := [(r 2 - 784#64, 8), (r 2 - 4896#64, 4096)]) stack stackTaken held grant more
-    small (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨by region, by region⟩) whole copied byte (.inr ⟨some, release⟩) host code later limit'
-    script' (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact)
-    (by rv_keeps) fun u heap => next u heap d
+  exact growEnd stack stackTaken block small host code limit' script' (by rv_fact) (by rv_fact)
+    (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_keeps) fun u heap => next u heap d
 
 /-- One more byte of the vector. -/
 theorem pushByte {k : Nat} (stack : Owned p.readable p.writable 16 (r 2 - 17488#64, 17488))
