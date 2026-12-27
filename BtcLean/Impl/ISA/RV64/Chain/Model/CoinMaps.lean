@@ -373,12 +373,12 @@ theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
   more := assoc_more
   same := assoc_same le_rfl
   runtime := le_rfl
-  get S r m ms f n map _ _ := by
+  get S r m ms f n map _ _ _ := by
     obtain ⟨value, -⟩ := lookup_spec (key := keyAt m (r 2 + 8#64) 36) map
     refine leads_serve get .refl ((Grows.refl (sp := r 2)).returned rfl rfl ⟨map, ?_, ?_⟩)
     · rw [← value]; rfl
     · rw [← value, Option.isSome_map]; rfl
-  put S r m ms f n map able ready := by
+  put S r m ms f n map able _ ready := by
     have used := map_used ready able
     have room : 64 ≤ heap.room m := ready.room
     obtain ⟨⟨t, mem, part⟩, -⟩ := id map
@@ -400,7 +400,7 @@ theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
       List.forall_mem_cons.mpr ⟨fun x hit => fresh x (rest_part x hit), fun s mem x hit => ?_⟩⟩
     obtain ⟨live, plain, write⟩ := used s mem x hit
     exact ⟨write, plain, grows.live x live, fun _ => ⟨s, mem, hit⟩⟩
-  delete S r m ms f n map able ready := by
+  delete S r m ms f n map able _ ready := by
     have used := map_used ready able
     obtain ⟨-, l, nodes, -⟩ := id map
     have chain : Chained m (fun _ => True) (readLE m (r 10) 8) l :=
