@@ -124,6 +124,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `blockIndex.NodeStatus` | btcd RV64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexRead.lean) |
 | `blockIndex.AddNode` | btcd RV64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexAdd.lean) |
 | `blockIndex.flushToDB` | btcd RV64 | [`leads_indexFlush`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexFlush.lean) |
+| `blockIndex.SetStatusFlags` | btcd RV64 | [`leads_indexSetStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSetStatus.lean) |
+| `BlockChain.getReorganizeNodes` | btcd RV64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd RV64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd RV64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
@@ -138,6 +140,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `countSigOpsV0` | btcd RV64 | [`leads_countScript`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountScript.lean) |
 | `CountSigOps` | btcd RV64 | [`leads_countTx`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCountTx.lean) |
 | `checkBlockSanity` with a complete `btcutil.Block` | btcd RV64 | [`leads_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockSanity.lean) |
+| The first call of `Block.Transactions`, which makes the `btcutil.Tx` list | btcd RV64 | [`leads_newTransactions`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNewTransactions.lean) |
+| `checkBlockSanity` with a new `btcutil.Block` without this list | btcd RV64 | [`leads_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean) |
 | `ExtractWitnessCommitment` | btcd RV64 | [`leads_extractWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdExtractWitness.lean) |
 | `ValidateWitnessCommitment` | btcd RV64 | [`leads_validateWitness`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCheckWitness.lean) |
 | `IsFinalizedTransaction` | btcd RV64 | [`leads_isFinalized`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIsFinalized.lean) |
@@ -389,11 +393,18 @@ return nil, then the block meets the fields `header`, `stateless`,
 `coinbaseHeight` and `finality` of `BlockConnects`, or its merkle tree shows a
 collision of SHA-256
 ([`BlockPasses`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean)). A block that
-meets these rules and has distinct ids gets nil twice. The theorems have these
-conditions:
+meets these rules and has distinct ids gets nil twice.
 
-* The `btcutil.Block` already has its list of transactions. The first call of
-  `Block.Transactions`, which makes this list, is open.
+A block from the network has no list of `btcutil.Tx` structures yet.
+`checkBlockSanity` calls `Block.Transactions`, which makes the list and cuts the
+stored bytes of the block into those of its transactions. The theorem
+[`leads_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdFirstSanity.lean) covers
+this case. If the function accepts the block, then the block has the list that
+`checkBlockContext` needs
+([`FirstList`](../BtcLean/Impl/ISA/RV64/Chain/Go/FirstList.lean)).
+
+The theorems have these conditions:
+
 * The time of the block is not in the future, and there are no checkpoints. These
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
@@ -401,7 +412,8 @@ conditions:
 * The state of the deployments CSV and SegWit is a contract
   ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
 
-[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean) and
+[`runs_blockSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockSanity.lean),
+[`runs_firstSanity`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsFirstSanity.lean) and
 [`runs_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
 show that the conditions of each function can hold at once.
 
@@ -443,6 +455,14 @@ The theorem has these conditions:
 [`runs_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsHeaderChoice.lean)
 shows that these conditions can hold at once. It starts with a chain that only has
 the genesis block, for any network such as the main one, and takes any other header.
+
+Of the part for full blocks, `getReorganizeNodes` is proved on RV64
+([`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean)). It returns the
+blocks above the last common one of both chains. If a block of the new chain is known
+to be invalid, it marks the blocks above that one and returns two empty lists. Then
+`connectBestChain` leaves the chain as it is but returns true.
+[`runs_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsNodes.lean) has a memory
+with two such chains.
 
 ### Parsing (M5)
 

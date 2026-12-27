@@ -38,13 +38,15 @@ structure ReorgFrame (G : Program) (S : Given) (u : Nat → Word) (i v D L : Wor
   attach : Owned G.p.readable G.p.writable 8 (L, 48)
   /-- The frame meets no other range. -/
   away : Away (u 2 + 18446744073709551528#64, 88)
-    [(u 2 + 8#64, 16), (i, 64), (v, 32), (D, 48), (L, 48)]
+    [(u 2 + 8#64, 16), (i + 24#64, 24), (i + 56#64, 8), (v, 4), (D, 48), (L, 48)]
   /-- The spill area does not either. -/
-  away₁ : Away (u 2 + 8#64, 16) [(i, 64), (v, 32), (D, 48), (L, 48)]
-  /-- The index does not either. -/
-  away₂ : Away (i, 64) [(v, 32), (D, 48), (L, 48)]
-  /-- The view does not either. -/
-  away₃ : Away (v, 32) [(D, 48), (L, 48)]
+  away₁ : Away (u 2 + 8#64, 16) [(i + 24#64, 24), (i + 56#64, 8), (v, 4), (D, 48), (L, 48)]
+  /-- The lock of the index does not either. -/
+  away₂ : Away (i + 24#64, 24) [(v, 4), (D, 48), (L, 48)]
+  /-- The pointer to the set of changed nodes does not either. -/
+  away₅ : Away (i + 56#64, 8) [(v, 4), (D, 48), (L, 48)]
+  /-- The lock of the view does not either. -/
+  away₃ : Away (v, 4) [(D, 48), (L, 48)]
   /-- The lists are different. -/
   away₄ : Away (D, 48) [(L, 48)]
   /-- The list pointers are not nil. -/

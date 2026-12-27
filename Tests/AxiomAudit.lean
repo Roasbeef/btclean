@@ -20219,6 +20219,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexSetStatus
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_attach
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_detach
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_markInvalid
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_reorganizeNodes
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_reorganizeNodes
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.genesis_headers
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_headerChoice
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptFirst
@@ -20475,5 +20481,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every_linked
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_linked
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_every_fresh
+#assert_axioms BtcLean.Impl.ISA.BlockRules.block_cut
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listStore
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listStep
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_listLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countWidth
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_newTransactions
+#assert_axioms BtcLean.Impl.ISA.RV64.Go.NewTxList.block
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_firstSanity
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_firstSanity
 
 end Tests.AxiomAudit

@@ -47,18 +47,18 @@ theorem boxes_stores {G : Program} {S : Given} {A : Activation} {sp : Word}
     Boxes G S A sp l bs txs hs more m' := boxes.stores now.able sub stores
 
 /-- Prove the state of the caches behind a stretch of code. -/
-macro "sanity_boxes" : tactic => `(tactic| first
+macro (name := sanityBoxesTactic) "sanity_boxes" : tactic => `(tactic| first
   | with_reducible assumption
   | (refine boxes_stores (by with_reducible assumption) (by with_reducible assumption) ?_ ?_ <;>
        region))
 
 /-- Prove that the functions are still loaded. -/
-macro "sanity_code" : tactic => `(tactic| first
+macro (name := sanityCodeTactic) "sanity_code" : tactic => `(tactic| first
   | with_reducible assumption
   | (constructor <;> with_reducible assumption))
 
 /-- Prove that the state is that of the function between two parts. -/
-macro "sanity_state" : tactic => `(tactic|
+macro (name := sanityStateTactic) "sanity_state" : tactic => `(tactic|
   refine ⟨by first | with_reducible assumption | go_state, by sanity_boxes, by sanity_code,
     by tx_fact, by tx_fact, by tx_fact, by tx_fact, by tx_fact⟩)
 

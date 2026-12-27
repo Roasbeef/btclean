@@ -29,6 +29,8 @@ structure ReorgState (G : Program) (S : Given) (A : Activation) (u : Nat → Wor
   top : r 2 = u 2 + 18446744073709551528#64
   /-- The goroutine. -/
   thread : r 27 = G.thread
+  /-- The index still points to the same set of changed nodes. -/
+  set : Same (i + 56#64, 8) A.mem m
   /-- The local variables. -/
   slots : ReorgSlots u i v D L f m
 
