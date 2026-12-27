@@ -77,7 +77,7 @@ private theorem grow_count
     entry.words.inverse.2
   rv_run code'
   rv_run code' 3016
-  rw [record_count few]
+  rw [apply_count few]
   have small := small_count few
   have low : ¬BitVec.ofNat 64 o = 384307168202282325#64 := by bv_decide
   have ends : ¬a + BitVec.ofNat 64 (24 * o) = a := fun same =>
