@@ -9,6 +9,7 @@ words of the object keep their values.
 
 Checked claims:
 
+* `EditRange.outside`: a range outside the cache may change.
 * `CacheAt.edit_entry`: another entry survives.
 * `CacheAt.edit_word`: so do the other words of the object.
 -/
@@ -28,6 +29,12 @@ variable {p : Permissions} {H : Heap (Data p)} {v : Word} {s : CacheShape} {e x 
 def EditRange (v : Word) (s : CacheShape) (x : Entry) (q : Word × Nat) : Prop :=
   TableRange v s q ∨ Part q (v + 296#64, 16) ∨ (∃ e ∈ s.entries, Part q (e.node + 48#64, 16)) ∨
     Part q (x.node + 64#64, 56)
+
+/-- A range outside the cache is such a range. -/
+theorem EditRange.outside (off : ∀ f ∈ s.ranges v, Apart q f) : EditRange v s x q :=
+  .inl (.inr (.inr (.inr (.inr fun f mem => off f (by
+    simp only [CacheShape.ranges, List.mem_cons, List.mem_append] at mem ⊢
+    tauto)))))
 
 /-- The contents of another entry. -/
 theorem CacheAt.edit_node (h : CacheAt p H v s m) (range : EditRange v s x q)
@@ -65,12 +72,15 @@ theorem CacheAt.edit_block (h : CacheAt p H v s m) (range : EditRange v s x q)
   · exact (node x at_).mono (here.trans (part_slice (o := 64) (by omega)))
 
 /-- Another entry survives. -/
-theorem CacheAt.edit_entry (h : CacheAt p H v s m) (step : Through H R [] T k m heap)
-    (range : ∀ q ∈ T, EditRange v s x q) (at_ : x ∈ s.entries) (mem : e ∈ s.entries)
-    (ne : x.node ≠ e.node) : CacheEntryAt p H e heap := by
+theorem CacheAt.edit_entry (h : CacheAt p H v s m) (step : Through H R F T k m heap)
+    (left : ∀ q ∈ F, ∀ f ∈ s.ranges v, Apart q f) (range : ∀ q ∈ T, EditRange v s x q)
+    (at_ : x ∈ s.entries) (mem : e ∈ s.entries) (ne : x.node ≠ e.node) :
+    CacheEntryAt p H e heap := by
   have entry := h.entries e mem
-  refine entry.through step (step.owned entry.taken (by simp)) fun b part q inside => ?_
-  rw [List.nil_append] at inside
+  have range : ∀ q ∈ F ++ T, EditRange v s x q :=
+    List.forall_mem_append.mpr ⟨fun q mem => .outside (left q mem), range⟩
+  refine entry.through step (step.owned entry.taken fun f at_ => h.node_off mem (left f at_))
+    fun b part q inside => ?_
   simp only [Entry.body, List.mem_cons] at part
   rcases part with rfl | rfl | part
   · exact h.edit_node (range q inside) at_ mem ne (.inl .refl)
@@ -78,13 +88,15 @@ theorem CacheAt.edit_entry (h : CacheAt p H v s m) (step : Through H R [] T k m 
   · exact h.edit_block (range q inside) at_ mem part
 
 /-- The other words of the object. -/
-theorem CacheAt.edit_word (h : CacheAt p H v s m) (step : Through H R [] T k m heap)
-    (range : ∀ q ∈ T, EditRange v s x q) (at_ : x ∈ s.entries)
-    (fit : o + n ≤ 296 ∨ 312 ≤ o ∧ o + n ≤ 392) :
+theorem CacheAt.edit_word (h : CacheAt p H v s m) (step : Through H R F T k m heap)
+    (left : ∀ q ∈ F, ∀ f ∈ s.ranges v, Apart q f) (range : ∀ q ∈ T, EditRange v s x q)
+    (at_ : x ∈ s.entries) (fit : o + n ≤ 296 ∨ 312 ≤ o ∧ o + n ≤ 392) :
     Copy m heap (v + BitVec.ofNat 64 o) (v + BitVec.ofNat 64 o) n := by
   have whole : Part (v + BitVec.ofNat 64 o, n) (v, 456) := part_slice (by omega)
   have node (d : Entry) (mem : d ∈ s.entries) : Apart d.range (v, 456) :=
     (h.pooled.off (CacheShape.range_mem mem) h.pool_off).symm
+  have range : ∀ q ∈ F ++ T, EditRange v s x q :=
+    List.forall_mem_append.mpr ⟨fun q mem => .outside (left q mem), range⟩
   refine step.copy (taken_part h.taken whole) fun q mem => ?_
   rcases range q mem with range | here | ⟨d, inside, here⟩ | here
   · exact h.kept_object range (part_slice (by omega))

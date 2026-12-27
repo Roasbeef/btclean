@@ -141,7 +141,7 @@ theorem CacheAt.erased (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: y
     List.forall_mem_cons.mpr ⟨.inl away, h.cut_range⟩
   have at_ : x ∈ s.entries := order ▸ by simp
   have word (o k : Nat) (fit : o + k ≤ 296 ∨ 312 ≤ o ∧ o + k ≤ 392) :=
-    read_copied (h.edit_word step range at_ fit)
+    read_copied (h.edit_word step (by simp) range at_ fit)
   have high (o k : Nat) (part : Part (v + BitVec.ofNat 64 o, k) (v + 392#64, 16) ∨
       Part (v + BitVec.ofNat 64 o, k) (v + 424#64, 16)) :
       readLE heap (v + BitVec.ofNat 64 o) k = readLE m (v + BitVec.ofNat 64 o) k := by
@@ -200,7 +200,7 @@ theorem CacheAt.erased (h : CacheAt p H v s m) (order : s.entries = xs ++ x :: y
         ⟨many, step.blocks _ _ (by dsimp only [CacheShape.erased]; omega) nonzero live
           (outside_iff.mpr (by simp)), nonzero⟩)
       row := row
-      entries := fun d mem => h.edit_entry step range at_ (sub d mem) (differ d mem)
+      entries := fun d mem => h.edit_entry step (by simp) range at_ (sub d mem) (differ d mem)
       distinct := by
         have all := h.distinct
         rw [order, List.map_append, List.map_cons, List.nodup_middle, List.nodup_cons,
