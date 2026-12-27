@@ -47,13 +47,13 @@ theorem mask_keep {a b : Nat} (lt : a < b) (small : b < 2 ^ 63) :
   bv_decide
 
 /-- A part of bytes that can be read. -/
-theorem bytes_shown {read : Word → Prop} {a : Word} {n : Nat} (h : Shown read 1 (a, n)) (o k : Nat)
-    (fit : o + k ≤ n) : Shown read 1 (a + BitVec.ofNat 64 o, k) :=
+theorem bytes_shown {read : Word → Prop} {a : Word} {al n : Nat} (h : Shown read al (a, n))
+    (o k : Nat) (fit : o + k ≤ n) : Shown read 1 (a + BitVec.ofNat 64 o, k) :=
   ⟨Nat.mod_one _, h.read.field o k fit⟩
 
 /-- A part of bytes that the program may write. -/
-theorem bytes_owned {read write : Word → Prop} {a : Word} {n : Nat}
-    (h : Owned read write 1 (a, n)) (o k : Nat) (fit : o + k ≤ n) :
+theorem bytes_owned {read write : Word → Prop} {a : Word} {al n : Nat}
+    (h : Owned read write al (a, n)) (o k : Nat) (fit : o + k ≤ n) :
     Owned read write 1 (a + BitVec.ofNat 64 o, k) :=
   ⟨bytes_shown h.toShown o k fit, h.write.field o k fit⟩
 

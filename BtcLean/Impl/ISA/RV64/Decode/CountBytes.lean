@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.RV64.Parse.DecodeWord
 
   Checked claims:
 
-  * `two_bytes`, `four_bytes`, `eight_bytes`: the result is the word in memory.
+  * `two_bytes`, `four_join`, `four_bytes`, `eight_bytes`: the result is the word
+    in memory.
   * `first_byte`: the first byte is the byte in memory.
   * `count_small`, `count_two`, `count_four`, `count_eight`, `count_short`: the
     CompactSize decoder in terms of the first byte and of the word behind it.
@@ -31,6 +32,17 @@ theorem two_bytes : ((readLE m a 1 ||| readLE m (a + 1#64) 1 <<< 8) <<< 48) >>> 
   bv_decide
 
 /-- Four bytes form a word. -/
+theorem four_join :
+    readLE m (a + 3#64) 1 <<< 24 ||| (readLE m (a + 2#64) 1 <<< 16 |||
+      (readLE m (a + 1#64) 1 <<< 8 ||| readLE m a 1)) = readLE m a 4 := by
+  simp only [readLE, BitVec.add_zero, BitVec.ofNat_eq_ofNat]
+  generalize m a = b₀
+  generalize m (a + 1#64) = b₁
+  generalize m (a + 2#64) = b₂
+  generalize m (a + 3#64) = b₃
+  bv_decide
+
+/-- The upper half of the register is empty. -/
 theorem four_bytes :
     ((readLE m (a + 3#64) 1 <<< 24 ||| (readLE m (a + 2#64) 1 <<< 16 |||
       (readLE m (a + 1#64) 1 <<< 8 ||| readLE m a 1))) <<< 32) >>> 32 = readLE m a 4 := by
