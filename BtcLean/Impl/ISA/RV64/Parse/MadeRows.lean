@@ -100,6 +100,14 @@ theorem shown_row {i : Nat} (shown : Shown p.readable 8 (b, step * n)) (lt : i <
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at low ⊢
   omega
 
+/-- The program may use a record. -/
+theorem owned_row {i : Nat} (owned : Owned p.readable p.writable 8 (b, step * n)) (lt : i < n)
+    (eight : step % 8 = 0) :
+    Owned p.readable p.writable 8 (b + BitVec.ofNat 64 (step * i), step) :=
+  ⟨shown_row owned.toShown lt eight, (owned_slice owned (by
+    rw [← Nat.mul_succ]
+    exact Nat.mul_le_mul_left _ lt)).write⟩
+
 /-- A header and finished records are a finished vector. -/
 theorem made_vector (eight : L.step % 8 = 0) (first : readLE m h 8 = b)
     (last : readLE m (h + 8#64) 8 = b + BitVec.ofNat 64 (L.step * xs.length))

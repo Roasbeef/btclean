@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Slices
 
 namespace BtcLean.Impl.ISA.RV64.Parse
 
-open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Chain Wide
 
@@ -70,6 +70,18 @@ theorem none_apart : Apart (a, 0) r := fun _ no => absurd no (Nat.not_lt_zero _)
 
 /-- Every range is apart from an empty one. -/
 theorem apart_none : Apart r (a, 0) := fun _ _ no => absurd no (Nat.not_lt_zero _)
+
+/-- Bytes that arrived one by one. -/
+theorem copy_reads {m heap : Memory} {b : Word}
+    (h : ∀ i < n, readLE heap (a + BitVec.ofNat 64 i) 1 = readLE m (b + BitVec.ofNat 64 i) 1) :
+    Copy m heap a b n := fun i lt => by
+  have := congrArg (BitVec.setWidth 8) (h i lt)
+  simpa [readLE] using this
+
+/-- A byte that was loaded and stored. -/
+theorem byte_back {m : Memory} :
+    BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m a 1 >>> 0)) = readLE m a 1 := by
+  simp [readLE]
 
 /-- The sum of a number and a constant. -/
 theorem word_add : BitVec.ofNat 64 n + BitVec.ofNat 64 k = BitVec.ofNat 64 (n + k) :=
