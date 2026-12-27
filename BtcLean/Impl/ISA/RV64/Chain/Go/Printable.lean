@@ -51,5 +51,8 @@ inductive Printable (G : Program) (m : Memory) (l : List (Word × Nat)) (p : Wor
   | big (d : Word) (len cap : Nat) (z : Int) (shown : Shown G.p.readable 8 (p, 32))
     (words : Shown G.p.readable 8 (d, 8 * cap)) (value : Big m p d len cap z) (few : cap ≤ 64)
     (use : Covered [(p, 32), (d, 8 * cap)] l) : Printable G m l p 0x57e640#64
+  /-- The state of a deployment. Its method `String` gives its name. -/
+  | state (shown : Shown G.p.readable 1 (p, 1)) (use : Covered [(p, 1)] l) :
+    Printable G m l p 0x4b8ce0#64
 
 end BtcLean.Impl.ISA.RV64.Go

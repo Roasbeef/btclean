@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.InitParts
 import BtcLean.Impl.ISA.RV64.Chain.BtcdLinkNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCalcWork
+import BtcLean.Impl.ISA.RV64.Chain.Go.FieldWords
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
@@ -31,26 +32,6 @@ private theorem unix_word (n : Nat) :
     18446744011573954816#64 + BitVec.ofNat 64 (n + epoch) = BitVec.ofNat 64 n := by
   rw [Nat.add_comm, BitVec.ofNat_add, ← BitVec.add_assoc,
     show 18446744011573954816#64 + BitVec.ofNat 64 epoch = 0#64 from rfl, BitVec.zero_add]
-
-private theorem word_word (x : UInt32) :
-    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat >>> 0)) =
-      BitVec.ofNat 64 x.toNat := by
-  have := x.toNat_lt
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.ushiftRight_zero, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  omega
-
-private theorem signed_word (x : UInt32) :
-    BitVec.setWidth 64 (BitVec.setWidth 32
-      (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat)) >>> 0)) =
-      BitVec.ofNat 64 x.toNat := by
-  have : BitVec.setWidth 32 (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat))) =
-      BitVec.setWidth 32 (BitVec.ofNat 64 x.toNat) := by
-    refine BitVec.eq_of_getLsbD_eq fun i lt => ?_
-    simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend, lt, decide_true, Bool.true_and,
-      ite_true, show i < 64 by omega]
-  rw [BitVec.ushiftRight_zero, this]
-  exact word_word x
 
 set_option maxRecDepth 65536 in
 /-- initBlockNode makes the node of a new block. The object at X10 has zeros
