@@ -1,4 +1,6 @@
+import BtcLean.Impl.ISA.X86.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.X86.Chain.Go.Globals
+import BtcLean.Impl.ISA.X86.Chain.Go.RuleVerdict
 import BtcLean.Impl.ISA.RV64.Chain.Go.Slice
 
 /-!
