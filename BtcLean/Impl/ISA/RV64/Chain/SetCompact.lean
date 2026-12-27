@@ -170,6 +170,9 @@ private theorem decode {post : State → Prop} (host : Host p lib cell m)
 /-- A flag as the compiler stores it. -/
 def flag (b : Bool) : Word := if b then 1#64 else 0#64
 
+/-- The test of a flag. -/
+theorem flag_zero {b : Bool} : flag b = 0#64 ↔ b = false := by cases b <;> decide
+
 private theorem flag_byte (b : Bool) : ((flag b >>> 0).setWidth 8).setWidth 64 = flag b := by
   cases b <;> rfl
 

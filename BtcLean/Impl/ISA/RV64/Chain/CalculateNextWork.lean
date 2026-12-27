@@ -88,19 +88,20 @@ private theorem clamped {w : Word} (small : params.targetTimespan < 2 ^ 60)
 set_option maxRecDepth 65536 in
 /-- The function clamps the time. -/
 private theorem clamp {post : State → Prop} (host : Host p lib cell m)
-    (code : Linked p CoreHeaderRV64.image m)
+    (code : Linked p CoreHeaderRV64.image m) (uint : Linked p CoreUintRV64.image m)
     (stack : Owned p.readable p.writable 16 (r 2 - 4576#64, 4576))
-    (entry : EntryAt p (r 10) last rest m) (arg : r 11 = first.time.toBitVec.setWidth 64)
+    (chain : BranchAt p ((r 10, last) :: rest) m) (arg : r 11 = first.time.toBitVec.setWidth 64)
     (table : PowParamsAt p (r 12) params m)
-    (more : ∀ u heap, Linked p CoreHeaderRV64.image heap →
+    (more : ∀ u heap, Host p lib cell heap → Linked p CoreHeaderRV64.image heap →
+      Linked p CoreUintRV64.image heap → BranchAt p ((r 10, last) :: rest) heap →
+      PowParamsAt p (r 12) params heap →
       Frame cell r m (params.clampedTimespan last.time first.time) u heap →
       Leads p lib ⟨coreRV64CalculateNextWorkBodyBase + 70#64, u, heap⟩ post) :
     Leads p lib ⟨coreRV64CalculateNextWorkBodyBase, r, m⟩ post := by
-  obtain ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover⟩ := host
-  obtain ⟨⟨shown, fixed⟩, limit, minimum, first', still, spacing, timespan, positive, whole, small⟩ :=
-    table
-  obtain ⟨shown', fixed'⟩ := entry.fields
-  have time := entry.time
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, _⟩ := host
+  have ⟨⟨shown, fixed⟩, _, _, _, _, _, timespan, positive, whole, small⟩ := table
+  have ⟨shown', fixed'⟩ := chain.1.fields
+  have time := chain.1.time
   have code' := code .calculateNextWorkBody
   rv_run code'
   simp only [quarter (show params.targetTimespan < 2 ^ 62 by omega),
@@ -111,7 +112,7 @@ private theorem clamp {post : State → Prop} (host : Host p lib cell m)
     simp only [shift_left, toInt_small (show params.targetTimespan * 2 ^ 2 < 2 ^ 63 by omega),
       toInt_small (show params.targetTimespan / 4 < 2 ^ 63 by omega), apart_times]
     refine leads_branch (fun h' => ?_) fun h' => ?_
-    · refine more _ _ code ?_
+    · refine more _ _ host code uint chain table ?_
       constructor
       case u8 =>
         rv_fact
@@ -120,7 +121,7 @@ private theorem clamp {post : State → Prop} (host : Host p lib cell m)
         omega
       all_goals rv_fact
     · rv_run code' 70
-      refine more _ _ code ?_
+      refine more _ _ host code uint chain table ?_
       constructor
       case u8 =>
         rv_fact
@@ -239,5 +240,141 @@ private theorem scale {base span : Nat} (host : Host p lib cell m) (link : (r 1)
     ((number_changes (rs := [(r 2 - 104#64, 32)]) (m := heap) (by region) (by region)).trans
       product)
     (number_word (by omega) (by rv_fact) (by rv_fact) (by rv_fact) (by rv_fact))
+
+/-- The ancestor at the start of the period is the first header. -/
+private theorem first_entry {w : Word} (lead : 0 < params.interval)
+    (period : params.interval ≤ rest.length + 1)
+    (start : (last :: rest.headers)[params.interval - 1]? = some first) :
+    ∃ a older, Branch.below ((w, last) :: rest) (rest.length + 1 - params.interval) =
+      (a, first) :: older := by
+  have size : ((w, last) :: rest).length = rest.length + 1 := List.length_cons
+  have steps : ((w, last) :: rest).length - 1 - (rest.length + 1 - params.interval) =
+      params.interval - 1 := by omega
+  rw [Branch.below, steps]
+  have head : (((w, last) :: rest).drop (params.interval - 1)).head?.map Prod.snd =
+      some first := by
+    rw [List.head?_drop, ← List.getElem?_map, List.map_cons]
+    exact start
+  cases h : ((w, last) :: rest).drop (params.interval - 1) with
+  | nil => simp [h] at head
+  | cons e older =>
+    rw [h] at head
+    exact ⟨e.1, older, by rw [← Option.some.inj head]⟩
+
+set_option maxRecDepth 65536 in
+/-- The part that computes a new target. The first header of the period is the
+one `interval - 1` blocks below the last. -/
+theorem leads_calculateNextWorkBody (host : Host p lib cell m)
+    (code : Linked p CoreHeaderRV64.image m) (uint : Linked p CoreUintRV64.image m)
+    (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 4576#64, 4576))
+    (table : PowParamsAt p (r 12) params m) (chain : BranchAt p ((r 10, last) :: rest) m)
+    (arg : r 11 = first.time.toBitVec.setWidth 64) (period : params.interval ≤ rest.length + 1)
+    (start : (last :: rest.headers)[params.interval - 1]? = some first) :
+    Leads p lib ⟨coreRV64CalculateNextWorkBodyBase, r, m⟩
+      (Returned ⟨coreRV64CalculateNextWorkBodyBase, r, m⟩ [(r 2 - 4576#64, 4576)] fun q _ =>
+        q 10 = (getCompact (params.retarget
+          (setCompact (if params.enforceBip94 then first.bits else last.bits))
+          (params.clampedTimespan last.time first.time))).toBitVec.signExtend 64) := by
+  have scale := fun u heap b => scale (u := u) (heap := heap) (base := b)
+    (span := params.clampedTimespan last.time first.time) (params := params) host link stack
+  refine clamp host code uint stack chain arg table
+    fun u heap host code uint branch now frame => ?_
+  obtain ⟨u2, u8, u9, u18, u19, kept, s1, s8, s9, s18, s19, s20, s21, sg, changes⟩ := frame
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, null⟩ := host
+  have limit := now.limit
+  have ⟨⟨shown, fixed⟩, _, _, bip94, _, spacing, timespan, positive, whole, small⟩ := table
+  have ⟨shown', fixed'⟩ := chain.1.links
+  have ⟨shown'', fixed''⟩ := chain.1.fields
+  have height := chain.1.height
+  have bits := chain.1.bits
+  have code' := code .calculateNextWorkBody
+  rv_run code'
+  rv_call leads_uintToArith host uint with q next changes ⟨result, value⟩
+  rw [limit, ← sub_literal _ (b := 168) (c := 18446744073709551448) rfl] at value
+  have code' := code .calculateNextWorkBody
+  rv_run code'
+  simp only [flag_zero]
+  refine leads_branch (fun h => ?_) fun h => ?_
+  · rv_run code'
+    rv_call leads_setCompact_plain host uint (bits := last.bits) with q' heap' changes'
+      ⟨result', target⟩
+    have limit : number heap' (r 2 - 168#64) 32 = params.powLimit :=
+      (number_changes changes' (by region)).trans ((number_changes (rs := [(r 2 - 136#64, 32)])
+        (m := next) (by region) (by region)).trans value)
+    have code' := code .calculateNextWorkBody
+    rv_run code' 154
+    refine scale _ _ _ code uint table (by constructor <;> rv_fact) (by rv_fact) (by rv_fact) limit
+      ?_
+    rw [← sub_literal _ (b := 136) (c := 18446744073709551480) rfl] at target
+    rw [target, h]
+    rfl
+  · have some : params.interval - 1 < rest.length + 1 := by omega
+    have lead : 0 < params.interval := Nat.div_pos whole positive
+    rv_run code' 128
+    rw [quotient_small64 (by omega) (by omega) positive,
+      show params.targetTimespan / params.targetSpacing = params.interval from rfl,
+      back_steps lead period chain.1.small]
+    have code' := code .calculateNextWorkBody
+    rv_run code'
+    have lower : rest.length + 1 - params.interval < ((r 10, last) :: rest).length := by
+      rw [List.length_cons]
+      omega
+    rv_call leads_getAncestor host code (es := (r 10, last) :: rest)
+      (tip := Eq.trans (by rv_fact) (show r 10 = Branch.tip ((r 10, last) :: rest) from rfl))
+      with q' heap' changes' found
+    obtain ⟨a, older, below⟩ := first_entry (w := r 10) lead period start
+    rw [below, show Branch.tip ((a, first) :: older) = a from rfl] at found
+    have entry := chain.below (rest.length + 1 - params.interval)
+    rw [below] at entry
+    have ⟨shown, fixed⟩ := entry.1.fields
+    have bits := entry.1.bits
+    have limit : number heap' (r 2 - 168#64) 32 = params.powLimit :=
+      (number_changes changes' (by region)).trans ((number_changes (rs := [(r 2 - 136#64, 32)])
+        (m := next) (by region) (by region)).trans value)
+    have code' := code .calculateNextWorkBody
+    rv_run code'
+    rv_call leads_setCompact_plain host uint (bits := first.bits) with q'' heap'' changes''
+      ⟨result', target⟩
+    have limit : number heap'' (r 2 - 168#64) 32 = params.powLimit :=
+      (number_changes changes'' (by region)).trans limit
+    refine scale _ _ _ code uint table (by constructor <;> rv_fact) (by rv_fact) (by rv_fact) limit
+      ?_
+    rw [← sub_literal _ (b := 136) (c := 18446744073709551480) rfl] at target
+    rw [target, Bool.eq_true_of_ne_false h]
+    rfl
+
+set_option maxRecDepth 65536 in
+/-- `CalculateNextWorkRequired` returns the target after a period. The first
+header of the period is the one `interval - 1` blocks below the last. -/
+theorem leads_calculateNextWork (host : Host p lib cell m)
+    (code : Linked p CoreHeaderRV64.image m) (uint : Linked p CoreUintRV64.image m)
+    (link : (r 1).toNat % 2 = 0) (stack : Owned p.readable p.writable 16 (r 2 - 4576#64, 4576))
+    (table : PowParamsAt p (r 12) params m) (chain : BranchAt p ((r 10, last) :: rest) m)
+    (arg : r 11 = first.time.toBitVec.setWidth 64) (period : params.interval ≤ rest.length + 1)
+    (start : (last :: rest.headers)[params.interval - 1]? = some first) :
+    Leads p lib ⟨coreRV64CalculateNextWorkBase, r, m⟩
+      (Returned ⟨coreRV64CalculateNextWorkBase, r, m⟩ [(r 2 - 4576#64, 4576)] fun q _ =>
+        q 10 = (params.calculateNextWorkRequired last first).toBitVec.signExtend 64) := by
+  have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, cover, null⟩ := host
+  have ⟨shown, fixed⟩ := table.fields
+  have still := table.still
+  have ⟨shown'', fixed''⟩ := chain.1.fields
+  have bits := chain.1.bits
+  have code' := code .calculateNextWork
+  rv_run code'
+  simp only [flag_zero]
+  refine leads_branch (fun h => ?_) fun h => ?_
+  · rv_run code'
+    rv_run code'
+    rv_call leads_calculateNextWorkBody host code uint (last := last) (first := first)
+      (rest := rest) with q heap changes result
+    refine leads_tail rfl (by rv_fact) (by rv_keeps) (by region) ?_
+    rw [result, PowParams.calculateNextWorkRequired, h]
+    rfl
+  · rv_run code'
+    rv_run code'
+    rv_return
+    rw [PowParams.calculateNextWorkRequired, Bool.eq_true_of_ne_false h]
+    rfl
 
 end BtcLean.Impl.ISA.RV64.Chain
