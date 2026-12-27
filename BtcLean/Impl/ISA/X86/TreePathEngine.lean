@@ -24,9 +24,9 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (earlyVerdict earlyVerdict_rule versionOneScript)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Fees)
+open BtcLean.Impl.ISA.X86.Loop (Fees taken_covers)
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Impl.ISA.X86.WitnessTap (TapCaller lenient_flags tapBudget taproot_flag)
+open BtcLean.Impl.ISA.X86.WitnessTap (TapCaller TapReturned lenient_flags tapBudget taproot_flag)
 open BtcLean.Script (scriptCheck)
 open BtcLean.Script.Taproot (stripAnnex)
 
@@ -40,6 +40,47 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin} {ok : Bool}
+
+/-- For every spend by a script path of Taproot that ends before its script runs, Execute agrees
+with the full Script check on every engine that NewEngine returns. -/
+theorem TreeSupplies.agrees {J : Word → Prop} {vm pair main alt x : Word} {o : Word × Word}
+    {s : State} (g : TreeSupplies p lib H a fee I m tx.body base F need call extra most)
+    (h : TapReturned p live I J respond H a (34 * F + spare) m r f old fs ra wit items wcap key at_
+      flags ⟨coins.map Coin.output, i, tx⟩ vm pair main alt x o s)
+    (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = some ok)
+    (short : script.length < 2 ^ 31 ∧ 64 ≤ most ∧
+      (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
+    (rich : tapBudget H base (treeCost H call extra control) ≤ spare)
+    (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
+    (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
+    (right : coin.output.scriptPubKey.code.val = versionOneScript key)
+    (witness : tx.inputWitness i = (items.map Item.bytes).reverse) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have least := g.least
+  have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
+    g.toTapSupplies flags
+  have same := h.rested.carry h.wide
+  have opened := h.opened (taken_covers h.wide)
+  refine h.agrees (tall := need) (V := ok = true) g.toTapSupplies ?_ (earlyVerdict_rule split early)
+    (by omega) rich selected coined ordered left right witness
+  have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
+      (Loop.taken vm pair J) s.mem := {
+    input := opened.input
+    names := ⟨opened.names.2.1, opened.names.2.2.1, opened.names.1⟩
+    large := by
+      rw [opened.names.2.2.2, h.program]
+      exact opened.large
+    size := h.program
+    fixed := opened.fixed
+    flags := by
+      rw [opened.flags]
+      exact ⟨taproot_flag h.active.2, lenient_flags flags⟩
+    marks := ⟨opened.spend.version, opened.spend.mark⟩
+    split := split
+    short := short }
+  exact given.decides early (g.code.steady same) (g.build.steady same) (g.tree.steady same)
+    (g.leaf.steady same) cached (by omega)
 
 /-- For every spend by a script path of Taproot that ends before its script runs, NewEngine
 returns an engine, and Execute agrees with the full Script check. -/
@@ -59,28 +100,8 @@ theorem TreeSupplies.spends
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  have least := g.least
-  have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
-    g.toTapSupplies flags
-  refine h.spends (tall := need) (V := ok = true) g.toTapSupplies
-    (fun vm pair main alt q s ret opened same => ?_) (earlyVerdict_rule split early) (by omega)
-    rich selected coined ordered left right witness
-  have given : TreeGiven p vm i (r 0 + 2) wit key control script inputs items wcap most
-      (Loop.taken vm pair (WitnessTap.withCell r q I)) s.mem := {
-    input := opened.input
-    names := ⟨opened.names.2.1, opened.names.2.2.1, opened.names.1⟩
-    large := by
-      rw [opened.names.2.2.2, h.program]
-      exact opened.large
-    size := h.program
-    fixed := opened.fixed
-    flags := by
-      rw [opened.flags]
-      exact ⟨taproot_flag h.active.2, lenient_flags flags⟩
-    marks := ⟨opened.spend.version, opened.spend.mark⟩
-    split := split
-    short := short }
-  exact given.decides early (g.code.steady same) (g.build.steady same) (g.tree.steady same)
-    (g.leaf.steady same) cached (by omega)
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
+  exact ⟨vm, pair, main, alt, q, s, ret, g.agrees (h.returned ret) split early short rich selected
+    coined ordered left right witness⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTree

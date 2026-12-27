@@ -46,7 +46,5 @@ theorem TreeCalls.guarded (h : TreeCalls p lib H d most fee) :
   tweak I start key hash s e arg actual few full room :=
     weaken (h.tweak I start key hash s (unguard e) (slice arg) actual few full
       (room.trans guarded_le)) fun _ r => ⟨r.1, r.2.1, r.2.2.guarded⟩
-  errors I start s e image same :=
-    weaken (h.errors I start s (unguard e) image same) fun _ r => ⟨r.1, r.2.1, r.2.2.guarded⟩
 
 end BtcLean.Impl.ISA.X86

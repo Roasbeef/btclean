@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 761
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 779
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 Four further Lean files hold addresses and bytes that no generator
@@ -3102,9 +3102,31 @@ BIP143 hash.
 The BIP341 hash collects its message in a `bytes.Buffer`. On x86-64,
 [X86/BufferLinked](../../BtcLean/Impl/ISA/X86/BufferLinked.lean) proves the same
 two writers, `WriteOutPoint` and `binary.Write` for this buffer. The Taproot
-theorems take these facts through `BufferRuns`. The methods `Write` and
-`WriteByte` of the buffer are still contracts. On RV64 all calls with the buffer
-are contracts.
+theorems take these facts through `BufferRuns`. The buffer may lie in the heap or
+in the frame of the caller. On RV64 all calls with the buffer are contracts.
+
+[AmountImages](../../BtcLean/Impl/ISA/AmountImages.lean) binds what
+`binary.Write` needs for an `int64`: the type descriptor, the method `PutUint64`
+of the little-endian order and, on x86-64, two entries in the jump tables of
+`encoding/binary`. `calcHashInputAmounts` writes each amount this way.
+`AmountRuns` states the fact for x86-64, and X86/BufferLinked proves it. Core
+needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.AmountImages`.
+
+[GrowImages](../../BtcLean/Impl/ISA/GrowImages.lean) binds the code that makes a
+`bytes.Buffer` larger: `grow`, `growSlice` and the function that it defers. It
+also binds two runtime functions that they call, `memclrNoHeapPointers` and
+`gorecover`. Core needs no new image.
+Replay with `lake build BtcLean.Impl.ISA.GrowImages`.
+
+On x86-64, [X86/WriteLinked](../../BtcLean/Impl/ISA/X86/WriteLinked.lean) proves
+the methods `Write` and `WriteByte` of the buffer from entry to return, together
+with the growth of the slice. The writers above and the Taproot theorems take
+this fact through `WriteRuns`. `makeslice`, `growslice`, `memmove`,
+`memclrNoHeapPointers` and `gorecover` are contracts. The contract for
+`growslice` covers an append to a nil slice, and the new array has at most
+`2 * n + 8192` bytes for a request of `n` bytes. The proof assumes that the
+write barrier is off and that no allocation panics.
 
 [FinalDataImages](../../BtcLean/Impl/ISA/FinalDataImages.lean) binds
 `finalOpcodeData`, which returns the redeem script of a P2SH input to
@@ -3142,6 +3164,22 @@ On x86-64, [X86/TagHashRuns](../../BtcLean/Impl/ISA/X86/TagHashRuns.lean) proves
 outside the proof. So the caller assumes that each value in the map is the
 SHA-256 digest of its key. The lookup itself, the SHA-256 digest and the
 allocator are contracts. On RV64 the whole call is a contract.
+
+[X86/HashBRun](../../BtcLean/Impl/ISA/X86/HashBRun.lean) does the same for
+`chainhash.HashB`, which hashes the serialized annex. The Taproot theorems take
+the fact through `HashBRuns`. The allocator and `sha256.Sum256` are contracts.
+On RV64 the whole call is a contract.
+
+[X86/ModelTaprootTools](../../BtcLean/Impl/ISA/X86/ModelTaprootTools.lean) shows
+that one example memory meets the premises about the signature check. There the
+linked code of the wire writers, of `bytes.Buffer`, of `TaggedHash` and of
+`HashB` runs. The library of the example has no reply for these functions.
+
+[X86/InterfaceEqual](../../BtcLean/Impl/ISA/X86/InterfaceEqual.lean) proves
+`runtime.ifaceeq` for an error from `errors.New`. The commitment check uses it
+to recognize two errors of the key tweak. The function reads the type descriptor
+and compares two pointers, and it calls no other function. On RV64 the call is a
+contract.
 
 [CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
 `SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,

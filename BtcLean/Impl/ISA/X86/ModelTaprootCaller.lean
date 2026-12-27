@@ -137,8 +137,8 @@ theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
       exact few.1.trans_lt (by decide)
     hashes := (by decide : WitnessFixture.cache ledge ≠ 0)
     later := fun vm pair main alt q s ret => by
-      have done := (fetched_done ret).1
-      have same := e.carry done (J := Stored) fun _ => id
+      have done := e.rested (fetched_done ret).1
+      have same := done.carry (J := Stored) fun _ => id
       obtain ⟨_, u, before, first, asked, fetched, -, last, -, -⟩ := ret
       obtain ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, count, cached⟩ := table_place used (by omega) first asked
       obtain ⟨still, cached⟩ := fetch_place fetched cached

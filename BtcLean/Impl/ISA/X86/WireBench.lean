@@ -169,7 +169,7 @@ theorem step (b : Bench p H L w sp g depth I start first l cost msg m)
 theorem method (b : Bench p H L w sp g depth I start first l cost msg m) (user : Canonical p)
     (serves : w.Serves p lib H d I start) :
     UserSpan p.readable (w.tab + 24) 8 ∧ readLE m (w.tab + 24) 8 = w.kind.entry := by
-  obtain ⟨tab, o, owns, _ | ⟨fee, most, base⟩⟩ := w
+  obtain ⟨tab, o, owns, _ | ⟨fee, most⟩⟩ := w
   · exact ⟨user.read (b.desk.table.1.2.1.field 24 8 (by decide)), b.desk.table.2⟩
   obtain ⟨-, table, -⟩ := serves
   obtain rfl : tab = btcdAMD64WriterITabBase := b.desk.table
@@ -241,37 +241,36 @@ theorem write (serves : w.Serves p lib H d I start)
     exact bytes
   have paid := (b.room cash).trans (at_.room frame some')
   -- Both methods promise the same result.
-  have answers : Answers lib u fun t => Back u t ∧ t.regs 3 = 0 ∧
-      Wired p H { w with owns := [] } 32 w.kind.fee (msg ++ input) u t := by
+  have done : Served p lib (fun t => Back u t ∧ t.regs 3 = 0 ∧
+      Wired p H { w with owns := [] } 32 w.kind.fee (msg ++ input) u t) u := by
     clear next
-    obtain ⟨tab, o, owns, _ | ⟨fee, most, start'⟩⟩ := w
+    obtain ⟨tab, o, owns, _ | ⟨fee, most⟩⟩ := w
     · obtain ⟨sha, fee, calls⟩ := serves
       have answers := calls.write I start msg input u (at_.enter frame sha deep slots canonical)
         (by rw [sink]; exact lent.sink) short len enough (by rw [ptr]; exact read)
         (by rw [sink, ptr]; exact apart) given
-      refine ⟨answers.1, answers.2.1, fun t reply => ?_⟩
+      refine .call answers.1 answers.2.1 fun t reply => .done ?_
       obtain ⟨back, stream, e⟩ := answers.2.2 t reply
       rw [sink] at stream e
       exact ⟨back, (calls.silent u t at_.1.pc reply).1, stream, e⟩
     obtain ⟨text, -, calls⟩ := serves
-    obtain ⟨-, ptr', cap, holds⟩ := lent.sink
-    have answers := calls.write I start start' ptr' cap msg input u
-      (at_.enter frame text deep slots canonical) (by rw [sink]; exact holds) short paid len enough
+    obtain ⟨ptr', cap, holds⟩ := lent.sink
+    refine (calls.write I start ptr' cap msg input u (fun _ mem => mem) (fun _ _ => rfl)
+      (at_.enter frame text deep slots canonical) (by rw [sink]; exact holds) short paid
+      len enough
       (by rw [ptr]; exact read) (by
         rw [sink, ptr]
         change Port.parts _ _ = _ at same
         dsimp only [Port.parts] at same apart
-        rwa [← same, holds.holds.base, holds.holds.room] at apart) given
-    refine ⟨answers.1, answers.2.1, fun t reply => ?_⟩
-    obtain ⟨back, ok, took, e⟩ := answers.2.2 t reply
+        rwa [← same, holds.holds.base, holds.holds.room] at apart) given).mono
+      fun t ⟨back, ok, took, e⟩ => ?_
     rw [sink] at took e
     refine ⟨back, ok, ?_, ?_⟩
     · dsimp only [Port.Took]
       rwa [holds.holds.base, holds.holds.room]
     dsimp only [Port.seen, Port.parts]
     rwa [holds.holds.base, holds.holds.room]
-  refine .call answers.1 answers.2.1 fun t reply => ?_
-  obtain ⟨back, ok, took, e⟩ := answers.2.2 t reply
+  refine done.bind fun t ⟨back, ok, took, e⟩ => ?_
   refine next t (at_.back back) ok (b.pass at_ some' ⟨took, e.mono fun q mem => ?_⟩ avoid fits)
   rcases List.mem_append.mp mem with mem | mem
   · exact ⟨q, List.mem_append_left _ mem, .refl q⟩

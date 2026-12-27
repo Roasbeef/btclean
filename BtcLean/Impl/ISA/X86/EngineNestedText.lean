@@ -28,8 +28,7 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room spare ver depth copy : Nat} {sig pk redeem program : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {wit c : Word} {items : List Item}
-  {lib : Library}
-  {o : Word × Word}
+  {lib : Library} {o : Word × Word} {x : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- The program lies inside the input script, after the size of the redeem script, the version
@@ -64,7 +63,7 @@ theorem EngineBase.nested_at {j : Job}
     (w : WitnessArguments p I m r ctx wit items room)
     (long : 1000 < items.length → LongSupplies p lib H depth items.length copy)
     (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
-    (ret : BuiltWith true p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested true I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some (nestedWords at_.script c 0 program.length)) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (0, program))

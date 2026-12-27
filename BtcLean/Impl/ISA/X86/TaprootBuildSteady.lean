@@ -24,6 +24,8 @@ theorem BuildTools.steady {p : Permissions} {lib : Library} {H : GoHeap}
       texts := fun t mem => (h.verify.hash.texts t mem).steady same
       constants := fun t mem => (h.verify.hash.constants t mem).steady same
       types := fun k => (h.verify.hash.types k).steady same
+      buffer := h.verify.hash.buffer.widen (fun x mem => (same x mem).1) fun x mem =>
+        (same x mem).2
       wire := h.verify.hash.wire.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
       writers := h.verify.hash.writers.widen (fun x mem => (same x mem).1) fun x mem =>
         (same x mem).2
@@ -31,6 +33,7 @@ theorem BuildTools.steady {p : Permissions} {lib : Library} {H : GoHeap}
         (same x mem).2 }
     texts := fun t mem => (h.verify.texts t mem).steady same
     table := h.verify.table.steady same
+    annex := h.verify.annex.widen (fun x mem => (same x mem).1) fun x mem => (same x mem).2
     quiet := ⟨span_steady h.verify.quiet.1 same,
       (read_steady h.verify.quiet.1 same).trans h.verify.quiet.2⟩ }
   parse := { h.parse with

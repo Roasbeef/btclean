@@ -37,7 +37,7 @@ variable {p : Permissions} {H : GoHeap} {sp g base ret : Word} {depth top d k sl
 /-- An effect keeps the method table. -/
 theorem named (h : w.Named p H m) (e : GoEffect p writerAssert H sp rs cost m heap) :
     w.Named p H heap := by
-  obtain ⟨tab, o, owns, _ | ⟨fee, most, first⟩⟩ := w
+  obtain ⟨tab, o, owns, _ | ⟨fee, most⟩⟩ := w
   · exact e.tables _ h
   exact h
 

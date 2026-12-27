@@ -1,17 +1,16 @@
 import BtcLean.Impl.ISA.SliceArg
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TapTag
-import BtcLean.Impl.ISA.X86.BufferCalls
+import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # The calls of btcd's Taproot commitment check on x86-64
 
   Before the commitment check hashes two nodes of the tree, it collects them in a
   new slice and compares them with bytealg.Compare. The curve
-  arithmetic of the key tweak is in taprootOutputKeyFromTweak. At the end the
-  check compares its error with two known errors. The code of these functions
-  stays outside the proof. This module states what each call needs and what it
-  returns.
+  arithmetic of the key tweak is in taprootOutputKeyFromTweak. The code of these
+  functions stays outside the proof. This module states what each call needs and
+  what it returns.
 
   Checked claims:
   * The contract names the exact registers, ranges and results of each call.
@@ -67,14 +66,5 @@ structure TreeCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth most f
     key.length ≤ most → (key.length = 32 → s.regs 0 ≠ 0) → fee ≤ H.room s.mem →
     Answers lib s fun t => Back s t ∧ TweakReply 40 (tweaked key hash) (s.regs 4) t ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 88)] fee s.mem t.mem
-  /-- The comparison of two errors that both came from errors.New compares the
-  two pointers. -/
-  errors : ∀ (I : Word → Prop) (start : Memory) (s : State),
-    GoEnter p H depth 32 btcdAMD64InterfaceEqualBase btcdAMD64InterfaceEqual I start s →
-    Mapped btcdAMD64ErrTweakRangeBase btcdAMD64ErrTweakRange s.mem →
-    s.regs 0 = readLE s.mem btcdAMD64ErrTweakRangeBase 8 →
-    Answers lib s fun t => Back s t ∧
-      t.regs 0 &&& 0xff = (if s.regs 3 = s.regs 1 then 1 else 0) ∧
-      GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 24)] 0 s.mem t.mem
 
 end BtcLean.Impl.ISA.X86

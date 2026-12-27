@@ -89,7 +89,7 @@ theorem wrap_run (blocks : Blocks here text defer callee)
       exact field (112, 8, 8) (by field_mem))
     (at_.owned lent.kept.frame calls (by decide) own)).bind fun z ⟨ret, gift⟩ => ?_
   have gift := at_.gift lent.kept.frame some' gift (qs := []) fun _ mem => by cases mem
-  have bench := bench.restore new place.past lent gift
+  have bench := bench.restore new lent gift
   refine Served.block (blocks.leave (bench.forget (l' := [(64, 8, 0), (160, 8, _)]) (by
     refine List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_cons.mpr
       ⟨by field_mem, List.forall_mem_nil _⟩⟩)).kept code user enter.canonical (at_.back ret))

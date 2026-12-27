@@ -18,9 +18,9 @@ open BtcLean.Impl.ISA.SpendImages
 inductive Sink
   /-- A SHA-256 digest. -/
   | digest
-  /-- A bytes.Buffer that was allocated after the memory `base`. A write takes
-  at most `fee` from the heap, and the buffer holds at most `most` bytes. -/
-  | buffer (fee most : Nat) (base : Memory)
+  /-- A bytes.Buffer. A write takes at most `fee` from the heap, and the buffer
+  holds at most `most` bytes. -/
+  | buffer (fee most : Nat)
 
 namespace Sink
 
@@ -32,12 +32,12 @@ def entry : Sink → Word
 /-- What one write takes from the heap. -/
 def fee : Sink → Nat
   | .digest => 0
-  | .buffer fee _ _ => fee
+  | .buffer fee _ => fee
 
 /-- A message of `n` bytes is short enough. -/
 def Fits : Sink → Nat → Prop
   | .digest, n => n < 2 ^ 61
-  | .buffer _ most _, n => n ≤ most
+  | .buffer _ most, n => n ≤ most
 
 /-- The Write method lies at a canonical address. -/
 theorem entry_low (k : Sink) : k.entry.toNat < 2 ^ 47 := by

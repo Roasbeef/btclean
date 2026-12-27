@@ -2,9 +2,9 @@ import BtcLean.Impl.ISA.LoopList
 import BtcLean.Impl.ISA.LoopRedeem
 import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.X86.EngineBase
-import BtcLean.Impl.ISA.X86.EngineBuilt
 import BtcLean.Impl.ISA.X86.EngineCovers
 import BtcLean.Impl.ISA.X86.EngineRedeem
+import BtcLean.Impl.ISA.X86.EngineRested
 
 /-!
   # From NewEngine to btcd's script loop on x86-64
@@ -143,62 +143,30 @@ theorem returns
       exact ⟨vm, pair, main, alt, s, ret.built⟩
 
 variable (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
-  {hash : Bool} {g : Option ProgramWords} {o : Word × Word}
+  {hash : Bool} {g : Option ProgramWords} {o : Word × Word} {x : Word}
 include h
 
-/-- The inputs keep their values during NewEngine. -/
-theorem same (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
-    (word sig.length) at_.cap s g o) (x : Word) (mem : I x) : s.mem x = m x := by
-  obtain ⟨alive, away⟩ := h.inputs x mem
-  have one : ∀ j, j < 1 → x + BitVec.ofNat 64 j = x := fun j lt => by
-    obtain rfl : j = 0 := by omega
-    exact BitVec.add_zero x
-  have read := ret.data.kept x 1 ⟨by have := x.isLt; omega, fun j lt => (one j lt).symm ▸ alive⟩
-    fun j lt => (one j lt).symm ▸ away
-  have read : (s.mem x).setWidth 64 = (m x).setWidth 64 := by simpa [readLE] using read
-  simpa using congrArg (BitVec.setWidth 8) read
-
-omit h in
-/-- The four objects do not overlap. -/
-theorem separate (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
-    (word sig.length) at_.cap s g o) : Separate vm pair main alt := by
-  have data := ret.data
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, items, others, -⟩ := ret
-  have one : Span (roots live vm pair) vm 440 := data.engine.protectedSpan.mono fun _ => .inl
-  have two : Span (roots live vm pair) pair 48 := data.array.protectedSpan
-  have three : Span (withObject (roots live vm pair) main (24 * 1003)) main (24 * 1003) :=
-    items.protectedSpan
-  simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
-    or_false, forall_eq, List.Pairwise.nil, and_true, false_imp_iff, implies_true]
-  exact ⟨⟨(Apart.of_reads (data.array.apart data.engine.protectedSpan)).symm,
-      (Apart.of_reads (items.apart one)).symm,
-      (Apart.of_reads (others.apart (one.mono fun _ => .inl))).symm⟩,
-    ⟨(Apart.of_reads (items.apart two)).symm,
-      (Apart.of_reads (others.apart (two.mono fun _ => .inl))).symm⟩,
-    (Apart.of_reads (others.apart three)).symm⟩
-
 /-- The list of the engine holds both scripts. The inputs `K` of Execute are any that cover it. -/
-theorem listed_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm pair main alt r m
+theorem listed_in {K : Word → Prop} (ret : Rested hash I vm pair main alt r x m
       at_.script (word sig.length) at_.cap s g o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (cover : Covers vm pair I K) (k : Nat) (lt : k < 2) :
     ScriptAt p K s.mem pair k (given sig pk at_.script at_.cap r k).2.1
       (given sig pk at_.script at_.cap r k).2.2 (given sig pk at_.script at_.cap r k).1 := by
-  have data := ret.data
   have text {b cap : Word} {bytes : List UInt8}
       (source : ParseInput p live m old (r 14) b cap bytes)
       (span : Span I b bytes.length) : Span (Seen p K) b bytes.length ∧
         ∀ j (hj : j < bytes.length), s.mem (b + word j) = bytes[j].toBitVec :=
     ⟨⟨span.1, fun j hj => ⟨((source.access.lookup j hj).2.2.1.2 j hj).2,
         cover.old _ (span.2 j hj)⟩⟩,
-      fun j hj => (h.same ret _ (span.2 j hj)).trans (source.contents j hj)⟩
+      fun j hj => (ret.same _ (span.2 j hj)).trans (source.contents j hj)⟩
   have record (off : Nat) (fits : off + 24 ≤ 48) :
       Span (Seen p K) (pair + word off) 24 :=
     ⟨(arrival.list.read.field off 24 fits).1, fun j hj =>
       ⟨(arrival.list.read.field off 24 fits).2 j hj, cover.list _ (by
         have := hits_offset (a := pair) (n := 48) (i := off + j) (by omega)
         rwa [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this)⟩⟩
-  have lined : pair.toNat % 8 = 0 := data.array.2.2.1
+  have lined : pair.toNat % 8 = 0 := ret.lined.2.1
   have whole (v : Word) : word v.toNat = v := by rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have cases' : k = 0 ∨ k = 1 := by omega
   rcases cases' with rfl | rfl
@@ -206,7 +174,7 @@ theorem listed_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm pai
       text h.unlocking h.scripts.1⟩
     · change SliceAt s.mem (pair + word 0) at_.script (word sig.length) (word at_.cap.toNat)
       rw [whole, show pair + word 0 = pair from BitVec.add_zero pair]
-      exact data.unlocking
+      exact ret.unlocking
     · change sig.length < _
       have := h.short.1
       omega
@@ -214,13 +182,13 @@ theorem listed_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm pai
       text h.locking h.scripts.2⟩
     · change SliceAt s.mem (pair + 24) (r 0) (word pk.length) (word (r 1).toNat)
       rw [whole, ← h.size]
-      exact data.locking
+      exact ret.locking
     · change pk.length < _
       have := h.short.2
       omega
 
 /-- The list of the engine holds both scripts. -/
-theorem listed (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
+theorem listed (ret : Rested hash I vm pair main alt r x m at_.script
     (word sig.length) at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) (k : Nat) (lt : k < 2) :
     ScriptAt p (taken vm pair J) s.mem pair k (given sig pk at_.script at_.cap r k).2.1
@@ -228,12 +196,12 @@ theorem listed (ret : BuiltWith hash p live old fs vm pair main alt r m at_.scri
   h.listed_in ret arrival (taken_covers wide) k lt
 
 /-- The engine holds the transaction. The inputs `K` of Execute are any that cover it. -/
-theorem spending_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm pair main alt r m
+theorem spending_in {K : Word → Prop} (ret : Rested hash I vm pair main alt r x m
       at_.script (word sig.length) at_.cap s g o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (cover : Covers vm pair I K) :
     SpendGiven p ctx vm K s.mem (bif hash then 1 else 0) := by
   obtain ⟨-, index, cache, tx⟩ := ret.arguments
-  have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
+  have byte (x : Word) (seen : Seen p I x) : s.mem x = m x := ret.same x seen.2
   have moved : Spend.TxRead.SameHeader s.mem (r 7) (vm + 8) := fun k => by
     have lt := k.isLt
     refine Eq.trans ?_ (Spend.TxRead.Spans.keep byte
@@ -251,7 +219,7 @@ theorem spending_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm p
   have spans := h.spans.kept byte
   have body := moved.body.trans (h.spans.body byte)
   have even : (vm + 8).toNat % 8 = 0 := by
-    have : vm.toNat % 8 = 0 := ret.data.engine.2.2.1
+    have : vm.toNat % 8 = 0 := ret.lined.1
     rw [BitVec.toNat_add]
     change (vm.toNat + 8) % _ % 8 = 0
     omega
@@ -278,14 +246,14 @@ theorem spending_in {K : Word → Prop} (ret : BuiltWith hash p live old fs vm p
   exact at_.valid
 
 /-- The engine holds the transaction. -/
-theorem spending (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script
+theorem spending (ret : Rested hash I vm pair main alt r x m at_.script
     (word sig.length) at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) :
     SpendGiven p ctx vm (taken vm pair J) s.mem (bif hash then 1 else 0) :=
   h.spending_in ret arrival (taken_covers wide)
 
 /-- The engine is at the start of the first script that is not empty. -/
-private theorem engine_ready (ret : BuiltWith hash p live old fs vm pair main alt r m
+private theorem engine_ready (ret : Rested hash I vm pair main alt r x m
       at_.script (word sig.length) at_.cap s g o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (checker : SignatureChecker)
@@ -319,9 +287,8 @@ private theorem engine_ready (ret : BuiltWith hash p live old fs vm pair main al
   have flagged : readLE s.mem vm 4 = Spend.flagWord flags := by
     rw [flag, h.mask]
     rfl
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, items, others, data⟩ := ret
   exact {
-    lined := ⟨data.engine.2.2.1, items.2.2.1, others.2.2.1⟩
+    lined := ⟨ret.lined.1, ret.lined.2.2.1, ret.lined.2.2.2⟩
     read := arrival.engine.read
     write := arrival.engine.write
     fixed := arrival.fixed
@@ -337,7 +304,7 @@ private theorem engine_ready (ret : BuiltWith hash p live old fs vm pair main al
     tap := tap }
 
 /-- The memory holds the first state of the Script rule. -/
-private theorem holds_first (ret : BuiltWith hash p live old fs vm pair main alt r m
+private theorem holds_first (ret : Rested hash I vm pair main alt r x m
       at_.script (word sig.length) at_.cap s g o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
     (checker : SignatureChecker)
@@ -346,7 +313,7 @@ private theorem holds_first (ret : BuiltWith hash p live old fs vm pair main alt
       ⟨flags, .base, checker, (given sig pk at_.script at_.cap r k).1⟩
       ⟨vm, main, alt, pair, 2, k, (given sig pk at_.script at_.cap r k).2.1,
         (given sig pk at_.script at_.cap r k).2.2, 0⟩ 0 0 (.initial [] 0) s.mem := by
-  have apart := separate ret
+  have apart := ret.separate
   obtain ⟨-, sep, -, -, c0, c1, c2, count, -, -⟩ := ret.zeros
   obtain ⟨-, -, one, two⟩ := ret.headers
   have move (o x c : Word) (n : Nat) (eq : o + x = c) :
@@ -393,7 +360,7 @@ signature opcode may be in the first script. -/
 theorem called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
-    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+    (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem)
     (wide : ∀ x, I x → J x) (checker : SignatureChecker) {k : Nat}
     (first : k = if sig = [] then 1 else 0)
@@ -429,7 +396,7 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       subst first
       change Scan.Fresh s.mem (vm + 176) at_.script (word sig.length) (word at_.cap.toNat)
       rwa [whole]
-  obtain ⟨-, stack, -, thread, -, low, high, self, -⟩ := ret
+  have ⟨low, high⟩ := ret.zero
   have move (o x c : Word) {n : Nat} (eq : o + x = c) :
       readLE s.mem (vm + o + x) n = readLE s.mem (vm + c) n := by rw [BitVec.add_assoc, eq]
   have parses : Spend.Parses (given sig pk at_.script at_.cap r k).1 := by
@@ -460,16 +427,16 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       fun bare => bare t mem⟩
     extra := facts
     enough := rich }
-  have slot : s.regs 4 - 8 = a.sp + word 56 := h.call_slot (stack.trans (by rw [h.top]; bv_omega))
-  have still := h.call_off (ra := ra) arrival (stack.trans (by rw [h.top]; bv_omega))
+  have slot : s.regs 4 - 8 = a.sp + word 56 := h.call_slot (ret.top.trans (by rw [h.top]; bv_omega))
+  have still := h.call_off (ra := ra) arrival (ret.top.trans (by rw [h.top]; bv_omega))
   exact {
-    run := ⟨rfl, slot, thread, low, high⟩
+    run := ⟨rfl, slot, ret.thread, low, high⟩
     back := by
       change readLE (storeLE 8 s.mem (s.regs 4 - 8) ra) (a.sp + word 56) 8 = ra
       rw [slot]
       exact puts_new (m := s.mem) (sp := a.sp) (off := 56) (v := ra) (l := [(56, 8, ra)]) rfl
     canonical := h.link.2
-    self := self
+    self := ret.self
     callback := by
       refine (Spend.TxRead.Spans.keep (P := taken vm pair J) (fun x mem => still x ?_)
         (arrival.fixed (vm + 432, 8) (by simp [fixedWords]))).trans callback

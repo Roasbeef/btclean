@@ -64,13 +64,13 @@ theorem outpoint (h : Stage p H sp g depth I start o (Calls btcdAMD64WriteOutPoi
   have deep := env.deep
   have enter := h.run.enter (slots := 40) frame
     (env.texts (_, btcdAMD64WriteOutPoint) (by simp [texts])) deep (by decide)
-  refine (env.writers.outpoint I start start ptr cap msg _ s (fun _ => id) (fun _ _ => rfl) enter
+  refine (env.writers.outpoint I start ptr cap msg s (fun _ => id) (fun _ _ => rfl) enter
     s10
     ((env.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants])).now frame)
-    h.seat.locals.effect.grown ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_).bind
+    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [s11]
-    exact h.run.buffer frame deep (by decide) buffer
+    exact (h.run.buffer frame deep (by decide) buffer).held
   · have := h.short
     omega
   · rw [s14]
@@ -114,13 +114,13 @@ theorem output (h : Stage p H sp g depth I start o (Calls btcdAMD64WriteTxOutBas
   have deep := env.deep
   have enter := h.run.enter (slots := 40) frame
     (env.texts (_, btcdAMD64WriteTxOut) (by simp [texts])) deep (by decide)
-  refine (env.writers.output I start start ptr cap msg _ s (fun _ => id) (fun _ _ => rfl) enter s10
+  refine (env.writers.output I start ptr cap msg s (fun _ => id) (fun _ _ => rfl) enter s10
     ((env.constants (btcdAMD64WriterITabBase, btcdAMD64WriterITab) (by simp [constants])).now frame)
-    h.seat.locals.effect.grown ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_ ?_ ?_
+    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_ ?_ ?_
     ?_).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [s11]
-    exact h.run.buffer frame deep (by decide) buffer
+    exact (h.run.buffer frame deep (by decide) buffer).held
   · have := h.short
     rw [s14, record]
     omega

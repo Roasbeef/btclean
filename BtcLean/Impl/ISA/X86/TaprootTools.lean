@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.TaprootImages
-import BtcLean.Impl.ISA.X86.BufferCalls
 import BtcLean.Impl.ISA.X86.BufferRuns
 import BtcLean.Impl.ISA.X86.GoType
 import BtcLean.Impl.ISA.X86.ShaCalls
 import BtcLean.Impl.ISA.X86.TagRuns
 import BtcLean.Impl.ISA.X86.WireRuns
+import BtcLean.Impl.ISA.X86.WriteRuns
 
 /-!
   # The parts of the program that the BIP341 signature hash uses on x86-64
@@ -67,8 +67,8 @@ structure Tools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I 
   types : ∀ k : GoType, Constant p I start (k.base, k.image)
   /-- The allocator serves its calls. -/
   makes : GoType.Makes p lib H e
-  /-- The buffer serves its calls. -/
-  buffer : BufferCalls p lib H e most fee
+  /-- Every run of a method of the buffer appends its argument. -/
+  buffer : WriteRuns p lib H e most fee I start
   /-- The digest serves its calls. -/
   sha : ShaCalls p lib H e fee
   /-- Every run of a wire writer appends the bytes of its argument. -/
