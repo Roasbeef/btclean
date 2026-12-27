@@ -20314,5 +20314,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkMerkleRoot
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_stringCopy
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkBlock
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkWitness
 
 end Tests.AxiomAudit
