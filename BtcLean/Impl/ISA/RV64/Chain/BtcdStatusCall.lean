@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdIndexRead
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSetStatus
+import BtcLean.Impl.ISA.RV64.Chain.Go.Commit
 import BtcLean.Impl.ISA.RV64.Chain.Go.Fewer
 import BtcLean.Impl.ISA.RV64.Chain.Go.Narrow
 
@@ -35,14 +36,6 @@ private theorem covered_append {u v ws : List (Word × Nat)} (h : Covered u v) :
   rcases List.mem_append.mp mem with mem | mem
   · exact covered_front h s mem
   · exact ⟨s, List.mem_append_right _ mem, .refl⟩
-
-/-- Some ranges of a pool are a pool. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Go.Pool.sub (h : Pool G S A sp l hs m)
-    (sub : ∀ s ∈ ks, s ∈ hs) : Pool G S A sp l ks m where
-  able s mem := h.able s (sub s mem)
-  held s mem := h.held s (sub s mem)
-  mine s mem := h.mine s (sub s mem)
-  away s mem := h.away s (sub s mem)
 
 /-- `NodeStatus` reads a byte of the pool. -/
 theorem leads_readStatus (now : Now G S A sp depth w l new k m) (pool : Pool G S A sp l hs m)
