@@ -77,6 +77,9 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `chainView.FindFork` | btcd RV64 | [`leads_viewFork`](../BtcLean/Impl/ISA/RV64/Chain/BtcdViewRead.lean) |
 | `chainView.Contains` | btcd RV64 | [`leads_viewContains`](../BtcLean/Impl/ISA/RV64/Chain/BtcdViewRead.lean) |
 | `chainView.SetTip` | btcd RV64 | [`leads_viewSetTip`](../BtcLean/Impl/ISA/RV64/Chain/BtcdViewFill.lean) |
+| `blockIndex.LookupNode` | btcd RV64 | [`leads_indexLookup`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexRead.lean) |
+| `blockIndex.NodeStatus` | btcd RV64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexRead.lean) |
+| `blockIndex.AddNode` | btcd RV64 | [`leads_indexAdd`](../BtcLean/Impl/ISA/RV64/Chain/BtcdIndexAdd.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |

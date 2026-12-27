@@ -20090,6 +20090,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewContains
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewSetTip
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeLock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_writeUnlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexLookup
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexStatus
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_indexAdd
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_initNode
 
 /-! ## Block structure in btcd on RV64 -/
