@@ -1,0 +1,151 @@
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoState
+
+/-!
+  # The calls of `DisconnectTip` on x86-64
+
+  Checked claims:
+  * `UndoKept.call`: a call keeps the registers and the variables of the program.
+  * `leads_undoCall`, `leads_undoBare`: a call of a function of the node in the state of
+    `DisconnectTip`, with and without a range of the program.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Chain
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Chain hiding callStack CallReady TipHost UndoCalls UndoEntry TipRun
+  TipState TipReady TipTurns TipDoes
+open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
+open BtcLean.Impl.ISA.Symbolic
+open Wide
+
+variable {p : Permissions} {lib : Library} {H : Heap (UserData p)} {C : TipRest H}
+  {K : ChainPlace} {T : TipPlace} {fs d e s pc ret : Word} {c most n : Nat}
+  {m0 m mid heap : Memory} {r u q : Nat → Word} {g : Flags} {i : Stage} {V W : ChainView}
+  {R ts us own as X bs : List (Word × Nat)} {xs : List Word} {f f' : TipPhase}
+  {post : State → Prop} {out : TipPhase → TipClaim} {good : (Nat → Word) → Prop}
+
+/-- What stays the same across the calls of the program: the registers of the frame, the tip `e`,
+the block `s`, the pool and the variables with the two arguments. -/
+structure UndoKept (K : ChainPlace) (T : TipPlace) (r : Nat → Word) (e s : Word)
+    (u : Nat → Word) (heap : Memory) : Prop where
+  /-- The frame pointer. -/
+  frame : u 5 = r 4 - 8#64
+  /-- The tip. -/
+  tip : u 12 = e
+  /-- The block. -/
+  block : u 3 = s
+  /-- The pool for the transactions of disconnected blocks. -/
+  pool : u 15 = T.pool
+  /-- The direction flag. -/
+  forward : Forward u
+  /-- The `Chainstate`. -/
+  state : readLE heap (r 4 - 720#64) 8 = K.state
+  /-- The address of the transactions of the block. -/
+  body : readLE heap (r 4 - 728#64) 8 = s + 16#64
+  /-- The verdict. -/
+  verdict : readLE heap (r 4 - 736#64) 8 = T.verdict
+
+/-- The variables survive a step that keeps them. -/
+theorem UndoKept.copied (h : UndoKept K T r e s u mid) (saves : Keeps saved q u)
+    (df : Forward q) (copy : Copy mid heap (r 4 - 760#64) (r 4 - 760#64) 64) :
+    UndoKept K T r e s q heap := by
+  obtain ⟨u5, u12, u3, u15, _, one, two, three⟩ := h
+  exact ⟨by x_fact, by x_fact, by x_fact, by x_fact, df, by x_fact, by x_fact, by x_fact⟩
+
+/-- The two other saved registers of the program have the same values. -/
+def UndoMore (q u : Nat → Word) : Prop := q 13 = u 13 ∧ q 14 = u 14
+
+/-- A call keeps them. -/
+theorem UndoMore.of (saves : Keeps saved q u) : UndoMore q u :=
+  ⟨by x_fact, by x_fact⟩
+
+/-- The stack of a callee. -/
+theorem undo_stack (u4 : u 4 = r 4 - 768#64) : callStack 1044480 u = undoDeep r := by
+  rw [callStack, u4, undoDeep, Prod.mk.injEq]
+  exact ⟨by bv_decide, rfl⟩
+
+/-- The stack below the frame, from the base of the stack of the function. -/
+theorem undo_below (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e) :
+    Owned (reads p) (writes p) 16 (r 4 - 1048568#64, 1047808) := by
+  have base : r 4 + 8#64 - BitVec.ofNat 64 1048576 = r 4 - 1048568#64 := by bv_decide
+  have all := entry.ready.stack
+  rw [base] at all
+  change Owned (reads p) (writes p) 16 (r 4 - 1048568#64, 1048568) at all
+  region
+
+/-- The return address of a callee and its stack. -/
+theorem undo_callee (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
+    (u4 : u 4 = r 4 - 768#64) :
+    Shown (reads p) 8 (u 4, 8) ∧
+      Owned (reads p) (writes p) 16 (u 4 + 8#64 - BitVec.ofNat 64 1044480, 1044480 - 8) := by
+  have below := undo_below entry
+  have base : u 4 + 8#64 - BitVec.ofNat 64 1044480 = r 4 - 1045240#64 := by
+    rw [u4]
+    bv_decide
+  rw [base, u4]
+  change _ ∧ Owned (reads p) (writes p) 16 (r 4 - 1045240#64, 1044472)
+  exact ⟨by region, by region⟩
+
+private theorem returned (x : Word) : x - 768#64 + 8#64 = x - 760#64 := by bv_decide
+
+/-- The program calls a function and lends it the ranges `X`. -/
+theorem leads_undoCall (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
+    (state : UndoState p lib H C K T fs r m i V R ts us f W (as ++ (X ++ bs)) n mid)
+    (kept : UndoKept K T r e s u mid) (low : undoLow r ∈ as ++ bs)
+    (u4 : u 4 = r 4 - 768#64) (back : readLE mid (r 4 - 768#64) 8 = ret) (link : Canonical ret)
+    (enough : n + c ≤ undoRoom c most)
+    (call : ∀ V' R', Calm K W V' → TipReady p H C K m0 c f i V' R' X u mid →
+      TipTurns p lib H C K c i V' R' X pc u g mid fs out)
+    (off : ∀ f' q E heap, out f' q E heap → E.Pairwise Apart)
+    (next : ∀ f' q g' E heap, q 4 = r 4 - 760#64 → UndoKept K T r e s q heap → UndoMore q u →
+      UndoState p lib H C K T fs r m i V R ts us f' W (as ++ (E ++ bs)) (n + c) heap →
+        out f' q E heap → Settled H (as ++ bs) mid heap →
+          Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
+    Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
+  obtain ⟨tip, reason⟩ := state
+  have form : (as ++ (X ++ bs)) ++ verdictParts T.verdict us =
+      as ++ (X ++ (bs ++ verdictParts T.verdict us)) := by simp
+  rw [form] at tip
+  have at_ : readLE mid (u 4) 8 = ret := by rw [u4]; exact back
+  have ⟨top, deep⟩ := undo_callee entry u4
+  refine leads_tipCall tip entry.ready.later (undo_stack u4) (at_ ▸ link) top kept.forward
+    deep entry.ready.room enough call off
+    fun f' q g' E heap q4 saves df state result settled _ => ?_
+  have form : (as ++ (E ++ bs)) ++ verdictParts T.verdict us =
+      as ++ (E ++ (bs ++ verdictParts T.verdict us)) := by simp
+  rw [← form] at state
+  have q4' : q 4 = r 4 - 760#64 := by rw [q4, u4, returned]
+  have used : Settled H (as ++ bs) mid heap := settled.mono fun q mem => by
+    simp only [List.mem_cons, List.mem_append] at mem ⊢
+    tauto
+  rw [at_]
+  exact next f' q g' E heap q4' (kept.copied saves df (used.copies _ low)) (.of saves)
+    ⟨state, reason.settled (settled.mono fun q mem => by simp [mem])⟩ result used
+
+/-- The program calls a function that gets no range of the program. -/
+theorem leads_undoBare (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
+    (state : UndoState p lib H C K T fs r m i V R ts us f W own n mid)
+    (kept : UndoKept K T r e s u mid) (low : undoLow r ∈ own)
+    (u4 : u 4 = r 4 - 768#64) (back : readLE mid (r 4 - 768#64) 8 = ret) (link : Canonical ret)
+    (enough : n + c ≤ undoRoom c most)
+    (call : ∀ V' R', Calm K W V' → TipReady p H C K m0 c f i V' R' [] u mid →
+      TipDoes p lib H C K c f' i V' R' [] pc u g mid fs (Again [] good))
+    (next : ∀ q g' heap, q 4 = r 4 - 760#64 → UndoKept K T r e s q heap → UndoMore q u →
+      UndoState p lib H C K T fs r m i V R ts us f' W own (n + c) heap → good q →
+        Settled H own mid heap →
+          Leads p lib ⟨ret, q, g', heap, fs⟩ post) :
+    Leads p lib ⟨pc, u, g, mid, fs⟩ post := by
+  have at_ : readLE mid (u 4) 8 = ret := by rw [u4]; exact back
+  have ⟨top, deep⟩ := undo_callee entry u4
+  refine leads_tipBare state.1 entry.ready.later (undo_stack u4) (at_ ▸ link) top kept.forward
+    deep entry.ready.room enough call fun q g' heap q4 saves df next' result settled _ => ?_
+  have q4' : q 4 = r 4 - 760#64 := by rw [q4, u4, returned]
+  have used : Settled H own mid heap :=
+    settled.mono fun q mem => .tail _ (List.mem_append_left _ mem)
+  rw [at_]
+  exact next q g' heap q4' (kept.copied saves df (used.copies _ low)) (.of saves)
+    ⟨next', state.2.settled (settled.mono fun q mem => .tail _ (List.mem_append_right _ mem))⟩
+    result used
+
+end BtcLean.Impl.ISA.X86.Chain

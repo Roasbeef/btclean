@@ -1063,6 +1063,8 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipRun
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipState
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipStep
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoBlank
+import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCall
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoEntry
 import BtcLean.Impl.ISA.X86.Chain.Tip.UndoFrame

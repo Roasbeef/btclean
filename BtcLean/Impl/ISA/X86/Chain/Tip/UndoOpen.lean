@@ -86,7 +86,7 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
     (next : ∀ q g heap s, q 4 = r 4 - 760#64 → q 5 = r 4 - 8#64 → q 12 = e → q 15 = T.pool →
       q 0 = s → Forward q → readLE heap (r 4 - 720#64) 8 = K.state →
       readLE heap (r 4 - 736#64) 8 = T.verdict → Owned (reads p) (writes p) 16 (s, 128) →
-      H.block heap s 128 →
+      H.block heap s 128 → (∀ b ∈ undoParts r, Apart (s, 128) b) →
       UndoState p lib H C K T fs r m i V R ts ts ⟨V.active, none, none, []⟩ V
         ((s, 128) :: undoParts r) (units 128) heap →
         Leads p lib ⟨coreAMD64DisconnectTipBase + 103#64, q, g, heap, fs⟩ post) :
@@ -132,6 +132,9 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   obtain ⟨a, q0⟩ : ∃ a, q 0 = a := ⟨_, rfl⟩
   rw [q0] at grant
   have own : Owned (reads p) (writes p) 16 (a, 128) := granted_own (p := user p) grant
+  have fresh := unused_grant grant
+  have far : ∀ b ∈ undoParts r, Apart (a, 128) b := fun b mem =>
+    fresh.apart (state.owned (List.mem_append_left _ mem))
   have low' : Part (u 4 + 18446744073709547520#64, 4096) (undoDeep r) := by
     rw [u4]
     region
@@ -139,7 +142,7 @@ theorem leads_undoOpen (entry : UndoEntry p lib H C K T fs c most m0 r m i V R t
   have slots : Copy heap out (r 4 - 760#64) (r 4 - 760#64) 64 :=
     step.copy (state.owned (b := undoLow r) (by simp))
       (List.forall_mem_singleton.mpr (by rw [u4]; region))
-  refine next q _ out a u4' u5' u12' u15' q0 ‹Forward q› (by x_fact) (by x_fact) own grant.live
+  refine next q _ out a u4' u5' u12' u15' q0 ‹Forward q› (by x_fact) (by x_fact) own grant.live far
     ⟨state.grant grant same (List.forall_mem_singleton.mpr low'), ?_⟩
   exact reason.settled (run.still (as := undoParts r) (X := []) step (by simp)
     (List.forall_mem_singleton.mpr (.inl low')))
