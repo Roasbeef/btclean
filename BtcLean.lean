@@ -329,6 +329,13 @@ import BtcLean.Impl.ISA.RV64.Chain.WitnessProgram.Words
 import BtcLean.Impl.ISA.RV64.Chain.WitnessProgram.Test
 import BtcLean.Impl.ISA.RV64.Chain.WitnessProgram.Copy
 import BtcLean.Impl.ISA.RV64.Chain.WitnessProgram
+import BtcLean.Impl.ISA.RV64.Chain.TempPlace
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps.Saved
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps.Site
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps.Start
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps.Build
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps.Count
+import BtcLean.Impl.ISA.RV64.Chain.WitnessSigOps
 import BtcLean.Impl.ISA.RV64.Chain.SizePrefix
 import BtcLean.Impl.ISA.RV64.Chain.Constant
 import BtcLean.Impl.ISA.RV64.Chain.LengthFrame

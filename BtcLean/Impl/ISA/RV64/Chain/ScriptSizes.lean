@@ -12,6 +12,7 @@ Checked claims:
 * `size_word`: the code gets the size of contents in a block.
 * `ends_apart`, `walk_empty`: a walk is at the end of a script exactly when no
   byte is left.
+* `size_field`: a stored size field has its value.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -51,5 +52,16 @@ theorem size_word {n : Nat} (small : n < 2 ^ 31) :
   rw [BitVec.ofNat_add, BitVec.add_assoc,
     show BitVec.ofNat 64 29 + 18446744073709551587#64 = 0#64 by decide, BitVec.add_zero]
   exact sext_word small
+
+/-- A word with a size field. -/
+theorem size_field {n : Nat} (small : n < 2 ^ 30) :
+    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 (if n ≤ 28 then n else n + 29) >>> 0)) =
+      BitVec.ofNat 64 (if n ≤ 28 then n else n + 29) := by
+  have fit : (if n ≤ 28 then n else n + 29) < 2 ^ 32 := by split <;> omega
+  generalize (if n ≤ 28 then n else n + 29) = k at fit
+  rw [BitVec.ushiftRight_zero]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
 
 end BtcLean.Impl.ISA.RV64.Chain
