@@ -12631,3 +12631,5 @@ import BtcLean.Impl.ISA.X86.CacheVerifySchnorrBelow
 import BtcLean.Impl.ISA.X86.CheckSchnorrCached
 import BtcLean.Impl.ISA.RV64.CoreVerifyBytes
 import BtcLean.Impl.ISA.X86.CheckSigVerifyBytes
+import BtcLean.Impl.ISA.X86.SigCacheKeys
+import BtcLean.Impl.ISA.X86.SigCacheTapChecks
