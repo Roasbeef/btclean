@@ -151,8 +151,8 @@ theorem Asked.runs_any (H : Asked A lib e depth fee turn copy)
   by_cases one : A.program.length = 20
   · exact (key_runs H S ⟨a10, a11, a12⟩ one).mono done
   by_cases two : A.program.length = 32
-  · exact hash_runs H S ⟨a10, a11, a12⟩ two done fun u x rest items big => many u x rest items big
-  two
+  · exact hash_runs H S ⟨a10, a11, a12⟩ two done fun u x rest items big =>
+      many u x rest items big two
   have code := S.code H.code
   obtain ⟨_, r, m⟩ := t
   obtain ⟨pc, stack, thread, P⟩ := S

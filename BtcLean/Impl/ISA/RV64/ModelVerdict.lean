@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.EnginePushInvalid
 import BtcLean.Impl.ISA.RV64.EngineSpendAgrees
+import BtcLean.Impl.ISA.RV64.LoopRowsLibrary
 import BtcLean.Impl.ISA.RV64.ModelIssue
 import BtcLean.Impl.ISA.RV64.ModelSpend
 import BtcLean.Impl.ISA.RV64.ModelTaproot
@@ -24,12 +25,14 @@ import BtcLean.Impl.ISA.RV64.ModelTaproot
     spends of 32-byte programs are left out, because their signature hash covers all spent
     outputs.
   * The scripts may end inside a push. Both have at most 10,000 bytes, and the witness has at
-    most 1000 items. For a Taproot spend each item has at most 10,000 bytes.
+    most 2,000 items. So a P2WSH script can also start with more items than the stack may hold
+    after an opcode. For a Taproot spend each item has at most 10,000 bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.Loop (LongSupplies)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime (library fetchBase)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -99,6 +102,25 @@ theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk
 variable {coins : List Coin} {tx : Tx} {coin : Coin} {methods : List Word} {k below call most
   more : Nat} {n rows row method out : Word}
 
+/-- The runtime of the example moves the table of the main stack for a long witness. -/
+theorem long_things (l : c.Fits) : LongSupplies permissions (library arena) arena.strict 0x2000 0
+    128 (c.things c.items.length).length :=
+  Runtime.long_supplies usable (by decide) (by
+    rw [things_length]
+    exact l.items.trans_lt (by decide))
+
+/-- The heap of the example is large enough for a version-zero program with such a witness. -/
+theorem long_budget (l : c.Fits) : witnessBudget arena.strict fee 24000 +
+    Loop.longBudget fee 128 (c.things c.items.length).length ≤ rest := by
+  have few := l.items
+  have cheap : witnessBudget arena.strict fee 24000 + 10000000 + fee ≤ rest := by decide
+  rw [things_length]
+  unfold Loop.longBudget
+  generalize witnessBudget arena.strict fee 24000 = price at cheap ⊢
+  generalize fee = turn at cheap ⊢
+  generalize rest = most at cheap ⊢
+  omega
+
 /-- NewEngine and Execute on the example, for a caller with or without a source of spent
 outputs. The relation `answers` holds the answers of the runtime after the allocations. -/
 theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh = true)
@@ -116,7 +138,11 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
       respond arena.strict (seat 0x3000) (10000 * fee + rest) c.start
       (passing c flags ctx.amount.toBitVec link purse object) root 0xc000 (word c.sig.length)
       (word c.sig.length) n row method out ctx (c.things c.items.length) 32 inner fee 0x2000 24000
-      rest below call most more)
+      rest below call most more ∧ (1000 < (c.things c.items.length).length →
+        ∃ d rate, LongSupplies permissions (library arena) arena.strict 0x2000 d rate
+          (c.things c.items.length).length ∧ taprootBudget arena.strict fee call more 24000
+            ((c.things c.items.length).map Multisig.Item.bytes).reverse +
+              3 * (c.things c.items.length).length * rate ≤ rest))
     (leads : ∀ s t, answers s t → Leads permissions respond methods s t) :
     Agrees permissions (library arena) respond methods
       (passing c flags ctx.amount.toBitVec link purse object) c.start root
@@ -212,10 +238,9 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     even rfl rfl witness (by decide) (by omega)
     ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
   exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
-    (by rw [things_length]; exact l.items.trans (by decide)) (hash_caller (ctx := ctx) l rfl)
-    (by decide) (by decide) ordered selected spent rfl pk
-    (fun a b => empty ⟨a, b⟩) given_ tap
-    leads
+    (fun _ _ => ⟨0, 128, long_things l, long_budget l⟩)
+    (hash_caller (ctx := ctx) l rfl)
+    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩) given_ tap leads
 
 /-- NewEngine and Execute on the example, against the full Script check. The caller gives no
 source of spent outputs. -/
@@ -255,7 +280,11 @@ theorem every_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
   exact asked_example l paired even body ordered spent pk witness rfl (sourcing_placed l) le_rfl
     (fun _ _ => .inl) (.inr ⟨source_given l, fun _ _ => .inr⟩)
     (fun on => ⟨by decide, taproot_caller l rfl outs.symm paid pk many (short on) (by decide)
-      (by decide)⟩)
+      (by decide), fun _ => ⟨0, 128, long_things l, by
+        rw [things_bytes]
+        refine le_trans (Nat.add_le_add_left ?_ _) (taproot_budget (short on))
+        rw [things_length]
+        exact Nat.mul_le_mul_right 128 (Nat.mul_le_mul_left 3 l.items)⟩⟩)
     fun _ _ given_ => given_.elim .of_rest (.of_sourced (by decide))
 
 /-- The scene for input `i` of the transaction `tx`, which spends the output of `coin`. The
@@ -271,7 +300,7 @@ theorem every_spend {i : Nat} {input : TxIn} (limits : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (sig : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val.length ≤ 10000)
-    (few : (tx.inputWitness i).length ≤ 1000)
+    (few : (tx.inputWitness i).length ≤ 2000)
     (size : (tx.inputWitness i).flatten.length ≤ 2 ^ 40)
     (short : Taproots flags coin.output.scriptPubKey.code.val →
       ∀ x ∈ tx.inputWitness i, x.length ≤ 10000)

@@ -22,6 +22,7 @@ theorem sample_fits : sample.Fits where
   scene := ⟨⟨by decide, by decide, by decide, by decide⟩, rfl, by decide, by decide, by decide,
     by decide⟩
   items := rfl
+  count := by decide
   args := by decide
   script := by decide
   annex := by decide

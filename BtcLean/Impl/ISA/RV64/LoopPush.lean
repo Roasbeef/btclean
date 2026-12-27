@@ -77,7 +77,8 @@ private theorem data_table : ∀ i : Fin 79, leaf (UInt8.ofNat i) = 94 ∧
     Opcode.ofByte (UInt8.ofNat i) = .pushData ∧
     (landing (UInt8.ofNat i)).2.lookup 6 = some (wide (UInt8.ofNat i)) := by decide +kernel
 
-private theorem data_opcode (small : op.toNat ≤ 78) : leaf op = 94 ∧
+/-- The opcodes of the data pushes. The switch leaves the opcode in register 6. -/
+theorem data_opcode (small : op.toNat ≤ 78) : leaf op = 94 ∧
     Opcode.ofByte op = .pushData ∧ (landing op).2.lookup 6 = some (wide op) := by
   have := data_table ⟨op.toNat, by omega⟩
   rwa [UInt8.ofNat_toNat] at this
@@ -89,7 +90,7 @@ theorem data_rule (ctx : Context) (small : op.toNat ≤ 78) :
   exact ⟨rfl, fun _ _ _ => rfl⟩
 
 /-- The block of the data pushes takes the first copy of the code for OP_0. -/
-private theorem data_fork {p : Permissions} {r : Nat → Word} {sp : Word}
+theorem data_fork {p : Permissions} {r : Nat → Word} {sp : Word}
     (image : Text.Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode m)
     (run : TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size)
     (stack : r 2 = sp) (write : Span p.writable sp 152) (align : sp.toNat % 8 = 0) :

@@ -185,8 +185,8 @@ theorem fixed (h : Arrival p H a g I vm pair main alt m) :
 /-- The words that an opcode may change do not overlap. -/
 theorem cells_apart
     (apart : Separate vm pair main alt) {pl : Place} (engine : pl.vm = vm)
-    (one : pl.main = main) (two : pl.alt = alt) (three : pl.rows = 1003) :
-    (Loop.cells pl 0 0 .base).Pairwise Apart := by
+    (one : pl.main = main) (two : pl.alt = alt)
+    (three : pl.rows = 1003) : (Loop.cells pl 0 0 .base).Pairwise Apart := by
   have pairwise := apart
   simp only [Separate, List.pairwise_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
     or_false, forall_eq] at pairwise

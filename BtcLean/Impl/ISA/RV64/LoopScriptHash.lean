@@ -26,26 +26,28 @@ open BtcLean.Script (isPayToScriptHash isPushOnly verifyScript witnessProgram? e
 set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {w : Turn} {s : State}
-  {spare big : Nat} {F : (Word → Prop) → Memory → Prop} {Good : List (List UInt8) → Prop}
+  {spare big : Nat} {ex : List (Word × Nat)} {F : (Word → Prop) → Memory → Prop}
+  {Good : List (List UInt8) → Prop}
   {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- The loop from the first script that is not empty. -/
 theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
-    (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
+    (E : Ending j lib S spare ex F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
     (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S (nextIndex S 0 2)) w link s)
-    (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (facts : F w.I s.mem)
+    (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (facts : F w.I s.mem) (free : Widens j w ex)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
     (copy : ∀ n ≤ 1000, j.H.charge (24 * n) ≤ big) (rich : redeemBudget j S spare big ≤ w.spare) :
-    Served j.p lib (Exited (Job.at_ j S (nextIndex S 0 2)) w link
-      (RedeemedBy Rule j.ctx (S 1).1 (evalList j.ctx [(S 0).1] [])) s.mem) s := by
+    Served j.p lib (Over (Job.at_ j S (nextIndex S 0 2)) w link
+      (ex ++ stretchWords (Job.at_ j S (nextIndex S 0 2)) w)
+        (RedeemedBy Rule j.ctx (S 1).1 (evalList j.ctx [(S 0).1] [])) s.mem) s := by
   by_cases none : (S 0).1 = []
   swap
   · have eq : nextIndex S 0 2 = 0 := ite_eq_right fun yes => none yes.2
     rw [eq] at h ⊢
     exact input_exits (N 0 (by decide)) (N 1 (by decide)) E T P left first top h fresh none facts
-      cap records copy rich
+      free cap records copy rich
   have eq : nextIndex S 0 2 = 1 := ite_eq_left ⟨by decide, none⟩
   rw [eq] at h ⊢
   have bad : ¬RedeemedBy Rule j.ctx (S 1).1 (evalList j.ctx [(S 0).1] []) := by
@@ -59,7 +61,7 @@ theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     rw [fresh.2]
     exact List.length_pos_iff.mpr P.some) h).mono fun t out => ?_
   rcases out with ⟨_, _, broke⟩ | ⟨w1, good, _⟩
-  · exact broke.exits bad
+  · exact (broke.exits bad).wider (fun _ => List.mem_append_right _) Iff.rfl
   rw [fresh.1, fresh.2] at good
   have passes : evalList j.ctx [(S 1).1] [] = .ok w1.st.stack := by
     rw [evalList]
@@ -68,12 +70,12 @@ theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
 
 /-- Execute returns the verdict of the three scripts. -/
 theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
-    (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
+    (E : Ending j lib S spare ex F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
     (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j S (nextIndex S 0 2)) w link s)
-    (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (facts : F w.I s.mem)
+    (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (facts : F w.I s.mem) (free : Widens j w ex)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
     (copy : ∀ n ≤ 1000, j.H.charge (24 * n) ≤ big) (rich : redeemBudget j S spare big ≤ w.spare) :
     Served j.p lib (Returned j w link
@@ -96,10 +98,11 @@ theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     have := read_part list (read.field 128 40 (by decide)).1 (off := 16) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans cap
-  exact (hash_exits N E T P left first top round fresh facts1 cap1 records copy rich).bind
+  exact (hash_exits N E T P left first top round fresh facts1 free cap1 records copy rich).bind
       fun t L =>
-    Served.block (returns (j := Job.at_ j S (nextIndex S 0 2)) own before top writes ready saved
-      L.pc L.stack L.thread L.verdict L.spent)
+    Served.block ((Widens.next (ctx := (Job.at_ j S (nextIndex S 0 2)).ctx)
+      (pl := (Job.at_ j S (nextIndex S 0 2)).pl) free rfl).returns
+        (j := Job.at_ j S (nextIndex S 0 2)) own before top writes ready saved L)
       fun _ done => .done ⟨done.pc, done.stack, done.thread, done.verdict, done.spent⟩
 
 /-- Execute accepts a P2SH input exactly if the consensus rule does. The input has
@@ -124,7 +127,7 @@ theorem execute_scriptHash {ctx : SpendContext} {witness : List (List UInt8)}
     Served j.p lib (Returned j w link
       (verifyScript j.ctx.flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
   have done := execute_redeemed N (alone_ends T P first R) T P (fun _ _ => trivial) own first
-    top h fresh plain cap records copy rich
+    top h fresh plain (.inl rfl) cap records copy rich
   rw [redeemedBy_alone] at done
   have base := T.base.1
   obtain ⟨⟨flags, version, check, script⟩, eq⟩ : ∃ c, j.ctx = c := ⟨_, rfl⟩

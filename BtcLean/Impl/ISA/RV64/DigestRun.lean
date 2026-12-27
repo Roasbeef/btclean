@@ -425,7 +425,7 @@ theorem digest_run {j : Job} {op : UInt8} (code : TextAccess j.p base img.size �
   have finish (cost : Nat) (le : cost ≤ j.fee) (at_ : Word) (t : State) (pc : t.pc = r 1)
       (sp : t.regs 2 = f + word q.size) (g : t.regs 27 = v.g)
       (spent : GoSpent j.H (f + word q.size)
-        (spots j.pl.vm j.pl.main j.pl.rows (f + word (q.size + 8)) 40)
+      (spots j.pl.vm j.pl.main j.pl.rows (f + word (q.size + 8)) 40)
         cost m t.mem)
       (answer : Answer (ground j v m) m (hashStack hash (items.map Item.bytes)) (t.regs 10) t.mem) :
       Back ⟨at_, r, m⟩ t ∧ Loop.StackAfter j v m (hashStack hash v.st.stack) (t.regs 10) t.mem := by

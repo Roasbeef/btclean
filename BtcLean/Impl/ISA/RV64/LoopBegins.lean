@@ -147,7 +147,7 @@ theorem Verified.begins
       ⟨e.read.1, amount.mono fun _ => .inl⟩,
       ⟨_, _, T.index, count, le_rfl, size62⟩,
       ⟨kept.1, kept.2.1, kept.2.2.1, fun y mem => item_kept (kept.2.2.2 y mem)
-        fun _ one => ⟨.inl one, rfl⟩⟩, few⟩, same2, total⟩
+        fun _ one => ⟨.inl one, rfl⟩⟩⟩, same2, total⟩
   have eq : nextIndex (programs text size script) j.pl.count (j.pl.count + 1) = j.pl.count :=
     ite_eq_right fun yes => none yes.2
   rw [eq] at T
