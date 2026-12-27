@@ -1,4 +1,5 @@
 import BtcLean.Consensus.BlockStateless
+import BtcLean.Impl.ISA.BlockImages.CoreBlockAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreDataAMD64
 import BtcLean.Impl.ISA.RV64.Chain.ContextBlock.Site
 import BtcLean.Impl.ISA.X86.Chain.CheckWitness.Site
