@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Activation
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open Go
 
 /-- The fixed values of a running function. -/
@@ -20,6 +20,8 @@ structure HoldSite where
   old : List (Word × Nat)
   /-- Ranges that the function reads and that no call changes. -/
   kept : List (Word × Nat)
+  /-- A memory with their bytes. -/
+  base : Memory
   /-- The BlockChain. -/
   b : Word
   /-- The block index. -/

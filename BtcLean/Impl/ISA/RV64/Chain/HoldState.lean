@@ -53,8 +53,8 @@ structure HoldState (G : Program) (V : IndexView) (S : Given) (H : HoldSite)
   apart : (holdRanges H.i H.v f).Pairwise Apart
   /-- They do not meet the ranges that the function only reads. -/
   clear : ∀ r ∈ H.kept, Away r (holdRanges H.i H.v f)
-  /-- Those have the same bytes as at the entry. -/
-  quiet : ∀ r ∈ H.kept, Same r H.entry.mem m
+  /-- Those have the same bytes as at first. -/
+  quiet : ∀ r ∈ H.kept, Same r H.base m
   /-- The stack pointer. -/
   top : q 2 = H.sp
   /-- The goroutine. -/
