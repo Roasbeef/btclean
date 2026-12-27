@@ -100,6 +100,7 @@ proved here:
 | `CBlockIndex::BuildSkip` | Core x86-64 | [`leads_buildSkip`](../BtcLean/Impl/ISA/X86/Chain/BuildSkip.lean) |
 | `CBlockHeader::GetHash` | Core x86-64 | [`leads_blockHash`](../BtcLean/Impl/ISA/X86/Chain/BlockHash.lean) |
 | `CheckBlockHeader` | Core x86-64 | [`leads_checkBlockHeader`](../BtcLean/Impl/ISA/X86/Chain/CheckBlockHeader.lean) |
+| `ValidationState::Invalid` | Core x86-64 | [`leads_invalid`](../BtcLean/Impl/ISA/X86/Chain/StateInvalid.lean) |
 | `std::string(const char*)` | Core x86-64 | [`leads_stringOf`](../BtcLean/Impl/ISA/X86/Chain/StringOf.lean) |
 | `std::string::_M_assign` | Core x86-64 | [`leads_assign`](../BtcLean/Impl/ISA/X86/Chain/StringAssign.lean) |
 | `std::string::_M_dispose` | Core x86-64 | [`leads_dispose`](../BtcLean/Impl/ISA/X86/Chain/StringDispose.lean) |

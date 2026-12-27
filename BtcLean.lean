@@ -224,6 +224,10 @@ import BtcLean.Impl.ISA.X86.Chain.Reject
 import BtcLean.Impl.ISA.X86.Chain.SetCompact
 import BtcLean.Impl.ISA.X86.Chain.SkipHeight
 import BtcLean.Impl.ISA.X86.Chain.SortTimes
+import BtcLean.Impl.ISA.X86.Chain.StateInvalid
+import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Frame
+import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Inline
+import BtcLean.Impl.ISA.X86.Chain.StateInvalid.Record
 import BtcLean.Impl.ISA.X86.Chain.StringAssign
 import BtcLean.Impl.ISA.X86.Chain.StringDispose
 import BtcLean.Impl.ISA.X86.Chain.StringOf
