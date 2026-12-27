@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Coins.Watching
 import BtcLean.Impl.ISA.X86.Chain.Coins.AccessCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.WatchSite
 import BtcLean.Impl.ISA.X86.Chain.InputSigOps.Saved
 
 /-!
@@ -15,7 +16,6 @@ Checked claims:
 * `Viewing.access`: the state after a call that may change the view.
 * `Viewing.beside`: the state after a call that leaves the view alone.
 * `Viewing.below`: the state after stores below the frame.
-* `Viewing.site`: the arguments of a call for one coin.
 * `Viewing.lookup`: the call of `AccessCoin` and the rest of the function.
 -/
 
@@ -32,7 +32,7 @@ open Wide
 variable {p : Permissions} {lib : Library} {H : Heap (UserData p)}
   {V : CoinView p H} {fs v x : Word}
   {r w : Nat → Word} {coins : UtxoSet} {Q : Word × Nat} {F F' F'' T : List (Word × Nat)}
-  {spent k N n total : Nat} {m heap out : Memory} {o : OutPoint}
+  {spent k N total : Nat} {m heap out : Memory} {o : OutPoint}
   {g : Flags} {post : State → Prop}
 
 /-- The frame of the function and the view at `v`. The function uses `N` bytes of stack. -/
@@ -117,25 +117,6 @@ theorem Viewing.below (h : Viewing V fs r N v coins F m spent F' heap) (host : H
 theorem Viewing.less (h : Viewing V fs r N v coins F m spent F' heap) (le : spent ≤ k) :
     Viewing V fs r N v coins F m k F' heap := { h with toWatching := h.toWatching.less le }
 
-/-- The arguments of a call for one coin. -/
-theorem Viewing.site (h : Viewing V fs r N v coins F m spent F' heap)
-    (stack : Owned (reads p) (writes p) 16 (w 4 - BitVec.ofNat 64 n, n))
-    (part : Part (w 4 - BitVec.ofNat 64 n, n + 8) (r 4 - BitVec.ofNat 64 N, N))
-    (link : Canonical (readLE heap (w 4) 8)) (df : Forward w) (top : Shown (reads p) 8 (w 4, 8))
-    (w7 : w 7 = v) (point : OutPointAt (user p) (w 6) o heap)
-    (fixed : Fixed (user p).writable (w 6, 36)) (all : ∃ k, V.room v m (k + total))
-    (few : spent + V.cost ≤ total) : CoinSite V n w coins F' o heap where
-  link := link
-  df := df
-  stack := stack
-  top := top
-  taken := taken_part h.mine part
-  off f mem := (h.away f mem).mono_right part
-  view := w7 ▸ h.view
-  point := point
-  still := .inl fixed
-  room := w7 ▸ h.room all few
-
 /-- The call of `AccessCoin`. The return address is below the two words of local data at
 the start of the frame, and the function keeps those two words. -/
 theorem Viewing.lookup (h : Viewing V fs r N v coins F m spent F' heap) (host : Host p lib fs)
@@ -153,7 +134,7 @@ theorem Viewing.lookup (h : Viewing V fs r N v coins F m spent F' heap) (host : 
       CoinShown (user p) H F'' (q 0) (coins.lookup o) out → Leads p lib ⟨x, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64AccessCoinBase, w, g, heap, fs⟩ post := by
   have low : r 4 - 96#64 - 65544#64 = r 4 - 65640#64 := by rw [BitVec.sub_sub]; rfl
-  refine leads_access access h.same (h.site (o := o) (by rw [w4, low]; region)
+  refine leads_access access h.same (watch_site (o := o) h.toWatching (by rw [w4, low]; region)
     (by rw [w4, low]; exact part) (by rwa [w4, ret]) df (by rw [w4]; region) w7 point fixed all few)
       host.keep ?_
   intro q g out F'' top kept df still step grown view shown

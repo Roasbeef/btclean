@@ -471,8 +471,19 @@ import BtcLean.Impl.ISA.X86.Chain.CheckWitness.Stage
 import BtcLean.Impl.ISA.X86.Chain.CheckWitness.Start
 import BtcLean.Impl.ISA.X86.Chain.CheckWitness.WitnessCover
 import BtcLean.Impl.ISA.X86.Chain.Coins.AccessCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.AccessProof
 import BtcLean.Impl.ISA.X86.Chain.Coins.CallSite
+import BtcLean.Impl.ISA.X86.Chain.Coins.FetchCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveCoin
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Regs
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Round
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Saved
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Scan
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.HaveInputs.Start
 import BtcLean.Impl.ISA.X86.Chain.Coins.Viewing
+import BtcLean.Impl.ISA.X86.Chain.Coins.WatchSite
 import BtcLean.Impl.ISA.X86.Chain.CompareBytes
 import BtcLean.Impl.ISA.X86.Chain.ContextBlock.Closing
 import BtcLean.Impl.ISA.X86.Chain.ContextBlock.Compare
@@ -595,6 +606,7 @@ import BtcLean.Impl.ISA.X86.Chain.ReadToken.Placed
 import BtcLean.Impl.ISA.X86.Chain.ReadToken.Regs
 import BtcLean.Impl.ISA.X86.Chain.ReadToken.Short
 import BtcLean.Impl.ISA.X86.Chain.ReadToken.Site
+import BtcLean.Impl.ISA.X86.Chain.RecordIndex
 import BtcLean.Impl.ISA.X86.Chain.RedeemSigOps
 import BtcLean.Impl.ISA.X86.Chain.RedeemSigOps.Build
 import BtcLean.Impl.ISA.X86.Chain.RedeemSigOps.Count
