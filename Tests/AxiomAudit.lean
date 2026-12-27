@@ -20491,4 +20491,27 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_firstSanity
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_firstSanity
 
+/-! ## The block structure checks of Core on RV64 -/
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_isCoinBase
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_isFinalTx
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sigOpCount
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_legacySigOpCount
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_valueOut
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_merkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_witnessMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_invalid
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_setInsert
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_setErase
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkTransaction
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_contextualCheckBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_scriptCopy
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_checkBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_checkWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.CoreModel.runs_contextualCheckBlock
+
 end Tests.AxiomAudit
