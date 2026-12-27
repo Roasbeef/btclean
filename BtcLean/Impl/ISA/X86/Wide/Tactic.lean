@@ -78,7 +78,7 @@ partial def kept (l : Expr) : MetaM (List Nat) := do
     let some k ← getNatValue? a | throwError "{a} is not a literal"
     return k :: (← kept t)
   | _ =>
-    let some next ← delta? l | throwError "{l} is not a literal list"
+    let some next ← withDefault (delta? l) | throwError "{l} is not a literal list"
     kept next
 
 end
@@ -175,8 +175,8 @@ macro "x_simp" : tactic => `(tactic|
     Option.map_some, Option.map_none, Option.getD_some, Option.getD_none,
     ↓readPut, readKnown, sortPut, readMemory, ↓reduceIte,
     BitVec.ofNat_eq_ofNat, addLiterals, subLiterals, subLiteral, subCounter, BitVec.reduceNeg,
-    BitVec.reduceNot, BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd, Nat.reduceDiv, Nat.reduceSub,
-    Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr, BitVec.reduceShiftLeft,
+    BitVec.reduceNot, BitVec.reduceAnd, BitVec.reduceMul, Nat.reduceMul, Nat.reduceAdd,
+    Nat.reduceDiv, Nat.reduceSub, Nat.reduceMod, BitVec.reduceOr, BitVec.reduceXOr, BitVec.reduceShiftLeft,
     BitVec.reduceHShiftLeft, BitVec.reduceSignExtend, BitVec.reduceSetWidth, BitVec.reduceToNat,
     BitVec.reduceToInt, BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth,
     BitVec.ushiftRight_zero, BitVec.shiftLeft_zero, BitVec.zero_shiftLeft,
@@ -328,7 +328,7 @@ macro_rules
 
 /-- Settle a condition of a function theorem at a call. -/
 macro "x_side" : tactic => `(tactic|
-  (try simp only [↓readPut, readKnown, readMemory, Forward]) <;> first
+  (try simp only [↓readPut, readKnown, readMemory, Forward, canonical_literal]) <;> first
     | with_reducible assumption
     | region
     | decide
