@@ -19,11 +19,11 @@ open Wide Go
 
 /-- The fixed values of a function that starts with the memory `m`. It writes the ranges `f` of
 its caller. The ranges `ks` are the further storage, and those of `old` are the storage of the
-best chain. -/
+best chain. New storage may take the ranges `gs`. -/
 abbrev holdOpen (u : Nat → Word) (m : Memory) (cost : Nat) (b i v sp : Word)
-    (f ks old : List (Word × Nat)) : HoldSite where
+    (f gs ks old : List (Word × Nat)) : HoldSite where
   entry := ⟨u 2, holdRanges i v f ++ (ks ++ old), cost, m⟩
-  old := f ++ (ks ++ old)
+  old := gs ++ (ks ++ old)
   kept := ks
   base := m
   b := b
@@ -32,7 +32,7 @@ abbrev holdOpen (u : Nat → Word) (m : Memory) (cost : Nat) (b i v sp : Word)
   sp := sp
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given}
-  {f ks : List (Word × Nat)} {s : BestStore} {t b i v sp : Word} {l : List BlockHeader}
+  {f gs ks : List (Word × Nat)} {s : BestStore} {t b i v sp : Word} {l : List BlockHeader}
   {W : Word → Word} {c : CoinState} {depth d n cost : Nat} {u : Nat → Word} {m : Memory}
 
 /-- The state behind the allocation of the frame. -/
@@ -41,9 +41,9 @@ theorem Ready.hold (ready : Ready G S u m (holdRanges i v f) (ks ++ s.ranges) de
     (at_ : sp = u 2 - BitVec.ofNat 64 n) (site : BestSite G S b i v) (off : Off G (v, 32))
     (far : ∀ r ∈ ks, Away r s.ranges) (offs : ∀ r ∈ ks, Off G r)
     (index : BestIndex G V S m i v s t l W) (held : C.holds S m b s.coins c) :
-    HoldRun G V C S (holdOpen u m cost b i v sp f ks s.ranges) ((sp, n) :: f) [] s t l W c d cost
+    HoldRun G V C S (holdOpen u m cost b i v sp f gs ks s.ranges) ((sp, n) :: f) [] s t l W c d cost
       (Btcd.RiscV.put u 2 sp) m ∧
-    Grants G S (holdOpen u m cost b i v sp f ks s.ranges) ks := by
+    Grants G S (holdOpen u m cost b i v sp f gs ks s.ranges) ks := by
   have now := (ready.enter split even at_).widen (hs := ks ++ s.ranges)
   have pool : Pool G S ⟨u 2, holdRanges i v f ++ (ks ++ s.ranges), cost, m⟩ sp
       ((sp, n) :: (holdRanges i v f ++ [])) (ks ++ s.ranges) m :=

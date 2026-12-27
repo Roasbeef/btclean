@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.PoolCall
   Checked claims:
   * `Extends.trans`: inputs can grow twice.
   * `NewInputs.nil`, `NewInputs.keep`: no new inputs, and new objects as inputs.
+  * `NewInputs.trans`: new objects can become inputs twice.
   * `NewInputs.fresh`: the new inputs are new at the end, too.
   * `NewInputs.away`: no range that the rest may write meets them.
   * `NewInputs.last`: at the end they still have their values.
@@ -50,6 +51,19 @@ theorem NewInputs.keep (more : Extends S (S.keep m₁ N)) (fresh : ∀ r ∈ N, 
     ⟨(fresh r mem x hit).1, (fresh r mem x hit).2.1, fun use => by
       obtain ⟨_, none, _⟩ := (fresh r mem x hit).2.2.2 use
       cases none⟩⟩
+
+/-- New objects can become inputs twice. -/
+theorem NewInputs.trans {N' : List (Word × Nat)} (h : NewInputs G m S S' N)
+    (h' : NewInputs G m₁ S' S₂ N') (live : ∀ x, G.heap.live m x → G.heap.live m₁ x) :
+    NewInputs G m S S₂ (N ++ N') where
+  more := h.more.trans h'.more
+  only x own := (h'.only x own).elim
+    (fun own => (h.only x own).imp_right fun ⟨r, mem, hit⟩ => ⟨r, List.mem_append_left _ mem, hit⟩)
+    fun ⟨r, mem, hit⟩ => .inr ⟨r, List.mem_append_right _ mem, hit⟩
+  own r mem := (List.mem_append.mp mem).elim (fun mem => h'.more.within (h.own r mem)) (h'.own r)
+  new r mem := (List.mem_append.mp mem).elim (h.new r) fun mem x hit =>
+    ⟨(h'.new r mem x hit).1, (h'.new r mem x hit).2.1, fun use =>
+      (h'.new r mem x hit).2.2 (live x use)⟩
 
 /-- The new inputs are new at the end. -/
 theorem NewInputs.fresh (h : NewInputs G m S S' N) (world : World G S' heap) :
