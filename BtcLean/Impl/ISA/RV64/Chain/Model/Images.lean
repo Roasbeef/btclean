@@ -25,6 +25,7 @@ import BtcLean.Impl.ISA.RV64.Chain.LogTypes
 import BtcLean.Impl.ISA.RV64.Chain.MerkleTypes
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigBytes
 import BtcLean.Impl.ISA.RV64.Chain.Model.Start
+import BtcLean.Impl.ISA.RV64.Chain.SwitchTypes
 
 /-!
   # The code of the block validation of btcd in one memory
@@ -41,7 +42,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Start
     `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `accept_linked`,
     `index_linked`, `view_linked`, `lock_linked`, `block_linked`, `best_linked`,
     `opcodes_loaded`, `builderTypes_loaded`, `weightLimit_constant`,
-    `listType_constant`, `elementType_constant`, `bigIntType_constant`,
+    `listType_constant`, `elementType_constant`, `spentOutputType_loaded`,
+    `switchTypes_loaded`, `viewMethod_loaded`, `bigIntType_constant`,
     `wordType_constant`, `types_loaded`, `merkleTypes_loaded`, `logTypes_loaded`,
     `tables_loaded`, `globals_loaded`, `globals`, `logVar_loaded`,
     `logMethod_loaded`, `infoMethod_loaded`, `updateMethod_loaded`,
@@ -183,6 +185,9 @@ def infoMethod : Word × Array (BitVec 8) := (0x5de5b0#64, Pinned.words [0x2bb59
 /-- The entry for `Update` in the table of the methods of a database. -/
 def updateMethod : Word × Array (BitVec 8) := (0x5db8b8#64, Pinned.words [0x345d00#64])
 
+/-- The entry for `View` in this table. -/
+def viewMethod : Word × Array (BitVec 8) := (0x5db8c0#64, Pinned.words [0x345bf0#64])
+
 /-- The variable that points to the opcode table of the package `txscript`. -/
 def opcodeVar : Word × Array (BitVec 8) := (0xa76e88#64, Pinned.words [0xa74aa0#64])
 
@@ -226,7 +231,14 @@ abbrev constants (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
     (btcdRV64BuilderConfigTypeBase, btcdRV64BuilderConfigType),
     (btcdRV64BuilderTypeBase, btcdRV64BuilderType),
     (btcdRV64WeightLimitBase, btcdRV64WeightLimit), (btcdRV64ListTypeBase, btcdRV64ListType),
-    (btcdRV64ElementTypeBase, btcdRV64ElementType), (input, bytes)]
+    (btcdRV64ElementTypeBase, btcdRV64ElementType),
+    (btcdRV64SpentOutputTypeBase, btcdRV64SpentOutputType),
+    (btcdRV64BlockPointerTypeBase, btcdRV64BlockPointerType),
+    (btcdRV64SpentListTypeBase, btcdRV64SpentListType),
+    (btcdRV64ErrorTypeBase, btcdRV64ErrorType),
+    (btcdRV64LoadClosureTypeBase, btcdRV64LoadClosureType),
+    (btcdRV64SpentClosureTypeBase, btcdRV64SpentClosureType),
+    (btcdRV64ViewpointTypeBase, btcdRV64ViewpointType), viewMethod, (input, bytes)]
 
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
@@ -638,6 +650,26 @@ theorem elementType_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) btcdRV64ElementTypeBase btcdRV64ElementType :=
   constant small (item (i := 43) rfl)
 
+/-- The type of a spent coin is loaded. -/
+theorem spentOutputType_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType :=
+  constant small (item (i := 44) rfl)
+
+/-- The types for a reorganization are loaded. -/
+theorem switchTypes_loaded (small : bytes.size ≤ 0x100000) :
+    SwitchTypes (given (parts bytes)) where
+  block := constant small (item (i := 45) rfl)
+  spent := constant small (item (i := 46) rfl)
+  error := constant small (item (i := 47) rfl)
+  load := constant small (item (i := 48) rfl)
+  undo := constant small (item (i := 49) rfl)
+  view := constant small (item (i := 50) rfl)
+
+/-- The entry for `View` is loaded. -/
+theorem viewMethod_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) viewMethod.1 viewMethod.2 :=
+  constant small (item (i := 51) rfl)
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -663,6 +695,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 44) rfl)
+  constant small (item (i := 52) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
