@@ -28,7 +28,7 @@ abbrev tipEraseParts (h : Word) (t : Shape) (r : Nat → Word) : List (Word × N
   (r 2 - 4288#64, 4288) :: setParts h t.list
 
 /-- The set without the entry `k`. -/
-def Erased (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key : Word → Word)
+def TipErased (p : Permissions) (H : Heap (Data p)) (h : Word) (t : Shape) (key : Word → Word)
     (k : Word) (S : List (Word × Nat)) (m fin : Memory) : Prop :=
   ∃ t' gone, Dropped t key k t' gone ∧ NodesAt p H h t' key fin ∧
     readLE fin (h + 32#64) 8 = BitVec.ofNat 64 t'.list.length ∧ Since H gone S 0 m fin
@@ -57,10 +57,10 @@ private theorem erase_exit (link : (r 1).toNat % 2 = 0)
     (saved : EraseSaved p lib cell r heap) (u2 : u 2 = r 2 - 80#64) (u20 : u 20 = cell)
     (kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r)
     (keeps : H.Keeps (tipEraseParts h t r) m heap)
-    (erased : Erased p H h t key k (tipEraseParts h t r) m heap) :
+    (erased : TipErased p H h t key k (tipEraseParts h t r) m heap) :
     Leads p lib ⟨coreRV64TipEraseBase + 102#64, u, heap⟩
       (Handed H ⟨coreRV64TipEraseBase, r, m⟩ (tipEraseParts h t r) fun _ fin =>
-        Erased p H h t key k (tipEraseParts h t r) m fin) := by
+        TipErased p H h t key k (tipEraseParts h t r) m fin) := by
   obtain ⟨host, code, s1, s8, s9, s18, s19, s20, sg⟩ := saved
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code.chain .tipErase
@@ -82,7 +82,7 @@ private theorem erase_one (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
     (kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64TipEraseBase + 54#64, u, heap⟩
       (Handed H ⟨coreRV64TipEraseBase, r, m⟩ (tipEraseParts h t r) fun _ fin =>
-        Erased p H h t key k (tipEraseParts h t r) m fin) := by
+        TipErased p H h t key k (tipEraseParts h t r) m fin) := by
   subst object
   have place : r 10 + 8#64 + 32#64 = r 10 + 40#64 := by rw [BitVec.add_assoc]; rfl
   rw [place] at count
@@ -212,7 +212,7 @@ private theorem erase_all (cover : TipCover p lib H) (link : (r 1).toNat % 2 = 0
     (kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] u r) :
     Leads p lib ⟨coreRV64TipEraseBase + 138#64, u, heap⟩
       (Handed H ⟨coreRV64TipEraseBase, r, m⟩ (tipEraseParts (r 10 + 8#64) t r) fun _ fin =>
-        Erased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
+        TipErased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
   have ⟨host, code, s1, s8, s9, s18, s19, s20, sg⟩ := saved
   have own := nodes.object
   have low : Part (r 2 - 80#64 - 4208#64, 4208) (r 2 - 4288#64, 4288) := by region
@@ -310,7 +310,7 @@ theorem leads_tipErase (host : Host p lib cell m) (code : ChainCode p m) (cover 
     (count : readLE m (r 10 + 40#64) 8 = BitVec.ofNat 64 t.list.length) :
     Leads p lib ⟨coreRV64TipEraseBase, r, m⟩
       (Handed H ⟨coreRV64TipEraseBase, r, m⟩ (tipEraseParts (r 10 + 8#64) t r) fun _ fin =>
-        Erased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
+        TipErased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
   have ⟨slot, slotFixed, slotValue, guard, guardFixed, keep, bytes, null⟩ := host
   have code' := code.chain .tipErase
   have object := site.nodes.object
@@ -362,7 +362,7 @@ theorem leads_tipErase (host : Host p lib cell m) (code : ChainCode p m) (cover 
       (kept : Keeps [3, 4, 21, 22, 23, 24, 25, 26, 27] w r) :
       Leads p lib ⟨coreRV64TipEraseBase + 46#64, w, heap1⟩
         (Handed H ⟨coreRV64TipEraseBase, r, m⟩ (tipEraseParts (r 10 + 8#64) t r) fun _ fin =>
-          Erased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
+          TipErased p H (r 10 + 8#64) t key k (tipEraseParts (r 10 + 8#64) t r) m fin) := by
     have total : Since H [] (tipEraseParts (r 10 + 8#64) t r) 0 m heap1 :=
       first.parts (List.forall_mem_singleton.mpr ⟨_, .head _, .refl⟩)
     rcases kind with rfl | ⟨rfl, here⟩

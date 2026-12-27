@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SetGrow
 
   Checked claims:
   * `NodesAt.grown`: the memory with the new node holds the nodes of the larger tree.
+  * `sorted_grown`: the nodes stay in order.
   * `PointersAt.grown`: the memory with the new node holds the set with the new address. Only
     the stack and the nodes of the set have changed.
 -/
@@ -157,6 +158,30 @@ theorem NodesAt.grown (set : NodesAt p H h t key heap) (order : t.list = xs ++ y
       List.map_congr_left fun y inside => other y (inYs y inside), List.map_append]
     exact List.perm_middle
 
+/-- The nodes stay in the order `S` if the element of the new node is between the elements of `xs`
+and of `ys`. -/
+theorem sorted_grown {S : Word → Word → Prop}
+    (sorted : (xs ++ ys).Pairwise fun x y => S (key x) (key y)) (low : ∀ x ∈ xs, S (key x) k)
+    (high : ∀ x ∈ ys, S k (key x)) (other : ∀ y ∈ xs ++ ys, Function.update key a k y = key y) :
+    (xs ++ a :: ys).Pairwise fun x y =>
+      S (Function.update key a k x) (Function.update key a k y) := by
+  have mine : Function.update key a k a = k := Function.update_self ..
+  have inXs (y : Word) (inside : y ∈ xs) := other y (List.mem_append_left _ inside)
+  have inYs (y : Word) (inside : y ∈ ys) := other y (List.mem_append_right _ inside)
+  obtain ⟨one, two, cross⟩ := List.pairwise_append.mp sorted
+  refine List.pairwise_append.mpr ⟨?_, List.pairwise_cons.mpr ⟨fun y inside => ?_, ?_⟩, ?_⟩
+  · exact one.imp_of_mem fun {a b} left right less => by rwa [inXs a left, inXs b right]
+  · rw [mine, inYs y inside]
+    exact high y inside
+  · exact two.imp_of_mem fun {a b} left right less => by rwa [inYs a left, inYs b right]
+  · intro y first z second
+    rw [inXs y first]
+    rcases List.mem_cons.mp second with rfl | second
+    · rw [mine]
+      exact low y first
+    · rw [inYs z second]
+      exact cross y first z second
+
 /-- The set stays in order if the new address is between the addresses in `xs` and in `ys`. -/
 theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = xs ++ ys)
     (low : ∀ x ∈ xs, (key x).toNat < k.toNat) (high : ∀ x ∈ ys, k.toNat < (key x).toNat)
@@ -172,26 +197,8 @@ theorem PointersAt.grown (set : PointersAt p H h t key heap) (order : t.list = x
   obtain ⟨nodes, total, perm, other⟩ := set.toNodesAt.grown order grant stores value linked
     counted tree order' stack gap wide
   refine ⟨⟨nodes, ?_⟩, total, perm⟩
-  have mine : Function.update key a k a = k := Function.update_self ..
-  have inXs (y : Word) (inside : y ∈ xs) : y ∈ t.list := by simp [order, inside]
-  have inYs (y : Word) (inside : y ∈ ys) : y ∈ t.list := by simp [order, inside]
-  have before := set.sorted
-  rw [order] at before
-  obtain ⟨one, two, cross⟩ := List.pairwise_append.mp before
   rw [order']
-  refine List.pairwise_append.mpr ⟨?_, List.pairwise_cons.mpr ⟨fun y inside => ?_, ?_⟩, ?_⟩
-  · exact one.imp_of_mem fun {a b} left right less => by
-      rwa [other a (inXs a left), other b (inXs b right)]
-  · rw [mine, other y (inYs y inside)]
-    exact high y inside
-  · exact two.imp_of_mem fun {a b} left right less => by
-      rwa [other a (inYs a left), other b (inYs b right)]
-  · intro y first z second
-    rw [other y (inXs y first)]
-    rcases List.mem_cons.mp second with rfl | second
-    · rw [mine]
-      exact low y first
-    · rw [other z (inYs z second)]
-      exact cross y first z second
+  exact sorted_grown (S := fun x y => x.toNat < y.toNat) (order ▸ set.sorted) low high
+    (order ▸ other)
 
 end BtcLean.Impl.ISA.RV64.Chain

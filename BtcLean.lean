@@ -13596,5 +13596,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.Dropped
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipClear
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipCover
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipErase
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipInsert
+import BtcLean.Impl.ISA.RV64.Chain.Tips.TipPlace
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipRange
 import BtcLean.Impl.ISA.RV64.Chain.Tips.TipSearch
