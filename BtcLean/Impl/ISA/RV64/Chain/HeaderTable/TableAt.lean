@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.RowAt
   # The hash table of all headers in memory
 
   The table consists of an object of 56 bytes, an array with one word for each
-  bucket and the nodes. Every node is a block of 200 bytes. A table without any
+  bucket and the nodes. Every node has 200 bytes. A table without any
   node uses a word of the object as its only bucket.
 
   Checked claims:
@@ -60,8 +60,8 @@ structure TableAt (p : Permissions) {ok : Word → Prop} (H : Heap ok) (h b : Wo
   row : RowAt m b (h + 16#64) n (fun x => bucketOf n (name x)) ks
   /-- The nodes. -/
   nodes : ∀ x ∈ ks, NodeAt p x (name x) m
-  /-- Each node is a block. -/
-  live : ∀ x ∈ ks, H.block m x 200
+  /-- Each node is in use. -/
+  live : ∀ x ∈ ks, H.Owned m x 200
   /-- The parts do not overlap. -/
   apart : (tableParts h b n ks).Pairwise Apart
   /-- The block hashes are different. -/
@@ -88,6 +88,12 @@ theorem TableAt.front (table : TableAt p H h b n ks name m) (order : ks = xs ++ 
     rw [same]
     exact ⟨(table.nodes z mem).next, (z, 200), by simp [tableParts, mem], by region⟩
 
+/-- Ranges that are apart have different starts. -/
+theorem apart_ne {a c : Word} {j k : Nat} (gap : Apart (a, j) (c, k)) (one : 0 < j) (two : 0 < k) :
+    a ≠ c := by
+  rintro rfl
+  refine gap a ?_ ?_ <;> simpa [Hits] using ‹_›
+
 /-- A part of a range in use is in use. -/
 theorem used_part {a c : Word} {k j : Nat} (own : H.Owned m a k)
     (part : Part (c, j) (a, k)) : H.Owned m c j :=
@@ -103,7 +109,7 @@ theorem TableAt.used (table : TableAt p H h b n ks name m) :
   · rcases table.held with ⟨rfl, rfl⟩ | ⟨live, _⟩
     · exact used_part table.taken (show Part (h + 48#64, 8) (h, 56) by region)
     · exact H.inside _ _ _ live
-  · exact H.inside _ _ _ (table.live x mem)
+  · exact table.live x mem
 
 /-- The parts of the table stay apart with another array. -/
 theorem TableAt.replaced (table : TableAt p H h b n ks name m) {c : Word} {k : Nat}
@@ -162,9 +168,8 @@ theorem TableAt.stepped {S : List (Word × Nat)} {c : Nat} {heap : Memory}
     row := table.row.copied ?_ (fun x mem => copy_head (node x mem) (by decide)) array
       fun x _ => Nat.mod_lt _ table.some
     nodes := fun x mem => (table.nodes x mem).frozen same
-    live := fun x mem => step.blocks _ _ (by decide) ?_ (table.live x mem) (by simp) }
-  · exact copy_slice (o := 16) object (by decide)
-  · exact nonzero (table.nodes x mem).next (by decide)
+    live := fun x mem => step.owned (table.live x mem) }
+  exact copy_slice (o := 16) object (by decide)
 
 /-- The table survives a step that changes other memory in use. -/
 theorem TableAt.since {S : List (Word × Nat)} {c : Nat} {heap : Memory}
