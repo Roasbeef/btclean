@@ -105,8 +105,8 @@ theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
       ⟨N.turn.code, N.turn.loop, N.turn.clear, N.turn.error, N.turn.deep⟩ N.check rfl
       (show 3 < 2 ^ 61 by decide) (.inl ⟨rfl, .inl still⟩) N.turn.version top canonical le_rfl
       (List.length_pos_iff.mpr some) (fun _ same fields =>
-        rules_base round.step.ready.holds.engine same fields N.turn.base.2 (.inl still)) round).mono
-      fun u L => ?_
+        rules_base round.step.ready.holds.engine same fields N.turn.base.2 (.inl still))
+      round.approach).mono fun u L => ?_
     refine Over.placed (j := j.script S 1) (w1 := w) (L.congr ?_)
       ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ ⟨rfl, rfl, rfl, rfl⟩ (turn_spent spent)
     unfold RunsAlone
@@ -183,7 +183,7 @@ theorem redeem_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex
     change j.H.charge 24 ≤ w.spare
     omega) canonical (by
       rw [start.1]
-      exact List.length_pos_iff.mpr some) h).bind fun t out => ?_
+      exact List.length_pos_iff.mpr some) h.approach).bind fun t out => ?_
   change Served j.p lib _ t
   rw [start.1, start.2] at out
   change (∃ e, run { j.ctx with script := (S 1).1 } (S 1).1 _ = _ ∧ _) ∨

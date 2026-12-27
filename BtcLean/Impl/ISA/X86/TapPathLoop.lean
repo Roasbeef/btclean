@@ -118,7 +118,7 @@ theorem tap_runs (E : StepNeeds j lib k) (N : TurnNeeds j lib d S)
   have ready : Ready (j.under 256) w s.mem := h.step.ready
   have some' := rich
   unfold tapBudget at some'
-  refine (runs_out E N.toTurnCode top (by omega) canonical inside h).bind fun t out => ?_
+  refine (runs_out E N.toTurnCode top (by omega) canonical inside h.approach).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩
   · exact .done (broke.over (by rw [bad]; exact fun good => good.1))

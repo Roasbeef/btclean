@@ -56,7 +56,7 @@ theorem Over.placed (h : Over (j.next ctx pl) w2 link ex good m2 v) (place : Sam
 /-- The loop runs a script to its end, or it returns an error. -/
 theorem runs_out (N : StepNeeds j lib d) (T : TurnCode j lib e) (top : 64 ≤ w.a.top)
     (spare : j.H.charge 24 ≤ w.spare) (canonical : link.toNat < 2 ^ 47)
-    (lt : w.pos < j.ctx.script.length) (h : Round j w link s) :
+    (lt : w.pos < j.ctx.script.length) (h : Approach j w link s) :
     Served j.p lib (fun t =>
       (∃ e, run j.ctx (j.ctx.script.drop w.pos) w.st = .error e ∧ Broke j w link s t) ∨
       ∃ w', run j.ctx (j.ctx.script.drop w.pos) w.st = .ok w'.st ∧ w'.st.conditions = [] ∧

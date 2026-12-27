@@ -93,8 +93,8 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
       stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
     (fun _ ver _ => stocked_hashes r small ver) (fun key on nil size eq => ?_)
     (fun n few => (charged _).trans (by omega))
-    (fun more => absurd few' (Nat.not_le.mpr more)) ⟨.few few', .few few'⟩ nested_reserve
-    ordered selected spent left right
+    (fun more => absurd few' (Nat.not_le.mpr more)) nested_reserve ordered
+    selected spent left right
   subst nil eq
   obtain ⟨rfl, leaf⟩ := fetcher key on size rfl
   have coin' : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).spentOutputs[i]? =

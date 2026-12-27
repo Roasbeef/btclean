@@ -43,7 +43,7 @@ theorem input_over (N : RedeemNeeds j lib d e k fee c S) (E : Ending j lib S ex 
   have ready : Ready ((j.script S 0).under 256) w s.mem := h.step.ready
   refine (runs_out (N.steps 0 (by decide)) T.toTurnCode top (by
     change j.H.charge 24 ≤ w.spare
-    omega) canonical lt h).bind fun t out => ?_
+    omega) canonical lt h.approach).bind fun t out => ?_
   change Served j.p lib _ t
   change (∃ e, run { j.ctx with script := (S 0).1 } ((S 0).1.drop w.pos) w.st = _ ∧ _) ∨
     ∃ w', run { j.ctx with script := (S 0).1 } ((S 0).1.drop w.pos) w.st = _ ∧ _ at out
