@@ -27,6 +27,12 @@ structure HoldNext (G : Program) (H : HoldSite) (A : Activation) (old : List (Wo
     Returned G ⟨pc, u, A.mem⟩ A.writes A.cost out o →
       Returned G ⟨pc, u, H.entry.mem⟩ H.entry.writes H.entry.cost out o
 
+/-- The rest of the rest is a rest of the function. -/
+theorem HoldNext.trans {G : Program} {H H' : HoldSite} {A : Activation} {old : List (Word × Nat)}
+    (h : HoldNext G H H'.entry H'.old) (h' : HoldNext G H' A old) : HoldNext G H A old :=
+  ⟨h'.base.trans h.base, fun r m new => h.fresh r m (h'.fresh r m new), fun pc u out o base back =>
+    h.ends pc u out o base (h'.ends pc u out o (base.trans h.base.symm) back)⟩
+
 /-- A function is its own rest. -/
 theorem HoldNext.refl {G : Program} {H : HoldSite} : HoldNext G H H.entry H.old :=
   ⟨rfl, fun _ _ => id, fun _ _ _ _ _ => id⟩

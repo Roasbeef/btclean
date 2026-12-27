@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldRun
 
   Checked claims:
   * `HoldRun.returned`: a function on the best chain returns.
+  * `HoldRun.stays`: its storage is in use at the end.
   * `BlocksAt.held`: the blocks stay the same if the function changes nothing.
 -/
 
@@ -18,7 +19,8 @@ open Wide Go
 
 /-- The function returns with the registers `q` and the memory `heap`. The block `B` comes behind
 the blocks `bs`. The function refuses it, or the block joins the index. An error with nothing
-changed means that a block before it is not valid, or that checkBlockContext has refused it. -/
+changed means that a block before it is not valid, or that checkBlockContext has refused it.
+Then the storage is still in use. -/
 def BlockAnswer (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Memory)
     (old : List (Word × Nat)) (b i v x : Word) (s : BestStore) (t : Word) (c : CoinState)
     (W : Word → Word) (f : List (BitVec 8) → Word) (T : Hash256 → List BlockHeader)
@@ -28,6 +30,7 @@ def BlockAnswer (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Me
   LockAt heap (b + 124#64) 1#64 0xc0000000#64 0#64 ∧
     ((q 11 = ruleErrorTable ∧
         (Refuted C bs ∨ ContextAnswer C (C.after bs) B good last ruleErrorTable) ∧
+        (∀ r ∈ ms ++ s.ranges, Fresh G m heap old r) ∧
         BlocksAt G V C S heap b i v s t c W f T ms k) ∨
       ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S m old b i v x c T B bs N s' t' c' W' f' T'
         ms' k' q heap)
@@ -35,7 +38,7 @@ def BlockAnswer (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Me
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {f n ms : List (Word × Nat)} {s : BestStore} {t pc : Word} {l : List BlockHeader}
   {W : Word → Word} {c : CoinState} {depth e k : Nat} {q u : Nat → Word}
-  {out : (Nat → Word) → Memory → Prop} {o : State} {g : List (BitVec 8) → Word}
+  {out : (Nat → Word) → Memory → Prop} {o : State} {m : Memory} {g : List (BitVec 8) → Word}
   {T : Hash256 → List BlockHeader}
 
 /-- The function returns. -/
@@ -57,6 +60,16 @@ theorem HoldRun.returned (run : HoldRun G V C S H f n s t l W c depth e q o.mem)
     dsimp only
     rwa [entry]
   out := result
+
+/-- The storage is in use. It is the old storage or new. -/
+theorem HoldRun.stays (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (grants : Grants G S H ms) (old : ∀ r ∈ ms, r ∈ H.old) :
+    ∀ r ∈ ms ++ s.ranges, Fresh G H.entry.mem m H.old r := fun r mem => by
+  rcases List.mem_append.mp mem with mem | mem
+  · exact fun x hit => ⟨((grants r mem).2.1 x hit).1, ((grants r mem).2.1 x hit).2.1,
+      (run.now.held r (List.mem_append_right _ (grants r mem).1) x hit).live,
+      fun _ => ⟨r, old r mem, hit⟩⟩
+  · exact run.fresh r mem
 
 /-- The blocks are the same if the function changes nothing. -/
 theorem BlocksAt.held (state : BlocksAt G V C S H.base H.b H.i H.v s t c W g T ms k)

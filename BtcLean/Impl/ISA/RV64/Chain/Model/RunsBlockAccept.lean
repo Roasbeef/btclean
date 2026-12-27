@@ -92,8 +92,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
           (joinRanges u 0x0f800000#64 0x0f800200#64 0x0f800240#64 (u 11) ++
             (boxCells bxs ++ [] ++ joinMap ++ joinStore.ranges)) 0x8000000
           (BlockAnswer (coined D) indexMaps (ledger D) S m
-            ([(u 2 + 8#64, 24), (0x0f800000#64 + 240#64, 16), (0x0f800000#64 + 124#64, 24),
-              (u 11 + 8#64, 64)] ++ (boxCells bxs ++ [] ++ joinMap ++ joinStore.ranges))
+            ([(u 11 + 8#64, 64)] ++ (boxCells bxs ++ [] ++ joinMap ++ joinStore.ranges))
             0x0f800000#64 0x0f800200#64 0x0f800240#64 (u 11) joinStore 0x0f800100#64 (joinCoins D)
             (fun _ => 3#64) f (genesisTree (headerParams D.pow D.params)) joinMap 1 B []
             (fun _ _ => true) (· = .none))) := by
@@ -270,7 +269,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
       exact (clear r mem).2 x at_ hit)) (fun _ => id) fun _ mem => nomatch mem
   case cells =>
     exact ⟨here (k := 0x2b8) (n := 64) (by decide) (by decide) (by decide), .inl cells.1,
-      .inl cells.2.1, .inl cells.2.2.1, cells.2.2.2⟩
+      .inl cells.2.1, .inl (.inl cells.2.2.1), cells.2.2.2⟩
   case shown =>
     rw [data]
     exact shown_prefix box.msg.shown (by decide) rfl

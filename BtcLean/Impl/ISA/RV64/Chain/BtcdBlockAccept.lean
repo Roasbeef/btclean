@@ -59,9 +59,8 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost) :
     Leads G.p G.lib ⟨btcdRV64BlockAcceptBase, u, m⟩ (Returned G ⟨btcdRV64BlockAcceptBase, u, m⟩
       (joinRanges u b i v x ++ (boxCells bxs ++ hs ++ ms ++ s.ranges)) cost
-      (BlockAnswer G V C S m ([(u 2 + 8#64, 24), (b + 240#64, 16), (b + 124#64, 24),
-        (x + 8#64, 64)] ++ (boxCells bxs ++ hs ++ ms ++ s.ranges)) b i v x s t c W f T ms k B bs
-          good last)) := by
+      (BlockAnswer G V C S m ([(x + 8#64, 64)] ++ (boxCells bxs ++ hs ++ ms ++ s.ranges)) b i v x
+        s t c W f T ms k B bs good last)) := by
   have full : ∀ r ∈ boxCells bxs ++ hs ++ ms, Off G r := fun r mem =>
     (List.mem_append.mp mem).elim (fun mem => store.off r (.tail _ mem)) (state.off r)
   have far : ∀ r ∈ boxCells bxs ++ hs ++ ms, Away r s.ranges := fun r mem =>
@@ -72,8 +71,8 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
   have eq : u 2 + 8#64 = sp + 144#64 := by
     rw [top, BitVec.add_assoc]
     rfl
-  obtain ⟨run, grants⟩ := Ready.hold ready able (d := depth) (n := 136) le_rfl (by decide) at_
-    given.site off far full state.index state.coins
+  obtain ⟨run, grants⟩ := Ready.hold (gs := [(x + 8#64, 64)]) ready able (d := depth) (n := 136)
+    le_rfl (by decide) at_ given.site off far full state.index state.coins
   have frame := ready.stack.owned (n := 136) (by omega) (by decide)
   rw [show u 2 - BitVec.ofNat 64 136 = sp from at_.symm] at frame
   have low : (readLE S.start (G.thread + 16#64) 8).toNat < (sp + 128#64).toNat := by
@@ -90,7 +89,7 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
     kept := fun r mem => List.mem_append_right _ mem
     first := fun r mem => by
       rcases List.mem_cons.mp mem with rfl | mem
-      · exact List.mem_append_left _ (by simp)
+      · exact List.mem_append_left _ (.head _)
       · exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_left _ mem))
     off := store.off _ (.head _)
     offs := state.off
@@ -99,7 +98,7 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
     pairs := store.pairs
     away := store.away }
   exact leads_joinWhole (H := holdOpen u m cost b i v sp
-    [(u 2 + 8#64, 24), (b + 240#64, 16), (b + 124#64, 24), (x + 8#64, 64)]
+    [(u 2 + 8#64, 24), (b + 240#64, 16), (b + 124#64, 24), (x + 8#64, 64)] [(x + 8#64, 64)]
     (boxCells bxs ++ hs ++ ms) s.ranges) libs given math hashes globals type code code' whole
     (by omega) (by omega) rfl run store' (fun r mem => grants r (List.mem_append_right _ mem))
     (fun r mem => List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ mem)))

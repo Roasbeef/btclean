@@ -41,18 +41,14 @@ private theorem HoldNew.narrow {vs : List (Word × Nat)} {m : Memory}
       obtain ⟨w, at_, part⟩ := sub u one
       exact outside_iff.mp off w at_ (part x other))) frozen
 
-/-- A call returns a new object. -/
-theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : IndexLibrary G V)
-    (coins : CoinLibrary G V C H.b) (args : Covered [holdArgs H.sp] f)
+/-- A call returns a new object. It writes ranges of the function. -/
+theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (call : Leads G.p G.lib ⟨pc, q, m⟩ (Returned G ⟨pc, q, m⟩ rs k fun q' heap =>
       Fresh G m heap [] (q' 10, size) ∧ out q' heap))
-    (sub : Covered rs [holdArgs H.sp]) (cheap : k ≤ e)
+    (wide : Covered rs f) (cheap : k ≤ e)
     (next : HoldNew G V C S H rs f n s t l W c depth (e - k) m (q 1) size out post) :
     Leads G.p G.lib ⟨pc, q, m⟩ post := by
-  have wide : Covered rs f := fun r mem => by
-    obtain ⟨u, one, part⟩ := sub r mem
-    obtain ⟨w, two, part'⟩ := args u one
-    exact ⟨w, two, part.trans part'⟩
   have lock := run.index.lock
   have free := run.index.free
   obtain ⟨one, two, three, far⟩ := run.fixed wide
@@ -123,7 +119,7 @@ theorem HoldRun.grow (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : 
 
 /-- `newobject` returns a zeroed object. The type gives its size. -/
 theorem HoldRun.objectNear (run : HoldRun G V C S H f n s t l W c depth e q m) (rt : Runtime G)
-    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (args : Covered [holdArgs H.sp] f)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (args : Covered [(H.sp + 8#64, 8)] f)
     (deep : G.deep + 512 ≤ depth) (size al : Nat) (type : Within S.I (q 10, 48))
     (bytes : readLE S.start (q 10) 8 = BitVec.ofNat 64 size) (small : size ≤ 4096)
     (even : size % al = 0) (even' : 8 % al = 0) (link : (q 1).toNat % 2 = 0) (cheap : G.fee ≤ e)
@@ -131,11 +127,10 @@ theorem HoldRun.objectNear (run : HoldRun G V C S H f n s t l W c depth e q m) (
       (fun q' heap => Owned G.p.readable G.p.writable al (q' 10, size) ∧ Zeros heap (q' 10) size)
         post) : Leads G.p G.lib ⟨0x29c90#64, q, m⟩ post := by
   have top := run.top
-  have sub : Covered [(q 2 + 8#64, 8)] [holdArgs H.sp] := by rw [top]; region
-  exact run.grow lib coins args (rt.newObject S q m size al (run.toHoldState.start (qs := [])
+  exact run.grow lib coins (rt.newObject S q m size al (run.toHoldState.start (qs := [])
     (ks := []) link args (by rw [top]; region) (fun _ mem => nomatch mem)
     (fun _ mem => nomatch mem) (by omega) cheap ⟨fun _ mem => (nomatch mem), trivial⟩) type bytes
-    small even even') sub cheap (by rw [top]; exact next)
+    small even even') (by rw [top]; exact args) cheap (by rw [top]; exact next)
 
 /-- `newobject` returns a zeroed object. The space for arguments may change. -/
 theorem HoldRun.object (run : HoldRun G V C S H f n s t l W c depth e q m) (rt : Runtime G)
@@ -145,8 +140,11 @@ theorem HoldRun.object (run : HoldRun G V C S H f n s t l W c depth e q m) (rt :
     (even : size % al = 0) (even' : 8 % al = 0) (link : (q 1).toNat % 2 = 0) (cheap : G.fee ≤ e)
     (next : HoldNew G V C S H [holdArgs H.sp] f n s t l W c depth (e - G.fee) m (q 1) size
       (fun q' heap => Owned G.p.readable G.p.writable al (q' 10, size) ∧ Zeros heap (q' 10) size)
-        post) : Leads G.p G.lib ⟨0x29c90#64, q, m⟩ post :=
-  run.objectNear rt lib coins args deep size al type bytes small even even' link cheap
+        post) : Leads G.p G.lib ⟨0x29c90#64, q, m⟩ post := by
+  have near : Covered [(H.sp + 8#64, 8)] f := List.forall_mem_singleton.mpr (by
+    obtain ⟨w, at_, part⟩ := args _ (.head _)
+    exact ⟨w, at_, Part.trans (by region) part⟩)
+  exact run.objectNear rt lib coins near deep size al type bytes small even even' link cheap
     (next.narrow (by region))
 
 /-- `makeslice` returns zeroed elements. -/
@@ -163,9 +161,13 @@ theorem HoldRun.slice (run : HoldRun G V C S H f n s t l W c depth e q m) (rt : 
         Zeros heap (q' 10) (size * cap)) post) : Leads G.p G.lib ⟨0x7e078#64, q, m⟩ post := by
   have top := run.top
   have sub : Covered [(q 2 + 8#64, 24)] [holdArgs H.sp] := by rw [top]; region
-  exact run.grow lib coins args (rt.makeSlice S q m size 0 cap 8 (run.toHoldState.start (qs := [])
+  have wide : Covered [(q 2 + 8#64, 24)] f := List.forall_mem_singleton.mpr (by
+    obtain ⟨u, one, part⟩ := sub _ (.head _)
+    obtain ⟨w, two, part'⟩ := args u one
+    exact ⟨w, two, part.trans part'⟩)
+  exact run.grow lib coins (rt.makeSlice S q m size 0 cap 8 (run.toHoldState.start (qs := [])
     (ks := []) link args (by rw [top]; region) (fun _ mem => nomatch mem)
     (fun _ mem => nomatch mem) (by omega) cheap ⟨fun _ mem => (nomatch mem), trivial⟩) type bytes a₁
-    a₂ small (Nat.zero_le _) few fits even rfl) sub cheap (next.narrow sub)
+    a₂ small (Nat.zero_le _) few fits even rfl) wide cheap (next.narrow sub)
 
 end BtcLean.Impl.ISA.RV64.Chain

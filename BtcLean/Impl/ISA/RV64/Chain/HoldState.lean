@@ -167,14 +167,14 @@ theorem HoldState.ready (h : HoldState G V S H f n s t l W depth e q m)
     cheap separate
 
 /-- A callee can start that uses the BlockChain. It writes the ranges `rs`, and it reads those
-of `qs` and some of the storage. -/
-theorem HoldState.start {ks : List (Word × Nat)} (h : HoldState G V S H f n s t l W depth e q m)
-    (link : (q 1).toNat % 2 = 0) (args : Covered [holdArgs H.sp] f)
-    (sub : Covered rs (holdRanges H.i H.v [holdArgs H.sp]))
-    (use : Covered qs (holdRanges H.i H.v [holdArgs H.sp])) (part : ∀ r ∈ ks, r ∈ s.ranges)
+of `qs` and some of the storage. The function owns the range `z` for the arguments. -/
+theorem HoldState.start {z : Word × Nat} {ks : List (Word × Nat)}
+    (h : HoldState G V S H f n s t l W depth e q m) (link : (q 1).toNat % 2 = 0)
+    (args : Covered [z] f) (sub : Covered rs (holdRanges H.i H.v [z]))
+    (use : Covered qs (holdRanges H.i H.v [z])) (part : ∀ r ∈ ks, r ∈ s.ranges)
     (deep : d ≤ depth) (cheap : k ≤ e) (separate : Separate rs qs) :
     Ready G S q m rs (qs ++ ks) d k := by
-  have wide {rs : List (Word × Nat)} (sub : Covered rs (holdRanges H.i H.v [holdArgs H.sp])) :
+  have wide {rs : List (Word × Nat)} (sub : Covered rs (holdRanges H.i H.v [z])) :
       Covered rs (holdRanges H.i H.v f) := fun r mem => by
     obtain ⟨u, one, part⟩ := sub r mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one

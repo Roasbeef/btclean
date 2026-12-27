@@ -103,12 +103,13 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
       run frame back even slot box.msg.header.previous taken (by omega)).mono fun o back => ?_
     obtain ⟨at_, top', thread', error, taken, q', run⟩ := back
     exact run.returned at_ (top'.trans top.symm) (thread'.trans thread.symm) entry ⟨taken, .inl
-      ⟨error, .inl (state.choice.failed _ bs parent bad), (base ▸ state).held libs.index run
-        store.kept⟩⟩
+      ⟨error, .inl (state.choice.failed _ bs parent bad), run.stays grants old,
+        (base ▸ state).held libs.index run store.kept⟩⟩
   · exact .done (HoldRun.returned (H := { H with kept := ms }) run rfl
       (top'.trans top.symm) (thread'.trans thread.symm) entry ⟨taken,
-      .inl ⟨error, .inr answer, BlocksAt.held (H := { H with kept := ms }) (base ▸ state) libs.index
-        run fun _ => id⟩⟩)
+      .inl ⟨error, .inr answer, run.stays (H := { H with kept := ms })
+        (fun r mem => ⟨mem, (grants r mem).2⟩) old, BlocksAt.held (H := { H with kept := ms })
+          (base ▸ state) libs.index run fun _ => id⟩⟩)
   · refine ((leads_joinSave (H := { H with kept := ms }) (T := c.count + 2 * B.size) libs given code
       parts type (by omega) (by omega) run slots slot frame spill (base ▸ state.nodes) state.own
       (fun _ => id) state.off (.inr ⟨rfl, rfl, rfl⟩) block.fresh ?_ taken le_rfl
