@@ -466,3 +466,15 @@ BtcdConnectRV64	btcdRV64	ConnectSigCost	github.com/btcsuite/btcd/blockchain.GetS
 BtcdConnectRV64	btcdRV64	ConnectP2SH	github.com/btcsuite/btcd/blockchain.CountP2SHSigOps	-	-
 BtcdConnectRV64	btcdRV64	SequenceLockType	-	0x508d80	48
 BtcdConnectRV64	btcdRV64	SequenceLimit	-	0x5d0d40	8
+BtcdCacheRV64	btcdRV64	CacheGet	github.com/btcsuite/btcd/blockchain.(*mapSlice).get	-	-
+BtcdCacheRV64	btcdRV64	CacheGetUnlock	github.com/btcsuite/btcd/blockchain.(*mapSlice).get.deferwrap1	-	-
+BtcdCacheRV64	btcdRV64	CacheDelete	github.com/btcsuite/btcd/blockchain.(*mapSlice).delete	-	-
+BtcdCacheRV64	btcdRV64	CacheDeleteUnlock	github.com/btcsuite/btcd/blockchain.(*mapSlice).delete.deferwrap1	-	-
+BtcdCacheRV64	btcdRV64	CacheAdd	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxOut	-	-
+BtcdCacheRV64	btcdRV64	CacheAddAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxOuts	-	-
+BtcdCacheRV64	btcdRV64	CacheSpend	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxIn	-	-
+BtcdCacheRV64	btcdRV64	CacheSpendAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxIns	-	-
+BtcdCacheRV64	btcdRV64	CacheConnect	github.com/btcsuite/btcd/blockchain.(*utxoCache).connectTransaction	-	-
+BtcdCacheRV64	btcdRV64	CacheConnectAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).connectTransactions	-	-
+BtcdCacheRV64	btcdRV64	MapDeleteJump	runtime.mapdelete-tramp1	-	-
+BtcdCacheRV64	btcdRV64	CacheCountSpent	github.com/btcsuite/btcd/blockchain.countSpentOutputs	-	-

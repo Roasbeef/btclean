@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedWrite
 import BtcLean.Impl.ISA.RV64.Chain.CoinExtend
+import BtcLean.Impl.ISA.RV64.Chain.MissKept
+import BtcLean.Impl.ISA.RV64.Chain.MissState
 
 /-!
   # The outpoints without an entry in btcd's fetchUtxos on RV64
@@ -28,46 +30,6 @@ theorem outPoints_words {i : Nat} (h : OutPointsAt G S d os) (lt : i < os.length
     omega
   exact ⟨aligned_of .add .base h.shown.aligned rfl rfl (by omega),
     span_of .add .base (by omega) h.shown.read⟩
-
-/-- What `fetchUtxos` writes. -/
-abbrev missWrites (x : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551456#64, 160), (x + 8#64, 40)]
-
-/-- What it relies on. The view is at `v`. -/
-abbrev missHolds (x v : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551456#64, 160), (x + 8#64, 40), (v, 8)]
-
-/-- The state of the loop of `fetchUtxos`. The ranges `hs` have not changed since `m`. The ranges
-`ks` are new. -/
-structure MissState (G : Program) (S : Given) (A : Activation) (x v : Word) (depth : Nat)
-    (new : List (Word × Nat)) (k : Nat) (hs ks : List (Word × Nat)) (m heap : Memory) : Prop where
-  /-- The code. -/
-  code : CoinCode G.p heap
-  /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551456#64) depth (missWrites x) (missHolds x v) new k heap
-  /-- The function owns the coins and the cache. -/
-  pool : Pool G S A (x + 18446744073709551456#64) (missHolds x v) hs heap
-  /-- It owns other ranges. -/
-  other : Pool G S A (x + 18446744073709551456#64) (missHolds x v) ks heap
-  /-- These ranges are separate. -/
-  far : ∀ s ∈ hs, Away s ks
-  /-- The coins and the cache have not changed. -/
-  same : ∀ s ∈ hs, Same s m heap
-
-/-- What the function keeps on its stack. -/
-structure MissKept (u : Nat → Word) (len : Nat) (p : Word) (m : Memory) : Prop where
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551456#64) 8 = u 1
-  /-- The view. -/
-  view : readLE m (u 2 + 8#64) 8 = u 10
-  /-- The cache. -/
-  cache : readLE m (u 2 + 16#64) 8 = u 11
-  /-- The array of the outpoints. -/
-  list : readLE m (u 2 + 24#64) 8 = u 12
-  /-- Their number. -/
-  count : readLE m (u 2 + 32#64) 8 = BitVec.ofNat 64 len
-  /-- The map of the view. -/
-  map : readLE m (u 10) 8 = p
 
 /-- What the function keeps during the call: the place `z` of the outpoint and the slice. -/
 structure MissSlots (x d z : Word) (i room len : Nat) (m : Memory) : Prop where

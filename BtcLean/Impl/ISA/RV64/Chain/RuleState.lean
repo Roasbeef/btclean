@@ -1,6 +1,6 @@
 import BtcLean.Consensus.Header.Version
-import BtcLean.Impl.ISA.RV64.Chain.Go.ConnectParams
 import BtcLean.Impl.ISA.RV64.Chain.Go.DeploymentStates
+import BtcLean.Impl.ISA.RV64.Chain.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.JoinState
 
 /-!
@@ -54,17 +54,6 @@ structure RuleState (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentV
   /-- So do the maps. -/
   kept : ∀ s ∈ ds, Fresh G A.mem heap ds₀ s
 
-/-- What the function decides from the height and the version of the block: whether it checks the
-scripts, and whether the rules of BIP66 and BIP65 count. -/
-structure JoinRules (u : Nat → Word) (run der locks : Prop) [Decidable run] [Decidable der]
-    [Decidable locks] (m : Memory) : Prop where
-  /-- The flag for the scripts. -/
-  run : readLE m (u 2 + 18446744073709551419#64) 1 = if run then 1#64 else 0#64
-  /-- The flag for BIP66. -/
-  der : readLE m (u 2 + 18446744073709551421#64) 1 = if der then 1#64 else 0#64
-  /-- The flag for BIP65. -/
-  locks : readLE m (u 2 + 18446744073709551422#64) 1 = if locks then 1#64 else 0#64
-
 /-- The function returns a RuleError. The ranges `ks` are as they were in the memory `m`. The
 deployments are in new ranges or in those of the caller. -/
 def RuleError (G : Program) (D : DeploymentView) (start : Memory) (ds₀ ks : List (Word × Nat))
@@ -75,7 +64,7 @@ def RuleError (G : Program) (D : DeploymentView) (start : Memory) (ds₀ ks : Li
 variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {A : Activation}
   {x v p chain : Word} {depth k n : Nat} {new hs₀ ds₀ hs ds ks : List (Word × Nat)}
   {bs : List Word} {txs : List Tx} {t : CoinTable} {m heap start last : Memory}
-  {active : Word → List BlockHeader → Prop} {q : Nat → Word}
+  {active : Word → List BlockHeader → Prop} {seen : List BlockHeader → Prop} {q : Nat → Word}
 
 /-- The state is one of the loops before. All other ranges stay from here on. -/
 theorem RuleState.join (h : RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m
@@ -97,7 +86,7 @@ theorem joinWrites_held : Covered (joinWrites x v) (joinHolds x v) := fun s mem 
 
 /-- Writes to the stack frame keep the state. -/
 theorem RuleState.stores (h : RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m
-    heap) (maps : CoinMapLibrary G V) (states : DeploymentStates G S D chain active)
+    heap) (maps : CoinMapLibrary G V) (states : DeploymentStates G S D chain seen active)
     (stores : Changes (joinWrites x v) heap last) (code : SequenceCode G.p last) :
     RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m last := by
   have ⟨now, pool⟩ := h.now.commit h.pool (stores.mono fun _ => List.mem_append_left _)
@@ -112,7 +101,7 @@ theorem RuleState.stores (h : RuleState G S V D A x v depth new k p bs txs hs₀
 
 /-- The state behind the loops, if the deployments are among the other ranges. -/
 theorem JoinState.rule (h : JoinState G S V A x v depth new k p bs txs hs₀ hs (ds ++ ks) t n m heap)
-    (states : DeploymentStates G S D chain active) (holds : D.holds m ds)
+    (states : DeploymentStates G S D chain seen active) (holds : D.holds m ds)
     (kept : ∀ s ∈ ds, Fresh G A.mem m ds₀ s) (off : ∀ s ∈ ds, Away s ks) :
     RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m heap where
   code := h.code
@@ -131,7 +120,7 @@ theorem JoinState.rule (h : JoinState G S V A x v depth new k p bs txs hs₀ hs 
 
 /-- An error of the loops before. -/
 theorem JoinError.rules (h : JoinError G start (ds ++ ks) heap q last)
-    (states : DeploymentStates G S D chain active) (holds : D.holds heap ds)
+    (states : DeploymentStates G S D chain seen active) (holds : D.holds heap ds)
     (kept : ∀ s ∈ ds, Fresh G start heap ds₀ s) (same : ∀ s ∈ ks, Same s m heap)
     (fresh : ∀ s ∈ ks, Fresh G start heap ks s) : RuleError G D start ds₀ ks m q last := by
   obtain ⟨table, all, live⟩ := h

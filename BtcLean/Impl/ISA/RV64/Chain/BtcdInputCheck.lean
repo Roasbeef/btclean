@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdInputMissing
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSpendMark
-import BtcLean.Impl.ISA.RV64.Chain.Go.RepeatParams
+import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
 
 /-!
   # The checks of one coin in btcd's CheckTransactionInputs on RV64

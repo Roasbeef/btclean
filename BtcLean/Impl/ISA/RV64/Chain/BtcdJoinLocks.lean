@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockRules.LockBounds
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSequenceCall
+import BtcLean.Impl.ISA.RV64.Chain.JoinClock
 import BtcLean.Impl.ISA.RV64.Chain.RuleState
 
 /-!
@@ -22,20 +23,9 @@ variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : N
   {start m₁ : Memory} {ws hs₀ ds₀ ks : List (Word × Nat)} {cost depth : Nat} {p d : Word}
   {bs : List Word} {txs : List Tx} {p2sh segwit run der check : Prop} [Decidable p2sh]
   [Decidable segwit] [Decidable run] [Decidable der] [Decidable check] {h : BlockHeader}
-  {l : List BlockHeader} {active : Word → List BlockHeader → Prop} [Decidable (active 2#64 l)]
+  {l : List BlockHeader} {active : Word → List BlockHeader → Prop}
+  {seen : List BlockHeader → Prop} [Decidable (active 2#64 l)]
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {n : Nat}
-
-/-- What the function keeps for the relative lock times: the median time of the blocks before, the
-number of transactions and the state of the deployment. -/
-structure JoinClock (u : Nat → Word) (len clock : Nat) (m : Memory) : Prop where
-  /-- The time has no nanoseconds. -/
-  wall : readLE m (u 2 + 18446744073709551480#64) 8 = 0#64
-  /-- The seconds. -/
-  time : readLE m (u 2 + 18446744073709551472#64) 8 = BitVec.ofNat 64 (clock + epoch)
-  /-- The number of transactions. -/
-  size : readLE m (u 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 len
-  /-- The deployment is active. -/
-  state : readLE m (u 2 + 18446744073709551488#64) 8 = 3#64
 
 /-- The registers at the head of the loop. -/
 structure JoinLockRegs (G : Program) (u : Nat → Word) (d : Word) (len j : Nat)
@@ -62,7 +52,7 @@ theorem clock_word {clock : Nat} :
 set_option maxRecDepth 65536 in
 /-- The loop goes on with the transaction `j`. -/
 theorem leads_joinLocks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : SequenceInputs G S)
-    (states : DeploymentStates G S D (u 10) active)
+    (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
     (deep : D.deep + 224 ≤ depth) (deep' : G.deep + 296 ≤ depth) {rest : Nat}
     (enough : 2 * G.fee ≤ rest)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
@@ -156,7 +146,7 @@ theorem leads_joinLocks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
     have bounds := CoinTable.lockOf_low (t := t) (on := active 2#64 l) (l := l) (tx := tx)
       fun no o mem => by have := (near o (spent no o mem)).2; omega
     refine leads_callLock (hs := hs) (ds := ds) (tx := tx) (t := t) (i := j) (n := n) (p := p) lib
-      sort gl states now pool dpool others far off ?code ?coins holds one two small.2.1 pos
+      sort gl states here now pool dpool others far off ?code ?coins holds one two small.2.1 pos
       (fun no o mem => near o (spent no o mem)) low chain more ?stores ?link ?top ?thread ?at10
       ?at11 ?at12 ?at13 ?at14 deep deep' ?sub ?use ?inner ?own ?cheap ?args view ?map ?clear ?after
     case code =>

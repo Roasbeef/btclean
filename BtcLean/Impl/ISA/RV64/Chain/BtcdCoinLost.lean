@@ -24,9 +24,9 @@ theorem leads_coinLost {claim : (Nat → Word) → Memory → Prop} (rt : Runtim
     (jumps : Linked G.p BtcdJumpsRV64.image m) (code : Linked G.p BtcdCoinsRV64.image m)
     (sanity : Linked G.p BtcdSanityRV64.image m)
     (now : Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551432#64) depth
-      (connectWrites (u 2)) (connectHolds (u 2) v) new k m)
+      (connectTxWrites (u 2)) (connectTxHolds (u 2) v) new k m)
     (pool : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551432#64)
-      (connectHolds (u 2) v) hs m)
+      (connectTxHolds (u 2) v) hs m)
     (deep : G.deep ≤ depth) (cheap : 3 * G.fee ≤ k)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551432#64, 184))
     (_ : Away (u 2 + 18446744073709551432#64, 184) [(u 2 + 8#64, 32), (v, 8)])
@@ -37,10 +37,10 @@ theorem leads_coinLost {claim : (Nat → Word) → Memory → Prop} (rt : Runtim
     (saved : readLE m (u 2 + 18446744073709551528#64) 8 = o)
     (finish : ∀ q last, q 10 ≠ 0#64 → (∀ s ∈ hs, Same s m last) →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551432#64)
-        (connectHolds (u 2) v) hs last → claim q last) :
+        (connectTxHolds (u 2) v) hs last → claim q last) :
     Leads G.p G.lib ⟨0x2f2694#64, r, m⟩
       (Returned G ⟨btcdRV64CoinConnectBase, u, start⟩ ws cost claim) := by
-  delta connectWrites connectHolds at *
+  delta connectTxWrites connectTxHolds at *
   have type_ : Within S.I (0x51b7e0#64, 48) := type.own
   have size : readLE S.start 0x51b7e0#64 8 = 36#64 := type.read 0 8 36 (by decide)
   replace now := now.input own

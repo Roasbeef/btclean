@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.BlockRules.CoinSigOps
-import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
-import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
 import BtcLean.Impl.ISA.RV64.Chain.CoinRuntime
+import BtcLean.Impl.ISA.RV64.Chain.ConnectCode
+import BtcLean.Impl.ISA.RV64.Chain.CostKept
+import BtcLean.Impl.ISA.RV64.Chain.Go.PoolMeet
 
 /-!
   # The state of btcd's functions for the cost of the signature checks
@@ -37,17 +38,6 @@ structure CostState (G : Program) (S : Given) (V : CoinMapView) (A : Activation)
   pool : Pool G S A (x + 18446744073709551376#64) (costHolds x v w) hs heap
   /-- The coins and the ids. -/
   coins : BlockCoins G S V heap p bs txs hs t n
-
-/-- What the function keeps on its stack. -/
-structure CostKept (u : Nat → Word) (p : Word) (m : Memory) : Prop where
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551376#64) 8 = u 1
-  /-- The transaction. -/
-  tx : readLE m (u 2 + 8#64) 8 = u 10
-  /-- The view. -/
-  view : readLE m (u 2 + 24#64) 8 = u 12
-  /-- The map of the view. -/
-  map : readLE m (u 12) 8 = p
 
 /-- The result if the view lacks a coin: the function returns a RuleError. The ids may be new. -/
 def CostError (G : Program) (S : Given) (V : CoinMapView) (start : Memory) (p : Word)

@@ -1,6 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinLost
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSpendMark
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSpentPush
+import BtcLean.Impl.ISA.RV64.Chain.SpendKept
+import BtcLean.Impl.ISA.RV64.Chain.SpendState
 
 /-!
   # Spending the inputs of a transaction in a coin view of btcd on RV64
@@ -18,41 +20,6 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {r u : Nat → Word} {m start heap : Memory}
   {n height : Nat} {p d x v h : Word} {hs zs ws new : List (Word × Nat)}
   {A : Activation} {depth k cost : Nat} {bs : List Word} {txs : List Tx}
-
-/-- The state of `connectTransaction` between two inputs. The view has the entries of `t`. The
-slice of spent coins has the coins `l` and room for `e` more. -/
-structure SpendState (G : Program) (S : Given) (V : CoinMapView) (A : Activation) (x v : Word)
-    (depth : Nat) (new : List (Word × Nat)) (k : Nat) (p : Word) (bs : List Word) (txs : List Tx)
-    (hs zs : List (Word × Nat)) (h : Word) (n : Nat) (t : CoinTable) (l : List Coin) (e : Nat)
-    (heap : Memory) : Prop where
-  /-- The code. -/
-  code : CoinCode G.p heap
-  /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551432#64) depth (connectWrites x) (connectHolds x v) new k
-    heap
-  /-- The function owns the coins, the ids and the slice. -/
-  pool : Pool G S A (x + 18446744073709551432#64) (connectHolds x v) (hs ++ zs) heap
-  /-- The coins and the ids. -/
-  coins : BlockCoins G S V heap p bs txs hs t n
-  /-- The slice. -/
-  spent : SpentAt G S heap h zs l e
-
-/-- What the function keeps on its stack during the loop over the inputs. -/
-structure SpendKept (u : Nat → Word) (height len : Nat) (p : Word) (m : Memory) : Prop where
-  /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551432#64) 8 = u 1
-  /-- The number of inputs. -/
-  count : readLE m (u 2 + 18446744073709551520#64) 8 = BitVec.ofNat 64 len
-  /-- The view. -/
-  view : readLE m (u 2 + 8#64) 8 = u 10
-  /-- The transaction. -/
-  tx : readLE m (u 2 + 16#64) 8 = u 11
-  /-- The height. -/
-  at_ : readLE m (u 2 + 24#64) 4 = BitVec.ofNat 64 height
-  /-- The pointer to the slice of spent coins. -/
-  list : readLE m (u 2 + 32#64) 8 = u 13
-  /-- The map of the view. -/
-  map : readLE m (u 10) 8 = p
 
 /-- What the function has in its registers before the input with the number `i`. The pointers to
 the inputs start at `d`. -/
@@ -76,17 +43,6 @@ structure SpendSlots (u : Nat → Word) (height len : Nat) (d p : Word) (i : Nat
   at12 : q 12 = BitVec.ofNat 64 height
   /-- The slice of spent coins. -/
   at13 : q 13 = u 13
-
-/-- The slots stay while their memory does. -/
-theorem SpendKept.same {len : Nat} (h : SpendKept u height len p m)
-    (same : ∀ s ∈ connectSlots (u 2) (u 10), Same s m heap) : SpendKept u height len p heap := by
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    at same
-  obtain ⟨one, two, -, three, four⟩ := same
-  exact ⟨(one.read (by region)).trans h.back, (two.read (by region)).trans h.count,
-    (three.read (by region)).trans h.view, (three.read (by region)).trans h.tx,
-    (three.read (by region)).trans h.at_, (three.read (by region)).trans h.list,
-    (four.read (by region)).trans h.map⟩
 
 variable {post : State → Prop} {o : OutPoint} {a : Word} {c : CoinEntry} {t : CoinTable}
   {l : List Coin} {i e len : Nat} {q : Nat → Word}
@@ -168,7 +124,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
         (Returned G ⟨btcdRV64CoinConnectBase, u, start⟩ ws cost claim)) →
     (∀ q last t' l', (¬∀ x ∈ xs.drop i, (t.entry x.input.prevout).isSome) → q 10 ≠ 0#64 →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551432#64)
-        (connectHolds (u 2) (u 10)) (hs ++ zs) last →
+        (connectTxHolds (u 2) (u 10)) (hs ++ zs) last →
       BlockCoins G S V last p bs txs hs t' n → SpentAt G S last (u 13) zs l' e → claim q last) →
     Leads G.p G.lib ⟨0x2f2558#64, q, heap⟩
       (Returned G ⟨btcdRV64CoinConnectBase, u, start⟩ ws cost claim) := by
@@ -191,7 +147,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
     have slots' := slots
     obtain ⟨⟨back, count, saved, saved', at_, list, map⟩, top, thread', at5, at7, at6, at10, at11,
       at12, at13⟩ := slots
-    delta connectWrites connectHolds at *
+    delta connectTxWrites connectTxHolds at *
     have lt : i < xs.length := by omega
     obtain ⟨shown, own, input⟩ := ins.at_ lt
     obtain ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩ := code
@@ -214,9 +170,9 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
     case next =>
       clear pool coins
       go_next v heap' ⟨pool, bytes, coins, slot, c, value, found⟩
-      replace pool := pool.less (qs := connectHolds (u 2) (u 10)) (by region)
-      replace now := now.less (d := depth) (w' := connectWrites (u 2))
-        (l' := connectHolds (u 2) (u 10)) (n' := new) (by region) (by region)
+      replace pool := pool.less (qs := connectTxHolds (u 2) (u 10)) (by region)
+      replace now := now.less (d := depth) (w' := connectTxWrites (u 2))
+        (l' := connectTxHolds (u 2) (u 10)) (n' := new) (by region) (by region)
         (fun s mem => ⟨s, mem, .refl⟩) le_rfl (Nat.le_refl k)
       have kept : SpendKept u height xs.length p heap' := by
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]

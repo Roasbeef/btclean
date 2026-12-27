@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdInputCheck
+import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
 
 /-!
   # The loop over the inputs in btcd's CheckTransactionInputs on RV64

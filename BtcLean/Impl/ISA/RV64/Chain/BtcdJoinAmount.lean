@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinErrors
-import BtcLean.Impl.ISA.RV64.Chain.Go.ConnectParams
+import BtcLean.Impl.ISA.RV64.Chain.Go.RulesAt
 
 /-!
   # The amount of the coinbase transaction in btcd's checkConnectBlock on RV64

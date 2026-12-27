@@ -21,7 +21,8 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : Nat → Word}
   {start m₁ heap : Memory} {ws hs₀ ds₀ hs ds ks new : List (Word × Nat)} {cost depth k n : Nat}
   {p : Word} {bs : List Word} {b : BtcLean.Block} {l : List BlockHeader} {P : ChainParams}
-  {last : Option Nat} {active : Word → List BlockHeader → Prop} [Decidable (active 3#64 l)]
+  {last : Option Nat} {active : Word → List BlockHeader → Prop}
+  {seen : List BlockHeader → Prop} [Decidable (active 3#64 l)]
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {q : Nat → Word}
 
 /-- The function stores whether the block comes before the first time of BIP16. -/
@@ -65,7 +66,8 @@ set_option maxRecDepth 65536 in
 /-- The function finds the transactions and the first two rules. -/
 theorem leads_joinSetup {on : Prop} [Decidable on] (on_ : on ↔ ScriptHashOn b.header)
     (lib : CoinRuntime G V)
-    (states : DeploymentStates G S D (u 10) active) (site : BtcdConnectArgs G S u l b P last bs)
+    (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
+    (site : BtcdConnectArgs G S u l b P last bs)
     (deep : D.deep ≤ depth) (deep' : G.deep + 88 ≤ depth) (cheap : D.cost ≤ k)
     (state : RuleState G S V D ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs b.txs.val hs₀
       ds₀ hs ds ks t n m₁ heap) (kept : JoinKept u p heap)
@@ -105,7 +107,7 @@ theorem leads_joinSetup {on : Prop} [Decidable on] (on_ : on ↔ ScriptHashOn b.
   simp only [clock_flag few on_] at connect header ⊢
   clear wall ext clock_ clockOwn few time
   refine leads_askDeployment (ds := ds) (ks := hs ++ ks) (hl := l) states now dpool
-    (pool.join others) off holds ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
+    (pool.join others) off holds ?_ ?_ here ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     go_next v last ⟨all, bytes, ⟨ds', holds, dpool, off, live⟩, error, seg⟩
     obtain ⟨pool, others⟩ := all.split

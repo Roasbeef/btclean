@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoinExtend
 import BtcLean.Impl.ISA.RV64.Chain.Go.BoxInputs
-import BtcLean.Impl.ISA.RV64.Chain.Go.ConnectParams
-import BtcLean.Impl.ISA.RV64.Chain.Go.RepeatParams
+import BtcLean.Impl.ISA.RV64.Chain.Go.LastCheckpointAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.RulesAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ScriptHashClock
 import BtcLean.Impl.ISA.RV64.Chain.JoinState
 
