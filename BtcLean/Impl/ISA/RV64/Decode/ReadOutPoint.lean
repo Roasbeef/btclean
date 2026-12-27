@@ -33,7 +33,7 @@ theorem leads_readOutPoint (rt : Runtime G) (gl : ReadGlobals G S) (tables : Dec
     (self : Owned G.p.readable G.p.writable 8 (r 11, 40))
     (dest : Owned G.p.readable G.p.writable 4 (r 14, 36))
     (buf : Owned G.p.readable G.p.writable 1 (r 15, 8)) (table : r 10 = bufferReaderTable)
-    (len : r 16 = 8#64) (space : r 17 = 8#64) (buffer : BufferAt G S m (r 11) bs) :
+    (space : r 17 = 8#64) (buffer : BufferAt G S m (r 11) bs) :
     Leads G.p G.lib ⟨btcdRV64ReadOutPointBase, r, m⟩
       (Returned G ⟨btcdRV64ReadOutPointBase, r, m⟩
         [(r 2 + 8#64, 56), (r 11, 40), (r 14, 36), (r 15, 8)] 0 fun q heap =>
@@ -56,7 +56,29 @@ theorem leads_readOutPoint (rt : Runtime G) (gl : ReadGlobals G S) (tables : Dec
     go_call leads_readAtLeast (n := 4) (bs := bs.drop 32) (cap := 8) rt gl tables code
       with q heap got'
     go_run
-    sorry
+    by_cases more : 4 ≤ (bs.drop 32).length
+    · rw [FullRead, ite_eq_left more] at got'
+      obtain ⟨good', buffer'', copied'⟩ := got'
+      rw [ite_eq_left good']
+      go_run
+      rw [four_join]
+      go_return
+      rw [List.length_drop] at more
+      rw [ite_eq_left (by omega)]
+      rw [List.drop_drop] at buffer''
+      refine ⟨by rv_fact, buffer''.same (by region), ?_⟩
+      rw [show 36 = 32 + 4 from rfl, List.take_add]
+      have size : (bs.take 32).length = 32 := by simp [enough]
+      refine (copied.same size (by region)).append ?_
+      rw [size]
+      exact bytes_four (by rwa [List.length_drop]) copied'
+    · rw [FullRead, ite_eq_right more] at got'
+      rw [ite_eq_right got']
+      go_run
+      go_return
+      rw [List.length_drop] at more
+      rw [ite_eq_right (by omega)]
+      exact got'
   · rw [FullRead, ite_eq_right enough] at got
     rw [ite_eq_right got]
     go_run

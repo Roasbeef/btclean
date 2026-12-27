@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Parse.DecodeWord
+import BtcLean.Impl.ISA.Symbolic.ByteStrings
 
 /-!
   # Counts in memory
@@ -10,6 +11,8 @@ import BtcLean.Impl.ISA.RV64.Parse.DecodeWord
 
   * `two_bytes`, `four_join`, `four_bytes`, `eight_bytes`: the result is the word
     in memory.
+  * `store_four`, `bytes_four`: a stored word has the bytes from which it was
+    loaded.
   * `first_byte`: the first byte is the byte in memory.
   * `count_small`, `count_two`, `count_four`, `count_eight`, `count_short`: the
     CompactSize decoder in terms of the first byte and of the word behind it.
@@ -17,7 +20,7 @@ import BtcLean.Impl.ISA.RV64.Parse.DecodeWord
 
 namespace BtcLean.Impl.ISA.RV64.Decode
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Serialize
 
@@ -69,6 +72,40 @@ theorem eight_bytes :
   generalize m (a + 6#64) = b₆
   generalize m (a + 7#64) = b₇
   bv_decide
+
+/-- A stored word has the bytes from which it was loaded. -/
+theorem store_four {heap : Memory} {b : Word} :
+    Copy m (storeLE 4 heap b (readLE m a 4)) b a 4 := by
+  intro i lt
+  have at_ : (b + BitVec.ofNat 64 i - b).toNat = i := by
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
+    omega
+  simp only [storeLE, at_, lt, ite_true, readLE]
+  interval_cases i <;>
+    simp only [BitVec.add_zero, BitVec.ofNat_eq_ofNat, Nat.reduceMul]
+  all_goals
+    generalize m a = b₀
+    generalize m (a + 1#64) = b₁
+    generalize m (a + 2#64) = b₂
+    generalize m (a + 3#64) = b₃
+    bv_decide
+
+/-- The word has the bytes of the stream. -/
+theorem bytes_four {heap : Memory} {b : Word} (enough : 4 ≤ t.length)
+    (copied : Symbolic.Bytes m a (t.take 4)) :
+    Symbolic.Bytes (storeLE 4 heap b (readLE m a 4)) b (t.take 4) :=
+  copied.copy (by simp [enough]) store_four
+
+/-- A field of 32 bits as a word. -/
+theorem field_word (x : UInt32) : x.toBitVec.setWidth 64 = BitVec.ofNat 64 x.toNat := by
+  apply BitVec.eq_of_toNat_eq
+  simp
+
+/-- A field that was stored and loaded again. -/
+theorem stored_word (x : UInt32) :
+    ((BitVec.ofNat 64 x.toNat >>> 0).setWidth 32).setWidth 64 = BitVec.ofNat 64 x.toNat := by
+  rw [← field_word]
+  simp
 
 /-- The first byte in memory. -/
 theorem first_byte (copied : Symbolic.Bytes m a ((h :: t).take 1)) :

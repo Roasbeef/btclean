@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Given
 import BtcLean.Impl.ISA.Symbolic.Region
 
@@ -37,5 +38,11 @@ structure ReadGlobals (G : Program) (S : Given) : Prop where
   format : readLE S.start 0xa5ec30#64 8 = 0x5c03a4#64
   /-- Its length. -/
   format_len : readLE S.start 0xa5ec38#64 8 = 77#64
+  /-- The pointer to the local time zone. -/
+  zone_shown : Shown G.p.readable 8 (0xa5d018#64, 8)
+  /-- No function changes it. -/
+  zone_own : Within S.I (0xa5d018#64, 8)
+  /-- It is a constant of the binary. -/
+  zone : readLE S.start 0xa5d018#64 8 = localZone
 
 end BtcLean.Impl.ISA.RV64.Decode
