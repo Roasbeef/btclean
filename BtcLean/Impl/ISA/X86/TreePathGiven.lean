@@ -128,21 +128,21 @@ theorem TreeGiven.reaches {J : Word → Prop} {d : Nat} {first : Memory} {s : St
   have item2 := input.witness.item at2
   obtain ⟨final, lastSome⟩ : ∃ final, (items.map Item.bytes).reverse[items.length - 1]? =
       some final := ⟨_, List.getElem?_eq_getElem (by omega)⟩
+  have wide {a : Word} {bytes : List UInt8}
+      (s' : SliceAt (fun x => p.readable x ∧ J x) s.mem a bytes) :
+      SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem a bytes :=
+    ⟨s'.size, s'.room, s'.span.mono fun x h => ⟨h.1, .inl h.2⟩, s'.bytes⟩
   obtain ⟨annex, len, cap, kept⟩ := keptOf (p := p) (I := J) (m := s.mem) (vm := vm) (wit := wit)
     (witness := (items.map Item.bytes).reverse) (by omega)
     (by rw [List.getLast?_eq_getElem?, long, lastSome]) (by
       rw [long]
-      exact (input.witness.item lastSome).1)
+      exact wide (input.witness.item lastSome).1)
   rw [long] at kept
   have row2 : lastRow wit ((stripAnnex (items.map Item.bytes).reverse).length - 1) =
       wit + word (24 * ((stripAnnex (items.map Item.bytes).reverse).length - 2)) := by
     rw [lastRow, Nat.sub_sub]
   generalize (stripAnnex (items.map Item.bytes).reverse).length = k
     at two le item1 item2 kept row2 runs
-  have wide {a : Word} {bytes : List UInt8}
-      (s' : SliceAt (fun x => p.readable x ∧ J x) s.mem a bytes) :
-      SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem a bytes :=
-    ⟨s'.size, s'.room, s'.span.mono fun x h => ⟨h.1, .inl h.2⟩, s'.bytes⟩
   have held : SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem (vm + 392) key := by
     have cap : readLE s.mem (vm + 408) 8 = readLE m (vm + 408) 8 := words 408 (by decide)
     have held := Loop.slice_held (cap := readLE s.mem (vm + 408) 8) input.bytes.1 input.bytes.2
