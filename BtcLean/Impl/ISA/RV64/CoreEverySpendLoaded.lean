@@ -77,20 +77,10 @@ theorem served_every (raise : lib.Covers (throwLibrary H F))
         linked := tapCode spent.small held }⟩)
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
 
-/-- For every spend there are outside functions that meet their contracts, and
-with them the call returns the judgment. -/
-theorem exists_every (spent : LoadedInput coins i tx input coin)
-    (outputs : SpentLimits (coins.map Coin.output))
-    (needs : flags.witness = true → flags.p2sh = true) :
-    ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
-      lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
-      lib.Covers (XOnly.library permissions pointBytes) ∧
-      Served permissions lib (Judged flags coins i tx input coin)
-        (tapCaller flags coins i tx input coin) := by
-  obtain ⟨H, F, lib, raise, functions, cover, held, room⟩ :=
-    outsideTaproot (tapCaller flags coins i tx input coin).mem pointBytes pairBytes
-  refine ⟨H, F, lib, raise, functions, cover, served_every raise functions cover faithful_example
-    held (room _ ?_) spent outputs needs⟩
+/-- The allocator of the example has room for every spend in this memory. -/
+theorem every_room (spent : LoadedInput coins i tx input coin) :
+    0 + everyRequests flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
+      (tx.inputWitness i) ≤ 2 ^ 25 := by
   have count := spent.witness.count
   have most := longest_le spent.witness.each
   have copies := spent.witness.units
@@ -108,5 +98,20 @@ theorem exists_every (spent : LoadedInput coins i tx input coin)
   · unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
       Core.wide Core.share
     omega
+
+/-- For every spend there are outside functions that meet their contracts, and
+with them the call returns the judgment. -/
+theorem exists_every (spent : LoadedInput coins i tx input coin)
+    (outputs : SpentLimits (coins.map Coin.output))
+    (needs : flags.witness = true → flags.p2sh = true) :
+    ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
+      lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
+      lib.Covers (XOnly.library permissions pointBytes) ∧
+      Served permissions lib (Judged flags coins i tx input coin)
+        (tapCaller flags coins i tx input coin) := by
+  obtain ⟨H, F, lib, raise, functions, cover, held, room⟩ :=
+    outsideTaproot (tapCaller flags coins i tx input coin).mem pointBytes pairBytes
+  exact ⟨H, F, lib, raise, functions, cover, served_every raise functions cover faithful_example
+    held (room _ (every_room spent)) spent outputs needs⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

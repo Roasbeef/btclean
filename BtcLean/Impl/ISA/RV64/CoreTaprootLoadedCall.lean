@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Core.Bip341.OfObject
 import BtcLean.Impl.ISA.Core.TaprootLoader
+import BtcLean.Impl.ISA.RV64.CoreHashLoaded
 import BtcLean.Impl.ISA.RV64.CoreTaprootLoadedMemory
 import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.RV64.CoreWitnessLoadedCall
@@ -53,19 +54,21 @@ def tapPlaces (ctx : SpendContext) : SchnorrPlaces where
   script := dataAt scriptsAt (scripts ctx.spentOutputs) ctx.index
 
 /-- The caller's memory with the witness, the spent outputs, all prepared
-hashes and the exception tables. -/
+hashes, the block functions of the hashes and the exception tables. -/
 def revealed (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  thrown (spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body ctx.spentOutputs)
+  thrown (hashed
+    (spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body ctx.spentOutputs))
 
-/-- The exception tables lie below the data of the spend. -/
+/-- The block functions and the exception tables lie below the data of the
+spend. -/
 private theorem thrownData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
     (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000) :
-    Installed (memory (thrown m) empty sig pk) ls :=
+    Installed (memory (thrown (hashed m)) empty sig pk) ls :=
   suppliedData small (fun s mem j lt => by
     have := place s mem
-    refine (thrown_kept (.inr ?_)).trans (data s mem j lt)
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega) place
+    refine (thrown_kept (.inr ?_)).trans ((hashed_kept (.inr ?_)).trans (data s mem j lt)) <;>
+    · rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega) place
 
 /-- The checker and the witness are there. -/
 theorem revealedPrepared (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
@@ -84,7 +87,8 @@ theorem revealedKeeps (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.s
       (memory (revealed ctx coin items) empty sig pk) :=
   suppliedKeeps small fun a inside =>
     (thrown_kept (by unfold Core.Legacy.region at inside; omega)).trans
-      (txKept (witnessedTx witness) outputs a inside)
+      ((hashed_kept (by unfold Core.Legacy.region at inside; omega)).trans
+        (txKept (witnessedTx witness) outputs a inside))
 
 /-- So are the spent outputs and the BIP341 hashes. -/
 theorem revealedSpent (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs) :
