@@ -53,6 +53,12 @@ theorem UndoKept.copied (h : UndoKept K T r e s u mid) (saves : Keeps saved q u)
   obtain ⟨u5, u12, u3, u15, _, one, two, three⟩ := h
   exact ⟨by x_fact, by x_fact, by x_fact, by x_fact, df, by x_fact, by x_fact, by x_fact⟩
 
+/-- Other registers with the same values in the registers of `UndoKept`. -/
+theorem UndoKept.moved (h : UndoKept K T r e s u mid) (same : Keeps [3, 5, 12, 15, 48] q u) :
+    UndoKept K T r e s q mid := by
+  obtain ⟨u5, u12, u3, u15, df, one, two, three⟩ := h
+  exact ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, one, two, three⟩
+
 /-- The two other saved registers of the program have the same values. -/
 def UndoMore (q u : Nat → Word) : Prop := q 13 = u 13 ∧ q 14 = u 14
 
@@ -88,6 +94,49 @@ theorem undo_callee (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts x
   exact ⟨by region, by region⟩
 
 private theorem returned (x : Word) : x - 768#64 + 8#64 = x - 760#64 := by bv_decide
+
+/-- The address of a return address that the program pushes. -/
+theorem undo_pushed (x : Word) : x + 18446744073709550848#64 = x - 768#64 := by bv_decide
+
+/-- A call pushes its return address `x` on the stack. -/
+theorem leads_undoPush {a x : Word} {v : Nat → Word}
+    (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
+    (state : UndoState p lib H C K T fs r m i V R ts us f W own n mid)
+    (kept : UndoKept K T r e s v mid) (same : Keeps [3, 5, 12, 15, 48] u v)
+    (at_ : a = r 4 + 18446744073709550848#64)
+    (next : ∀ heap, UndoState p lib H C K T fs r m i V R ts us f W own n heap →
+      UndoKept K T r e s u heap → readLE heap (r 4 - 768#64) 8 = x →
+        Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
+    Leads p lib ⟨pc, u, g, Btcd.RiscV.storeLE 8 mid a x, fs⟩ post := by
+  rw [at_, undo_pushed]
+  have stack := undo_below entry
+  obtain ⟨heap, out⟩ : ∃ heap, heap = Btcd.RiscV.storeLE 8 mid (r 4 - 768#64) x := ⟨_, rfl⟩
+  rw [← out]
+  have step : Changes [(r 4 - 768#64, 8)] mid heap := by
+    rw [out]
+    exact changes_store (fun _ _ => rfl) (by region) (.head _) _
+  have low : Part (r 4 - 768#64, 8) (undoDeep r) := by region
+  have pushed : UndoState p lib H C K T fs r m i V R ts us f W ([] ++ own) n heap := by
+    have ⟨_, _, _, run⟩ := state.1
+    refine (show UndoState p lib H C K T fs r m i V R ts us f W ([] ++ own) n mid from state)
+      |>.aside (k := 0) (.changes step (List.forall_mem_singleton.mpr
+        (used_part (run.run.node.owned _ (.head _)) low)))
+        (changes_frozen (p := user p) step (List.forall_mem_singleton.mpr
+          (show RV64.Span (writes p) (r 4 - 768#64) 8 by region)))
+        (List.forall_mem_singleton.mpr (.inl low))
+  have moved := kept.moved same
+  refine next heap pushed
+    ⟨moved.frame, moved.tip, moved.block, moved.pool, moved.forward, ?_, ?_, ?_⟩
+    (by rw [out]; x_fact)
+  · have := kept.state
+    rw [out]
+    x_fact
+  · have := kept.body
+    rw [out]
+    x_fact
+  · have := kept.verdict
+    rw [out]
+    x_fact
 
 /-- The program calls a function and lends it the ranges `X`. -/
 theorem leads_undoCall (entry : UndoEntry p lib H C K T fs c most m0 r m i V R ts xs d e)
