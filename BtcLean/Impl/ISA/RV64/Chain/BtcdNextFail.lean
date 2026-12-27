@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.NextDone
   # btcd's script tokenizer on RV64: errors
 
   Checked claims:
-  * `leads_nextFail1`, `leads_nextFail2`, `leads_nextFail3`: the function stores an error and returns false.
+  * `leads_nextFail1`, `leads_nextFail2`, `leads_nextFail3`: the function stores an error and
+    returns false.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -31,7 +32,8 @@ def NextFail (pc : Word) : Prop :=
 set_option hygiene false in
 /-- Prove one copy of this code. The two sides of the write barrier meet at the address. -/
 local macro "next_fail " at_:num : tactic => `(tactic| (
-    intro G S u r start m d cap off script op rt lib table jumps code state top thread' at5 self none
+    intro G S u r start m d cap off script op rt lib table jumps code state top thread' at5 self
+      none
     have barrier := rt.flag
     have named := table.name op
     have own := table.own.part (opcodeRecord_part op)

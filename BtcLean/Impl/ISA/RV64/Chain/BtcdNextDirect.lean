@@ -78,7 +78,8 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
       omega
     next_token ((read_direct short).trans (ite_eq_left enough)) moved
   · rw [ite_eq_left (by omega)]
-    refine fail (op := op) rt lib table jumps code ⟨now.stores (by region), frame, spill, cells, away, far,
+    refine fail (op := op) rt lib table jumps code ⟨now.stores (by region), frame, spill, cells,
+      away, far,
       by simp only [readMemory], link, thread, ?_, ?_, ?_, ?_, ?_⟩ (by tx_fact) (by tx_fact)
       (by tx_fact) (by simp only [readMemory]) fun op' tail' at' => ?_
     iterate 5 simp only [readMemory]

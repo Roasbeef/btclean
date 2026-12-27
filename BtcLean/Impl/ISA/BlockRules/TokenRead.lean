@@ -10,7 +10,7 @@ import BtcLean.Impl.Btcd.RiscV.OpcodeTable
   * `read_plain`, `read_direct`, `read_field`: the token and the rest of the script for
     the three kinds.
   * `field_one`, `field_two`, `field_four`: the value of a length field.
-  * `width_plain`, `width_direct`, `width_field`: the widths in btcd's table.
+  * `width_plain`, `width_direct`: the widths in btcd's table.
 -/
 
 namespace BtcLean.Impl.ISA.BlockRules

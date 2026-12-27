@@ -5,8 +5,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.TokenizerAt
 /-!
   # What the function Next of btcd's script tokenizer returns
 
-  Checked claims:
-  * `NextOut.rest`: the scan goes on with the rest of the script behind the token.
+  It returns true and stands behind the token, or it returns false.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
