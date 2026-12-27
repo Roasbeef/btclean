@@ -98,4 +98,19 @@ theorem OrphanState.step
       short := h.short
       taken := h.taken.same lock }
 
+/-- What the function has written so far can count as the start. -/
+theorem HoldRun.rebase {l : List BlockHeader} {m' : List (Word × Nat)}
+    (run : HoldRun G V C S H F m' s t l W c depth e q m) :
+    HoldRun G V C S { H with base := m } F m' s t l W c depth e q m :=
+  ⟨⟨run.now, run.pool, run.fresh, run.site, run.off, run.apart, run.clear, fun _ _ _ _ => rfl,
+    run.top, run.thread, run.index⟩, run.coins⟩
+
+/-- The function can own more ranges. -/
+theorem OrphanState.widen {F' : List (Word × Nat)}
+    (h : OrphanState G V C O S H F s t W c f T ms os k P es count nodes depth e q m)
+    (run : HoldRun G V C S H F' [] s t (C.after c.chain).headers W c depth e q m)
+    (sub : ∀ x ∈ F, x ∈ F') :
+    OrphanState G V C O S H F' s t W c f T ms os k P es count nodes depth e q m :=
+  { h with run := run, fields := fun o mem => ⟨sub _ (h.fields o mem).1, (h.fields o mem).2⟩ }
+
 end BtcLean.Impl.ISA.RV64.Chain
