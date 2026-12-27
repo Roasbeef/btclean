@@ -8,7 +8,7 @@ import BtcLean.Consensus.CoinbaseHeight
   Checked claims:
   * `encode_steps`: the bytes of a number come from the bytes of its magnitude.
   * `pushInt64_large`: a number that has no opcode is pushed with its length.
-  * `encode_plain`: a number of one byte that has no opcode has a byte above 16 that is
+  * `encode_no_opcode`: a number of one byte that has no opcode has a byte above 16 that is
     not 129.
   * `encode_length_le_five`: a number of 32 bits has at most five bytes.
 -/
@@ -50,7 +50,7 @@ theorem pushInt64_large {v : Int} (small : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16))
   exact ite_eq_left (by omega)
 
 /-- A number of one byte that has no opcode has a byte above 16 that is not 129. -/
-theorem encode_plain {v : Int} (small : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16))) (zero : v ≠ 0)
+theorem encode_no_opcode {v : Int} (small : ¬(v = -1 ∨ (1 ≤ v ∧ v ≤ 16))) (zero : v ≠ 0)
     (one : (ScriptNum.encode v).length = 1) :
     ∀ x ∈ ScriptNum.encode v, 16 < x.toNat ∧ x.toNat ≠ 129 := by
   obtain ⟨x, eq⟩ := List.length_eq_one_iff.mp one

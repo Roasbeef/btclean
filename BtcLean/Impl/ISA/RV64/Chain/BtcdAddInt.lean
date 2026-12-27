@@ -136,7 +136,7 @@ private theorem leads_numberSign (rt : Runtime G) (msg : MessageLibrary G) (type
         ∃ d', Built G m heap (r 10) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
   have five := encode_length_le_five bound bound'
   have pos := encode_length_pos zero
-  have plain := encode_plain small zero
+  have plain := encode_no_opcode small zero
   rw [pushInt64_large small zero five, List.length_cons]
   have give {q heap} (state : NumberState G S r m d heap q) :=
     leads_giveNumber rt msg types state (bytes := ScriptNum.encode v) rfl pos five plain
@@ -306,8 +306,8 @@ private theorem leads_numberLoop (rt : Runtime G) (msg : MessageLibrary G) (type
       go_run 470
       refine ih (by number_state) longer (by omega) quotient
         steps (by simp only [↓readPut, next_byte (big.trans (by decide))])
-        (by simp only [↓readPut, at6]) (by simp only [↓readPut]) (by simp only [↓readPut, at9])
-        (by simp only [↓readPut, at11])
+        (by simp only [↓readPut]) (by simp only [↓readPut]) (by simp only [↓readPut])
+        (by simp only [↓readPut])
         (Symbolic.Bytes.append (Symbolic.Bytes.same front length (by front_same)) ?_)
       simp only [length, BitVec.add_assoc, addLiterals, BitVec.add_zero]
       exact byte_stored (low_byte rest)
