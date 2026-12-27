@@ -185,7 +185,7 @@ private theorem key_call {w : Nat → Word} {fin : Memory}
   have stack := entry.stack
   have lent := key_lend entry run
   have same := callee_stack w2
-  have ready : CallReady p H W K m c ⟨k, false⟩ V R [(w 10, 16)] w fin := by
+  have ready : CallReady p H W K m c 1048576 ⟨k, false⟩ V R [(w 10, 16)] w fin := by
     rw [w10]
     exact ⟨lent.later, by rw [w1]; decide, same ▸ by region, same ▸ lent.node, same ▸ lent.extra,
       lent.left (k := c) (room.imp fun j all => by rwa [Nat.zero_add])⟩

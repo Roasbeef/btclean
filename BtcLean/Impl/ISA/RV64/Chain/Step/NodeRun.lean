@@ -132,16 +132,16 @@ theorem NodeRun.grant (h : NodeRun p H W K Q rs m i V R E mine new n mid)
   exact none ⟨r, mem, hit'⟩
 
 /-- A function of the node has returned. The own ranges have the same bytes as before. -/
-theorem NodeRun.call {i' : Stage} {V' : ChainView} {R' : List (Word × Nat)}
-    (h : NodeRun p H W K Q rs m i V R E mine new n mid)
-    (step : NodeStep p H W K c V R E r mid out u heap i' V' R' X) (same : Frozen p mid heap)
-    (stack : callStack r = Q) (deep : ∃ r ∈ rs, Part Q r) :
-    NodeRun p H W K Q rs m i' V' R' X mine new (n + c) heap ∧
+theorem NodeRun.call {W' : NodeRest H} {s : Nat} {i' : Stage} {V' : ChainView}
+    {R' : List (Word × Nat)} (h : NodeRun p H W K Q rs m i V R E mine new n mid)
+    (step : NodeStep p H W' K c s V R E r mid out u heap i' V' R' X) (same : Frozen p mid heap)
+    (stack : callStack s r = Q) (deep : ∃ r ∈ rs, Part Q r) :
+    NodeRun p H W' K Q rs m i' V' R' X mine new (n + c) heap ∧
       ∀ q ∈ mine, Copy mid heap q.1 q.1 q.2 := by
   subst stack
   obtain ⟨node, extra, moved, _⟩ := step
   have gap (q : Word × Nat) (mem : q ∈ mine) :
-      ∀ s ∈ callStack r :: (E ++ nodeParts K V R), Apart s (q.1, q.2) := fun s other =>
+      ∀ t ∈ callStack s r :: (E ++ nodeParts K V R), Apart t (q.1, q.2) := fun t other =>
     h.gap mem other
   refine ⟨⟨h.later.frozen same, node, extra, fun q mem => ?_, ?_⟩, fun q mem =>
     moved.copy (h.own q mem).1 (gap q mem)⟩

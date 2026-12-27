@@ -53,7 +53,7 @@ theorem StepFrame.finish
 theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
     {o q q' : Nat → Word}
     (h : StepEnd p lib H W K A cell r m k V R ts x y t bound b cap xs S u mid)
-    (stack : o 2 = r 2 - 432#64) (step : NodeStep p H W K c S.view S.rest [] o mid
+    (stack : o 2 = r 2 - 432#64) (step : NodeStep p H W K c 1048576 S.view S.rest [] o mid
       (Rests K S.stage S.view []) q heap i V' R' E') (same : Frozen p mid heap)
     (regs : StepRegs K A r t q') :
     StepEnd p lib H W K A cell r m k V R ts x y t (bound + c) b cap xs
@@ -66,7 +66,7 @@ theorem StepEnd.quiet {i : Stage} {V' : ChainView} {R' E' : List (Word × Nat)}
   refine ⟨⟨here, regs, ⟨z, vars.copied copy⟩, ?_, h.blocks, Nat.add_le_add_right h.cost c,
     h.stage, h.valid⟩, calm⟩
   have own (s : Word × Nat) (mem : s ∈ stepOwn r S.blocks) (q : Word × Nat)
-      (inside : q ∈ callStack o :: ([] ++ nodeParts K S.view S.rest)) : Apart q s := by
+      (inside : q ∈ callStack 1048576 o :: ([] ++ nodeParts K S.view S.rest)) : Apart q s := by
     rw [callee_stack stack] at inside
     exact (h.here.run.own s mem).2 q ((List.mem_cons.mp inside).elim (fun e => e ▸ .head _)
       fun inside => .tail _ (List.mem_append_right _ inside))

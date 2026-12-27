@@ -42,8 +42,8 @@ private theorem end_call {pc i : Word} {out : NodeClaim} {more : (Nat → Word) 
     (state : StepEnd p lib H W K A cell r m k V R ts x y t bound b cap xs S u heap)
     (u1 : u 1 = coreRV64ActivateStepBase + i)
     (link : (coreRV64ActivateStepBase + i).toNat % 2 = 0)
-    (call : CallReady p H W K m c S.stage S.view S.rest [] u heap →
-      Performs p lib H W K c S.view S.rest [] pc u heap out)
+    (call : CallReady p H W K m c 1048576 S.stage S.view S.rest [] u heap →
+      Performs p lib H W K c 1048576 S.view S.rest [] pc u heap out)
     (rests : ∀ {q i' V' R' E' heap}, out q i' V' R' E' heap →
       more q ∧ Rests K S.stage S.view [] q i' V' R' E' heap)
     (next : ∀ q fin S', StepEnd p lib H W K A cell r m k V R ts x y t (bound + c) b cap xs S' q
