@@ -43,7 +43,7 @@ private theorem table_reply (call : FetchPrevOut.TableCall permissions sp g n s)
       rw [call.type, call.size.2, show width btcdRV64TxOutPointerTypeBase = 8 by decide])]
 
 /-- The runtime answers the request for the table. -/
-theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42)
+theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 49 - 2 ^ 23)
     (busy : ∀ x, protect x → Busy k x) :
     GivesTable permissions protect respond start (NewEngine.lookup root) g n := by
   intro s run call
@@ -55,13 +55,13 @@ theorem table_runtime (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2
     omega
   change DisjointRead (arena.top s.mem) (8 * n.toNat) (NewEngine.lookup root) 296
   intro j lt
-  have place : (NewEngine.lookup root).toNat = 0x5ffffffffee0 := by decide
+  have place : (NewEngine.lookup root).toNat = 0xbffffffffffee0 := by decide
   rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 /-- The table is the next free object. -/
 theorem table_place (via : ViaTable permissions protect respond sp g n q start stop)
-    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 2 ^ 42) :
+    (used : arena.used start.mem = k) (few : k + n.toNat ≤ 7 * 2 ^ 49 - 2 ^ 23) :
     q = spot k ∧ arena.used stop.mem = k + n.toNat ∧ arena.Valid stop.mem := by
   obtain ⟨s, t, run, call, reply, -, at_, -, rest⟩ := via
   have size : (8 * n.toNat + 7) / 8 = n.toNat := by omega
@@ -103,7 +103,7 @@ theorem busy_lookup :
   rintro x (old | held)
   · exact busy_object (busy_object busy_objects (by decide)) (by decide) x old
   have := x.isLt
-  have place : (NewEngine.lookup root).toNat = 0x5ffffffffee0 := by decide
+  have place : (NewEngine.lookup root).toNat = 0xbffffffffffee0 := by decide
   unfold Held at held
   rw [BitVec.toNat_sub, place] at held
   refine ⟨.inr (by omega), fun mine => ?_⟩
@@ -125,14 +125,15 @@ theorem outputs_given : GivesOutputs permissions live respond root
 theorem lookup_input (l : c.Fits) : LookupInput permissions live root c.start
     (fetching c flags amount link) (word c.body.inputs.val.length) 0x1000000 0x4000 fetchBase := by
   let e := entry l flags amount link (purse := Scene.purse) (object := Scene.record)
+    (cache := Scene.cache)
   have w := entry_witness l (flags := flags) (amount := amount) (link := link)
-    (purse := Scene.purse) (object := Scene.record)
+    (purse := Scene.purse) (object := Scene.record) (cache := Scene.cache)
   have few := l.bounds.inputs
   have valid := (List.getElem?_eq_some_iff.mp l.selected).choose
   have size : (word c.body.inputs.val.length).toNat = c.body.inputs.val.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  have place : (Scene.purse + 24).toNat = 0x800000018018 := by decide
+  have place : (Scene.purse + 24).toNat = 0xe0000010008018 := by decide
   have high : Span (Multisig.Seen permissions given) (Scene.purse + 24) 8 :=
     high_given (by omega) (by omega)
   exact {
@@ -157,7 +158,7 @@ theorem lookup_input (l : c.Fits) : LookupInput permissions live root c.start
       refine ⟨⟨by omega, high.mono fun _ h => h.1⟩, high.mono fun _ h => given_live h.2, ?_,
         coin_word l (k := 3) (by decide)⟩
       intro j lt
-      have low : root.toNat = 0x5fffffffff60 := by decide
+      have low : root.toNat = 0xbfffffffffff60 := by decide
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega }
 

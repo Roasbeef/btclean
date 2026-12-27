@@ -33,5 +33,10 @@ structure Job where
   fee : Nat
   /-- The stack that an opcode needs below its frame base. -/
   need : Nat
+  /-- What a tapscript reserves for each word by which the array of the open conditionals can
+  still grow. -/
+  grow : Nat := 0
+  /-- What a tapscript reserves for each signature check that its budget still allows. -/
+  sign : Nat := 0
 
 end BtcLean.Impl.ISA.Loop

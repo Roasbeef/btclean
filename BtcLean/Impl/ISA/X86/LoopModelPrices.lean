@@ -8,6 +8,8 @@ import BtcLean.Impl.ISA.X86.ModelMultisig
   Checked claims:
   * For every script of at most 10,000 bytes and every transaction in range, one
     opcode takes at most 1 GiB from the heap.
+  * In a tapscript of any length an opcode without a signature takes at most 1 MiB, if each new
+    word for the open conditionals pays 40 bytes.
   * Every memory with that much room has a valid assertion cache.
 -/
 
@@ -55,7 +57,7 @@ theorem prices_at (d : Nat) {j : Job} {tx : TxBody} (heapAt : j.H = heap)
     (small : j.ctx.script.length ≤ 10000) (deep : 2200 + d ≤ j.need)
     (rich : 2 ^ 30 ≤ j.fee) : Prices j ⟨d, 32, 0, 32, 0, 0, 32⟩ where
   deep := deep
-  words k le := by
+  words n k few wide more le := by
     rw [heapAt]
     have := charge_le 24
     have := charge_le (8 * k)
@@ -89,7 +91,7 @@ theorem prices_at (d : Nat) {j : Job} {tx : TxBody} (heapAt : j.H = heap)
     have := charge_le 8
     have := charge_le 4
     omega
-  operands n m le few := by
+  operands _ n m le few := by
     rw [heapAt]
     have := charge_le (24 * n)
     have := charge_le (8 * m)
@@ -97,11 +99,47 @@ theorem prices_at (d : Nat) {j : Job} {tx : TxBody} (heapAt : j.H = heap)
     have := Nat.mul_le_mul (le.trans few) (charge_le 32)
     unfold ISA.Multisig.operandCost
     omega
-  checkMultiSig I m c k extra vm keys sigs short := by
+  checkMultiSig _ I m c k extra vm keys sigs short := by
     rw [heapAt]
     refine (multisig_same.le.trans (multisig_small (vm ▸ body _ _ extra) limits (by decide) ?_ short
       ⟨keys, sigs⟩)).trans rich
     exact (List.length_drop ▸ Nat.sub_le _ _).trans small
+  cached m room := by
+    rw [heapAt] at room ⊢
+    rw [perms]
+    exact GoHeap.guarded_cached (lt_of_lt_of_le (lt_of_lt_of_le (by decide) rich) room)
+
+/-- One opcode of a tapscript takes at most 1 MiB, apart from the signature checks and the new words
+for the open conditionals. -/
+theorem prices_tap (d : Nat) {j : Job} (heapAt : j.H = heap) (perms : j.p = permissions)
+    (tap : j.ctx.sigVersion = .tapscript) (grow : j.grow = 40) (deep : 2200 + d ≤ j.need)
+    (rich : 2 ^ 20 ≤ j.fee) : Prices j ⟨d, 32, 0, 32, 0, 0, 32⟩ where
+  deep := deep
+  words n k few wide more le := by
+    rw [heapAt, Job.growth, ite_eq_left tap, grow]
+    have := charge_le 24
+    have := charge_le (8 * k)
+    omega
+  small n le := by
+    rw [heapAt]
+    have := charge_le 24
+    have := charge_le 1
+    have := charge_le n
+    omega
+  digest := by
+    rw [heapAt]
+    have := charge_le 32
+    have := charge_le 20
+    change _ + 32 ≤ _
+    omega
+  checkSig base := by
+    rw [tap] at base
+    cases base
+  witness native := by
+    rw [tap] at native
+    cases native
+  operands plain := absurd tap plain
+  checkMultiSig plain := absurd tap plain
   cached m room := by
     rw [heapAt] at room ⊢
     rw [perms]

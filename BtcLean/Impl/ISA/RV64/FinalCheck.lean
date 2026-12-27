@@ -40,7 +40,7 @@ def Passes (clean : Bool) : List Item → Prop
   | x :: rest => castToBool x.bytes = true ∧ (clean = true → rest = [])
 
 /-- The engine is behind the last script. -/
-def Behind (vm : Word) (m : Memory) : Prop :=
+def FinalCheck.Behind (vm : Word) (m : Memory) : Prop :=
   ∃ i k, readLE m (vm + 152) 8 = word i ∧ readLE m (vm + 136) 8 = word k ∧ i < 2 ^ 63 ∧ k ≤ i
 
 /-- What CheckErrorCondition returns. -/
@@ -57,7 +57,7 @@ open FinalCheck BoolPop
 /-- CheckErrorCondition decides about the final stack. -/
 theorem checkErrorCondition (code : CheckCode G lib)
     (c : Calls G d btcdRV64CheckErrorConditionBase s) (deep : 208 ≤ d)
-    (st : Items G items s.mem) (few : items.length ≤ 1000) (self : s.regs 10 = G.vm)
+    (st : Items G items s.mem) (few : items.length ≤ G.rows) (self : s.regs 10 = G.vm)
     (mode : ∀ heap, GoSpent G.H (s.regs 2) [] 0 s.mem heap →
       Rules G.p G.vm (s.regs 11) heap clean ∧ Behind G.vm heap)
     (room : G.H.charge 24 + G.H.charge 24 ≤ G.H.room s.mem)
@@ -78,6 +78,7 @@ theorem checkErrorCondition (code : CheckCode G lib)
       (by rw [eq]; exact spent) value
   obtain ⟨read, write, align⟩ := e.under (by omega) rfl
   obtain ⟨guard, bound⟩ := e.guard (by dsimp only; omega)
+  have wide := e.wide
   have write' : Span G.p.writable f 48 := by simpa using write.field 0 48 (by decide)
   refine .block (opened (code.text.now e.frame) code.text.1 eq (by rw [thread]; exact guard)
     (by rw [thread]; exact bound) write' align)

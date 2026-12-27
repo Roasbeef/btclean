@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoopDeepExit
 import BtcLean.Impl.ISA.X86.LoopProgramGiven
 import BtcLean.Impl.ISA.X86.LoopProgramNeeds
 import BtcLean.Impl.ISA.X86.LoopWitnessExit
@@ -20,6 +21,7 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.WitnessStart (startCost)
+open BtcLean.Script (SigVersion)
 open BtcLean.Script.Interpreter (run)
 
 set_option maxRecDepth 65536
@@ -65,13 +67,52 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   have left := Y.between.spent.grown.room
   obtain ⟨list, count, index, _⟩ := Y.known
   have rows := rows_spare (j := j) list count limit
+  have some : readLE s.mem (j.pl.vm + 392) 8 ≠ 0 := by
+    rw [named.1]
+    exact input.some.1
+  have mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
+      readLE s.mem (j.pl.vm + 384) 8 = 0 := ⟨N.base.2, some, named.2.2.1⟩
+  have kind : (j.pl.count = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
+      j.pl.count = 3 := by
+    rcases before with ⟨_, two, rfl⟩ | ⟨_, three, _⟩
+    · exact .inl ⟨two, marked⟩
+    · exact .inr three
   by_cases few : items.length ≤ 1001
   swap
-  · have none : ∀ script stack, ¬Starts program (sent items) script stack :=
-      fun _ _ starts => few (A.fits starts)
-    exact ((rows ▸ Y).refuses N Q.tools Q.prices (limit ▸ free) names (A.deep (by omega)) (by omega)
-      deep.2 (by omega) top canonical hold none).mono fun t broke => rows ▸ broke.congr
-        (iff_of_false id fun ⟨_, script, stack, starts, _⟩ => none script stack starts)
+  · have D := A.deep (by omega)
+    refine ((rows ▸ Y).deepens N Q.tools Q.prices (limit ▸ free) names D (by omega) deep.2
+      (by omega) top canonical hold).bind fun t out => ?_
+    change Served j.p lib _ t
+    rcases out with ⟨none, broke⟩ | ⟨new, limit, text, room, script, rest, table, cap', rate, more,
+      starts, one, price, copies, H⟩
+    · rw [rows] at broke
+      exact .done (broke.congr (iff_of_false id fun ⟨_, script, stack, starts, _⟩ =>
+        none script stack starts))
+    have cost : script.length * j.fee ≤ 10000 * j.fee := Nat.mul_le_mul_right _ starts.2.1
+    have small' := D.input.small
+    have size := H.stowed.size
+    have dear := Nat.mul_le_mul_right rate
+      (show 2 * cap' + 1 ≤ 4 * rest.length + 2007 by omega)
+    refine (H.begins N.toTurnCode h (rows ▸ free.extra) D.guard (D.extra _ _ h.extra) N.rows small
+      index count closed mode starts.2.2.1 (by omega) (by omega) top hold
+      (spare := 2 * j.H.charge 24) (by omega)).bind fun q follows => ?_
+    change Served j.p lib _ q
+    have after := follows.1.grown.room
+    rw [rows] at follows
+    have fresh : ∀ x, Hits (table, 24 * cap') x →
+        ¬j.H.live s.mem x ∨ Hits (j.pl.main, 24 * j.pl.rows) x := fun x hit => by
+      rcases H.stowed.place with ⟨rfl, rfl⟩ | ⟨made, -⟩
+      · rw [N.rows]
+        exact .inr hit
+      · obtain ⟨i, lt, rfl⟩ := hit.offset
+        exact .inl (made.free i lt)
+    refine (follows.exits (fun _ => Q.steps new text room script table cap' H.stowed.entry.lined
+      starts.2.1) (Q.presses rate D.grows price new text room script table cap') N.toTurnCode
+      Q.check kind N.version h free.extra D.guard mode top canonical le_rfl (by omega) size.1
+      fresh).mono fun u L => L.congr ⟨fun clean => ⟨yes, script, _, starts, clean⟩,
+        fun ⟨_, script', stack', starts', clean⟩ => ?_⟩
+    obtain ⟨rfl, rfl⟩ := starts.unique starts'
+    exact clean
   refine ((rows ▸ Y).starts N Q.tools Q.prices (limit ▸ free) names input few deep.2 (by omega) top
     canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
@@ -79,32 +120,23 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   · rw [rows] at broke
     exact .done ((broke.congr (iff_of_false id fun ⟨_, script, stack, starts, _⟩ =>
       none script stack starts)).widen fun _ => .tail _)
-  have some : readLE s.mem (j.pl.vm + 392) 8 ≠ 0 := by
-    rw [named.1]
-    exact input.some.1
-  have mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
-      readLE s.mem (j.pl.vm + 384) 8 = 0 := ⟨N.base.2, some, named.2.2.1⟩
   have price : script.length * j.fee ≤ 10000 * j.fee := Nat.mul_le_mul_right _ starts.2.1
   have few : rest.length ≤ 1000 := by
-    have := A.small _ _ starts
+    have := starts_within starts few
     rwa [List.length_map] at this
   refine (WitnessTurn.begins N.toTurnCode B small index count few starts.2.2.1 closed
     (ver := .witnessV0) (c := j.ctx.checker) (weight := 0) (steady := j.steady)
     (fun _ => mode) (fun _ _ => id) nofun trivial (j.steady _ _ _ _ h.extra fun x mem =>
       ⟨.inl mem, B.between.steady.1 x mem⟩) top hold (spare := 2 * j.H.charge 24)
-    (by omega)).bind fun q ⟨spent, frame, goes⟩ => ?_
+    (by rw [Job.hoard_other (by change SigVersion.witnessV0 ≠ _; decide)]; omega)).bind
+      fun q ⟨spent, frame, goes⟩ => ?_
   change Served j.p lib _ q
   have left := spent.grown.room
   rw [rows] at spent goes
-  have kind : (j.pl.count = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
-      j.pl.count = 3 := by
-    rcases before with ⟨_, two, rfl⟩ | ⟨_, three, _⟩
-    · exact .inl ⟨two, marked⟩
-    · exact .inr three
   obtain ⟨kept, -, -, fields⟩ := h.spread free.extra spent
   have L := goes.exits h spent frame (fun _ _ => id) (fun _ => Q.steps new text room script
-    B.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
-    (by omega) fun out one two => rules_clean h.holds.engine
+    j.pl.main j.pl.rows B.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical
+    le_rfl (by omega) fun out one two => rules_clean h.holds.engine
       (fun x mem => (one x (.inl mem)).trans (kept x mem))
       (fun x mem => (two x mem).trans (fields x mem)) mode
   rw [show tapWords j.pl.tap .witnessV0 = [] from rfl, List.append_nil] at L
@@ -126,7 +158,7 @@ theorem program_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
   have ready : Ready (j.under 256) w s.mem := h.step.ready
   have some := rich
   unfold programBudget at some
-  refine (runs_out K N.toTurnCode top (by omega) canonical inside h).bind fun t out => ?_
+  refine (runs_out K N.toTurnCode top (by omega) canonical inside h.approach).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩
   · exact .done (broke.over (by rw [bad]; exact id))

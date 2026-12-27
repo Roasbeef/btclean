@@ -31,12 +31,12 @@ variable {j : Job} {w : Turn} {m heap : Memory} {cost : Nat}
 /-- After the stores of the P2SH case the loop is ready for the script with the
 number `i` in the new list. The main stack has the given items. The set `J` has
 bytes of new objects that become inputs. -/
-theorem Ready.restored {i count cap spare : Nat} {table text : Word} {script : List UInt8}
-    {items : List Item} {J : Word → Prop} (h : Ready j w m)
+theorem Primed.restored {i count cap spare : Nat} {table text : Word} {script : List UInt8}
+    {items : List Item} {J : Word → Prop} (h : Primed j w m)
     (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap)
     (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
     (closed : w.st.conditions = []) (base : j.ctx.sigVersion = .base)
-    (stack : Stacked j.p (fun x => w.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main 1003 items)
+    (stack : Stacked j.p (fun x => w.I x ∨ J x) heap (j.pl.vm + 296) j.pl.main j.pl.rows items)
     (small : items.length ≤ 1000)
     (scripts : readLE heap (j.pl.vm + 128) 8 = table ∧ readLE heap (j.pl.vm + 136) 8 = word count)
     (entry : ScriptAt j.p (fun x => w.I x ∨ J x) heap table i text cap script)
@@ -62,7 +62,8 @@ theorem Ready.restored {i count cap spare : Nat} {table text : Word} {script : L
     have := read_part kept (e.read.field off n fits).1 inner
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
   have version : ({ j.ctx with script := script } : Script.Context).sigVersion = .base := base
-  refine h.next wide fresh ⟨rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_
+  have few : (items.map Item.bytes).length + 0 ≤ 1000 := by rwa [List.length_map]
+  refine ⟨h.next wide fresh ⟨rfl, rfl, rfl, rfl⟩ ?_ ?_ ?_ ?_, few⟩
   · rw [version]
     nofun
   · rw [version]
@@ -74,12 +75,9 @@ theorem Ready.restored {i count cap spare : Nat} {table text : Word} {script : L
       (part (off := 352) (n := 24) 16 8 record (by decide) (by decide)).trans old.2.2⟩
   have program := part (off := 384) (n := 48) 8 8 fields (by decide) (by decide)
   exact {
-    engine := e.next grow ⟨rfl, rfl, rfl⟩ rfl scripts index entry
+    engine := e.next grow ⟨rfl, rfl, rfl, rfl⟩ rfl scripts index entry
       ((part (off := 384) (n := 48) 40 8 fields (by decide) (by decide)).trans e.tap)
     stack := ⟨items, rfl, stack⟩
-    small := by
-      change (items.map Item.bytes).length ≤ 1000
-      rwa [List.length_map]
     altStack := zeros.1
     count := zeros.2.1
     separator := zeros.2.2
@@ -94,6 +92,8 @@ theorem Ready.restored {i count cap spare : Nat} {table text : Word} {script : L
       change TapHolds _ _ _ _ _ j.ctx.sigVersion
       rw [base]
       trivial
-    enough := enough }
+    enough := by
+      rw [Job.hoard_other (by change j.ctx.sigVersion ≠ _; rw [base]; decide)]
+      exact enough }
 
 end BtcLean.Impl.ISA.Loop

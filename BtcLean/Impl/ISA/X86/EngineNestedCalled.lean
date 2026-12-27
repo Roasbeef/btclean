@@ -47,12 +47,12 @@ theorem nested_shape {redeem program : List UInt8} {ver : Nat}
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt c : Word}
   {i count ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext} {s : State} {o : Word × Word} {x : Word}
+  {ctx : SpendContext} {s : State} {o : Word × Word} {x : Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- NewEngine returns an engine that holds the witness program of the redeem script. -/
 theorem EngineBase.returns_nested
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program))
     (wide : 7 ≤ redeem.length ∨ Execute.Blocks p) (active : flags.witness = true)
@@ -82,7 +82,7 @@ starts at the input script. -/
 theorem EngineBase.nested_called {extra : (Word → Prop) → Memory → Prop}
     {steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
       (∀ x, I x → J x ∧ heap x = m x) → extra J heap} {fee need spare : Nat}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (ver, program))
     (ret : Rested true I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some (nestedWords at_.script c ver program.length)) o)
@@ -91,7 +91,8 @@ theorem EngineBase.nested_called {extra : (Word → Prop) → Memory → Prop}
     (deep : need + 256 ≤ a.depth) (rich : sig.length * fee + spare ≤ H.room s.mem)
     (facts : extra (taken vm pair J) s.mem) :
     Called ⟨p, H, ⟨flags, .base, checker, sig⟩,
-      ⟨vm, main, alt, pair, 2, 0, at_.script, at_.cap.toNat, 0⟩, extra, steady, fee, need⟩
+      ⟨vm, main, alt, pair, 2, 0, at_.script, at_.cap.toNat, 0, 1003⟩, extra, steady, fee, need,
+        0, 0⟩
       (opening a r vm pair J spare) ra (invoke s ra) := by
   obtain ⟨few, shape, tokens, -⟩ := nested_shape found
   have some' : sig ≠ [] := by

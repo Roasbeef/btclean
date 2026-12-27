@@ -30,7 +30,7 @@ variable {j : Job} {v : Visit} {k one two : Nat} {m mid heap out : Memory} {err 
 
 /-- A smaller budget asks for less heap. -/
 theorem Given.pay (h : Given j v m) (le : one ≤ j.fee) : Given (j.pay one) v m :=
-  { h with enough := le_trans le h.enough }
+  { h with rich := (Nat.add_le_add_right le _).trans h.rich }
 
 /-- A larger budget allows more changes. -/
 theorem StackAfter.paid (h : StackAfter (j.pay one) v m res err heap) (le : one ≤ j.fee) :
@@ -52,7 +52,7 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have top := h.area.2
   have f := h.frame
   obtain ⟨spent, result⟩ := done
-  refine ⟨spent_raise (j := j) h size writes spent, ?_⟩
+  refine ⟨spent_raise (j := j) h.toPoised size writes spent, ?_⟩
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
   cases res with
@@ -63,7 +63,7 @@ theorem StackAfter.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
 the results of a second function are results for both. -/
 theorem StackAfter.chain (g : Given j v m)
     (done : StackAfter (j.pay one) v m (.ok stack) err mid)
-    (split : one + two ≤ j.fee) (few : stack.length + v.st.altStack.length ≤ 1000) :
+    (split : one + two ≤ j.fee) (few : Roomy j.pl { v.st with stack := stack } v.op) :
     err = 0 ∧ ∃ J, Given (j.pay two) (v.renew stack J) mid ∧
       ∀ {res e heap}, StackAfter (j.pay two) (v.renew stack J) mid res e heap →
         StackAfter j v m res e heap := by
@@ -110,10 +110,10 @@ theorem StackAfter.chain (g : Given j v m)
     enabled := g.enabled
     reached := g.reached
     extra := j.steady _ _ _ _ g.extra calm.1
-    enough := by
+    rich := by
       have : j.H.room m ≤ j.H.room mid + one := spent.grown.room
-      have := g.enough
-      change two ≤ j.H.room mid
+      have := g.rich
+      change two + j.hoard v.st.validationWeight v.room ≤ j.H.room mid
       omega }, fun {res e heap} ⟨more, result⟩ =>
         ⟨(spent.trans more).wider (fun _ mem => mem) split, ?_⟩⟩
   cases res with

@@ -18,6 +18,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Port Sink)
 
 set_option maxRecDepth 32768
 

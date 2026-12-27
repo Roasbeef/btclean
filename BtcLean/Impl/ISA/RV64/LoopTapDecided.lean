@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.KeyPathOwned
+import BtcLean.Impl.ISA.RV64.LoopCrossed
 import BtcLean.Impl.ISA.RV64.LoopLaterExit
 import BtcLean.Impl.ISA.RV64.LoopTapExit
 import BtcLean.Impl.ISA.RV64.LoopTapMarked
@@ -37,21 +38,33 @@ abbrev Beside (j : Job) (w : Turn) (heap : Memory) : Word → Prop :=
   Around j.H (w.a.sp - word 256) (w.a.depth - 256) j.pl.vm heap
 
 /-- The function has decided a Taproot spend. Either it has made the Taproot data at `o`, or
-it returned an error before that. -/
+it returned an error. In the second case it may have moved the main stack to another table. -/
 def Answer (j : Job) (w : Turn) (price : Nat) (ok : Prop) (heap : Memory) (t : State) : Prop :=
   (∃ o, KeyPassed j.p j.H ⟨w.a.sp - word 256, w.a.depth - 256, 40⟩ w.g (Beside j w heap) j.pl.vm o
       (btcdRV64EngineStepBase + word 768) price ok heap t) ∨
     (¬ok ∧ t.pc = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
-      t.regs 27 = w.g ∧ t.regs 10 ≠ 0 ∧
-      GoSpent j.H (w.a.sp - word 256) [(w.a.sp - word 256 + word 8, 32)] price heap t.mem)
+      t.regs 27 = w.g ∧ t.regs 10 ≠ 0 ∧ GoSpent j.H (w.a.sp - word 256)
+        (slots (w.a.sp - word 256) :: crossWords j.pl) price heap t.mem)
+
+/-- Step calls verifyWitnessProgram at the memory `heap` after the output script, which ended at
+`m`. -/
+structure TapCalled (j : Job) (w : Turn) (m heap : Memory) : Prop where
+  /-- The script has ended. -/
+  done : w.pos = j.ctx.script.length
+  /-- The list of scripts is full. -/
+  free : Spare j w j.pl.count m
+  /-- The list has not changed. -/
+  listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x
+  /-- The number of items on the main stack. -/
+  count : ∃ k ≤ 1000, readLE heap (j.pl.vm + 296) 8 = word k
 
 /-- A change of the pointer to the Taproot data keeps the main stack. -/
 theorem Passing.main_over {rs : List (Word × Nat)} (h : Passing j w back link n rs cost m heap)
     (s : GoSpent j.H w.a.sp [(j.pl.vm + 424, 8)] more heap out)
-    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) :
-    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 items := by
+    (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items) :
+    Stacked j.p w.I out (j.pl.vm + 296) j.pl.main j.pl.rows items := by
   have fits := h.ready.holds.engine.read.1
-  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+  have main_ : (j.pl.main, 24 * j.pl.rows) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   have last : (j.pl.vm + 424, 8) ∈ stillWords j.pl.vm := by simp [stillWords]
   have kept (q : Word × Nat) (own : GoOwned j.p j.H w.a w.I q.1 q.2 m)
@@ -61,7 +74,7 @@ theorem Passing.main_over {rs : List (Word × Nat)} (h : Passing j w back link n
     refine s.kept _ ((own.after h.spent.grown).safe.2 i lt) fun r one => ?_
     obtain rfl := List.mem_singleton.mp one
     exact Nat.le_of_not_lt (away _ hit)
-  have rows := kept (j.pl.main, 24 * 1003) (h.ready.late_own _ (.tail _ (.tail _ (.head _))))
+  have rows := kept (j.pl.main, 24 * j.pl.rows) (h.ready.late_own _ (.tail _ (.tail _ (.head _))))
     (h.ready.holds.clear _ last _ main_).symm
   have head := kept (j.pl.vm + 296, 8) (h.ready.late_own _ (.tail _ (.head _)))
     (field_apart fits 296 8 424 8 (by decide) (by decide))
@@ -129,16 +142,17 @@ theorem _root_.BtcLean.Impl.ISA.RV64.WitnessKeyPath.KeyPassed.keeps_mark {S link
   rw [show out (o + 64#64) = t.mem (o + 64#64) from same]
 
 /-- From the end of the script that leaves the output key to the return of the loop. -/
-theorem decided_exits (N : EndNeeds j lib S)
+theorem decided_exits (F : Freed j w) (N : EndNeeds j lib S)
     (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib)
-    (V : InputSlice j.p j.pl.vm i wit count room w.I m) (h : Ready (j.under 256) w m)
-    (old : j.ctx.sigVersion ≠ .tapscript) (table : j.pl.table.toNat % 8 = 0)
+    (V : InputSlice j.p j.pl.vm i wit count room w.I m) (free : Spare j w j.pl.count m)
+    (h : Ready (j.under 256) w m) (old : j.ctx.sigVersion ≠ .tapscript)
     (done : w.pos = j.ctx.script.length) (deep : 640 ≤ w.a.depth) (top : 48 ≤ w.a.top)
     (closed : w.st.conditions = []) (last : j.pl.count = j.pl.index + 1) (tap : j.pl.tap = 0)
     (kind : Stepping.Programmed j.pl.index (readLE m (j.pl.vm + 82) 1)
       (readLE m (j.pl.vm + 392) 8))
     (answer : ∀ heap r, Passing j w (btcdRV64ExecuteLoopBase + word 40) link j.pl.count
         (turnWords j.pl) (j.H.charge 24 + (j.H.charge 24 + j.H.charge 24)) m heap →
+      TapCalled j w m heap →
       r 1 = btcdRV64EngineStepBase + word 768 → r 2 = w.a.sp - word 256 → r 27 = w.g →
       (r 10 = j.pl.vm ∧ r 11 = wit ∧ r 12 = word count ∧ r 13 = word room) →
       price ≤ j.H.room heap →
@@ -147,7 +161,8 @@ theorem decided_exits (N : EndNeeds j lib S)
     (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) (self : r 5 = j.pl.vm)
     (keeps : Keeps (btcdRV64ExecuteLoopBase + word 40) j.pl.vm w.a.sp m)
     (hold : Holding link j.pl.vm w.a.sp m) :
-    Served j.p lib (Over j w link (stretchWords j w) (TopTrue false w.st.stack ∧ ok) m)
+    Served j.p lib (Over j w link ((j.pl.vm + 288, 24) :: stretchWords j w)
+        (TopTrue false w.st.stack ∧ ok) m)
       ⟨btcdRV64EngineStepBase + word 272, r, m⟩ := by
   have enough : w.spare ≤ j.H.room m := by
     have : _ + w.spare ≤ j.H.room m := h.enough
@@ -156,44 +171,37 @@ theorem decided_exits (N : EndNeeds j lib S)
   refine (tests N C h (by omega) closed last tap kind (by omega) stack thread self keeps hold).bind
     fun ⟨pc1, r1, m1⟩ out => ?_
   rcases out with ⟨no, broke⟩ | ⟨yes, pc1, sp1, g1, zero, M, listed, its, _, few, held⟩
-  · exact .done (broke.wider (fun q one => turn_stretch one) (iff_of_false id fun yes => no yes.1))
+  · exact .done (broke.wider (fun q one => .tail _ (turn_stretch one))
+      (iff_of_false id fun yes => no yes.1))
   dsimp only at pc1 sp1 g1 zero M listed held
   subst pc1
   refine Served.block (M.reads (V.steady fun x mem => ⟨mem, M.same x mem⟩) zero sp1 g1)
     fun ⟨_, r2, m2⟩ ⟨pc2, ret, sp2, g2, a0, a1, a2, a3, mem2⟩ => ?_
   dsimp only at pc2 ret sp2 g2 a0 a1 a2 a3 mem2
   subst pc2 mem2
-  refine (answer _ _ M ret sp2 g2 ⟨a0, a1, a2, a3⟩ (by
+  refine (answer _ _ M ⟨done, free, listed, _, few, held.1⟩ ret sp2 g2 ⟨a0, a1, a2, a3⟩ (by
     have := M.spent.grown.room
     omega)).bind fun ⟨pc3, r3, m3⟩ out => ?_
   rcases out with ⟨o, K⟩ | ⟨no, pc3, sp3, g3, bad, spent⟩
   swap
   · dsimp only at pc3 sp3 g3 bad spent
     subst pc3
-    have wide : GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) :: []) price m2 m3 :=
-      GoSpent.mono spent fun q mem => by
-        obtain rfl := List.mem_singleton.mp mem
-        exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, show 0 + 32 ≤ 40 by decide⟩
-    have M2 := M.called .none wide nofun
-    have M3 : Passing j w (btcdRV64ExecuteLoopBase + word 40) link j.pl.count (turnWords j.pl)
-        _ m m3 := { M2 with spent := late_spread (ex := []) M2.spent }
-    have down : (w.a.sp - word 256).toNat % 8 = 0 := M3.frames.spans.2.2
-    refine (M3.breaks N (r := r3) (Stepping.program_fails M3.frames.step.2.2 M3.frames.step.1 bad
-      sp3 M3.keeps.1 (slot_first 8 M3.frames.spans.1 down (by decide) (by decide)))
-      g3 bad).mono fun t broke => broke.wider (fun q one => turn_stretch one)
-        (iff_of_false id fun yes => no yes.2)
+    exact (F.breaks M N spent (fun _ => id) sp3 g3 bad).mono fun t broke =>
+      broke.wider (fun _ => id) (iff_of_false id fun yes => no yes.2)
   have pc3 := K.pc
   have sp3 := K.stack
   have g3 := K.thread
-  obtain ⟨M3, pointer, new⟩ := M.decided old table done deep top K
+  obtain ⟨M3, pointer, new⟩ := M.decided old free.table.1 done deep top K
   dsimp only at pc3 sp3 g3 M3 pointer new
   subst pc3
   have N' : EndNeeds (j.tapped o) lib S :=
     ⟨N.code, N.loop, N.clear, N.box, N.deep, N.few, N.version, N.entry, N.parsed⟩
   have back {t : State} {good : Prop}
       (L : Over (j.tapped o) w link (stretchWords (j.tapped o) w ++ tapWords o .tapscript) good
-        (Loop.tapped j.pl.vm o m) t) : Over j w link (stretchWords j w) good m t :=
-    L.untapped (rs := []) h old M.spent.grown fun i lt => (new i lt).2
+        (Loop.tapped j.pl.vm o m) t) :
+      Over j w link ((j.pl.vm + 288, 24) :: stretchWords j w) good m t :=
+    (L.untapped (rs := []) h old M.spent.grown fun i lt => (new i lt).2).wider (fun _ => .tail _)
+      Iff.rfl
   by_cases bad : r3 10 = 0
   swap
   · have down : (w.a.sp - word 256).toNat % 8 = 0 := M3.frames.spans.2.2
@@ -219,7 +227,7 @@ theorem decided_exits (N : EndNeeds j lib S)
     refine pointer.kept _ (own.safe.2 i lt) fun q one => ?_
     obtain rfl := List.mem_singleton.mp one
     exact Nat.le_of_not_lt (field_apart small 128 24 424 8 (by decide) (by decide) _ hit)
-  refine Served.block (M3.halts N' scripts (M.main_over pointer held) few self4 sp4 (g4.trans g3))
+  refine Served.block (M3.halts N' scripts (M.main_over pointer held) self4 sp4 (g4.trans g3))
     fun t ⟨done_, _, final⟩ => ?_
   refine (done_.marked N.loop C top (by omega) fun heap one => ?_).mono fun u L =>
     back (L.wider (fun q one => List.mem_append_left _ (turn_stretch one))

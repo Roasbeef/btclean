@@ -13,6 +13,11 @@ import Lean
   2. **Instances live with their type** — an `instance` of a class this
      library defines targets a type declared in the instance's own module;
      instances for Core/dependency targets live with the *class* instead.
+  3. **Code names are constants** — no declaration has an implicit variable
+     named like the code of one of the four binaries, such as
+     `btcdRV64…Base`. With `autoImplicit`, Lean makes a variable of a name
+     whose module is not imported or whose namespace is not open. A theorem can
+     then have an assumption that no memory meets.
 
   The walk is over elaborated declarations, not source names. A class must
   have exactly one type argument; value arguments and class dictionaries do
@@ -178,11 +183,37 @@ def rule2Violations (policy : Policy) (env : Environment) : MetaM (Array String)
         acc := acc.push v
   return acc
 
-/-- Run both rules and report: violations to stderr with exit code 1, a
+/-- The beginnings of the names that the image generator gives to code and data. -/
+def codePrefixes : List String := ["btcdRV64", "btcdAMD64", "coreRV64", "coreAMD64"]
+
+/-- The implicit variables of a type that have the name of code or data. -/
+partial def codeVariables (type : Expr) (found : Array String := #[]) : Array String :=
+  match type with
+  | .forallE (.str .anonymous s) _ body .implicit =>
+    codeVariables body (if codePrefixes.any (·.isPrefixOf s) then found.push s else found)
+  | .forallE _ _ body _ => codeVariables body found
+  | _ => found
+
+/-- Rule 3: no declaration has an implicit variable named like code. -/
+def rule3Violations (policy : Policy) (env : Environment) : Array String :=
+  let audited := env.header.moduleNames.map (inLibrary policy)
+  env.constants.fold (init := #[]) fun acc n info =>
+    if n.isInternalDetail then acc else
+    match env.getModuleIdxFor? n with
+    | some idx =>
+      if audited.getD idx.toNat false then
+        (codeVariables info.type).foldl (init := acc) fun acc s =>
+          acc.push s!"{n}: {s} is a bound variable here; import its module and open its \
+            namespace"
+      else acc
+    | none => acc
+
+/-- Run the rules and report: violations to stderr with exit code 1, a
 one-line summary to stdout with exit code 0. -/
 def run (policy : Policy) (env : Environment) : MetaM UInt32 := do
   let types := typesByModule policy env
-  let violations := rule1Violations policy env ++ (← rule2Violations policy env)
+  let violations := rule1Violations policy env ++ (← rule2Violations policy env) ++
+    rule3Violations policy env
   if violations.isEmpty then
     let typeCount := types.fold (init := 0) fun n _ ts => n + ts.size
     IO.println s!"module discipline: {types.size} type-declaring modules, \

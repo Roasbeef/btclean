@@ -24,7 +24,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.ScriptNum (decode)
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp ret : Word}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
+  {C : Word → Prop} {sp ret : Word}
   {depth : Nat} {c : Call} {i ops cost fee hashFee checkFee : Nat} {start first m : Memory}
   {l : Fields} {x : Item}
   {u : State} {a : StackArea}
@@ -59,7 +60,7 @@ private theorem popped {k n : Nat}
 /-- nipN takes the top operand off the main stack. -/
 theorem Paused.nip (h : Paused p H I sp depth c start first (i + 1) ops cost l m)
     (env : Base p I c start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (at_ : Enters btcdAMD64NipNBase ret sp c.thread m u) (canonical : ret.toNat < 2 ^ 47)
     (u0 : u.regs 0 = c.vm + 288) (u3 : u.regs 3 = 0)
     (item : ISA.Multisig.Operand p I c.main start i x)
@@ -84,7 +85,7 @@ theorem Paused.nip (h : Paused p H I sp depth c start first (i + 1) ops cost l m
 /-- PopInt takes the top operand off the main stack and returns its number. -/
 theorem Paused.number (h : Paused p H I sp depth c start first (i + 1) ops cost l m)
     (env : Base p I c start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (needs : Needs p lib H depth fee hashFee checkFee I start C)
     (at_ : Enters btcdAMD64StackPopIntBase ret sp c.thread m u) (canonical : ret.toNat < 2 ^ 47)
     (u0 : u.regs 0 = c.vm + 288) (item : ISA.Multisig.Operand p I c.main start i x)
     (few : x.bytes.length ≤ 4) (avoid : Avoid l [(0, 8)] layout.top) :

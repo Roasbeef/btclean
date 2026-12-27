@@ -115,7 +115,7 @@ theorem treeAdded
           ((stripAnnex witness).length - 2)) wit witness.length (stripAnnex witness).length
         script o t → Served G.p lib post t) :
     Served G.p lib post s := by
-  obtain ⟨p, H, g, IG, start, vm, main⟩ := G
+  obtain ⟨p, H, g, IG, start, vm, main, rows⟩ := G
   obtain ⟨_, r, m⟩ := s
   dsimp only at h sub stage whole field guard away cached rich mem pc stack thread args next ⊢
   subst mem pc
@@ -193,7 +193,7 @@ theorem treeAdded
     omega
   have used : ∀ i < 72, H.live u.mem (o + word i) := fun i lt =>
     rest.grown.live _ (fill.new.safe.2 i lt).live
-  have S := tapStage (G := ⟨p, H, g, IG, m, vm, main⟩) stage spent field away free used
+  have S := tapStage (G := ⟨p, H, g, IG, m, vm, main, rows⟩) stage spent field away free used
   have heldU : readLE u.mem (vm + 424) 8 = o :=
     (Taproot.read_kept (P := Hits (dataField vm)) (fun x hit => rest.frame.same x (.inl (.inr (by
       obtain ⟨i, lt, rfl⟩ := hit.offset
@@ -218,7 +218,7 @@ theorem treeAdded
     simp only [FrameWords, tapFrame, kept, List.cons_append, List.nil_append, List.forall_mem_cons,
       same]
     exact ⟨e, f', g', trivial, h', c, b, a, d, List.forall_mem_nil _⟩
-  refine leafAdded (G := (⟨p, H, g, IG, m, vm, main⟩ : Ground).later (TapInput vm o) u.mem)
+  refine leafAdded (G := (⟨p, H, g, IG, m, vm, main, rows⟩ : Ground).later (TapInput vm o) u.mem)
     (d := d) (e := e) (fee := fee) (most := most) S rfl words
     (tapOwned (n := 32) (k := 28) stage ⟨fill.new.read, fill.new.write⟩
       (field.safe.mono fun _ h => h.live) free used (by decide)) (fun x hit r one => ?_) ready.pc

@@ -9,8 +9,10 @@ import BtcLean.Script.Sighash.Taproot
 
   The example memory holds the linked binary, any transaction in range, the
   scripts and the witness of one input, and the eight cached hashes of the
-  transaction. It also holds a fetcher that knows the spent output. The witness,
-  the hashes and the fetcher lie above the stack.
+  transaction. It also holds a fetcher that knows the spent output, and one that
+  knows all spent outputs. The witness, the hashes and the fetchers lie above the
+  stack. A signature cache lies behind the arena. Goroutines share its lock and
+  its map, so they are in the gap that no routine relies on.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Model
@@ -37,6 +39,8 @@ structure Scene where
   items : List (List UInt8)
   /-- The outputs that the inputs of the transaction spend. -/
   outs : List TxOut
+  /-- Whether the caller gives NewEngine a signature cache. -/
+  keeps : Bool := false
 
 namespace Scene
 
@@ -44,16 +48,16 @@ namespace Scene
 def sig (c : Scene) : List UInt8 := c.input.scriptSig.code.val
 
 /-- The address of the table of witness items. -/
-def table : Word := 0x800000000000
+def table : Word := 0xe0000000000000
 
 /-- The address of the cached hashes. -/
-def cache : Word := 0x800000010000
+def cache : Word := 0xe0000010000000
 
 /-- The address of the first witness item. -/
-def store : Word := 0x800000020000
+def store : Word := 0xe0000010010000
 
 /-- The address of the method table of the fetcher. -/
-def purse : Word := 0x800000018000
+def purse : Word := 0xe0000010008000
 
 /-- The three cached hashes of version zero and the five of Taproot. -/
 def digests (c : Scene) : List (List UInt8) :=
@@ -110,14 +114,62 @@ def coin (c : Scene) (k : Nat) : Word :=
 /-- A slice header with a length that is also the capacity. -/
 def header (ptr : Word) (size k : Nat) : Word := if k = 0 then ptr else word size
 
-/-- The witness: the slice in the record of the input, the table of the items,
-the cached hashes, the fetcher and the items. -/
+/-- The address of the fetcher that knows all spent outputs. -/
+def ledger : Word := 0xf0000000000000
+
+/-- The address of the scripts of these outputs. -/
+def scripts : Word := 0xf0000001000000
+
+/-- The scripts of the spent outputs. -/
+def locks (outs : List TxOut) : List (List UInt8) := outs.map (·.scriptPubKey.code.val)
+
+/-- The spent outputs that the fetcher holds. It holds none if there are too many
+or if their scripts are longer than 512 MiB together. -/
+def known (c : Scene) : List TxOut :=
+  if c.outs.length ≤ 2 ^ 15 ∧ (locks c.outs).flatten.length ≤ 2 ^ 29 then c.outs else []
+
+/-- These outputs fit in the memory. -/
+theorem known_small (c : Scene) :
+    c.known.length ≤ 2 ^ 15 ∧ (locks c.known).flatten.length ≤ 2 ^ 29 := by
+  unfold known
+  split
+  · assumption
+  · exact ⟨Nat.zero_le _, Nat.zero_le _⟩
+
+/-- The method table with the method in the fourth word, then the pointer to the
+transaction, and then the records of the spent outputs. -/
+def book (c : Scene) (k : Nat) : Word :=
+  if k = 3 then Runtime.searchBase
+  else if k = 4 then 0x2000
+  else if k < 5 then 0
+  else
+    let j := (k - 5) / 4
+    let lock := (locks c.known).getD j []
+    if (k - 5) % 4 = 0 then ((c.known[j]?.map TxOut.value).getD 0).toBitVec
+    else header (scriptPtr scripts (locks c.known) j) lock.length ((k - 5) % 4 - 1)
+
+/-- The address of the signature cache. Its lock fills the last 24 bytes of the
+gap behind the arena. -/
+def keeper : Word := 0x70000000000fe8
+
+/-- The address of the map of the signature cache. It also lies in the gap. -/
+def entries : Word := 0x70000000000040
+
+/-- The signature cache that the caller gives NewEngine, or nil. -/
+def signer (c : Scene) : Word := bif c.keeps then keeper else 0
+
+/-- The witness: the slice in the record of the input, the two fields of the
+signature cache behind its lock, the table of the items, the cached hashes, the
+first fetcher and the items. The second fetcher and the scripts of its outputs
+follow. The fields are the address of the map and the largest number of its
+entries. -/
 def witness (c : Scene) : List Segment :=
   [slots 0x4040 3 (header table c.items.length),
+    slots (keeper + 24) 2 (fun k => if k = 0 then entries else 50000),
     slots table (3 * c.items.length) (fun k =>
       header (scriptPtr store c.items (k / 3)) (c.items.getD (k / 3) []).length (k % 3)),
     .image cache (c.sums.map UInt8.toBitVec).toArray, slots purse 8 c.coin,
-    pool store c.items]
+    pool store c.items, slots ledger (5 + 4 * c.known.length) c.book, pool scripts (locks c.known)]
 
 /-- The memory without the witness. -/
 def plain (c : Scene) : Memory := fun x =>

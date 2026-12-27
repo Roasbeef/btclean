@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoopCallBlock
 import BtcLean.Impl.ISA.X86.LoopInline
 
 /-!
@@ -30,7 +31,7 @@ theorem kept_code (known : ∀ I m, j.extra I m → Dispatches j.p I m) {k : Nat
     (given : Given (j.under k) v s.mem) (done : After (j.under k) v s.mem out w heap) :
     Dispatches j.p v.I heap :=
   known _ _ (j.steady _ _ _ heap given.extra fun x mem =>
-    ⟨mem, (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.1 x mem).2⟩)
+    ⟨mem, (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.spent x mem).2⟩)
 
 /-- The dispatcher calls a function from its frame, and the function does what
 the opcode needs in this state. -/
@@ -76,28 +77,16 @@ theorem call_runs (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
   call_here given user enters low pass fun entered => run (v.lower 112) t rfl entered
 
 /-- A block that calls one function and then continues at `back`. -/
-theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_ : leaf op = off)
-    (link : (btcdAMD64DispatchOpcodeBase + word back).toNat < 2 ^ 47)
-    (go : ∀ (v : Visit) (s : State), v.op = op → AtBlock (j.under 8) v off s →
-      Mapped btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode s.mem →
-      CheckedArrives j.p s fun t =>
-        Enters fn (btcdAMD64DispatchOpcodeBase + word back) (v.a.sp - word 104) v.g s.mem t ∧
-          args j.pl.vm (record btcdAMD64OpcodesBase op) v.data t.regs)
-    (leave : ∀ (sp g : Word) (s : State), Runs (btcdAMD64DispatchOpcodeBase + word back) sp g s →
-      Linked j.p (fun _ => True) s.mem (btcdAMD64DispatchOpcodeBase, btcdAMD64DispatchOpcode) →
-      CheckedArrives j.p s fun t => ∃ last n, Resumes last n ∧
-        Runs (btcdAMD64DispatchOpcodeBase + word last) sp g t ∧ t.regs 0 = err s.regs ∧
-        t.mem = s.mem)
-    (run : Leaves j lib fn args op err) :
+theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m)
+    (b : CallBlock j op off back fn args err) (run : Leaves j lib fn args op err) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op := by
-  refine dispatch_inline (j := j.under 8) known at_ fun v s same here => ?_
+  refine dispatch_inline (j := j.under 8) known b.leaf fun v s same here => ?_
   subst same
-  have code := (known _ _ here.given.extra).code
-  refine .block (go v s rfl here code.2.2) fun t ⟨enters, pass⟩ => ?_
-  have served := call_runs (j := j) here.given here.user enters link pass run
+  refine .block (b.go v s rfl here.toAtSpot (known _ _ here.given.extra).free)
+    fun t ⟨enters, pass⟩ => ?_
+  have served := call_runs (j := j) here.given here.user enters b.link pass run
   refine served.bind fun u ⟨runs, done⟩ => ?_
-  have later := (kept_code (k := 112) known here.given done).code
-  refine Served.block (leave _ _ u runs ⟨later.1, later.2.1.mono fun _ _ => trivial, later.2.2⟩)
+  refine Served.block (b.leave _ _ u runs (kept_code (k := 112) known here.given done).free)
     fun w ⟨last, n, resumes, runs, rax, mem⟩ => .done ?_
   exact ⟨last, n, resumes, runs, by rw [rax, mem]; exact done⟩
 

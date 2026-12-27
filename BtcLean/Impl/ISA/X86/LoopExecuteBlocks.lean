@@ -73,7 +73,7 @@ theorem mode_pre {pl : Place} {op : UInt8} {version : BtcLean.Script.SigVersion}
 
 /-- The method refuses OP_VERIF and OP_VERNOTIF, it counts the opcode, and it
 refuses one opcode too many and a push that is too long. -/
-theorem execute_checks (h : Fetched j v m) (user : Canonical j.p)
+theorem execute_checks (h : Decoded j v m) (user : Canonical j.p)
     (code : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m)
     (ex : UserSpan j.p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size)
     (byte : r 2 = wide v.op) (r0 : r 0 = j.pl.vm) (r7 : r 7 = word v.data.bytes.length) :

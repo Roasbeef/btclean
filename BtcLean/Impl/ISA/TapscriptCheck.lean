@@ -24,14 +24,15 @@ open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 
 /-- The engine at `vm` checks the signature `sig` under the key `key` in the
-spending context `ctx`. The services accept lengths up to `most`. -/
+spending context `ctx`. The services accept lengths up to `most`. The signature
+cache of the engine is `sc`, and the default is no cache. -/
 structure TapscriptCheck (p : Permissions) (I : Word → Prop) (m : Memory) (vm x : Word)
     (ctx : SpendContext) (annex : Option (List UInt8)) (ext : ScriptPathExtension)
-    (key sig : List UInt8) (most : Nat) : Prop where
+    (key sig : List UInt8) (most : Nat) (sc : Word := 0) : Prop where
   /-- The engine runs a tapscript. -/
   select : Tapscript (fun x => p.readable x ∧ I x) m vm x
-  /-- The annex and the leaf, and no signature cache. -/
-  engine : EngineAt (fun x => p.readable x ∧ I x) m vm annex ext
+  /-- The annex and the leaf, and the signature cache. -/
+  engine : EngineAt (fun x => p.readable x ∧ I x) m vm annex ext sc
   /-- The policy flags. -/
   flags : Span (fun x => p.readable x ∧ I x) vm 4
   /-- The services accept these lengths. -/
@@ -55,11 +56,11 @@ theorem empty_word {bytes : List UInt8} (short : bytes.length < 2 ^ 64) :
   have := congrArg BitVec.toNat nil
   rwa [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt short] at this
 
-variable {P : Word → Prop} {m heap : Memory} {vm : Word} {annex : Option (List UInt8)}
+variable {P : Word → Prop} {m heap : Memory} {vm sc : Word} {annex : Option (List UInt8)}
   {ext : ScriptPathExtension}
 
 /-- The arguments of the signature hash stay the same. -/
-theorem EngineAt.args (h : EngineAt P m vm annex ext) (same : ∀ y, P y → heap y = m y)
+theorem EngineAt.args (h : EngineAt P m vm annex ext sc) (same : ∀ y, P y → heap y = m y)
     (kind : UInt8) : engineArgs heap vm kind = engineArgs m vm kind := by
   have field (off : Nat) (inner : off + 8 ≤ 56) :
       readLE heap (vm + 72 + word off) 8 = readLE m (vm + 72 + word off) 8 :=
@@ -77,8 +78,8 @@ theorem EngineAt.args (h : EngineAt P m vm annex ext) (same : ∀ y, P y → hea
   rw [a, b, c, d]
 
 /-- The engine stays the same. -/
-theorem EngineAt.kept (h : EngineAt P m vm annex ext) (same : ∀ y, P y → heap y = m y) :
-    EngineAt P heap vm annex ext := by
+theorem EngineAt.kept (h : EngineAt P m vm annex ext sc) (same : ∀ y, P y → heap y = m y) :
+    EngineAt P heap vm annex ext sc := by
   refine ⟨h.1, ?_, h.2.2.kept same⟩
   have field := read_kept same (h.1.field 16 8 (by decide))
   rw [BitVec.add_assoc, show (72 : Word) + word 16 = 88 by decide] at field

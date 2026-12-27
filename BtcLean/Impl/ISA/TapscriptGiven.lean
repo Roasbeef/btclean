@@ -27,13 +27,14 @@ def engineArgs (m : Memory) (vm : Word) (kind : UInt8) : Args :=
   ⟨readLE m (vm + 96) 8, kind.toUInt32, vm + 8, readLE m (vm + 72) 8, readLE m (vm + 104) 8,
     readLE m (vm + 112) 8⟩
 
-/-- The engine at `vm` runs a script path and has no signature cache. -/
+/-- The engine at `vm` runs a script path and has the signature cache `sc`. The
+default is no cache. -/
 def EngineAt (P : Word → Prop) (m : Memory) (vm : Word) (annex : Option (List UInt8))
-    (ext : ScriptPathExtension) : Prop :=
-  Span P (vm + 72) 56 ∧ readLE m (vm + 88) 8 = 0 ∧ EngineLeaf P m vm annex ext
+    (ext : ScriptPathExtension) (sc : Word := 0) : Prop :=
+  Span P (vm + 72) 56 ∧ readLE m (vm + 88) 8 = sc ∧ EngineLeaf P m vm annex ext
 
-variable {P Q : Word → Prop} {m heap : Memory} {x a b c : Word} {v : Args} {key sig : List UInt8}
-  {annex : Option (List UInt8)} {ext : ScriptPathExtension}
+variable {P Q : Word → Prop} {m heap : Memory} {x a b c vm : Word} {v : Args}
+  {key sig : List UInt8} {annex : Option (List UInt8)} {ext : ScriptPathExtension}
 
 /-- The annex of the context in three registers. -/
 theorem LeafContext.reg (h : LeafContext P m x annex ext) :
@@ -62,10 +63,11 @@ private theorem same_half {a a' : Word} (h : readLE heap a' 8 = readLE m a 8) :
   rw [half, half, h]
 
 /-- A copy of the record describes the same verifier. -/
-theorem VerifierAt.copy (h : VerifierAt P m c v key sig annex) (same : ∀ y, P y → heap y = m y)
+theorem VerifierWith.copy {sc : Word} (h : VerifierWith P m c v key sig annex sc)
+    (same : ∀ y, P y → heap y = m y)
     (sub : ∀ y, P y → Q y) (span : Span Q b 160) (aligned : b.toNat % 8 = 0)
     (words : ∀ i < 20, readLE heap (b + word (8 * i)) 8 = readLE m (c + word (8 * i)) 8) :
-    VerifierAt Q heap b v key sig annex := by
+    VerifierWith Q heap b v key sig annex sc := by
   have first : readLE heap b 8 = readLE m c 8 := by
     have := words 0 (by decide)
     rwa [show b + word (8 * 0) = b from BitVec.add_zero _,
@@ -93,6 +95,9 @@ theorem VerifierAt.copy (h : VerifierAt P m c v key sig annex) (same : ∀ y, P 
     sig := part 6 (by decide) h.sig
     type := (same_half (words 9 (by decide))).trans h.type
     cache := (words 10 (by decide)).trans h.cache
+    whole := fun nonzero =>
+      let ⟨size, w, at_, take⟩ := h.whole nonzero
+      ⟨size, w, part 3 (by decide) at_, take⟩
     hashes := (words 11 (by decide)).trans h.hashes
     tx := (words 12 (by decide)).trans h.tx
     index := (words 13 (by decide)).trans h.index

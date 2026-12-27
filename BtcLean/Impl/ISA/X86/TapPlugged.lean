@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Script (SpendContext)
 
 variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F e fee most : Nat}
-  {mark : Word} {annex : Option (List UInt8)} {leaf : Hash256}
+  {mark sc : Word} {annex : Option (List UInt8)} {leaf : Hash256}
 
 /-- opcodeCheckMultiSig fails for both of its opcodes. -/
 theorem tapMulti_plug {op : UInt8} (image : ∀ I m, j.extra I m → LoopImage j.p I m)
@@ -39,7 +39,7 @@ theorem tapMulti_plug {op : UInt8} (image : ∀ I m, j.extra I m → LoopImage j
 
 /-- The opcodes that read the transaction do what the Script rule says in a tapscript. -/
 theorem tap_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark sc)
     (r : Runtime j.p lib j.H f) (P : Prices j f)
     (needs : TapNeeds j lib f.stack e fee most ctx annex leaf)
     (op : UInt8) (fn : Word) (site : (op.toNat, fn) ∈ checkSites) :
@@ -65,7 +65,7 @@ theorem tap_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
 
 /-- Every obligation of the loop holds for a tapscript. -/
 theorem tap_obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark sc)
     (r : Runtime j.p lib j.H f) (user : Canonical j.p) (P : Prices j f)
     (needs : TapNeeds j lib f.stack e fee most ctx annex leaf)
     (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F) :
@@ -77,7 +77,7 @@ theorem tap_obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
 
 /-- Step does what the Script rule says in a tapscript. -/
 theorem tap_steps (image : ∀ I m, j.extra I m → LoopImage j.p I m)
-    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
+    (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark sc)
     (r : Runtime j.p lib j.H f) (user : Canonical j.p) (P : Prices j f)
     (needs : TapNeeds j lib f.stack e fee most ctx annex leaf) (few : j.pl.count < 2 ^ 63)
     (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F) :

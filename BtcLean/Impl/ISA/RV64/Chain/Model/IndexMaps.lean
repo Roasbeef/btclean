@@ -39,6 +39,7 @@ def indexMaps : IndexView where
     ∃ l, Links m (Entry hs (d, 8)) (readLE m d 8) l ∧ K = (keysIn m l).toFinset
   visits m a hs todo := ∃ l, Links m (Entry hs (0#64, 0)) (readLE m a 8) l ∧ todo = keysIn m l
   total _ := 48
+  fails := False
 
 /-- The value of the key at X12 in the map at X11 is at the address `a`. -/
 def Finds (s : State) (a : Word) : Prop := Shown access.readable 8 (a, 8) ∧

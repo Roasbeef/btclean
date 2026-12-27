@@ -60,53 +60,44 @@ private theorem stack_blocks : ∀ e ∈ stackSites, leaf (UInt8.ofNat e.1) = e.
     (btcdAMD64DispatchOpcodeBase + word (e.2.2.1 + 18)).toNat < 2 ^ 47 := by
   decide +kernel
 
-variable {j : Job} {lib : Library} {op : UInt8} {off n k : Nat} {fn : Word} {v : Visit} {s : State}
+variable {j : Job} {lib : Library} {op : UInt8} {off n k : Nat} {fn : Word}
 
-/-- The return address of a call fits below the frame of the dispatcher. -/
-theorem AtBlock.link (h : AtBlock (j.under 8) v off s) :
-    UserSpan j.p.writable (v.a.sp - word 104 - 8) 8 := by
-  have deep : j.need + 112 ≤ v.a.depth := h.given.area.1
-  have held := h.given.frame.held
-  have low := h.user.write (held.low (k := 112) (n := 8) held.write (by omega) (by omega))
-  rwa [show v.a.sp - word 104 - 8 = v.a.sp - word 112 from BitVec.sub_sub _ _ _]
+/-- The block of an opcode of the first table. -/
+theorem opcode_site (site : (op.toNat, off, n, fn) ∈ opcodeSites) :
+    CallBlock j op off (off + 23 + n) fn opcodeArgs (· 0) := by
+  obtain ⟨at_, call, leave, low, back⟩ := opcode_blocks _ site
+  rw [UInt8.ofNat_toNat] at at_
+  dsimp only at at_ call leave low back
+  refine ⟨at_, back, fun v s same here code => ?_, fun sp g s runs _ =>
+    ⟨by rw [runs.pc]; exact back, s, .refl, _, 0, leave, runs, rfl, rfl⟩⟩
+  subst same
+  obtain ⟨vm, rec, ptr, len, cap⟩ := here.args
+  exact arrives_mono (opcode_run call code.2.2 code.1 here.run here.link low)
+    fun t ⟨enters, rax, rbx, rcx, rdi, rsi⟩ => ⟨enters, rax.trans rec, rbx.trans ptr,
+      rcx.trans len, rdi.trans cap, rsi.trans vm⟩
+
+/-- The same for the second table. The method only gets the main stack. -/
+theorem stack_site (site : (op.toNat, k, off, fn) ∈ stackSites) :
+    CallBlock j op off (off + 18) fn (stackArgs k) (· 0) := by
+  obtain ⟨at_, call, leave, low, small, back⟩ := stack_blocks _ site
+  rw [UInt8.ofNat_toNat] at at_
+  dsimp only at at_ call leave low small back
+  refine ⟨at_, back, fun v s same here code => ?_, fun sp g s runs _ =>
+    ⟨by rw [runs.pc]; exact back, s, .refl, _, 0, leave, runs, rfl, rfl⟩⟩
+  exact arrives_mono (stack_run call code.2.2 code.1 here.run here.link low here.engine small)
+    fun t ⟨enters, rax, rbx⟩ => ⟨enters, rax.trans (congrArg (· + 288) here.args.1), rbx⟩
 
 /-- The dispatcher does what the Script rule says for an opcode of the first
 table if the function of the opcode does. -/
 theorem dispatch_opcode (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (site : (op.toNat, off, n, fn) ∈ opcodeSites) (run : Handles j lib fn opcodeArgs op) :
-    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op := by
-  obtain ⟨at_, call, leave, low, back⟩ := opcode_blocks _ site
-  rw [UInt8.ofNat_toNat] at at_
-  dsimp only at at_ call leave low back
-  refine dispatch_call known at_ back (fun v s same here image => ?_)
-    (fun sp g s runs _ => ⟨by rw [runs.pc]; exact back, s, .refl, _, 0, leave, runs, rfl, rfl⟩) run
-  subst same
-  have code := (known _ _ here.given.extra).code
-  obtain ⟨vm, rec, ptr, len, cap⟩ := here.args
-  exact arrives_mono (opcode_run call image code.1 here.run here.link low)
-    fun t ⟨enters, rax, rbx, rcx, rdi, rsi⟩ => ⟨enters, rax.trans rec, rbx.trans ptr,
-      rcx.trans len, rdi.trans cap, rsi.trans vm⟩
+    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op :=
+  dispatch_call known (opcode_site site) run
 
-/-- The block may read the first byte of the engine. -/
-theorem AtBlock.engine (h : AtBlock (j.under 8) v off s) :
-    UserSpan j.p.readable (s.regs 0) 1 := by
-  have := h.given.holds.engine.read.field 0 1 (by decide)
-  rw [BitVec.add_zero] at this
-  rw [h.args.1]
-  exact h.user.read this
-
-/-- The same for the second table. The method only gets the main stack. -/
+/-- The same for the second table. -/
 theorem dispatch_stack (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     (site : (op.toNat, k, off, fn) ∈ stackSites) (run : Handles j lib fn (stackArgs k) op) :
-    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op := by
-  obtain ⟨at_, call, leave, low, small, back⟩ := stack_blocks _ site
-  rw [UInt8.ofNat_toNat] at at_
-  dsimp only at at_ call leave low small back
-  refine dispatch_call known at_ back (fun v s same here image => ?_)
-    (fun sp g s runs _ => ⟨by rw [runs.pc]; exact back, s, .refl, _, 0, leave, runs, rfl, rfl⟩) run
-  subst same
-  have code := (known _ _ here.given.extra).code
-  exact arrives_mono (stack_run call image code.1 here.run here.link low here.engine small)
-    fun t ⟨enters, rax, rbx⟩ => ⟨enters, rax.trans (congrArg (· + 288) here.args.1), rbx⟩
+    Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs op :=
+  dispatch_call known (stack_site site) run
 
 end BtcLean.Impl.ISA.X86.Loop

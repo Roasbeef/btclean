@@ -25,6 +25,7 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Wire (Port)
 
 /-- The routine with the frame at `sp` between two calls. The memory `first` is
 the one at its entry, and the writer holds the bytes `msg`. -/

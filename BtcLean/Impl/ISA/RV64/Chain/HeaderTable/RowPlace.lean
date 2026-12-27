@@ -10,6 +10,8 @@ any register.
 Checked claims:
 
 * `RowAt.placed`: a node of an empty bucket becomes the first one of the list.
+* `RowAt.placed_beside`: the same when the step has changed other memory too.
+* `RowAt.sameSlots`: only the buckets of the nodes matter.
 * `RowAt.joined`: a node of another bucket becomes the first one of this bucket.
 -/
 
@@ -23,34 +25,40 @@ open Wide
 abbrev bucketCell (b : Word) (i : Nat) : Word × Nat := (b + BitVec.ofNat 64 (8 * i), 8)
 
 variable {p : Permissions} {l b x y a : Word} {n i : Nat} {ks : List Word} {slot : Word → Nat}
-  {m heap : Memory} {S : List (Word × Nat)}
+  {m heap : Memory} {S T : List (Word × Nat)}
 
 /-- A link that a step leaves alone. -/
 theorem LinkZone.link_kept (zone : LinkZone p l b n ks) (changes : Changes S m heap)
     (mem : y ∈ l :: ks) (off : ∀ q ∈ S, (∃ z ∈ l :: ks, z ≠ y ∧ q = (z, 8)) ∨
-      ∃ i < n, q = bucketCell b i) : readLE heap y 8 = readLE m y 8 := by
+      (∃ i < n, q = bucketCell b i) ∨ Apart q (y, 8)) : readLE heap y 8 = readLE m y 8 := by
   refine read_copied (changes_copy changes fun q inside => ?_)
-  rcases off q inside with ⟨z, at_, ne, rfl⟩ | ⟨i, lt, rfl⟩
+  rcases off q inside with ⟨z, at_, ne, rfl⟩ | ⟨i, lt, rfl⟩ | gap
   · exact zone.two at_ mem ne
   · exact (zone.away mem lt).symm
+  · exact gap
 
 /-- A word of the array that a step leaves alone. -/
 theorem LinkZone.word_kept (zone : LinkZone p l b n ks) (changes : Changes S m heap)
     (lt : i < n) (off : ∀ q ∈ S, (∃ z ∈ l :: ks, q = (z, 8)) ∨
-      ∃ j < n, j ≠ i ∧ q = bucketCell b j) : bucketWord heap b i = bucketWord m b i := by
+      (∃ j < n, j ≠ i ∧ q = bucketCell b j) ∨ Apart q (b, 8 * n)) :
+    bucketWord heap b i = bucketWord m b i := by
+  have few := zone.few
   refine read_copied (changes_copy changes fun q inside => ?_)
-  rcases off q inside with ⟨z, at_, rfl⟩ | ⟨j, lt', ne, rfl⟩
+  rcases off q inside with ⟨z, at_, rfl⟩ | ⟨j, lt', ne, rfl⟩ | gap
   · exact zone.away at_ lt
   · exact zone.between ne lt' lt
+  · exact gap.mono_right (part_slice (by omega))
 
 /-- What the program writes for a node of an empty bucket. -/
 def placeCells (l b x : Word) (slot : Word → Nat) (ks : List Word) : List (Word × Nat) :=
   (x, 8) :: (l, 8) :: bucketCell b (slot x) :: ks.head?.toList.map fun y => bucketCell b (slot y)
 
-/-- The bucket of the node `x` is empty. The node becomes the first one of the list. -/
-theorem RowAt.placed (zone : LinkZone p l b n (x :: ks)) (row : RowAt m b l n slot ks)
+/-- The bucket of the node `x` is empty. The node becomes the first one of the list. The ranges
+`T` belong to other memory. -/
+theorem RowAt.placed_beside (zone : LinkZone p l b n (x :: ks)) (row : RowAt m b l n slot ks)
     (inside : ∀ y, slot y < n) (empty : bucketWord m b (slot x) = 0#64)
-    (changes : Changes (placeCells l b x slot ks) m heap)
+    (changes : Changes (placeCells l b x slot ks ++ T) m heap)
+    (far : ∀ q ∈ T, (∀ y ∈ l :: x :: ks, Apart q (y, 8)) ∧ Apart q (b, 8 * n))
     (link : readLE heap x 8 = readLE m l 8) (first : readLE heap l 8 = x)
     (here : bucketWord heap b (slot x) = l)
     (head : ∀ y ∈ ks.head?, bucketWord heap b (slot y) = x) :
@@ -63,15 +71,46 @@ theorem RowAt.placed (zone : LinkZone p l b n (x :: ks)) (row : RowAt m b l n sl
     fun i lt ne two => zone.word_kept changes lt ?_
   · simp only [List.mem_cons] at mem ⊢
     tauto
-  · simp only [placeCells, List.forall_mem_cons, List.mem_map, Option.mem_toList]
+  · refine List.forall_mem_append.mpr ⟨?_, fun q at_ =>
+      .inr (.inr ((far q at_).1 y (.tail _ (.tail _ mem))))⟩
+    simp only [placeCells, List.forall_mem_cons, List.mem_map, Option.mem_toList]
     refine ⟨.inl ⟨x, by simp, fun eq => (List.nodup_cons.mp once).1 (eq ▸ mem), rfl⟩,
-      .inl ⟨l, by simp, fun eq => out (.tail _ (eq ▸ mem)), rfl⟩, .inr ⟨_, inside x, rfl⟩, ?_⟩
+      .inl ⟨l, by simp, fun eq => out (.tail _ (eq ▸ mem)), rfl⟩,
+      .inr (.inl ⟨_, inside x, rfl⟩), ?_⟩
     rintro q ⟨z, -, rfl⟩
-    exact .inr ⟨_, inside z, rfl⟩
-  · simp only [placeCells, List.forall_mem_cons, List.mem_map, Option.mem_toList]
-    refine ⟨.inl ⟨x, by simp, rfl⟩, .inl ⟨l, by simp, rfl⟩, .inr ⟨_, inside x, ne.symm, rfl⟩, ?_⟩
+    exact .inr (.inl ⟨_, inside z, rfl⟩)
+  · refine List.forall_mem_append.mpr ⟨?_, fun q at_ => .inr (.inr (far q at_).2)⟩
+    simp only [placeCells, List.forall_mem_cons, List.mem_map, Option.mem_toList]
+    refine ⟨.inl ⟨x, by simp, rfl⟩, .inl ⟨l, by simp, rfl⟩,
+      .inr (.inl ⟨_, inside x, ne.symm, rfl⟩), ?_⟩
     rintro q ⟨z, mem, rfl⟩
-    exact .inr ⟨_, inside z, (two z mem).symm, rfl⟩
+    exact .inr (.inl ⟨_, inside z, (two z mem).symm, rfl⟩)
+
+/-- The same step without other changes. -/
+theorem RowAt.placed (zone : LinkZone p l b n (x :: ks)) (row : RowAt m b l n slot ks)
+    (inside : ∀ y, slot y < n) (empty : bucketWord m b (slot x) = 0#64)
+    (changes : Changes (placeCells l b x slot ks) m heap)
+    (link : readLE heap x 8 = readLE m l 8) (first : readLE heap l 8 = x)
+    (here : bucketWord heap b (slot x) = l)
+    (head : ∀ y ∈ ks.head?, bucketWord heap b (slot y) = x) :
+    RowAt heap b l n slot (x :: ks) :=
+  row.placed_beside (T := []) zone inside empty (by rwa [List.append_nil]) (by simp) link first
+    here head
+
+/-- Another function gives the same buckets. -/
+theorem RowAt.sameSlots {slot' : Word → Nat} (row : RowAt m b l n slot ks)
+    (same : ∀ y ∈ ks, slot y = slot' y) : RowAt m b l n slot' ks := by
+  obtain ⟨chain, gs, rfl, nodup, placed, empty⟩ := row
+  refine ⟨chain, gs, rfl, nodup, ?_, empty⟩
+  clear chain nodup empty
+  induction gs generalizing l with
+  | nil => trivial
+  | cons g gs ih =>
+    obtain ⟨word, some, all, rest⟩ := placed
+    have mem (y : Word) (at_ : y ∈ g.2 ++ Groups.nodes gs) : y ∈ Groups.nodes (g :: gs) := by
+      simpa [Groups.nodes] using at_
+    exact ⟨word, some, fun y at_ => (same y (mem y (List.mem_append_left _ at_))).symm.trans
+      (all y at_), ih (fun y at_ => same y (mem y (List.mem_append_right _ at_))) rest⟩
 
 /-- The bucket of the node `x` leads to the word at `a`. The node becomes the first one of its
 bucket. The bucket of the first node of the list stays the same. -/

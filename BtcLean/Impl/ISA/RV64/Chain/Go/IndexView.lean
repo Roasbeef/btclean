@@ -30,5 +30,7 @@ structure IndexView where
   /-- One more key takes at most this much from the heap for a map with `n`
   keys. -/
   total : Nat → Nat
+  /-- The database can report an error. -/
+  fails : Prop
 
 end BtcLean.Impl.ISA.RV64.Go

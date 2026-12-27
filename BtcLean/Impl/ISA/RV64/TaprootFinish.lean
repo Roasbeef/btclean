@@ -154,7 +154,7 @@ theorem Stage.finish (h : At (here + 1270) fields cost size msg s)
       Served p lib post t) : Served p lib post s := by
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   refine .block (passMessage h env none buffer)
-    fun t ⟨ht, buffer, t1, t10, t11, t12, t13, t14, t15⟩ => ?_
+    fun t ⟨ht, buffer, t1, t10, t11, t12, t13, t14, _⟩ => ?_
   have frame := ht.seat.locals.frame
   have stack := ht.stack
   have a0 : readLE t.mem (sp + 120) 8 = ptr := ht.know (120, 8, _) (by field_mem)
@@ -168,12 +168,13 @@ theorem Stage.finish (h : At (here + 1270) fields cost size msg s)
   have fits := buffer.holds.fits
   have text := env.constants (btcdRV64TapSighashTextBase, btcdRV64TapSighashText)
     (by simp [constants])
-  refine (env.buffer.tagged I start msg t (ht.enter (code := btcdRV64TaggedHash)
-    (env.texts _ (by simp [texts])) env.deep (by decide) t1 (by decide)) t10 t11 t12
-    (text.now frame) t14 t15 (by rw [t13]; exact (ht.get (q := 120) (k := 8) (by decide)).1) ?_
-    (by rw [t13]; exact a1) (by rw [t13, a2]; exact fits) ?_
-    (by rw [t13, a0]; exact buffer.holds.bytes) (by omega) (ht.room room)).run
-    fun u ⟨ret, read, write, free, live, hash, effect⟩ => ?_
+  refine Served.bind (env.tagged I start "TapSighash" msg t (fun _ => id) (fun _ _ => rfl)
+    (ht.enter (code := btcdRV64TaggedHash) (env.texts _ (by simp [texts])) env.deep (by decide)
+      t1 (by decide)) (.of_text text (by decide +kernel) rfl (by decide) t10 ⟨t11, t12⟩ t14
+        (by rw [t13]; exact (ht.get (q := 120) (k := 8) (by decide)).1)
+        ⟨?_, by rw [t13]; exact a1, by rw [t13, a2]; exact fits, ?_,
+          by rw [t13, a0]; exact buffer.holds.bytes⟩) (by omega) (ht.room room))
+    fun u ⟨ret, new, hash, effect⟩ => ?_
   · rw [stack, t13]
     exact .slot frame env.deep (by decide) (by decide : 120 + 24 ≤ 280)
   · rw [stack, t13, a0]
@@ -185,17 +186,17 @@ theorem Stage.finish (h : At (here + 1270) fields cost size msg s)
       apart := fun x mem => fits.trans (buffer.data.apart x mem) }).enter frame env.deep
         (by decide : 56 ≤ 280)
   rw [stack] at effect
-  have own : GoOwned p H ⟨sp, depth, 280⟩ I (u.regs 10) 32 u.mem :=
-    .fresh frame read write free live
+  have own : GoOwned p H ⟨sp, depth, 280⟩ I (u.regs 10) 32 u.mem := new.owned frame
   have grown := ht.seat.locals.effect.grown
   have hu : At (here + 1358) fields (cost + fee) size msg u :=
     ⟨ret.1.trans t1, ret.2.1.trans stack, ret.2.2.trans ht.thread,
       (ht.seat.step (rs := [(8, 48)]) effect (of_decide_eq_true rfl) (by decide)
         (by change ∀ r ∈ [(8, 48)], r.1 + r.2 ≤ 280; decide)).forget
           fun f mem => .tail _ (.tail _ (.tail _ mem)), short⟩
-  refine .block (leave hu env rfl read even)
+  refine Served.block (leave hu env rfl new.read even)
     fun w ⟨wpc, w2, w27, w10, w11, w12, w13, w14, wm⟩ => ?_
   exact next w _ ⟨wpc, w2, w27⟩ w10 w11 w12 w13 w14 (by rwa [wm])
-    (fun j hj was => free j hj (grown.live _ was)) (by rwa [wm]) (by rw [wm]; exact hu.seat.locals)
+    (fun j hj was => new.free j hj (grown.live _ was)) (by rwa [wm])
+    (by rw [wm]; exact hu.seat.locals)
 
 end BtcLean.Impl.ISA.RV64.Taproot

@@ -53,7 +53,7 @@ theorem cleanDisabled
 
 /-- The linked condition check calls PopBool when the main
 stack has a positive depth through 1,000. -/
-theorem checkPopTop (bound : d + 1 ≤ 1000)
+theorem checkPopTop (bound : d + 1 < 2 ^ 31)
     (mapped : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition m)
     (ex : TextAccess p btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition.size)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
@@ -72,7 +72,7 @@ theorem checkPopTop (bound : d + 1 ≤ 1000)
 
 /-- The final condition check reaches PopBool after the script
 pair completes with no witness program and CLEANSTACK off. -/
-theorem toPopTop (bound : d + 1 ≤ 1000)
+theorem toPopTop (bound : d + 1 < 2 ^ 31)
     (mapped : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition m)
     (ex : TextAccess p btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition.size)
     (safe : DisjointRead sp 296 btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition.size)

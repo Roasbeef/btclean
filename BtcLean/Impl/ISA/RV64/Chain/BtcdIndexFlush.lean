@@ -53,7 +53,7 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
     simp only [readMemory]
     refine lib.marks_same marks (pool.same (w := [(q 10, 16)]) ?_ ?_) <;> go_side
   case refine_17 =>
-    go_next x heap ⟨pool, bytes, -⟩
+    go_next x heap ⟨pool, bytes, works⟩
     replace marks := lib.marks_same marks bytes
     replace taken := taken.same (m' := heap) (by region)
     go_run
@@ -64,7 +64,8 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
         dirty, away, away'⟩
     · refine leads_branch (fun fine => ?_) (fun error => ?_)
       · exact leads_flushSaved rt lib st (by omega) (by simpa only [readMemory] using fine)
-      · exact leads_flushFailed lib st (by simpa only [readMemory] using error) data
+      · exact leads_flushFailed lib st (by simpa only [readMemory] using error)
+          (works error) data
     all_goals first | region | simp only [readMemory]
   all_goals go_side
   all_goals simp only [readMemory]

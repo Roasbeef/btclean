@@ -76,9 +76,9 @@ theorem Calm.field {p : RV64.Permissions} {H : GoHeap} {a : StackArea} {I J : Wo
   have := read_part same own.read.1 fits
   rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
 
-/-- Stores to the stack area keep the contract of executeOpcode. -/
-theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = m x) :
-    Fetched j v heap := by
+/-- Stores to the stack area keep the contract of executeOpcode, for stacks of any size. -/
+theorem Decoded.touch (h : Decoded j v m) (same : ∀ x, v.a.Off x → heap x = m x) :
+    Decoded j v heap := by
   have holds := h.holds.area h.frame same
   have calm : Calm j.p j.H v.a v.I v.I j.pl.vm m heap :=
     ⟨fun x mem => ⟨mem, same x (h.frame.off x mem)⟩, fun r mem =>
@@ -95,12 +95,16 @@ theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = 
     mode := h.mode.kept (calm.field wit (add := 0) (by decide))
       (calm.field wit (add := 8) (by decide))
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
-    enough := by
+    rich := by
       have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
-      exact le_trans h.enough room }
+      exact le_trans h.rich room }
+
+/-- Stores to the stack area keep the contract of executeOpcode. -/
+theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = m x) :
+    Fetched j v heap := ⟨h.toDecoded.touch same, h.small⟩
 
 /-- The count changes one cell of the engine, also for one opcode too many. -/
-theorem Fetched.marked (h : Fetched j v m) :
+theorem Decoded.marked (h : Decoded j v m) :
     GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m
         (countStore j v m) ∧
       GoFrame j.p j.H v.a v.g v.I (countStore j v m) (countStore j v m) ∧
@@ -112,7 +116,7 @@ theorem Fetched.marked (h : Fetched j v m) :
     j.steady _ _ _ _ h.extra calm.1⟩
 
 /-- After the count the memory holds the counted state. -/
-theorem Fetched.stored (h : Fetched j v m)
+theorem Decoded.stored (h : Decoded j v m)
     (few : countWith j.ctx v.op v.st.opCount ≤ 201) :
     GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m
         (countStore j v m) ∧
@@ -131,11 +135,11 @@ theorem Fetched.stored (h : Fetched j v m)
   · rw [countStore_same yes]
     exact h.holds.count.1.trans (congrArg word (countWith_eq.2 yes).symm)
 
-/-- If all checks pass, then the dispatcher finds its contract. -/
-theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
+/-- If all checks pass, then the dispatcher finds its contract, for stacks of any size. -/
+theorem Decoded.poised (h : Decoded j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
     (short : v.data.bytes.length ≤ 520) (on : (Opcode.ofByte v.op).isDisabled = false)
     (reached : v.st.conditions.all id = true ∨ (Opcode.ofByte v.op).isConditional = true) :
-    Given j (v.counted j.ctx) (countStore j v m) := by
+    Poised j (v.counted j.ctx) (countStore j v m) := by
   obtain ⟨spent, calm, holds⟩ := h.stored few
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
@@ -143,7 +147,6 @@ theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCou
     frame := (spent.frame h.frame (h.holds.spare h.frame h.area.2.ge)).rebase
     area := h.area
     holds := holds
-    small := h.small
     data := item_kept ⟨h.data.1, h.data.2, short, h.size⟩ calm.1
     plain := h.plain
     next := ⟨(calm.field tok (add := 28) (by decide)).trans h.next.1, h.next.2⟩
@@ -156,24 +159,30 @@ theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCou
     enabled := on
     reached := reached
     extra := j.steady _ _ _ _ h.extra calm.1
-    enough := le_trans h.enough spent.grown.room }
+    rich := le_trans h.rich spent.grown.room }
+
+/-- If all checks pass, then the dispatcher finds its contract. -/
+theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
+    (short : v.data.bytes.length ≤ 520) (on : (Opcode.ofByte v.op).isDisabled = false)
+    (reached : v.st.conditions.all id = true ∨ (Opcode.ofByte v.op).isConditional = true) :
+    Given j (v.counted j.ctx) (countStore j v m) := ⟨h.poised few short on reached, h.small⟩
 
 /-- Stores of the caller that take nothing from the heap can come first. -/
 theorem After.prepend (spent : GoSpent j.H v.a.sp
       (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m mid)
     (done : After j (v.counted j.ctx) mid res err heap) : After j v m res err heap := by
-  obtain ⟨more, result⟩ := done
-  refine ⟨by simpa using spent.trans more, ?_⟩
+  obtain ⟨cost, more, result⟩ := done
+  refine ⟨cost, by simpa using spent.trans more, ?_⟩
   cases res with
   | error e => exact result
   | ok new =>
-    obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
-    exact ⟨nil, J, conds, room,
+    obtain ⟨nil, J, conds, room, less, fresh, place, holds⟩ := result
+    exact ⟨nil, J, conds, room, less,
       fun x mem => ⟨(fresh x mem).1, fun live => (fresh x mem).2 (spent.grown.live x live)⟩,
       place.imp_right fun free i lt live => free i lt (spent.grown.live _ live), holds⟩
 
 /-- Stores to the frame and to the argument slots take nothing from the heap. -/
-theorem Fetched.framed (h : Fetched j v m) (deep : k ≤ v.a.depth)
+theorem Decoded.framed (h : Decoded j v m) (deep : k ≤ v.a.depth)
     (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m heap) :
     GoSpent j.H v.a.sp (slots v.a.sp :: rs) 0 m heap := by
   have top := h.area.2
@@ -191,7 +200,7 @@ theorem Fetched.framed (h : Fetched j v m) (deep : k ≤ v.a.depth)
   · exact away _ (.head _)
 
 /-- An opcode in a branch that does not run is only counted. -/
-theorem Fetched.skipped (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
+theorem Decoded.skipped (h : Decoded j v m) (few : countWith j.ctx v.op v.st.opCount ≤ 201)
     (short : v.data.bytes.length ≤ 520) (on : (Opcode.ofByte v.op).isDisabled = false)
     (idle : v.st.conditions.all id = false) (other : (Opcode.ofByte v.op).isConditional = false) :
     After j v m (fetchRule j.ctx v) 0 (countStore j v m) := by

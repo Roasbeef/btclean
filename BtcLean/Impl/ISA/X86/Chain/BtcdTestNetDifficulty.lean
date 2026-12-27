@@ -128,7 +128,7 @@ private theorem leads_walk {u : Nat → Word} {t a : Word}
     xgo_run
     rw [ite_eq_right (divisor_plain most)]
     xgo_run
-    all_goals try simp only [narrow_ofNat, narrow_wide]
+    all_goals try simp only [narrow_ofNat]
     on_goal 2 => exact .inr (divisor_plain most)
     on_goal 2 => exact divisor_some most least
     rw [srem_small few most least]

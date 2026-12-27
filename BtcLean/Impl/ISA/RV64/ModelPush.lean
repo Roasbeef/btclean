@@ -29,7 +29,7 @@ variable {s t u start stop : State} {m : Memory} {n k : Nat} {x g src b : Word}
 
 /-- A stack range of a callee of NewEngine is not in the part of the arena that is in use. -/
 private theorem busy_stack {p : Word} (busy : ∀ x, protect x → Busy k x)
-    (low : 0x500000000000 ≤ p.toNat) (high : p.toNat + n ≤ 0x700000000000) :
+    (low : 0xa0000000000000 ≤ p.toNat) (high : p.toNat + n ≤ 0xd0000000000000) :
     ∀ x, withObject protect p n x → Busy k x := by
   rintro x (old | ⟨i, lt, rfl⟩)
   · exact busy x old
@@ -55,8 +55,8 @@ private theorem later (busy : ∀ x, protect x → Busy k x) (more : k ≤ n) :
   exact ⟨by omega, free⟩
 
 /-- A new array of the arena. -/
-private theorem room_at (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
-    (busy : ∀ x, protect x → Busy k x) (low : 0x500000000000 ≤ b.toNat) :
+private theorem room_at (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 7 * 2 ^ 49 - 2 ^ 23)
+    (busy : ∀ x, protect x → Busy k x) (low : 0xa0000000000000 ≤ b.toNat) :
     Room permissions protect b (arena.top m) n := by
   obtain ⟨top, -, -, storage, write, -⟩ := fresh used few busy fun _ => 0
   refine ⟨storage, write, fun j lt => ?_⟩
@@ -109,7 +109,7 @@ theorem push_runtime (used : arena.used m = 0) (small : n ≤ 75) :
   intro vm pair main alt s via u₁ run₁ one
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, now, -⟩ := stacks_place used via
   have use₁ := (frozen_used run₁).trans now
-  have low : 0x500000000000 ≤ (pushFrame (frame root)).toNat := by decide
+  have low : 0xa0000000000000 ≤ (pushFrame (frame root)).toNat := by decide
   obtain ⟨-, use₂, keeps, -⟩ := fresh (n := 1) use₁ (by decide) busy_framed fun _ => 0
   refine ⟨_, byte_reply one, ⟨rfl, rfl, rfl, keeps⟩,
     room_at (n := 1) use₁ (by decide) busy_framed low, fun u₂ run₂ two => ?_⟩

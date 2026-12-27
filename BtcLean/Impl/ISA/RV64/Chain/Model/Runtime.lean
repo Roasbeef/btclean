@@ -46,6 +46,9 @@ def print (s : State) : State :=
 /-- A function that does nothing, for `Debugf` and `wbMove`. -/
 def silent (s : State) : State := ⟨s.regs 1, s.regs, s.mem⟩
 
+/-- A function that only returns nil. -/
+def nothing (s : State) : State := ⟨s.regs 1, fun k => if k = 10 then 0#64 else s.regs k, s.mem⟩
+
 /-- `memmove` copies bytes. -/
 def move (s : State) : State :=
   ⟨s.regs 1, s.regs, fun x =>

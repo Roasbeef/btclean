@@ -54,7 +54,8 @@ theorem later_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   rw [result] at left
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
-  refine (later_exits N C L deep (A.went ready went) U small (Except.ok.inj left) ready1 top closed
+  refine (later_exits N C L deep (A.went ready.toPrimed went) U small (Except.ok.inj left) ready1
+    top closed
     last tap (kind.imp (fun one => ⟨one.1, one.2 _ _ ready1.extra⟩)
       fun two => ⟨two.1, two.2 _ _ ready1.extra⟩) mark (by rw [sameS]; exact rich) sp1 g1 five keeps
     hold).mono fun u L => ?_

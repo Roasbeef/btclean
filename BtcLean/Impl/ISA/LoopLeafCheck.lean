@@ -130,7 +130,7 @@ theorem Given.leaf_check (g : Given j v m) (version : j.ctx.sigVersion = .tapscr
     (short : key.length ≤ 520 ∧ sig.length ≤ 520) :
     TapscriptCheck j.p (Rest j v m) m j.pl.vm j.pl.tap spend annex
       { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition v.st } key sig
-      most := by
+      most (readLE m (j.pl.vm + 88) 8) := by
   have more {b : Word} {n : Nat} (s : Span (Seen j.p v.I) b n) :
       Span (Seen j.p (Rest j v m)) b n :=
     s.mono fun x mem => ⟨mem.1, g.rest_input version x mem.2⟩
@@ -153,7 +153,7 @@ theorem Given.leaf_check (g : Given j v m) (version : j.ctx.sigVersion = .tapscr
       place := pointer
       context := e.tap
       some := mode.1 }
-    engine := ⟨more known.fields, known.cache, pointer, e.lined.1, by rw [e.tap]; exact leafed⟩
+    engine := ⟨more known.fields, rfl, pointer, e.lined.1, by rw [e.tap]; exact leafed⟩
     flags := by
       refine ⟨flags.1, fun i lt => ⟨?_, g.rest_input version _ (flags.2 i lt)⟩⟩
       exact e.read.2 i (by omega)
@@ -167,7 +167,8 @@ theorem Given.leaf_later (g : Given j v m) (version : j.ctx.sigVersion = .tapscr
     (known : LeafGiven j.p v.I m j.pl.vm j.pl.tap spend annex leaf most)
     (short : key.length ≤ 520 ∧ sig.length ≤ 520) (same : ∀ y, Rest j v m y → heap y = m y) :
     TapscriptCheck j.p (Rest j v m) heap j.pl.vm j.pl.tap spend annex
-      { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition v.st } key sig most :=
+      { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition v.st } key sig most
+      (readLE m (j.pl.vm + 88) 8) :=
   (g.leaf_check version known short).kept
     ((known.hash 0).kept (fun _ _ => rfl) (g.rest_input version)).tx same fun _ => id
 

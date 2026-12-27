@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.ReadyCall
-import BtcLean.Impl.ISA.RV64.SchnorrCheck
+import BtcLean.Impl.ISA.RV64.SigCacheTapChecks
 import BtcLean.Impl.ISA.RV64.TaprootHash
 import BtcLean.Impl.ISA.RV64.TaprootVerifyEntry
 import BtcLean.Impl.ISA.SchnorrAsk
@@ -48,10 +48,8 @@ structure VerifierTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : 
     (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify)], Linked p I start t
   /-- The method table of a buffer. -/
   table : Constant p I start (btcdRV64WriterITabBase, btcdRV64WriterITab)
-  /-- The calls of the closure. -/
-  annex : AnnexCalls p lib H e most fee
-  /-- The calls of the BIP340 package. -/
-  schnorr : SchnorrCalls p lib H e most fee
+  /-- The hash of a slice, which the closure needs. -/
+  annex : HashBRuns p lib H e most fee I start
   /-- The write barrier is off. -/
   quiet : Quiet p I start
 
@@ -59,7 +57,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g b c d o list : Wor
   {depth low e fee cost i most price top off : Nat} {I : Word → Prop} {start first : Memory}
   {s : State} {v : Args} {kind : UInt8} {outs : List TxOut} {cs : Choices} {tx : Tx}
   {l l' : Fields} {area : List (Nat × Nat)} {key sig hash : List UInt8}
-  {annex : Option (List UInt8)} {os : List (Word × Nat)}
+  {annex : Option (List UInt8)} {os : List (Word × Nat)} {sc : Word}
 
 /-- A closure in memory that holds an annex is an option of the signature
 hash. -/
@@ -82,7 +80,9 @@ theorem annex_serves {m : Memory} {A : StackArea} {script : Bool} {a : List UInt
     (fun t mem => wide (tools.hash.texts t mem)) (wide (tools.texts _ (by simp)))
     (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp)))
     (wide (tools.texts _ (by simp))) (tools.table.widen frame)
-    ((tools.hash.types .buffer).widen frame) tools.hash.makes tools.annex deep align
+    ((tools.hash.types .buffer).widen frame) tools.hash.makes
+    (tools.hash.writers.widen (fun _ => .inl) frame.same)
+    (tools.annex.widen (fun _ => .inl) frame.same) deep align
     (Among.span (r := (o, 32)) read mem) entry ptr (len.trans slice.size)
     (by rw [cap]; exact slice.room) (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
     ((frame.argument (by rw [small]; exact slice.span.mono fun _ h => h.2)).trans slice.bytes) long
@@ -121,14 +121,15 @@ theorem ReadyIn.hashed (tools : Tools p lib H (depth - 192) I start e fee most)
     exact ⟨d, t10, t11, t12, t13, t14, mine.taller frame free fun _ => .inl, free, bytes⟩
   exact id
 
-/-- A routine calls checkSignature with a record at offset `off` of its
-frame. -/
+/-- A routine calls checkSignature with its signature cache and a record at
+offset `off` of its frame. -/
 theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
     (h : ReadyIn top area p H sp g depth I start first btcdRV64CheckSignatureBase l cost s)
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
+    (record : VerifierWith (fun x => p.readable x ∧ I x) start c v key sig annex sc)
+    (cache : SigCache.TapCache p lib H e most fee I start sc)
     (ret : s.regs 1 = b) (even : b &&& ~~~1 = b)
-    (cache : s.regs 10 = 0) (at_ : s.regs 11 = sp + word off)
-    (holds : ∀ f ∈ checkFields off start c d, f ∈ l)
+    (arg : s.regs 10 = sc) (at_ : s.regs 11 = sp + word off)
+    (holds : ∀ f ∈ checkFields off start c d ++ wholeFields off start c, f ∈ l)
     (own : GoOwned p H ⟨sp, depth, top⟩ I d 32 s.mem)
     (bytes : ShaReply.argument s.mem d 32 = hash) (size : hash.length = 32)
     (deep : e + 104 ≤ depth) (line : off % 8 = 0) (fits : off + 104 ≤ top)
@@ -136,8 +137,10 @@ theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
     Served p lib (fun t => ReadyIn top area p H sp g depth I start first b l (cost + fee) t ∧
       t.regs 10 &&& 0xff = (if Secp256k1.Schnorr.verify key hash sig then 1 else 0)) s := by
   have frame := h.locals.frame
-  have fields := checkFields_record frame (fun f mem => h.locals.holds f (holds f mem)) record
-    own.read bytes size line fits
+  have fields := checkFields_record frame
+    (fun f mem => h.locals.holds f (holds f (List.mem_append_left _ mem))) record own.read bytes
+    size line fits
+  obtain ⟨C, checks, allowed⟩ := cache
   have inner : GoFrame p H ⟨sp, depth, 0⟩ g (Among I [(sp + word off, 104), (d, 32)]) s.mem
       s.mem := by
     refine (frame.enter (d := depth) (top := 0) (Nat.le_refl _) (Nat.zero_le _)).sources
@@ -150,11 +153,17 @@ theorem ReadyIn.checked (tools : VerifierTools p lib H low I start e fee most)
       Linked p (Among I [(sp + word off, 104), (d, 32)]) s.mem x := h.widen frame
   have keyPtr : readLE s.mem (sp + word off + 8) 8 = readLE start c 8 := by
     rw [BitVec.add_assoc, show word off + 8 = word (off + 8) from (BitVec.ofNat_add _ _).symm]
-    exact h.locals.holds (off + 8, 8, _) (holds _ (.tail _ (.head _)))
-  refine .bind (checkRun (D := depth) (wide (tools.texts _ (by simp)))
-    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) tools.schnorr
-    (by rw [h.stack, h.thread]; exact inner) h.locals.cached deep h.pc
-    (by rw [ret]; exact even) cache (by rw [at_]; exact fields) short size
+    exact h.locals.holds (off + 8, 8, _) (holds _ (List.mem_append_left _ (.tail _ (.head _))))
+  refine .bind (checks _ s key sig hash depth (wide (tools.texts _ (by simp)))
+    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp)))
+    (by rw [h.stack, h.thread]; exact inner) deep h.locals.cached h.pc
+    (by rw [ret]; exact even) (by rw [arg]; exact allowed.now (fun _ => .inl) frame.same)
+    (by rw [at_]; exact fields) (fun nonzero => by
+      obtain ⟨long, whole, slice, part⟩ := record.whole (arg ▸ nonzero)
+      rw [at_]
+      exact ⟨whole, wholeFields_slice frame
+        (fun f mem => h.locals.holds f (holds f (List.mem_append_right _ mem))) slice, long, part⟩)
+    short size
     (by rw [at_, keyPtr]; exact record.full)
     (by have := h.locals.effect.grown.room; omega))
     fun u ⟨back, bit, more⟩ => .done ⟨⟨back.1.trans ret, back.2.1.trans h.stack,

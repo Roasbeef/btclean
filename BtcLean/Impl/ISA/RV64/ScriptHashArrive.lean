@@ -110,12 +110,12 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
     have h := items2 (24 * j + o) 8 (by omega)
     rwa [show main + word (24 * j + o) = StackPush.slot main j + word o by
       rw [StackPush.slot, word, word, word, BitVec.ofNat_add, BitVec.add_assoc]] at h
-  have header2 : SliceAt m2 (vm + 288) main (word (items.length + 1)) 1003 := by
+  have header2 : NewEngine.SliceAt m2 (vm + 288) main (word (items.length + 1)) 1003 := by
     have h0 := engine2 288 8 (by decide) (by decide)
     have h1 := engine2 296 8 (by decide) (by decide)
     have h2 := engine2 304 8 (by decide) (by decide)
     have h := after1.header
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
     exact ⟨h0.trans h.1, h1.trans h.2.1, h2.trans h.2.2⟩
   have fields2 : PushFields m2 vm 0 := by
     obtain ⟨f152, f136, f424, f360, f312, f328⟩ := after1.fields
@@ -133,7 +133,8 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
   have tools2 : Tools p I m2 := (h.tools.after frame1 fun _ => id).after frame2 fun _ => id
   have locking2 := h.locking.rebase (J := I) same2 fun _ => id
   have locked : ([0xa9, 0x14] ++ digest ++ [0x87]).length = 23 := by simp [h.hash]
-  have entry2 : SliceAt m2 (pair + 24) data (word ([0xa9, 0x14] ++ digest ++ [0x87]).length)
+  have entry2 : NewEngine.SliceAt m2 (pair + 24) data
+      (word ([0xa9, 0x14] ++ digest ++ [0x87]).length)
       cap := by
     have e := h.entry
     have read (off : Nat) (fits : off + 8 ≤ 48) : readLE m2 (pair + word off) 8 =
@@ -142,7 +143,7 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
     have r0 := read 24 (by decide)
     have r1 := read 32 (by decide)
     have r2 := read 40 (by decide)
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at e ⊢
+    simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at e ⊢
     exact ⟨r0.trans e.1, r1.trans e.2.1, r2.trans e.2.2⟩
   have left2 := grown2.room
   -- The switch to the locking script.
@@ -165,12 +166,13 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
   have redeemInput : ParseInput p I m old g (sdata + word off) (word rCap) redeem.data :=
     h.unlocking.part h.table offFits boundRedeem.1 rView (by omega) (by omega) whole
   have slot2 {j : Nat} {x y z : Word} (hj : j < 1003)
-      (s : SliceAt u1.mem (StackPush.slot main j) x y z) :
-      SliceAt m2 (StackPush.slot main j) x y z :=
+      (s : NewEngine.SliceAt u1.mem (StackPush.slot main j) x y z) :
+      NewEngine.SliceAt m2 (StackPush.slot main j) x y z :=
     ⟨(row2 j 0 hj (by decide)).trans s.1, (row2 j 8 hj (by decide)).trans s.2.1,
       (row2 j 16 hj (by decide)).trans s.2.2⟩
   have copied3 {j : Nat} {x y z : Word} (hj : j < items.length + 1)
-      (s : SliceAt m2 (StackPush.slot main j) x y z) : SliceAt m3 (q + word (24 * j)) x y z := by
+      (s : NewEngine.SliceAt m2 (StackPush.slot main j) x y z) :
+      NewEngine.SliceAt m3 (q + word (24 * j)) x y z := by
     have s0 := at3.copied j hj 0 (by simp)
     have s8 := at3.copied j hj 8 (by simp)
     have s16 := at3.copied j hj 16 (by simp)
@@ -216,7 +218,8 @@ theorem arriveRun (services : Services p lib H S V E e fee e' fee' k)
       rw [Inner, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
       omega)⟩
   have copied4 {j : Nat} {x y z : Word} (hj : j < items.length + 1)
-      (s : SliceAt m3 (q + word (24 * j)) x y z) : SliceAt u4.mem (q + word (24 * j)) x y z := by
+      (s : NewEngine.SliceAt m3 (q + word (24 * j)) x y z) :
+      NewEngine.SliceAt u4.mem (q + word (24 * j)) x y z := by
     have row := listed.field (24 * j) 24 (by omega)
     exact ⟨(done.frame.read (row.field 0 8 (by decide))).trans s.1,
       (done.frame.read (row.field 8 8 (by decide))).trans s.2.1,

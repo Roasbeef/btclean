@@ -28,11 +28,12 @@ def throwSpendLibrary (p : Permissions) (H : Heap (Data p)) (F : Flight H)
   (spendLibrary p H encode pair).join (throwLibrary H F)
 
 /-- The entries of the exception runtime. -/
-private def throwEntries : List Word := [coreAMD64StrlenPLTBase, coreAMD64MemcpyPLTBase,
+def throwEntries : List Word := [coreAMD64StrlenPLTBase, coreAMD64MemcpyPLTBase,
   coreAMD64AllocateExceptionBase, coreAMD64RuntimeErrorBase, coreAMD64ThrowBase,
   coreAMD64BeginCatchBase, coreAMD64EndCatchBase]
 
-private theorem throwing (ready : (throwLibrary H F).ready s) : s.pc ∈ throwEntries := by
+/-- Each of its calls starts at one of them. -/
+theorem throw_entry (ready : (throwLibrary H F).ready s) : s.pc ∈ throwEntries := by
   obtain ⟨k, at_, -⟩ := ready
   rw [at_]
   cases k <;> decide
@@ -63,14 +64,14 @@ theorem throwSpendLibrary_covers
     (throwSpendLibrary p H F encode pair).Covers (throwLibrary H F) ∧
       ∀ part : Library, (spendLibrary p H encode pair).Covers part →
         (throwSpendLibrary p H F encode pair).Covers part :=
-  ⟨Library.join_right (.refl raises) fun _ one two => spending two (throwing one),
+  ⟨Library.join_right (.refl raises) fun _ one two => spending two (throw_entry one),
     fun _ cover => Library.join_left cover fun s one two =>
-      spending (cover s one).1 (throwing two)⟩
+      spending (cover s one).1 (throw_entry two)⟩
 
 /-- With the slot allocator one library covers all contracts. -/
 theorem slotThrowLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word} {w : Nat}
-    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) :
+    (own : ∀ i < w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + w ≤ 2 ^ 47) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧ lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧

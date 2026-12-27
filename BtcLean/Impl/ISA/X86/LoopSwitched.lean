@@ -101,8 +101,8 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.switched (h : Ready (j.under 256) w m
       r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x)
     (last : GoSpent j.H w.a.sp (switchWords j.pl.vm) 0 heap out) :
     (∀ y, w.I y ∨ J y → out y = heap y) ∧
-      (∀ items, Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items →
-        Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 items) ∧
+      (∀ items, Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main j.pl.rows items →
+        Stacked j.p w.I out (j.pl.vm + 296) j.pl.main j.pl.rows items) ∧
       readLE out (j.pl.vm + 128) 8 = readLE heap (j.pl.vm + 128) 8 ∧
       readLE out (j.pl.vm + 136) 8 = readLE heap (j.pl.vm + 136) 8 ∧
       readLE out (j.pl.vm + 144) 8 = readLE heap (j.pl.vm + 144) 8 := by
@@ -114,14 +114,15 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.switched (h : Ready (j.under 256) w m
       (owned_apart (switch_own (j := j.under 256) h r one) grown fun x new =>
         switch_clear rfl clear x new r one).apart y mem).same
   have fits := e.read.1
-  have whole : GoOwned j.p j.H w.a w.I j.pl.main (24 * 1003) m :=
-    h.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  have whole : GoOwned j.p j.H w.a w.I j.pl.main (24 * j.pl.rows) m :=
+    h.holds.owned (j.pl.main, 24 * j.pl.rows) (List.mem_of_getElem? (i := 5) rfl)
   have held : ∀ y, Hits (j.pl.vm + word 296, 8) y → out y = heap y :=
     last.spares (own (r := (_, _)) (h.holds.owned (j.pl.vm + word 296, 8)
       (List.mem_of_getElem? (i := 1) rfl))) (switch_apart fits (by decide) (by decide))
-  have calm : ∀ y, Hits (j.pl.main, 24 * 1003) y → out y = heap y := by
+  have calm : ∀ y, Hits (j.pl.main, 24 * j.pl.rows) y → out y = heap y := by
     refine last.spares (own (r := (_, _)) whole) fun r one y hit other => ?_
-    have clear : ∀ y, Hits (j.pl.vm, 440) y → ¬Hits (j.pl.main, 24 * 1003) y := fun y hit bad => by
+    have clear : ∀ y, Hits (j.pl.vm, 440) y → ¬Hits (j.pl.main, 24 * j.pl.rows) y := by
+      intro y hit bad
       obtain ⟨i, lt, rfl⟩ := hit.offset
       exact absurd bad (Nat.not_lt.mpr (h.holds.rows_engine i lt))
     refine clear y ?_ hit

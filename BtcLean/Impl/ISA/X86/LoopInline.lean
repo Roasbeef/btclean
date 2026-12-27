@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.LoopLink
-import BtcLean.Impl.ISA.X86.LoopBlock
-import BtcLean.Impl.ISA.X86.LoopSpilled
+import BtcLean.Impl.ISA.X86.LoopSpot
 
 /-!
   # From the entry of btcd's x86-64 dispatcher to a block and back
@@ -20,21 +19,11 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (record word)
 
-/-- The state at the block of an opcode. The variables of `v` are those of the
-dispatcher. -/
-structure AtBlock (j : Job) (v : Visit) (off : Nat) (s : State) : Prop where
-  /-- Execution is at the block, in the frame of the dispatcher. -/
-  run : Runs (btcdAMD64DispatchOpcodeBase + word off) (v.a.sp - word 104) v.g s
-  /-- The permitted addresses are user addresses. -/
-  user : Canonical j.p
-  /-- The arguments of the dispatcher. -/
-  args : dispatchArgs j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data s.regs
-  /-- The opcode. -/
-  byte : s.regs 2 = wide v.op
-  /-- The arguments on the stack. -/
-  spilled : Spilled j.pl.vm v.data (v.a.sp - word 104) s.mem
-  /-- The memory. -/
-  given : Given (j.under 104) v s.mem
+/-- The state at the block of an opcode if the stacks have room for it. -/
+structure AtBlock (j : Job) (v : Visit) (off : Nat) (s : State) : Prop extends
+    AtSpot j v off s where
+  /-- The arrays of the two stacks have room for the opcode. -/
+  small : Roomy j.pl v.st v.op
 
 /-- The state where the dispatcher removes its frame after the opcode. -/
 def AtLeave (j : Job) (v : Visit) (s t : State) : Prop :=
@@ -43,6 +32,10 @@ def AtLeave (j : Job) (v : Visit) (s t : State) : Prop :=
     After (j.under 104) v s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) (t.regs 0) t.mem
 
 variable {j : Job} {lib : Library} {op : UInt8} {off : Nat}
+
+/-- The memory at the block. -/
+theorem AtBlock.given {v : Visit} {s : State} (h : AtBlock j v off s) :
+    Given (j.under 104) v s.mem := ⟨h.poised, h.small⟩
 
 /-- The dispatcher does what the Script rule says for an opcode if the block of
 the opcode does. -/
@@ -77,9 +70,10 @@ theorem dispatch_inline (known : ∀ I m, j.extra I m → Dispatches j.p I m) (a
       (still (by decide)).trans cap⟩
     byte := byte1
     spilled := spilled
-    given := touched }).bind fun t ⟨back, n, resumes, run2, done⟩ => ?_
+    poised := touched.toPoised
+    small := touched.small }).bind fun t ⟨back, n, resumes, run2, done⟩ => ?_
   have extra2 := j.steady _ _ _ t.mem touched.extra fun x mem =>
-    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.1 x mem).2⟩
+    ⟨mem, (touched.holds.inputs (J := v.I) touched.frame touched.area.2.ge done.spent x mem).2⟩
   have code2 := (known _ _ extra2).code
   have all := done.before given (by omega) writes
   have home : v.a.sp - word 104 + word 104 = v.a.sp := BitVec.sub_add_cancel _ _

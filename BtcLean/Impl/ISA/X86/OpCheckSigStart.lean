@@ -47,7 +47,7 @@ abbrev saved (q : Args) (link : Word) (sig : List UInt8) : Fields :=
 
 variable {p : Permissions} {H : GoHeap} {sp g link : Word} {depth index : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {q : Args} {cur : Cursor}
-  {flags : Script.Flags} {script sig key : List UInt8} {w : Bool}
+  {flags : Script.Flags} {script sig key : List UInt8} {w : Bool} {C : Word → Prop}
 
 /-- The registers after both pops. The second pop had no error. -/
 structure Entry (sp g : Word) (q : Args) (sig : List UInt8) (s : State) : Prop where
@@ -64,7 +64,7 @@ private theorem probe (h : Kept p H layout sp g depth I start first
       ((352, 8, word sig.length) :: popped q link key) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64OpcodeCheckSig)) (user : Canonical p)
     (run : Runs (here + 442) sp g s)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index C)
     (regs : s.regs 0 = q.sig ∧ s.regs 3 = word sig.length ∧ s.regs 1 = q.sigCap ∧
       s.regs 9 = q.vm) :
     CheckedArrives p s fun u =>
@@ -102,7 +102,7 @@ path. -/
 theorem select (entry : Entry sp g q sig s)
     (h : Kept p H layout sp g depth I start first (popped q link key) 0 s.mem)
     (code : Linked p I start (here, btcdAMD64OpcodeCheckSig)) (user : Canonical p)
-    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index)
+    (given : Facts p H ⟨sp, depth, layout.top⟩ first q cur flags script sig key index C)
     (program : Source p H ⟨sp, depth, layout.top⟩ first (q.vm + 392) 8) :
     CheckedArrives p s fun u =>
       Runs (here + if sig.length = 0 then 2743 else 461) sp g u ∧

@@ -44,13 +44,17 @@ def WordsReply (p : Permissions) (H : GoHeap) (n : Nat) (s t : State) : Prop :=
       Regrown p H (s.regs 10) (t.regs 10) n cap s.mem t.mem) ∧
     ∀ x, H.Safe (s.regs 2) s.mem x → 40 ≤ (x - (s.regs 2 + word 8)).toNat → t.mem x = s.mem x
 
-/-- The library serves the call when there is room for the largest array. -/
+/-- There is room for each array that can follow a full array of `n` words. -/
+def WordsRoom (H : GoHeap) (n : Nat) (s : State) : Prop :=
+  ∀ k, n + 1 ≤ k → 5 * n ≤ 4 * k → k ≤ 2 * n + 1024 → H.charge (8 * k) ≤ H.room s.mem
+
+/-- The library serves the call when there is room for the longer array. -/
 structure GrowsWords (p : Permissions) (lib : Library) (H : GoHeap) : Prop where
   /-- An admitted call may be made. -/
-  ready : ∀ s n, WordsCall p H n s → (∀ k ≤ 2 * n + 1024, H.charge (8 * k) ≤ H.room s.mem) →
+  ready : ∀ s n, WordsCall p H n s → WordsRoom H n s →
     lib.ready s
   /-- It has a reply. -/
-  some : ∀ s n, WordsCall p H n s → (∀ k ≤ 2 * n + 1024, H.charge (8 * k) ≤ H.room s.mem) →
+  some : ∀ s n, WordsCall p H n s → WordsRoom H n s →
     ∃ t, lib.reply s t
   /-- Every reply returns the longer array. -/
   effect : ∀ s t n, WordsCall p H n s → lib.reply s t → WordsReply p H n s t
@@ -60,7 +64,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {post : State → Prop} 
 
 /-- A run at the entry of growslice continues from every return. -/
 theorem GrowsWords.enter (grow : GrowsWords p lib H) (call : WordsCall p H n s)
-    (room : ∀ k ≤ 2 * n + 1024, H.charge (8 * k) ≤ H.room s.mem)
+    (room : WordsRoom H n s)
     (next : ∀ t, WordsReply p H n s t → Served p lib post t) : Served p lib post s :=
   .call (grow.ready s n call room) (grow.some s n call room) fun t reply =>
     next t (grow.effect s t n call reply)

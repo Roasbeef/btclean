@@ -95,9 +95,11 @@ theorem Holds.raised {b : StackArea} {ctx : Script.Context} {pl : Place} {conds 
 
 /-- What Step finds after executeOpcode returned nil. -/
 structure Landed (j : Job) (w : Turn) (next : Nat) (new : ExecState) (J : Word → Prop)
-    (conds : Word) (room : Nat) (m out : Memory) : Prop where
+    (conds : Word) (room cost : Nat) (m out : Memory) : Prop where
   /-- The changes since the entry of Step. -/
-  went : Went j w (w.after next new J conds room) j.fee m out
+  went : Went j w (w.after next new J conds room) cost m out
+  /-- The fee and the lower reserve pay for the opcode. -/
+  paid : cost + j.hoard new.validationWeight room ≤ j.fee + j.hoard w.st.validationWeight w.room
   /-- The stack area, the goroutine and the inputs. -/
   frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) out out
   /-- The memory holds the new state of the rule. -/
@@ -127,17 +129,18 @@ theorem TokenAt.kept {vm text : Word} {size cap pos : Nat} (h : TokenAt vm text 
     (field 72 8 (by decide)).trans h.2.2.2.2⟩, field 32 4 (by decide)⟩
 
 /-- executeOpcode returned nil. -/
-theorem After.landed (h : Ready (j.under k) w m) (large : 48 ≤ k)
+theorem After.landed (h : Primed (j.under k) w m) (large : 48 ≤ k)
     (first : GoSpent j.H w.a.sp (stepWords w.a.sp j.pl.vm) 0 m mid)
     (there : Fetched j (w.fetched j k t) mid)
     (token : TokenAt j.pl.vm j.pl.text j.ctx.script.length j.pl.cap (w.pos + t.byteSize) mid)
     (done : After j (w.fetched j k t) mid (.ok new) err out) :
-    err = 0 ∧ ∃ J conds room, Landed j w (w.pos + t.byteSize) new J conds room m out := by
+    err = 0 ∧ ∃ J conds room cost,
+      Landed j w (w.pos + t.byteSize) new J conds room cost m out := by
   have deep : j.need + k ≤ w.a.depth := h.area.1
   have top : 16 ≤ w.a.top := h.area.2
   obtain ⟨same, script, frame, holds⟩ := h.holds.between h.frame top first
-  obtain ⟨spent, nil, J, conds, room, fresh, place, landed⟩ := done
-  have up : GoSpent j.H w.a.sp (cells j.pl w.conds w.room j.ctx.sigVersion) j.fee mid out :=
+  obtain ⟨cost, spent, nil, J, conds, room, less, fresh, place, landed⟩ := done
+  have up : GoSpent j.H w.a.sp (cells j.pl w.conds w.room j.ctx.sigVersion) cost mid out :=
     spent_up frame large (by omega) spent
   have quiet := there.holds.quiet there.frame there.area.2.ge spent
   have spare : ∀ x, w.I x → Outside (cells j.pl w.conds w.room j.ctx.sigVersion) x :=
@@ -145,7 +148,7 @@ theorem After.landed (h : Ready (j.under k) w m) (large : 48 ≤ k)
   have kept : ∀ x, w.I x → out x = mid x := fun x mem =>
     up.kept x (frame.safe x mem) (spare x mem)
   have live {x : Word} (used : j.H.live m x) : j.H.live mid x := first.grown.live x used
-  refine ⟨nil, J, conds, room, ?_, ?_, holds.raised frame up.grown fresh place landed,
+  refine ⟨nil, J, conds, room, cost, ?_, less, ?_, holds.raised frame up.grown fresh place landed,
     fun x mem => (kept x mem).trans (same x mem),
     fun r mem x hit => (script_still quiet r mem x hit).trans (script r mem x hit), ?_⟩
   · refine ⟨⟨?_, fun x safe away => ?_⟩, ⟨rfl, rfl, rfl⟩, fun x => ?_, ?_⟩

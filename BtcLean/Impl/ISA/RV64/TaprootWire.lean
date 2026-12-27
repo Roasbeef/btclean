@@ -59,12 +59,12 @@ theorem outpoint (h : Stage p H sp g depth I start o btcdRV64WriteOutPointBase l
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   have enter := h.enter (high := 40) (code := btcdRV64WriteOutPoint)
     (env.texts _ (by simp [texts])) env.deep (by decide) link even
-  refine (env.buffer.outpoint I start start ptr cap msg s enter s10
+  refine (env.writers.outpoint I start ptr cap msg s (fun _ => id) (fun _ _ => rfl) enter s10
     ((env.constants (btcdRV64WriterITabBase, btcdRV64WriterITab) (by simp [constants])).now frame)
-    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_).run
+    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [s11, h.stack]
-    exact buffer.enter frame env.deep (by decide : 40 ≤ 280)
+    exact (buffer.enter frame env.deep (by decide : 40 ≤ 280)).held
   · have := h.short
     omega
   · rw [h.stack, s14]
@@ -83,6 +83,7 @@ theorem output (h : Stage p H sp g depth I start o btcdRV64WriteTxOutBase l cost
     (align : src.toNat % 8 = 0) (span : Span (fun x => p.readable x ∧ I x) src 32)
     (lock : Span (fun x => p.readable x ∧ I x) (readLE start (src + 8) 8)
       (TxRead.count start (src + 8)))
+    (full : TxRead.count start (src + 8) ≤ (readLE start (src + 24) 8).toNat)
     (avoid : Avoid l [(8, 32)] 280)
     (small : size + (Codec.encode (TxRead.output start src)).length ≤ most)
     (left : cost + fee ≤ H.room start)
@@ -100,17 +101,19 @@ theorem output (h : Stage p H sp g depth I start o btcdRV64WriteTxOutBase l cost
   have lenAt : TxRead.count s.mem (src + 8) = TxRead.count start (src + 8) := by
     rw [TxRead.count, TxRead.count, BitVec.add_assoc]
     exact congrArg BitVec.toNat (frame.read ((span.field 16 8 (by decide)).mono fun _ h => h.2))
+  have capAt : readLE s.mem (src + 24) 8 = readLE start (src + 24) 8 :=
+    frame.read ((span.field 24 8 (by decide)).mono fun _ h => h.2)
   obtain ⟨source, apart⟩ := h.input span
   obtain ⟨source', apart'⟩ := h.input lock
   obtain ⟨ptr, cap, buffer⟩ := h.seat.buffer
   have enter := h.enter (high := 40) (code := btcdRV64WriteTxOut)
     (env.texts _ (by simp [texts])) env.deep (by decide) link even
-  refine (env.buffer.output I start start ptr cap msg s enter s10
+  refine (env.writers.output I start ptr cap msg s (fun _ => id) (fun _ _ => rfl) enter s10
     ((env.constants (btcdRV64WriterITabBase, btcdRV64WriterITab) (by simp [constants])).now frame)
-    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_ ?_ ?_).run
+    ?_ s12 s13 ?_ (h.room left) (by rw [s14]; exact align) ?_ ?_ ?_ ?_ ?_).bind
     fun t ⟨ret, err, reply, effect⟩ => next t err ?_
   · rw [s11, h.stack]
-    exact buffer.enter frame env.deep (by decide : 40 ≤ 280)
+    exact (buffer.enter frame env.deep (by decide : 40 ≤ 280)).held
   · have := h.short
     rw [s14, record]
     omega
@@ -122,6 +125,8 @@ theorem output (h : Stage p H sp g depth I start o btcdRV64WriteTxOutBase l cost
     exact source'.enter frame env.deep (by decide : 40 ≤ 280)
   · rw [s11, s14, ptrAt, lenAt]
     exact apart' ptr cap buffer
+  · rw [s14, lenAt, capAt]
+    exact full
   rw [s11, s14, record] at reply
   rw [s11] at effect
   exact h.back buffer ret link reply effect avoid (by decide) (by decide) (Nat.le_refl _)

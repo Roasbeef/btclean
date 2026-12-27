@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 list of scripts, the words of the engine that never change, and the record of
 the script path without its two counters. -/
 def leafGranted (x : Word) : Prop :=
-  given x ∨ 0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨
+  given x ∨ 0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x4000120 ≤ x.toNat ∧ x.toNat < 0x4000128 ∨
       0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160 ∨
         0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8 ∨ 0x40001b0 ≤ x.toNat ∧ x.toNat < 0x40001b8 ∨
@@ -31,7 +31,7 @@ variable {P : Path} {a x : Word} {n depth : Nat}
 /-- An input lies in the used part of the arena, below it, in the free memory
 between the arena and the stack, or above the stack. -/
 theorem leaf_place (h : leafGranted x) : (x.toNat < 0x400be40 ∨
-    0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x800000000000 ≤ x.toNat) ∧
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ 0xe0000000000000 ≤ x.toNat) ∧
       ¬arena.Record x := by
   rcases h with (low | high) | h
   · exact ⟨.inl (by omega), low.2⟩
@@ -43,24 +43,25 @@ theorem leaf_readable (h : leafGranted x) : permissions.readable x :=
 
 /-- An address in one of these places is not in the stack area. -/
 theorem leaf_off (small : depth ≤ 2 ^ 40) (place : x.toNat < 0x400be40 ∨
-    0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000030 ≤ x.toNat) :
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ 0xc0000000000088 ≤ x.toNat) :
     (seat depth).Off x := by
-  change depth + 48 ≤ (x - (old - word depth)).toNat
-  rw [BitVec.toNat_sub, show (old - word depth).toNat = 0x600000000000 - depth by
-    rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl, word, BitVec.toNat_ofNat]
+  change depth + 136 ≤ (x - (old - word depth)).toNat
+  rw [BitVec.toNat_sub, show (old - word depth).toNat = 0xc0000000000000 - depth by
+    rw [BitVec.toNat_sub, show old.toNat = 0xc0000000000000 from rfl, word, BitVec.toNat_ofNat]
     omega]
   omega
 
 /-- What the runtime leaves alone while the objects of the engine are in use. -/
 theorem leaf_safe (free : ¬arena.Record x) (place : x.toNat < 0x400be40 ∨
-    0x300000000000 ≤ x.toNat ∧ x.toNat < 0x400000000000 ∨ 0x600000000000 ≤ x.toNat) :
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨ 0xc0000000000000 ≤ x.toNat) :
     arena.strict.Safe old P.memory x := by
   refine ⟨?_, free, ?_⟩
-  · change x.toNat < 0x4000000 + 8 * arena.used P.memory ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+  · change x.toNat < 0x4000000 + 8 * arena.used P.memory ∨
+      0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat
     rw [leaf_used]
     omega
-  change x.toNat < 2 ^ 46 ∨ old.toNat ≤ x.toNat
-  rw [show old.toNat = 0x600000000000 from rfl]
+  change x.toNat < 2 ^ 55 ∨ old.toNat ≤ x.toNat
+  rw [show old.toNat = 0xc0000000000000 from rfl]
   omega
 
 /-- The stack area, the goroutine and the inputs. -/
@@ -69,13 +70,13 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
   held := seat_held small
   aligned := (by decide : old.toNat % 8 = 0)
   used := by
-    refine ⟨interval (show old.toNat + 48 ≤ 2 ^ 64 by decide) fun x lo hi =>
+    refine ⟨interval (show old.toNat + 136 ≤ 2 ^ 64 by decide) fun x lo hi =>
       leaf_safe (fun mine => ?_) (.inr (.inr lo)), fun x lo _ => .inr ?_⟩
     · have := records mine
-      have high : 0x600000000000 ≤ x.toNat := lo
+      have high : 0xc0000000000000 ≤ x.toNat := lo
       omega
-    change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+    change 2 ^ 55 ≤ x.toNat at lo
+    change 0x4000000 + 8 * (7 * 2 ^ 49 - 2 ^ 23) + 0x1000 ≤ x.toNat
     omega
   guard := ⟨by decide, readable_from (by decide) (by decide),
     (Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)).mono fun _ => .inl⟩
@@ -84,7 +85,7 @@ theorem leaf_frame (l : P.Fits) (small : depth ≤ 2 ^ 40) :
       (Low.held (by unfold Low; decide))).trans
         (word_loaded l.scene (v := 0) (field_mem (by simp [fields])))]
     change 0 + depth ≤ old.toNat
-    rw [show old.toNat = 0x600000000000 from rfl]
+    rw [show old.toNat = 0xc0000000000000 from rfl]
     omega
   off x mem := leaf_off small (by have := (leaf_place mem).1; omega)
   same _ _ := rfl

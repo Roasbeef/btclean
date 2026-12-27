@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.HeapQuiet
 import BtcLean.Impl.ISA.Cells
 import BtcLean.Impl.ISA.RV64.CoreFrameFixed
 
@@ -126,6 +127,27 @@ theorem FrameState.store (h : FrameState H S base start A sp rest mine k m vals 
     (gap : ∀ o ∈ os, ∀ z ∈ cellSlots vals, SlotsApart o z) (fits : A.Fits (cellSlots vals)) :
     FrameState H S base start A sp rest mine k heap vals blocks :=
   h.changes fixed keep own fit (h.kept fixed (h.own fixed keep own fit) own gap fits)
+
+/-- So does a step that also writes ranges on which no caller relies. -/
+theorem FrameState.quiet (h : FrameState H S base start A sp rest mine k m vals blocks)
+    (fixed : FrameFixed p H lib S base cell A sp rest)
+    (keep : H.Quiet (rs ++ spots sp os) m heap) (own : ∀ r ∈ rs, ∃ q ∈ rest, Part r q)
+    (fit : A.Fits os) (gap : ∀ o ∈ os, ∀ z ∈ cellSlots vals, SlotsApart o z)
+    (fits : A.Fits (cellSlots vals)) :
+    FrameState H S base start A sp rest mine k heap vals blocks := by
+  obtain ⟨names, trail, listed⟩ := h.trail
+  refine ⟨h.kept fixed keep.keeps (fun r mem => ?_) gap fits, h.work.quiet keep fun r mem => ?_,
+    names, trail.quiet keep fun r mem => ?_, listed⟩
+  · obtain ⟨q, mem, part⟩ := own r mem
+    exact ⟨q, List.mem_append_left _ mem, part⟩
+  · rcases List.mem_append.mp mem with mem | mem
+    · obtain ⟨q, mem, part⟩ := own r mem
+      exact part.trans (fixed.inside q mem)
+    · exact fixed.stacked fit r mem
+  · rcases List.mem_append.mp mem with mem | mem
+    · obtain ⟨q, mem, part⟩ := own r mem
+      exact ⟨q, List.mem_cons_of_mem _ mem, part⟩
+    · exact ⟨A.range sp, List.mem_cons_self, A.slots fit r mem⟩
 
 /-- The local variables avoid the stack below the frame. -/
 def Clearance (A : FrameShape) (vals : List (Word × Nat × Word)) : Prop :=

@@ -26,42 +26,31 @@ open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.PayToHash (RowPrice)
 open BtcLean.Script
 
-/-- What the runtime provides for a witness of `count` items that does not fit in the table of the
-main stack. Its calls get `depth` bytes of the stack, and `copy` bounds the heap for the items. -/
-structure LongSupplies (p : Permissions) (lib : Library) (H : GoHeap) (depth count copy : Nat) :
+/-- What the runtime provides for a witness of `count` items, if they may not fit in the table of
+the main stack. Its calls get `depth` bytes of the stack, and `copy` bounds the heap for the
+items. -/
+structure LongWitness (p : Permissions) (lib : Library) (H : GoHeap) (depth count copy : Nat) :
     Prop where
   /-- The runtime can move the table of the stack. -/
   grows : GrowsRows p lib H depth
-  /-- The heap for the longer table and for the copy of the stack. -/
-  price : ∃ rate, RowPrice H rate ∧ 3 * (count - 1) * rate + H.charge (24 * (count - 1)) ≤ copy
-
-/-- If the script `lock` is a version-zero witness program, then its script starts with at most
-1,000 items on the stack. -/
-def ShortStack (lock : List UInt8) (items : List Item) : Prop :=
-  ∀ program, witnessProgram? lock = some (0, program) →
-    ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000
-
-/-- This is so for every witness with at most 1,000 items. -/
-theorem ShortStack.few {lock : List UInt8} {items : List Item} (few : items.length ≤ 1000) :
-    ShortStack lock items := fun _ _ _ _ starts => by
-  have := starts.few
-  rw [sent, List.length_reverse, List.length_map] at this
-  omega
+  /-- The heap for the longer table and for the copy of the stack. The first opcode of the script
+  can move the table once more. -/
+  price : ∃ rate, RowPrice H rate ∧ 3 * (count - 1) * rate + H.charge (24 * (count - 1)) +
+    (4 * (count - 1) + 2007) * rate ≤ copy
 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
   {i count room depth copy : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {hash : Bool} {wit prog cap : Word} {lib : Library}
-  {items : List Item} {o : Word × Word} {x : Word}
+  {items : List Item} {o : Word × Word} {x : Word} {sc : Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
 
 /-- When Execute starts, the engine holds a version-zero program and its witness, and the loop has
 what it needs for a long witness. -/
 theorem EngineBase.program_given {j : Job} {spare : Nat}
-    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
     (w : WitnessArguments p I m r ctx wit items room)
-    (long : 1000 < items.length → LongSupplies p lib H depth items.length copy)
-    (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
+    (long : 1000 < items.length → LongWitness p lib H depth items.length copy)
     (ret : Rested hash I vm pair main alt r x m at_.script (word sig.length)
       at_.cap s (some ⟨0, prog, word program.length, cap⟩) o)
     (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
@@ -73,7 +62,6 @@ theorem EngineBase.program_given {j : Job} {spare : Nat}
     ProgramGiven j lib (opening a r vm pair J spare) ctx.index prog program wit items room 2
       depth copy (invoke s ra).mem where
   held := h.program_at w ret arrival wide text read some' at₀.1 at₁
-  small := small
   deep many := by
     obtain ⟨grows, price⟩ := long many
     obtain ⟨rfl, rfl⟩ := at₀

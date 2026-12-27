@@ -60,7 +60,8 @@ theorem execute_served
     (short : bytes.length ≤ 10000) (depth : prior.length + 2 ≤ 1000)
     (size : r 11 = word pk.length)
     (images : Images p live old S V E a (r 27) m) (depths : Depths p H S V E a)
-    (set : (r 15).truncate 32 = Spend.btcdFlagWord flags) (nocache : r 16 = 0)
+    (set : (r 15).truncate 32 = Spend.btcdFlagWord flags)
+    (cache : SigCache.Allowed p V.allows (Far p live old) m (r 16))
     (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))
     (sized : Sized m (r 13)) (tx : Spend.TxRead.body m (r 13) = ctx.tx.body)
     (index : (r 14).toNat = ctx.index) (valid : ctx.index < ctx.tx.body.inputs.val.length)
@@ -115,7 +116,7 @@ theorem execute_served
     (slice_room keyKind keyFits second.limit)
     (slice_room (.inl opcodes) (by omega) first.limit)
     ⟨lock.length_le, (unlock.bounds sig (by simp)).2, lock.2.2.2⟩ lock.1 (by omega) success env
-    image second code dispatch clear free frame array images depths size set nocache spans aligned
+    image second code dispatch clear free frame array images depths size set cache spans aligned
     sized tx index valid here small covers calls
   refine Responds.conversion via (.code path (result.bind fun t done => ?_))
   have data := returnedFrame success

@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (resume)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (SigVersion SpendContext Context)
+open BtcLean.Script (SigVersion CheckContext Context)
 open BtcLean.Script.Interpreter (checkSignatureEncoding)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
@@ -32,7 +32,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m heap : Memory} {fs data old out table tx cache o : Word} {E : EvalCall}
   {mine more rs : List (Word × Nat)} {k j n i a b left keys cap room outCap : Nat}
   {code last : List UInt8} {rows : List StackRow} {q g : Nat → Word} {u : State}
-  {post : State → Prop} {ctx : SpendContext} {c : Context}
+  {post : State → Prop} {ctx : CheckContext} {c : Context}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 private theorem shift (sp z o : Word) : sp - z + o = sp + (o - z) := by
@@ -44,7 +44,7 @@ def SameFrame (q g : Nat → Word) : Prop := q 5 = g 5 ∧ q 12 = g 12 ∧ q 14 
 /-- The encodings of the signature and of the key are checked. -/
 private theorem walkRules
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (mid : Middle H S first E true k data cap code [] u.mem)
     (site : CallSite E.sp fs q (evalEntry + 16840) u) (frame : q 5 = E.sp + 1840#64)
     (one : u.regs 1 = out) (eight : u.regs 8 = out + word (24 * rows.length))
@@ -169,7 +169,7 @@ private theorem walkRules
 private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion)
     (mid : Middle H S first E true (k + 1) data cap code [] u.mem)
     (site : CallSite E.sp fs g (evalEntry + 17221) u) (frame : g 5 = E.sp + 1840#64)
     (pass : u.regs 0 = 1) (slots : Counters u.mem E a left keys)
@@ -185,7 +185,7 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   have ses := ph.ses
   have room' := fixed.frame.room ses (by decide)
   have linked := ph.linked mid.work
-  have spending : Spending p H S first E.checker table tx cache ctx c.sigVersion :=
+  have spending : Spending p H lib S first E.checker table tx cache ctx c.sigVersion :=
     spend.spend.later fixed.ses.write ph.stage.work .refl
   have object := spending.object
   have operand := ph.operand lt
@@ -241,7 +241,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   · rw [obj]
     exact digestCall sha ses frame1 (obj ▸ fixed.frame.slot 1024#64 32 (by decide)) (by decide)
       spending hash
-  · refine verifyCall ses spending.secp secp faithful frame1 shape ?_
+  · refine verifyCall ⟨ses, spending.secp, secp, faithful, frame1, shape, ?_⟩ object
+      spending.kind
     rw [split, List.length_append, List.length_singleton] at small
     omega
   · rw [← hsp] at site
@@ -270,9 +271,9 @@ structure Walked (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : S
 /-- The loop has the result of the reference walk. -/
 theorem walkLoop (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
-    (checker : c.checker = ctx.signatureChecker none none)
+    (checker : c.checker = ctx.spendChecker.signatureChecker none none)
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
-    (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion) :
+    (spend : EvalSpend p H lib S base E table tx cache ctx c.flags c.sigVersion) :
     ∀ (ks sigs : List (List UInt8)) {a b : Nat} {q : Nat → Word} {u : State}, sigs ≠ [] →
     sigs.length ≤ ks.length → Middle H S first E true (k + ks.length) data cap code [] u.mem →
     CallSite E.sp fs q (evalEntry + 16840) u → q 5 = E.sp + 1840#64 → u.regs 1 = out →

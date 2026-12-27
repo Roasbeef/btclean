@@ -48,11 +48,11 @@ theorem last_runs (N : StepNeeds j lib d) (T : TurnCode j lib e)
     (lt : w.pos < j.ctx.script.length)
     (rules : ∀ heap, (∀ x, w.I x → heap x = s.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = s.mem x) →
-      FinalCheck.Rules j.p j.pl.vm heap true clean) (h : Round j w link s) :
+      FinalCheck.Rules j.p j.pl.vm heap true clean) (h : Approach j w link s) :
     Served j.p lib (Over j w link []
       (∃ st, run j.ctx (j.ctx.script.drop w.pos) w.st = .ok st ∧ TopTrue clean st.stack) s.mem)
       s := by
-  have ready : Ready (j.under 256) w s.mem := h.step.ready
+  have ready : Primed (j.under 256) w s.mem := h.call.primed
   refine (runs_out N T top (by omega) canonical lt h).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩

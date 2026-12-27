@@ -49,6 +49,23 @@ theorem _root_.BtcLean.Impl.ISA.RV64.CheckedArrives.next {post out : State → P
   obtain ⟨u, more, last⟩ := k t done
   exact ⟨u, path.trans more, last⟩
 
+/-- Four stores fill 32 bytes of an object. -/
+theorem filled_four (small : b.toNat + 32 ≤ 2 ^ 64) :
+    Filled b 32 m (quad 0 w) (store4 m b w) := by
+  have zero : Filled b 32 m [] m := ⟨.refl, List.forall_mem_nil _, List.forall_mem_nil _⟩
+  have f0 := zero.store (w := w 0) small 0 8 (List.forall_mem_nil _) (by decide)
+    (Scan.read_eight _ _ _)
+  have f1 := f0.store (w := w 1) small 8 8 (of_decide_eq_true rfl) (by decide)
+    (Scan.read_eight _ _ _)
+  have f2 := f1.store (w := w 2) small 16 8 (of_decide_eq_true rfl) (by decide)
+    (Scan.read_eight _ _ _)
+  have f3 := f2.store (w := w 3) small 24 8 (of_decide_eq_true rfl) (by decide)
+    (Scan.read_eight _ _ _)
+  rw [show b + word 0 = b from BitVec.add_zero _] at f3
+  refine ⟨f3.writes, fun f one => f3.inside f ?_, fun f one => f3.holds f ?_⟩ <;>
+  · simp only [quad, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
+    tauto
+
 /-- Four stores to the frame. -/
 theorem _root_.BtcLean.Impl.ISA.GoLocals.fill
     (h : GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost m)
@@ -159,22 +176,8 @@ theorem sent {i : Nat} (h : ReadyIn top area p H sp g depth I start first a l co
     ⟨other.1.2.1, other.2.2.1⟩
   rw [to_, from_] at mem
   have fill : Filled b 32 s.mem (quad 0 (words s.mem (sp + word i))) u.mem := by
-    have zero : Filled b 32 s.mem [] s.mem :=
-      ⟨.refl, List.forall_mem_nil _, List.forall_mem_nil _⟩
-    have small := owned.write.1
-    have f0 := zero.store (w := words s.mem (sp + word i) 0) small 0 8 (List.forall_mem_nil _)
-      (by decide) (Scan.read_eight _ _ _)
-    have f1 := f0.store (w := words s.mem (sp + word i) 1) small 8 8 (of_decide_eq_true rfl)
-      (by decide) (Scan.read_eight _ _ _)
-    have f2 := f1.store (w := words s.mem (sp + word i) 2) small 16 8 (of_decide_eq_true rfl)
-      (by decide) (Scan.read_eight _ _ _)
-    have f3 := f2.store (w := words s.mem (sp + word i) 3) small 24 8 (of_decide_eq_true rfl)
-      (by decide) (Scan.read_eight _ _ _)
-    rw [show b + word 0 = b from BitVec.add_zero _] at f3
     rw [mem]
-    refine ⟨f3.writes, fun f one => f3.inside f ?_, fun f one => f3.holds f ?_⟩ <;>
-    · simp only [quad, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
-      tauto
+    exact filled_four owned.write.1
   refine from_pc h.pc ⟨u, run, ⟨pc, (keep 2 (by decide) other.1.1.symm other.2.1.symm).trans
     h.stack, (keep 27 (by decide) other.1.2.2.symm other.2.2.2.symm).trans h.thread,
     h.locals.object own fill.writes⟩, fun r one => ?_, ?_⟩
