@@ -61,7 +61,7 @@ theorem RowsLoop.grow (s : RowsLoop p lib H cell kind v L r m a b h size low dee
     (room : xs.length ≤ cap) (more : cap ≤ big)
     (pos : 0 < L.step * big) (env : ParseHost p lib H cell kind v out)
     (grant : H.Grant [(r 2 - BitVec.ofNat 64 deep, low)] heap m1 (L.step * big) e)
-    (shift : Changes [(e, L.step * big)] m1 m2)
+    (shift : Changes [(e, L.step * big), (d, L.step * cap)] m1 m2)
     (moved : ∀ i < xs.length, Moved L.live L.step m1 m2 (e + BitVec.ofNat 64 (L.step * i))
       (d + BitVec.ofNat 64 (L.step * i)))
     (old : ∀ q ∈ gone, q = (d, L.step * cap) ∧ 0 < L.step * cap)
@@ -92,10 +92,14 @@ theorem RowsLoop.grow (s : RowsLoop p lib H cell kind v L r m a b h size low dee
   have new := unused_grant grant
   have own {q : Word × Nat} (q_own : H.Owned m q.1 q.2) : H.Owned heap q.1 q.2 := since.owned q_own
   have asked := Since.grant grant
-  have shifted : Since H [] [(e, L.step * big)] 0 m1 m2 := .changes shift (by simpa using grant.owned)
+  have shifted := Since.changes (H := H) shift
+    (by simpa using ⟨grant.owned, asked.owned block.taken⟩)
   have shifted_taken := shifted.owned grant.owned
-  have grown := asked.trans shifted (by simp) (by simpa using .inr new)
-  have whole := since.trans grown (by simp) (by simpa using .inl (.inr (.inr lower)))
+  have grown : Since H [] [(r 2 - BitVec.ofNat 64 deep, low), (d, L.step * cap)] _ heap m2 :=
+    (asked.parts (by simp [Part.refl])).trans shifted (by simp)
+      (by simpa using ⟨.inr new, .inl (.inr .refl)⟩)
+  have whole := since.trans grown (by simp)
+    (by simpa using ⟨.inl (.inr (.inr lower)), .inr block.fresh⟩)
   have whole := whole.trans freed (fun q mem => by
     obtain ⟨rfl, some⟩ := old q mem
     exact ⟨some, block.fresh⟩) (by simpa using .inl (.inr (.inr lower)))

@@ -61,7 +61,7 @@ theorem outputHeader {m3 : Memory} {gone : List (Word × Nat)}
     ⟨by region, by rv_fact, by rv_fact, by rv_fact; exact BitVec.add_comm _ _, env⟩
     fun out ⟨stored, first, last, stop, env⟩ => ?_
   have grown := RowsLoop.grow (s := s) site owns rfl (by decide) fits more.le
-    (show 0 < 40 * goal by omega) env grant shift (fun i lt => .copy (copy_row lt moved)) old freed
+    (show 0 < 40 * goal by omega) env grant (changes_parts shift (by simpa using .inl .refl)) (fun i lt => .copy (copy_row lt moved)) old freed
     stored first last stop
   exact .done ⟨e, grown, rfl, ⟨by rv_fact, by rv_fact, by rv_fact,
     by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by
