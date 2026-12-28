@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.TipState
   Checked claims:
   * `ApplyState.aside`, `ApplyState.stored`, `ApplyState.perm`: the state after a step of the
     program in its own ranges, and with the ranges in another order.
+  * `ApplyState.store`: the program stores a value in one of its variables.
   * `leads_applyPush`: a call pushes its return address.
   * `leads_applyCall`, `leads_applyBare`: a call of a function that gets some ranges of the
     program, or none.
@@ -87,6 +88,16 @@ theorem ApplyState.stored
     (changes_frozen (p := user p) step fun q mem => (inside q mem).1)
     fun q mem => .inr (inside q mem).2
 
+/-- The program stores a value in one of its variables. -/
+theorem ApplyState.store
+    (h : ApplyState p lib H C K T fs r m V R ts i mode code us f W own n mid)
+    (low : applyLow r ∈ own) (part : Part (a, 8) (applyLow r))
+    (span : RV64.Span (writes p) a 8) :
+    ApplyState p lib H C K T fs r m V R ts i mode code us f W own n
+      (Btcd.RiscV.storeLE 8 mid a v) :=
+  h.stored (changes_store (fun _ _ => rfl) .refl (.head _) _)
+    (List.forall_mem_singleton.mpr ⟨span, _, low, part⟩)
+
 /-- The stack of a callee. -/
 theorem apply_stack (u4 : u 4 = r 4 - 1488#64) : callStack 1044480 u = applyDeep r := by
   rw [callStack, u4, applyDeep, Prod.mk.injEq]
@@ -120,14 +131,13 @@ private theorem returned (x : Word) : x - 1488#64 + 8#64 = x - 1480#64 := by bv_
 theorem apply_pushed (x : Word) : x + 18446744073709550128#64 = x - 1488#64 := by bv_decide
 
 /-- A call pushes its return address `ret` on the stack. -/
-theorem leads_applyPush {P : Memory → Prop}
+theorem leads_applyPush
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts i mode code us f W own n mid)
     (low : applyLow r ∈ own) (at_ : a = r 4 + 18446744073709550128#64)
-    (kept : ∀ heap, Copy mid heap (r 4 - 1480#64) (r 4 - 1480#64) 64 → P heap)
     (next : ∀ heap, ApplyState p lib H C K T fs r m V R ts i mode code us f W own n heap →
-      P heap → readLE heap (r 4 - 1488#64) 8 = ret → RangesKept H own mid heap →
-        Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
+      Copy mid heap (r 4 - 1480#64) (r 4 - 1480#64) 64 → readLE heap (r 4 - 1488#64) 8 = ret →
+        RangesKept H own mid heap → Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, Btcd.RiscV.storeLE 8 mid a ret, fs⟩ post := by
   rw [at_, apply_pushed]
   have stack := apply_below entry
@@ -153,7 +163,7 @@ theorem leads_applyPush {P : Memory → Prop}
         fun b mem t other => by
           obtain rfl := List.mem_singleton.mp other
           exact ((mine b mem).2 _ (.head _)).mono below
-  exact next heap pushed (kept heap (used.copies _ low)) (by rw [out]; x_fact) used
+  exact next heap pushed (used.copies _ low) (by rw [out]; x_fact) used
 
 /-- The program calls a function and lends it the ranges `X`. -/
 theorem leads_applyCall

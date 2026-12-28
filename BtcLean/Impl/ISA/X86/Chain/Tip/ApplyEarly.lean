@@ -38,9 +38,10 @@ structure ApplyEarly (K : ChainPlace) (T : TipPlace) (r : Nat → Word) (e : Wor
   /-- The pool for the transactions of disconnected blocks. -/
   pool : readLE heap (r 4 - 1464#64) 8 = T.pool
 
-/-- A call keeps them. -/
+/-- A call or a step of the program that keeps the registers of the frame and the variables
+keeps them. -/
 theorem ApplyEarly.copied {K : ChainPlace} {T : TipPlace} {r u q : Nat → Word} {e : Word}
-    {mid heap : Memory} (h : ApplyEarly K T r e u mid) (saves : Keeps saved q u)
+    {mid heap : Memory} (h : ApplyEarly K T r e u mid) (same : Keeps [3, 5, 12, 13] q u)
     (df : Forward q) (copy : Copy mid heap (r 4 - 1480#64) (r 4 - 1480#64) 64) :
     ApplyEarly K T r e q heap := by
   obtain ⟨u5, u12, u13, u3, _, one, two, three⟩ := h
