@@ -19,7 +19,7 @@ variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat
   {c : SanityCall} {a : Word} {e height time : Nat}
 
 set_option maxRecDepth 65536 in
-/-- The first `i` transactions are final. The function goes on at `0x2fb542` if the others
+/-- The first `i` transactions are final. The function goes on at `0x2fb548` if the others
 are final, too. -/
 theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockContextLibs G S)
     (room : BlockContextRoom G c) (items : Pointers G S (BoxAt G S) a c.txs)
@@ -36,12 +36,12 @@ theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockConte
     (at10 : r 10 = a + BitVec.ofNat 64 (8 * i)) (at11 : r 11 = BitVec.ofNat 64 c.txs.length)
     (before : ∀ tx ∈ c.txs.take i, FinalAt tx height time)
     (bad : (¬∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q heap,
-      ContextError G D old c 0x2fb4f2#64 q heap → Leads G.p G.lib ⟨0x2fb4f2#64, q, heap⟩ post)
+      ContextError G D old c 0x2fb4f8#64 q heap → Leads G.p G.lib ⟨0x2fb4f8#64, q, heap⟩ post)
     (good : (∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q heap,
       BlockContextState G S D old c more e q heap →
       readLE heap (c.sp + 64#64) 4 = BitVec.ofNat 64 height → q 5 = BitVec.ofNat 64 height →
-      Leads G.p G.lib ⟨0x2fb542#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2fb4d2#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2fb548#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fb4d8#64, r, m⟩ post := by
   have st' := st
   obtain ⟨now, stock, ⟨jumps, work, header, context, points, time_, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
@@ -75,7 +75,7 @@ theorem leads_contextFinal {post : Btcd.RiscV.State → Prop} (libs : BlockConte
       context_state
   | true =>
     rw [ite_eq_right (by decide)]
-    go_run 234
+    go_run 240
     refine leads_contextFinal libs room items at_bs few short pay low soon (i := i + 1) lt
       (more := more) (by context_state) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
       ?_ ?_ ?_ (by tx_fact) ?_ bad good

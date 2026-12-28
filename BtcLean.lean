@@ -1296,6 +1296,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Runtime
 import BtcLean.Impl.ISA.RV64.Chain.Go.SliceView
 import BtcLean.Impl.ISA.RV64.Chain.Go.Stack
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
+import BtcLean.Impl.ISA.RV64.Chain.Go.Unsigned
 import BtcLean.Impl.ISA.RV64.Chain.Go.World
 import BtcLean.Impl.ISA.RV64.Chain.Model.Arena
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary

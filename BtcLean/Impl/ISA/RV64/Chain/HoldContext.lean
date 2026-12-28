@@ -62,14 +62,13 @@ theorem HoldRun.lend (run : HoldRun G V C S H f n s t l W c depth e q m)
 
 /-- An error or no error. -/
 private theorem outcome_cases {verdict : Option Nat → Prop} {rule new : Prop} {error : Word}
-    (h : BlockContextOutcome verdict false rule new error) :
-    error = ruleErrorTable ∧ BlockContextOutcome verdict false rule True ruleErrorTable ∨
-      error = 0#64 ∧ BlockContextOutcome verdict false rule True 0#64 ∧ new := by
+    (h : BlockContextOutcome verdict rule new error) :
+    error = ruleErrorTable ∧ BlockContextOutcome verdict rule True ruleErrorTable ∨
+      error = 0#64 ∧ BlockContextOutcome verdict rule True 0#64 ∧ new := by
   cases h with
   | header code bad eq => exact .inl ⟨eq, .header code bad rfl⟩
-  | skip _ quick _ => cases quick
-  | pass fine slow holds new nil => exact .inr ⟨nil, .pass fine slow holds trivial rfl, new⟩
-  | fail fine slow breaks eq => exact .inl ⟨eq, .fail fine slow breaks rfl⟩
+  | pass fine holds new nil => exact .inr ⟨nil, .pass fine holds trivial rfl, new⟩
+  | fail fine breaks eq => exact .inl ⟨eq, .fail fine breaks rfl⟩
 
 set_option maxRecDepth 65536 in
 /-- The function checkBlockContext gets the BlockChain, the new block, the node of its parent and

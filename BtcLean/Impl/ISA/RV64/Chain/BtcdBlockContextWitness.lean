@@ -29,7 +29,7 @@ def ContextBodyVerdict (G : Program) (D : DeploymentView) (old : List (Word × N
     Answers D G c.A.mem old heap
 
 set_option maxRecDepth 65536 in
-/-- The last part of the function starts at `0x2fb586`. -/
+/-- The last part of the function starts at `0x2fb58c`. -/
 theorem leads_contextWitness (libs : BlockContextLibs G S)
     (state : DeploymentOn G S D (c.r 10) (c.r 12) 3#64 (segwit ≤ height))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.r 11) b) (same : c.txs = b.txs.val)
@@ -40,7 +40,7 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
     {m : Memory} (st : BlockContextState G S D old c more
       (witnessCost G c.txs + (3 * G.fee + D.cost) + e) r m)
     (at10 : r 10 = c.r 10) :
-    Leads G.p G.lib ⟨0x2fb586#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
+    Leads G.p G.lib ⟨0x2fb58c#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost (ContextBodyVerdict G D old c (WitnessPart b height segwit))) := by
   obtain ⟨now, stock, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
@@ -64,7 +64,7 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
   have parts : WitnessCode G heap := ⟨jumps, witness, merkle, sizes⟩
   go_run
   refine (fun call => call _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact))
-    (?_ : ∀ u : Nat → Word, u 1 = 0x2fb5a2#64 → u 2 = c.sp → u 27 = G.thread → u 10 = c.r 11 →
+    (?_ : ∀ u : Nat → Word, u 1 = 0x2fb5bc#64 → u 2 = c.sp → u 27 = G.thread → u 10 = c.r 11 →
       Leads G.p G.lib ⟨btcdRV64CheckWitnessBase, u, _⟩ _)
   intro u ret top thread at10
   have check (ready : Ready G S u heap ([(u 2 + 8#64, 8)] ++ boxCells c.bs) (c.hs ++ more)

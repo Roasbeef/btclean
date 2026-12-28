@@ -10,13 +10,9 @@ import BtcLean.Impl.ISA.RV64.Chain.SanityVerdict
 
   btcd calls checkBlockSanity and checkBlockContext before it looks at a coin.
   Together they decide the rules `BlockStructure` of the consensus model, with
-  two differences:
-
-  * btcd refuses a block that has a transaction id twice. Core looks for equal
-    neighbours in the merkle tree. If the ids are distinct, then Core only
-    refuses the block when it shows a collision of SHA-256.
-  * Before SegWit is active, btcd does not look for witness data here. Therefore
-    the theorems assume that such a block has none.
+  one difference. btcd refuses a block that has a transaction id twice. Core
+  looks for equal neighbours in the merkle tree. If the ids are distinct, then
+  Core only refuses the block when it shows a collision of SHA-256.
 
   Checked claims:
   * `blockPasses_iff`: without a collision in the merkle tree, a block passes
@@ -81,17 +77,16 @@ private theorem header_iff (limit : pow.powLimit < 2 ^ 256)
 /-- A block that passes has the structure, or its merkle tree shows a collision. -/
 theorem BlockPasses.structure (h : BlockPasses pow params s b)
     (limit : pow.powLimit < 2 ^ 256)
-    (link : s.headers.head?.map BlockHeader.hash = some b.header.prevBlockHash)
-    (plain : s.height < params.scriptFlags.segwitHeight →
-      ∀ tx ∈ b.txs.val, tx.isSegWit = false) :
+    (link : s.headers.head?.map BlockHeader.hash = some b.header.prevBlockHash) :
     BlockStructure pow params s b ∨ TreeCollides (b.txs.val.map Tx.txid) := by
   refine h.body.merkleChecked.imp_left fun merkle => ?_
-  obtain ⟨final, coinbase, late⟩ := (bodyContext_iff params s.height s.headers b).mp h.context
+  obtain ⟨final, coinbase, witness, late⟩ :=
+    (bodyContext_iff params s.height s.headers b).mp h.context
   have both : b.WitnessMalleationChecked params.scriptFlags.segwitHeight s.height ∧
       b.WeightWithinLimit := by
+    refine ⟨witness, ?_⟩
     rcases lt_or_ge s.height params.scriptFlags.segwitHeight with early | at_
-    · exact ⟨(b.witnessMalleationChecked_of_lt early).mpr (plain early),
-        weight_plain h.body.length (plain early)⟩
+    · exact weight_plain h.body.length ((b.witnessMalleationChecked_of_lt early).mp witness)
     · exact late at_
   exact ⟨(header_iff limit link).mpr ⟨h.work, h.header⟩,
     ((blockStatelessRule _).check_iff _).mp ((blockStatelessRule_check_iff _ _ b).mpr
@@ -108,7 +103,7 @@ theorem BlockPasses.of_structure (h : BlockStructure pow params s b)
   have header := (header_iff limit link).mp h.header
   exact ⟨header.1, ⟨one, two, three, four, ((Block.merkleChecked_iff b).mp merkle).1, unique, five⟩,
     header.2, (bodyContext_iff params s.height s.headers b).mpr
-      ⟨h.finality, h.coinbaseHeight, fun _ => ⟨witness, weight⟩⟩⟩
+      ⟨h.finality, h.coinbaseHeight, witness, fun _ => weight⟩⟩
 
 /-- A block that connects passes. -/
 theorem BlockPasses.of_connects (h : BlockConnects pow params s b)
@@ -120,11 +115,10 @@ theorem BlockPasses.of_connects (h : BlockConnects pow params s b)
 structure and distinct ids. -/
 theorem blockPasses_iff (limit : pow.powLimit < 2 ^ 256)
     (link : s.headers.head?.map BlockHeader.hash = some b.header.prevBlockHash)
-    (plain : s.height < params.scriptFlags.segwitHeight → ∀ tx ∈ b.txs.val, tx.isSegWit = false)
     (hard : ¬TreeCollides (b.txs.val.map Tx.txid)) :
     BlockPasses pow params s b ↔
       BlockStructure pow params s b ∧ (b.txs.val.map Tx.txid).Nodup :=
-  ⟨fun h => ⟨(h.structure limit link plain).resolve_right hard, h.body.unique⟩,
+  ⟨fun h => ⟨(h.structure limit link).resolve_right hard, h.body.unique⟩,
     fun h => .of_structure h.1 limit h.2⟩
 
 variable {times : Nat → Prop} {error : Option Nat} {first second : Word} {good : Bool}
@@ -135,7 +129,7 @@ theorem BlockPasses.of_answers
     (sanity : SanityVerdict pow.powLimit b.header true times error)
     (one : Verdict (error = none ∧ BodyChecked b) first) (nil : first = 0#64)
     (two : BlockContextOutcome (ContextVerdict (headerParams pow params) false false
-      (.onTop s.headers b.header) good last) false (BodyContext b s.height
+      (.onTop s.headers b.header) good last) (BodyContext b s.height
         (lockTimeCutoff params s.height s.headers b.header) params.bip34Height
         params.scriptFlags.segwitHeight) kept second) (nil' : second = 0#64) :
     BlockPasses pow params s b := by
@@ -154,9 +148,8 @@ theorem BlockPasses.of_answers
     ruleCode_eq_none_iff_rules.mpr (contextVerdict_iff.mp h).1
   cases two with
   | header code bad eq => exact absurd (nil'.symm.trans eq) table
-  | skip fine quick nil => cases quick
-  | pass ok slow holds new nil => exact ⟨work, fine.2, known ok, holds⟩
-  | fail ok slow breaks eq => exact absurd (nil'.symm.trans eq) table
+  | pass ok holds new nil => exact ⟨work, fine.2, known ok, holds⟩
+  | fail ok breaks eq => exact absurd (nil'.symm.trans eq) table
 
 /-- A block that passes gets the answer nil twice, if it does not come from the future and
 there are no checkpoints. -/
@@ -164,7 +157,7 @@ theorem BlockPasses.answers (h : BlockPasses pow params s b)
     (sanity : SanityVerdict pow.powLimit b.header true times error)
     (one : Verdict (error = none ∧ BodyChecked b) first)
     (two : BlockContextOutcome (ContextVerdict (headerParams pow params) false false
-      (.onTop s.headers b.header) true (· = none)) false (BodyContext b s.height
+      (.onTop s.headers b.header) true (· = none)) (BodyContext b s.height
         (lockTimeCutoff params s.height s.headers b.header) params.bip34Height
         params.scriptFlags.segwitHeight) kept second)
     (soon : ∀ now, times now → futureTimeRule.Holds (now, b.header)) :
@@ -183,8 +176,7 @@ theorem BlockPasses.answers (h : BlockPasses pow params s b)
       | skip _ _ => cases same
       | mismatch _ _ bad => cases bad
       | fork c _ _ _ reached => subst reached; simp at same
-    | skip fine quick nil => exact nil
-    | pass fine slow holds new nil => exact nil
-    | fail fine slow breaks eq => exact absurd h.context breaks
+    | pass fine holds new nil => exact nil
+    | fail fine breaks eq => exact absurd h.context breaks
 
 end BtcLean.Impl.ISA.RV64.Chain
