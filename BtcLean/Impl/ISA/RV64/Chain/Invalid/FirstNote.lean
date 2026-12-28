@@ -25,8 +25,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {K : ChainPlace}
   {post : State → Prop}
 
 set_option maxRecDepth 65536 in
--- The message calls five functions and releases two strings, each with its own run.
 set_option maxHeartbeats 1000000 in
+-- The message calls five functions and releases two strings, each with its own run.
 /-- The first message of `InvalidChainFound` changes only the stack below the saved registers,
 and the function goes on with the message about the tip. -/
 theorem leads_firstNote (host : Host p lib cell mid) (act : Linked p CoreActiveRV64.image mid)
@@ -130,7 +130,8 @@ theorem leads_firstNote (host : Host p lib cell mid) (act : Linked p CoreActiveR
   have code4 := (linked.down.frozen f4) .invalidChain
   rv_run code4
   refine leads_handed (leads_noteQuiet (state := K.state) (W := W) .log (.inr (.inl rfl)) notes
-    (by simp only [↓readPut]; decide) ?_ ?_ trivial ?_) keep fun q5 m5 top5 saves5 _ step5 same5 => ?_
+    (by simp only [↓readPut]; decide) ?_ ?_ trivial
+      ?_) keep fun q5 m5 top5 saves5 _ step5 same5 => ?_
   · simp only [↓readPut]
     have := stack
     region

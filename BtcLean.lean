@@ -588,6 +588,12 @@ import BtcLean.Impl.ISA.RV64.Chain.Objects.TxRefAt
 import BtcLean.Impl.ISA.RV64.Chain.Objects.VectorAt
 import BtcLean.Impl.ISA.RV64.Chain.SigOps
 import BtcLean.Impl.ISA.RV64.Chain.LegacySigOps
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.FirstNote
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.Frame
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.InvalidChain
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.NoteCall
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.NoteLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Invalid.SecondNote
 import BtcLean.Impl.ISA.RV64.Chain.IsCoinBase
 import BtcLean.Impl.ISA.RV64.Chain.ValueOut
 import BtcLean.Impl.ISA.RV64.Chain.BlockIndex

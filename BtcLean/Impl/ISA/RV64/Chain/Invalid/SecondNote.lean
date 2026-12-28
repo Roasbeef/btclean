@@ -27,8 +27,8 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {K : ChainPlace}
   {post : State → Prop}
 
 set_option maxRecDepth 65536 in
--- Each of the two strings has its own branch and call.
 set_option maxHeartbeats 1000000 in
+-- Each of the two strings has its own branch and call.
 /-- The second message releases the blocks of its two strings. -/
 private theorem second_release (act : Linked p CoreActiveRV64.image mid)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
@@ -154,8 +154,8 @@ private theorem second_release (act : Linked p CoreActiveRV64.image mid)
     exact next _ _ hd fd ⟨spd, by rv_fact, by rv_fact, by rv_keeps⟩
 
 set_option maxRecDepth 65536 in
--- The message calls five functions and releases two strings, each with its own run.
 set_option maxHeartbeats 1000000 in
+-- The message calls five functions and releases two strings, each with its own run.
 /-- The second message of `InvalidChainFound` changes only the stack below the saved registers,
 and the function goes on with the check for a long fork. -/
 theorem leads_secondNote (host : Host p lib cell mid) (act : Linked p CoreActiveRV64.image mid)
@@ -301,7 +301,8 @@ theorem leads_secondNote (host : Host p lib cell mid) (act : Linked p CoreActive
   have code4 := (linked.down.frozen f4) .invalidChain
   rv_run code4
   refine leads_handed (leads_noteQuiet (state := K.state) (W := W) .log (.inr (.inl rfl)) notes
-    (by simp only [↓readPut]; decide) ?_ ?_ trivial ?_) keep fun q5 m5 top5 saves5 _ step5 same5 => ?_
+    (by simp only [↓readPut]; decide) ?_ ?_ trivial
+      ?_) keep fun q5 m5 top5 saves5 _ step5 same5 => ?_
   · simp only [↓readPut]
     have := stack
     region
@@ -430,7 +431,8 @@ theorem leads_secondNote (host : Host p lib cell mid) (act : Linked p CoreActive
   have long9 : q9 21 = r 2 - 120#64 := by rv_fact
   have hexMid : ∀ b ∈ hexBlocks, Unused H mid b := fun b mem => (hexNew b mem).since h2
   have timeMid : ∀ b ∈ timeBlocks, Unused H mid b := fun b mem => (timeNew b mem).since h6
-  refine second_release linked.down keep heaps stack before.down ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
+  refine second_release linked.down keep heaps stack before.down
+    ⟨by rv_fact, by rv_fact, by rv_fact, by rv_keeps⟩
     (by rv_fact) short9 (by rv_fact) long9 h9 f9 hex9 time9 hexMid timeMid
     (fun b mem => (timeNew b mem).apart (object _ _ h6))
     (fun b mem c other => (timeNew b mem).apart (hex6.used c other).2) next

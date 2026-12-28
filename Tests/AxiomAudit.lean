@@ -20244,6 +20244,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedLoop
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedBlockTransactions
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedBlockTransactionsWaiting
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.noteLibrary_live
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_firstNote
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_secondNote
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_invalidChain
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start

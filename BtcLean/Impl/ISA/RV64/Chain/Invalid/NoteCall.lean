@@ -47,7 +47,7 @@ def NoteCall.builds : NoteCall → Bool
   | _ => false
 
 /-- There is a string at `a`. -/
-def Written (p : Permissions) (H : Heap (Data p)) (a : Word) (m : Memory) : Prop :=
+def LoggedString (p : Permissions) (H : Heap (Data p)) (a : Word) (m : Memory) : Prop :=
   Shown p.readable 8 (a, 32) ∧ ∃ n bs, n + 1 ≤ 2 ^ 20 ∧ StringAt p H a n bs m
 
 /-- The arguments. The `Chainstate` is at `state`. -/
@@ -56,9 +56,9 @@ def NoteCall.Arguments (p : Permissions) (H : Heap (Data p)) (state : Word) (r :
   | .hex => Shown p.readable 1 (r 11, 32)
   | .double => Shown p.readable 4 (r 10, 32)
   | .log | .time => True
-  | .print => Written p H (r 16) m ∧ Shown p.readable 4 (r 17, 4) ∧
+  | .print => LoggedString p H (r 16) m ∧ Shown p.readable 4 (r 17, 4) ∧
       Shown p.readable 8 (r 2, 16) ∧ Shown p.readable 8 (readLE m (r 2) 8, 8) ∧
-        Written p H (readLE m (r 2 + 8#64) 8) m
+        LoggedString p H (readLE m (r 2 + 8#64) 8) m
   | .warn => r 10 = state
 
 end BtcLean.Impl.ISA.RV64.Chain

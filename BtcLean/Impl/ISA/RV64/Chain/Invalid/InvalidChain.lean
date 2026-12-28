@@ -95,10 +95,14 @@ private theorem found_return (host : Host p lib cell mid) (act : Linked p CoreAc
   · rv_keeps
 
 set_option maxRecDepth 65536 in
+/-- `InvalidChainFound` on the entry `e` returns. The best failed entry becomes `e` if there is
+none or `e` has more work than it, and stays else. The best header `b` becomes the tip `t` of the
+active chain if `e` is on the branch `hs` of `b`, and stays else. Apart from these two pointers,
+only the stack and the ranges `W` change. -/
 theorem leads_invalidChain (host : Host p lib cell m) (code : ChainCode p m)
     (act : Linked p CoreActiveRV64.image m) (heaps : lib.Covers (heapLibrary H))
     (notes : lib.Covers (noteLibrary H K.state W)) (link : (r 1).toNat % 2 = 0)
-    (stack : Owned p.readable p.writable 16 (r 2 - 16720#64, 16720)) (this_ : r 10 = K.state)
+    (stack : Owned p.readable p.writable 16 (r 2 - 16720#64, 16720)) (self10 : r 10 = K.state)
     (failed : r 11 = e) (known : e ∈ K.known)
     (here : SelectionAt p H (r 2 - 16720#64, 16720) K V m) (tip : V.active.getLast? = some t)
     (tipKnown : t ∈ K.known) (blame : V.worst = 0#64 ∨ V.worst ∈ K.known)
@@ -501,7 +505,8 @@ theorem leads_invalidChain (host : Host p lib cell m) (code : ChainCode p m)
         (K.chainman + 3312#64, 8)] c m heap) : readLE heap x 8 = readLE m x 8 := by
     have := read_copied (copy_slice (o := 0) (k := 8) ((still heap c step).2.2 x hx) (by decide))
     simpa only [BitVec.add_zero] using this
-  refine leads_firstNote (cell := cell) (e := e) (h := he) (start.down.1.frozen f) (start.down.2.2.frozen f) notes
+  refine leads_firstNote (cell := cell) (e := e) (h := he) (start.down.1.frozen f)
+    (start.down.2.2.frozen f) notes
     heaps stack (h.owned used) entryE.shown ((entryAt e known _ _ h).trans hashE) nonzeroE
     digestE apartE constant ⟨q2, q8, q19, kept'⟩ q9 (h.left (c := 0) (d := 20) (by
       obtain ⟨k, all⟩ := room
@@ -542,7 +547,8 @@ theorem leads_invalidChain (host : Host p lib cell m) (code : ChainCode p m)
     have := here.fields
     region
   refine leads_secondNote (cell := cell) (t := t) (h := ht) (array := V.array)
-    (n := V.active.length) (start.down.1.frozen f1) (start.down.2.2.frozen f1) notes heaps stack (h1.owned used)
+    (n := V.active.length) (start.down.1.frozen f1) (start.down.2.2.frozen f1) notes heaps stack
+      (h1.owned used)
     fieldsShown (used_part (h1.owned (here.used _ (.tail _ (.head _)))) fieldsPart)
     (here.below.1.mono_right fieldsPart) first1 last1 (by omega) short shownItem item1
     (host.live (by
@@ -563,7 +569,8 @@ theorem leads_invalidChain (host : Host p lib cell m) (code : ChainCode p m)
     have guarded : readLE m2 cell 8 = readLE m cell 8 := Frozen.read f2 guardFixed
     rw [FoundSaved, guarded]
     exact stays
-  refine (found_return (cell := cell) (start.down.1.frozen f2) (start.down.2.2.frozen f2) notes link stack
+  refine (found_return (cell := cell) (start.down.1.frozen f2) (start.down.2.2.frozen f2) notes
+    link stack
     (h2.owned used) (fun x mem => (outside x mem).1) saved2 held2 (h2.left (c := 40) (d := 4) (by
       obtain ⟨k, all⟩ := room
       exact ⟨k, by rwa [show k + (40 + 4) = k + 44 from by omega]⟩))).mono ?_
