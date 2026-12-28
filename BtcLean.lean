@@ -1079,6 +1079,8 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyMerge
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyFlush
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyTip
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyTimes
+import BtcLean.Impl.ISA.X86.Chain.Tip.TipLend
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyLend
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipEnd
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost
