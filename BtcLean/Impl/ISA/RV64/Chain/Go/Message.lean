@@ -46,7 +46,7 @@ inductive Message (G : Program) (S : Given) (m : Memory) (l : List (Word × Nat)
     (use : Covered [(c, 16), (b + 40#64, 24), (d, bytes.length)] l)
     (value : Symbolic.Bytes m d bytes) : Message G S m l c bytes
   /-- A transaction with its witness, by the method `Serialize`. -/
-  | full (tx : Tx) (code : readLE m c 8 = 0x2b0b88#64)
+  | full (tx : Tx) (code : readLE m c 8 = 0x2b2f48#64)
     (shown : Shown G.p.readable 8 (c, 16)) (use : Covered [(c, 16)] l)
     (at_ : TxAt G S (readLE m (c + 8#64) 8) tx) : Message G S m l c (Codec.encode tx)
 

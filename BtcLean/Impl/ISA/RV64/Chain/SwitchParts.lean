@@ -84,7 +84,7 @@ def SwitchPart.image : SwitchPart → CodeImage
   | .missing => ⟨0x2dff42#64, switchMissingBytes⟩
   | .forkLog => ⟨0x2dff4c#64, switchForkLogBytes⟩
   | .oldLog => ⟨0x2dfffe#64, switchOldLogBytes⟩
-  | .newLog => ⟨0x2ea610#64, switchNewLogBytes⟩
+  | .newLog => ⟨0x2e0098#64, switchNewLogBytes⟩
   | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 set_option maxRecDepth 65536 in

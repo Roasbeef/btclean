@@ -24,7 +24,7 @@ def hashCost (G : Program) (txs : List Tx) : Nat := (txs.map (idCost G)).sum
 
 set_option maxRecDepth 65536 in
 /-- The map has the ids of the first `i` transactions. The function goes on at
-`0x2fa850` if two ids are equal and otherwise at `0x304a48`. -/
+`0x2fa850` if two ids are equal and otherwise at `0x2fa8a0`. -/
 theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
     (sets : SetLibrary G V) (msg_ : MessageLibrary G) (types : BtcdTypes S)
     (types' : MerkleTypes S) (room : SanityRoom G c)
@@ -48,7 +48,7 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
       Leads G.p G.lib ⟨0x2fa850#64, q, heap⟩ post)
     (good : (c.txs.map Tx.txid).Nodup → ∀ more q heap, SanityState G S c more e q heap →
       SanitySlots c a heap → q 6 = a → q 8 = BitVec.ofNat 64 c.txs.length →
-      Leads G.p G.lib ⟨0x304a48#64, q, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2fa8a0#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x2fa81e#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
     self, msg⟩ := st

@@ -60,7 +60,7 @@ theorem leads_loadEach {post : State → Prop}
         (t.load ((os.zip es).drop i)) heap →
       Midway G 80 u start q heap → LoadKept u v z d os.length p heap →
       Leads G.p G.lib ⟨0x7c7dfe#64, q, g, heap, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7d28a0#64, q, g, heap, fs⟩ post := by
+    Leads G.p G.lib ⟨0x7c7d20#64, q, g, heap, fs⟩ post := by
   have few := list.few
   induction j with
   | zero =>

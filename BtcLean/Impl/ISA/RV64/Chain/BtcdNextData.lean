@@ -50,7 +50,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (field : Script.Token.lengthFieldSize op = k)
     (read : Script.Token.read op tail =
       if n ≤ body.length then some (⟨op, body.take n⟩, body.drop n) else none) :
-    Leads G.p G.lib ⟨0x2e54f0#64, r, m⟩ Done := by
+    Leads G.p G.lib ⟨0x2db138#64, r, m⟩ Done := by
   subst negative
   have barrier := rt.flag
   have fail := @leads_nextFail2

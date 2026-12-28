@@ -31,7 +31,7 @@ variable {j : Job} {lib : Library} {f : Fees}
 /-- The opcodes for the stack and the conditionals. -/
 def shuffleSites : List (Nat × Word) :=
   [(99, 0x792640), (100, 0x792760), (107, 0x792fe0), (108, 0x793140), (115, 0x7932a0),
-    (121, 0x7934a0), (122, 0x7936c0), (130, 0x793780), (135, 0x790860), (136, 0x793a40)]
+    (121, 0x7934a0), (122, 0x7936c0), (130, 0x793780), (135, 0x793880), (136, 0x793a40)]
 
 /-- Every one of these opcodes does what the Script rule says. -/
 theorem shuffles_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)

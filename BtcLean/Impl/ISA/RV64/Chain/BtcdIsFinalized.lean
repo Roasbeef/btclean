@@ -35,7 +35,7 @@ private theorem leads_finalLoop {post : Btcd.RiscV.State → Prop}
     (next : ∀ q flag, (flag = true ↔ ∀ x ∈ xs, x.input.sequence.toNat = 4294967295) →
       q 10 = flagWord flag → Keeps [1, 2, 27] q r →
       Leads G.p G.lib ⟨r 1 &&& 18446744073709551614#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x303850#64, r, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f9418#64, r, m⟩ post := by
   induction xs generalizing r i with
   | nil =>
     go_run

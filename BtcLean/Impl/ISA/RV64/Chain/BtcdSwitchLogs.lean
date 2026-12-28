@@ -94,7 +94,7 @@ theorem leads_switchOldLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (slot : readLE m (sp + 120#64) 8 = a) :
     Leads G.p G.lib ⟨0x2dfffe#64, q, m⟩
-      (Reached G 0x2ea610#64 sp m (lineRanges sp) (3 * G.fee) fun _ _ => True) := by
+      (Reached G 0x2e0098#64 sp m (lineRanges sp) (3 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb400#64, 48) := logs.two.own
   have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
@@ -142,8 +142,8 @@ theorem leads_switchNewLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
     (frame : Owned G.p.readable G.p.writable 8 (sp, 248)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (slot : readLE m (sp + 152#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2ea610#64, q, m⟩
-      (Reached G 0x2eae38#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e0098#64, q, m⟩
+      (Reached G 0x2e0148#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb400#64, 48) := logs.two.own
   have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)

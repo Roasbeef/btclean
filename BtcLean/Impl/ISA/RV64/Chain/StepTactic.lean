@@ -34,8 +34,8 @@ macro (name := stepFactsTactic) "step_facts" : tactic => do
        ($votes).checker.constant.read 56 8 0x2fdd68 (by decide)
      have $(id `speedy) : readLE ($(id `S)).start 0x5ef690#64 8 = 0x2fddb0#64 :=
        ($votes).checker.constant.read 64 8 0x2fddb0 (by decide)
-     have $(id `needed) : readLE ($(id `S)).start 0x5ef6a0#64 8 = 0x2f8410#64 :=
-       ($votes).checker.constant.read 80 8 0x2f8410 (by decide)
+     have $(id `needed) : readLE ($(id `S)).start 0x5ef6a0#64 8 = 0x2fde40#64 :=
+       ($votes).checker.constant.read 80 8 0x2fde40 (by decide)
      replace $(id `table) : $(id `r) 12 = 0x5ef650#64 := $(id `table)
      have $(id `type) : Within ($(id `S)).I (0x4bb400#64, 48) := ($(id `logs)).two.own
      have $(id `size) : readLE ($(id `S)).start 0x4bb400#64 8 = 32#64 :=

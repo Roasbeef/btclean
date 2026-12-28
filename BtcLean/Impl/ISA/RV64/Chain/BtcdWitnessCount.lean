@@ -90,7 +90,7 @@ theorem leads_witnessCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opco
           (thread' : x 27 = G.thread) (at13 : x 13 = r 13)
           (at14 : x 14 = BitVec.ofNat 64 key.length) (at16 : x 16 = r 16)
           (at17 : x 17 = BitVec.ofNat 64 witness.val.length) :
-          Leads G.p G.lib ⟨0x2d6e30#64, x, mid⟩ (Returned G
+          Leads G.p G.lib ⟨0x2d3b48#64, x, mid⟩ (Returned G
             ⟨btcdRV64ScriptWitnessCountBase, r, m⟩ [(r 2 + 8#64, 72)] (6 * G.fee)
             fun q _ => q 10 = BitVec.ofNat 64
               (witnessSigOps version program (witness.val.map (·.val)))) := by

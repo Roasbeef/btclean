@@ -66,7 +66,7 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
       LoadState G S V ⟨u 4, ws, cost', start⟩ (u 4) v depth new (k - V.total n) p hs₀ hs' ks (n + 1)
         (Function.update t os[i] (some e)) heap → Midway G 80 u start q heap →
       LoadKept u v z d os.length p heap → q 1 = BitVec.ofNat 64 (i + 1) → q 0 = d →
-      q 3 = BitVec.ofNat 64 os.length → Leads G.p G.lib ⟨0x7d28a0#64, q, g, heap, fs⟩ post) :
+      q 3 = BitVec.ofNat 64 os.length → Leads G.p G.lib ⟨0x7c7d20#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨0x7c7d9f#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far, coins,
     fresh, same⟩ := state

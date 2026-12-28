@@ -73,10 +73,10 @@ theorem leads_pushFront (rt : Runtime G)
   go_meet_keep pool 0x2dec80 [5 ↦ a, 10] with q₁ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2e9130 [5 ↦ a, 6 ↦ L, 10] with q₂ heap
+  go_meet_keep pool 0x2deca0 [5 ↦ a, 6 ↦ L, 10] with q₂ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2e9158 [5 ↦ a, 6 ↦ L, 8 ↦ xs.headD L, 10] with q₃ heap
+  go_meet_keep pool 0x2decc8 [5 ↦ a, 6 ↦ L, 8 ↦ xs.headD L, 10] with q₃ heap
   replace all := same_all all bytes
   go_run
   go_meet_keep pool 0x2debd6 [5 ↦ a, 6 ↦ L, 7 ↦ xs.headD L, 10] with q₄ heap
