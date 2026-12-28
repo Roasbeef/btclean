@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.OutsideCalls
-import BtcLean.Impl.ISA.RV64.Chain.Scripts.CheckSite
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptCheckSite
 import BtcLean.Script.Spend.ScriptCheck
 
 /-!
@@ -25,7 +25,8 @@ open Wide
 def coreRV64ScriptCheckBase : Word := 0x2c48c4#64
 
 /-- The parts of the memory that the check may change. -/
-abbrev checkRanges {p : Permissions} {H : Heap (Data p)} (K : ScriptCaches p H) (r : Nat → Word) :
+abbrev scriptCheckRanges {p : Permissions} {H : Heap (Data p)} (K : ScriptCaches p H)
+    (r : Nat → Word) :
     List (Word × Nat) :=
   (r 2 - 786432#64, 786432) :: (r 10 + 60#64, 4) :: K.ranges
 
@@ -34,11 +35,11 @@ input. The check of input `i` needs at most `cost tx coins i` units of the heap.
 def RunsCheck {p : Permissions} {H : Heap (Data p)} (lib : Library) (K : ScriptCaches p H)
     (flags : Flags) (cost : Tx → List Coin → Nat → Nat) (m₀ : Memory) : Prop :=
   ∀ {cell r tx coins i coin data b d outs m}, Frozen p m₀ m →
-    CheckSite p lib H K flags cell r tx coins i coin data b d outs m →
+    ScriptCheckSite p lib H K flags cell r tx coins i coin data b d outs m →
       (∃ k, H.room m (k + cost tx coins i)) →
         Leads p lib ⟨coreRV64ScriptCheckBase, r, m⟩
-          (Handed H ⟨coreRV64ScriptCheckBase, r, m⟩ (checkRanges K r) fun q heap =>
+          (Handed H ⟨coreRV64ScriptCheckBase, r, m⟩ (scriptCheckRanges K r) fun q heap =>
             q 10 = (if scriptCheck flags coins i tx then 1#64 else 0#64) ∧
-              Since H [] (checkRanges K r) (cost tx coins i) m heap ∧ K.holds heap)
+              Since H [] (scriptCheckRanges K r) (cost tx coins i) m heap ∧ K.holds heap)
 
 end BtcLean.Impl.ISA.RV64.Chain
