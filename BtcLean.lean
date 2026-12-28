@@ -16805,7 +16805,11 @@ import BtcLean.Impl.ISA.X86.Chain.SpendState
 import BtcLean.Impl.ISA.BlockImages.BtcdCacheRV64
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextStates
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextVotes
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdDeploymentStates
+import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinBody
+import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinFast
+import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinForks
 import BtcLean.Impl.ISA.RV64.Chain.CoinCode
 import BtcLean.Impl.ISA.RV64.Chain.CoinInputs
 import BtcLean.Impl.ISA.RV64.Chain.ConnectState
@@ -16820,7 +16824,6 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.DeploymentOn
 import BtcLean.Impl.ISA.RV64.Chain.Go.DeploymentView
 import BtcLean.Impl.ISA.RV64.Chain.Go.EntriesAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.InputCode
-import BtcLean.Impl.ISA.RV64.Chain.Go.LastCheckpointAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.OutPointsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.PlaceView
@@ -16881,6 +16884,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessBlock
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessBody
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessOrphan
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessStart
+import BtcLean.Impl.ISA.RV64.Chain.FastSite
 import BtcLean.Impl.ISA.RV64.Chain.ProcessAccept
 import BtcLean.Impl.ISA.RV64.Chain.ProcessAnswer
 import BtcLean.Impl.ISA.RV64.Chain.ProcessBegin

@@ -4,8 +4,8 @@ import BtcLean.Script.Interpreter.Flags
 /-!
   # The rules that btcd's checkConnectBlock applies to a block
 
-  The function checks the scripts only above the last checkpoint. It takes the rules for the scripts
-  from the time, the height and the version of the block and from the states of three deployments.
+  The function takes the rules for the scripts from the time, the height and the version of the
+  block and from the states of three deployments.
 
   Checked claims: none, this file has only definitions.
 -/
@@ -13,9 +13,6 @@ import BtcLean.Script.Interpreter.Flags
 namespace BtcLean.Impl.ISA.BlockRules
 
 open BtcLean.Consensus BtcLean.Script
-
-/-- The block is above the last checkpoint. The function checks its scripts. -/
-abbrev AboveCheckpoint (last : Option Nat) (height : Nat) : Prop := ∀ n ∈ last, n < height
 
 /-- The first time at which the rules of BIP16 count, in seconds since 1970. -/
 def scriptHashTime : Nat := 1333238400

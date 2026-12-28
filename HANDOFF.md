@@ -22,56 +22,40 @@ The target is the block connection functions that changed with the new pin, join
 | `checkConnectBlock`, flags and transactions | 0x2fc1a8 to 0x2fc2a4 | `leads_joinSetup`, `BtcdJoinSetup.lean` |
 | `checkConnectBlock`, loop over the transactions | 0x2fc2a4 to 0x2fc3da | `leads_joinInputs`, `BtcdJoinInputs.lean` |
 | `checkConnectBlock`, amount of the coinbase | 0x2fc3da to 0x2fc450 | `leads_joinAmount`, `BtcdJoinAmount.lean` |
+| `checkConnectBlock`, call of `canFastAdd` | 0x2fc450 to 0x2fc456 | `leads_joinFast`, `BtcdJoinFast.lean` |
+| `checkConnectBlock`, switch for the lock times | 0x2fc456 to 0x2fc5d0 | `leads_joinForks`, `BtcdJoinForks.lean` |
 | `checkConnectBlock`, loop over the lock times | 0x2fc514 to 0x2fc5c8 | `leads_joinLocks`, `BtcdJoinLocks.lean` |
+| `checkConnectBlock`, scripts and end | 0x2fc5d0 to the return | `leads_joinScripts`, `BtcdConnectEnd.lean` |
+| `checkConnectBlock`, all from the flags on | 0x2fc1a8 to the return | `leads_joinBody`, `BtcdJoinBody.lean` |
 | `checkConnectBlock`, four error returns | 0x2fc35c, 0x2fc318, 0x2fc48a, 0x2fc57a | `BtcdJoinErrors.lean` |
 
-These modules build. The parts of `checkConnectBlock` are not in `Tests/AxiomAudit.lean`
-yet. `#print axioms` on them shows only the axioms that the audit allows.
+These modules build. `leads_joinBody` joins the parts of `checkConnectBlock` and is in
+`Tests/AxiomAudit.lean`. `#print axioms` on it shows only the axioms that the audit allows.
 
 The rule for the loop changed with the code. `CoinTable.Joins` in `BlockRules/BlockJoin.lean` now
 carries the signature operation cost and the fees together, over the view as it changes from
 transaction to transaction. `CoinTable.CostsOk` is gone.
 
-## Half done: the rest of checkConnectBlock
+The function accepts a block exactly if `JoinAccepts` holds. It skips the scripts if
+`FastAddable` holds: the block is in the best header chain, its status has no failure, and a
+checkpoint is above it. The function writes the two mutex words that `canFastAdd` locks. They are
+part of the ranges that are the same behind the call, if both locks are free before it.
 
-These three files do not build. They are not imported from `BtcLean.lean`, and each says
-UNFINISHED at the top. They still describe the old binary, but the structure of the proofs should
-carry over, as it did for the parts above.
-
-| File | New code | What to change |
-|---|---|---|
-| `BtcdJoinForks.lean` | 0x2fc456 to 0x2fc5d0 | the branch reads bit 0x10 of the flag word, there is no call for the deployment |
-| `BtcdConnectEnd.lean` | 0x2fc5d0 to the return | the flag word is ready, there is no call for Taproot; copy loop at 0x2fc5f8 |
-| `BtcdJoinBody.lean` | all from 0x2fc1a8 | join the new parts |
-
-There is no proof yet for the call of `canFastAdd` at 0x2fc450.
-
-Facts for these proofs, with `x` the stack pointer of the caller:
+Facts for the start of the function, with `x` the stack pointer of the caller:
 
 - The frame has 232 bytes, so the stack pointer is `x - 232` (`18446744073709551384`).
 - `JoinState`, `JoinKept`, `JoinSetup`, `JoinClock`, `RuleState`, `JoinCode` and
   `BtcdConnectArgs` are up to date.
-- The result of `canFastAdd` is one byte at `x - 181`. The word of the script flags has four
-  bytes at `x - 180`.
-- The loop over the lock times keeps its index at `x - 136` and its place at `x - 8`.
-- At 0x2fc5d0, X10 has the result of `canFastAdd` and X12 has the flag word, on both paths.
-- `canFastAdd` writes the two mutex words, which are not in `joinWrites`. The plan is to put them
-  in front of the ranges `ks` of the state, call the function with them as the pool of
-  `leads_renew`, and show that they are the same again because both locks are free before and
-  after.
-- `JoinAccepts` in `BtcdJoinBody.lean` skips the scripts by `AboveCheckpoint`. The new code skips
-  them if `FastAddable` holds, so that condition has to change.
 
 ## Next
 
-1. Finish the three files above, and add the joined theorem to `Tests/AxiomAudit.lean`.
-2. Prove the start of `checkConnectBlock`, 0x2fc0d0 to 0x2fc1a8: the genesis check, the
+1. Prove the start of `checkConnectBlock`, 0x2fc0d0 to 0x2fc1a8: the genesis check, the
    comparison with the best hash, the BIP30 check and the call of `fetchInputUtxos`.
-3. Prove `utxoCache.fetchEntries` (0x2f4c78, closure 0x2f51b8) and `mapSlice.put` (0x2f4488,
+2. Prove `utxoCache.fetchEntries` (0x2f4c78, closure 0x2f51b8) and `mapSlice.put` (0x2f4488,
    deferred call 0x2f4698).
-4. Prove `connectBlock` (0x2def70, closures 0x2df3b8, 0x2df308 and 0x2df2c0, deferred call
+3. Prove `connectBlock` (0x2def70, closures 0x2df3b8, 0x2df308 and 0x2df2c0, deferred call
    0x2df390). It uses `updateWithUtxoFlush` (0x2f5f18).
-5. Run the joined theorem on an example with a whole block. This needs more images in the shared
+4. Run the joined theorem on an example with a whole block. This needs more images in the shared
    model.
 
 ## Assumed

@@ -23,7 +23,7 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : Nat → Word}
   {start m₁ heap : Memory} {ws hs₀ ds₀ hs ds ks new : List (Word × Nat)} {cost depth k n : Nat}
   {p : Word} {bs : List Word} {b : BtcLean.Block} {l : List BlockHeader} {P : ChainParams}
-  {last : Option Nat} {active : Word → List BlockHeader → Prop}
+  {active : Word → List BlockHeader → Prop}
   {seen : List BlockHeader → Prop} [Decidable (active 2#64 l)] [Decidable (active 3#64 l)]
   [Decidable (active 4#64 l)] {claim : (Nat → Word) → Memory → Prop} {t : CoinTable}
   {q : Nat → Word}
@@ -78,7 +78,7 @@ set_option maxRecDepth 65536 in
 /-- The function gets the rules for the scripts and the transactions of the block. -/
 theorem leads_joinSetup (lib : CoinRuntime G V)
     (states : DeploymentStates G S D (u 10) seen active) (here : seen l)
-    (site : BtcdConnectArgs G S u l b P last bs)
+    (site : BtcdConnectArgs G S u l b P bs)
     (deep : D.deep + 40 ≤ depth) (deep' : G.deep + 88 ≤ depth) (cheap : 3 * D.cost ≤ k)
     (state : RuleState G S V D ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs b.txs.val hs₀
       ds₀ hs ds ks t n m₁ heap) (kept : JoinKept u p heap)

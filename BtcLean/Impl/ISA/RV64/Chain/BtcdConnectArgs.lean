@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.CoinExtend
 import BtcLean.Impl.ISA.RV64.Chain.Go.BoxInputs
-import BtcLean.Impl.ISA.RV64.Chain.Go.LastCheckpointAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.MaturityAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.RulesAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.ScriptHashClock
@@ -23,9 +22,9 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 /-- The registers `u` at the call of the function, and what they point to. The block `b` comes
-after the headers `l`. The last checkpoint has the height `last`. -/
+after the headers `l`. -/
 structure BtcdConnectArgs (G : Program) (S : Given) (u : Nat → Word) (l : List BlockHeader)
-    (b : BtcLean.Block) (P : ChainParams) (last : Option Nat) (bs : List Word) : Prop where
+    (b : BtcLean.Block) (P : ChainParams) (bs : List Word) : Prop where
   /-- The stack frame. -/
   frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232)
   /-- The storage of the caller for the arguments. -/
@@ -54,8 +53,6 @@ structure BtcdConnectArgs (G : Program) (S : Given) (u : Nat → Word) (l : List
   old : MaturityAt G S (S.data (u 10 + 48#64))
   /-- The other parameters. -/
   rules : RulesAt G S (S.data (u 10 + 48#64)) P
-  /-- The last checkpoint. -/
-  point : LastCheckpointAt G S (u 10) last
   /-- The pointers to the caches for the scripts can be read. -/
   caches : Shown G.p.readable 8 (u 10 + 72#64, 32)
   /-- No function changes them. -/
@@ -73,7 +70,7 @@ structure BtcdConnectArgs (G : Program) (S : Given) (u : Nat → Word) (l : List
   clock : ScriptHashClock G S
 
 variable {G : Program} {S S' : Given} {u : Nat → Word} {l : List BlockHeader}
-  {b : BtcLean.Block} {P : ChainParams} {last : Option Nat} {bs : List Word} {a : Word}
+  {b : BtcLean.Block} {P : ChainParams} {bs : List Word} {a : Word}
 
 /-- More inputs keep the parameters. -/
 theorem Extends.rulesAt (e : Extends S S') (h : RulesAt G S a P) : RulesAt G S' a P where
@@ -86,20 +83,9 @@ theorem Extends.rulesAt (e : Extends S S') (h : RulesAt G S a P) : RulesAt G S' 
   low66 := h.low66
   small := h.small
 
-/-- More inputs keep the last checkpoint. -/
-theorem Extends.lastCheckpoint (e : Extends S S') (h : LastCheckpointAt G S a last) :
-    LastCheckpointAt G S' a last where
-  shown := h.shown
-  own := e.within h.own
-  value := by
-    rw [e.data (h.own.part (by region)), e.data (h.own.part (by region))]
-    refine h.value.imp_right fun ⟨n, len, one, two, three, four, five, six, own, value⟩ =>
-      ⟨n, len, one, two, three, four, five, six, e.within own, ?_⟩
-    exact (e.read (own.part (by region))).trans value
-
 /-- More inputs keep the arguments. -/
-theorem Extends.connectArgs (e : Extends S S') (site : BtcdConnectArgs G S u l b P last bs) :
-    BtcdConnectArgs G S' u l b P last bs := by
+theorem Extends.connectArgs (e : Extends S S') (site : BtcdConnectArgs G S u l b P bs) :
+    BtcdConnectArgs G S' u l b P bs := by
   have at_ : S'.data (u 12 + 72#64) = S.data (u 12 + 72#64) :=
     e.data (site.box.own'.part (by region))
   exact { site with
@@ -109,7 +95,6 @@ theorem Extends.connectArgs (e : Extends S S') (site : BtcdConnectArgs G S u l b
       rw [e.data site.field']
       exact ⟨site.old.shown, e.within site.old.own, (e.read site.old.own).trans site.old.value⟩
     rules := by rw [e.data site.field']; exact Extends.rulesAt e site.rules
-    point := Extends.lastCheckpoint e site.point
     caches' := e.within site.caches'
     box := e.blockBox site.box
     at_bs := fun i lt => by
