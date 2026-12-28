@@ -90,7 +90,7 @@ set_option maxRecDepth 65536 in
 /-- The function refuses the block, adds it to the orphan pool or gives it to the database. -/
 theorem leads_processBlock (libs : ProcessLibs G V C O b g w)
     (given : ProcessGiven G V C S b i v d g w Z times) (math : BigArithmetic G)
-    (code : ProcessCode G C O m) (deep : G.deep + 1592 ≤ depth) (deep' : C.deep + 1080 ≤ depth)
+    (code : ProcessCode G C O m) (deep : G.deep + 1600 ≤ depth) (deep' : C.deep + 1088 ≤ depth)
     (deepO : O.deep ≤ depth)
     (ready : Ready G S u m (joinRanges u b i v x)
       (boxCells bxs ++ (hs ++ (ms ++ os)) ++ s.ranges) (depth + 288) cost)

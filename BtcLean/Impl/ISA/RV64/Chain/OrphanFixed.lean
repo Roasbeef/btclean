@@ -43,11 +43,11 @@ structure OrphanFixed (G : Program) (V : IndexView) (C : CoinView) (O : OrphanVi
   /-- There are not too many waiting blocks. -/
   few : E.waiting.length < 2 ^ 20
   /-- There is stack for the functions of the runtime. -/
-  deep : G.deep + 1592 ≤ E.depth
+  deep : G.deep + 1600 ≤ E.depth
   /-- There is stack for the function that removes an orphan. -/
   deepPool : O.deep ≤ E.depth
   /-- There is stack for the functions for the coins. -/
-  deep' : C.deep + 1080 ≤ E.depth
+  deep' : C.deep + 1088 ≤ E.depth
   /-- The frame and the arguments of the function. -/
   frame : Owned G.p.readable G.p.writable 8 (E.site.sp, 256)
   /-- The lock of the BlockChain. -/

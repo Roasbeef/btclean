@@ -34,7 +34,7 @@ theorem leads_processAccept
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (math : BigArithmetic G)
-    (deep : G.deep + 1592 ≤ depth) (deep' : C.deep + 1080 ≤ depth)
+    (deep : G.deep + 1600 ≤ depth) (deep' : C.deep + 1088 ≤ depth)
     (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))

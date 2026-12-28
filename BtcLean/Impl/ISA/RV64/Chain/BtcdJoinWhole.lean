@@ -38,8 +38,8 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
     (math : BigArithmetic G) (hashes : HashLibrary G) (globals : BtcdGlobals G S)
     (type : Constant S btcdRV64StoreClosureTypeBase btcdRV64StoreClosureType)
     (code : BestCode G C H.entry.mem) (code' : BlockContextCode G H.entry.mem)
-    (whole : Linked G.p BtcdBlockRV64.image H.entry.mem) (deep : G.deep + 1456 ≤ depth)
-    (deep' : C.deep + 944 ≤ depth) (base : H.base = H.entry.mem)
+    (whole : Linked G.p BtcdBlockRV64.image H.entry.mem) (deep : G.deep + 1464 ≤ depth)
+    (deep' : C.deep + 952 ≤ depth) (base : H.base = H.entry.mem)
     (run : HoldRun G V C S H ((x + 8#64, 64) :: joinFrame H) n s t (C.after c.chain).headers W c
       depth e (Btcd.RiscV.put u 2 H.sp) H.entry.mem)
     (store : JoinStore G S H x bxs hs ms s.ranges) (grants : Grants G S H ms)

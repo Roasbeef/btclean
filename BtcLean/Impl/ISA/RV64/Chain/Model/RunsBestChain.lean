@@ -176,7 +176,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
   obtain ⟨S, u, m, args, call⟩ := exists_called (serve := coinServe D) rfl rfl [] (by decide)
     (fun k => if k = 10 then 0x0f001400#64 else if k = 11 then 0x0f001200#64 else
       if k = 12 then 0x0f001528#64 else 0#64)
-    (spill := 24) (depth := 1168 + 288) (calls := 0x400) (by decide) (by decide) (by decide)
+    (spill := 24) (depth := 1176 + 288) (calls := 0x400) (by decide) (by decide) (by decide)
   have u10 := args 10 (by decide) (by decide) (by decide)
   have u11 := args 11 (by decide) (by decide) (by decide)
   have u12 := args 12 (by decide) (by decide) (by decide)
@@ -227,7 +227,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
       (call.view.frozen frozen)
       (connect_parts (call.best.frozen frozen) (call.accept.frozen frozen))
       (switch_parts (call.best.frozen frozen) (call.accept.frozen frozen))
-      (verify_parts (call.best.frozen frozen)) nofun (depth := 0x1000 + 1168) ?deep ?deep'
+      (verify_parts (call.best.frozen frozen)) nofun (depth := 0x1000 + 1176) ?deep ?deep'
       start ?able call.spill ?site ?off ?store ?cache ?cache' ?heap ?held (u11 ▸ choice)
       (u11 ▸ known) rfl ?block (fun _ _ _ => trivial) limit
       (show 1 + 1 < 2 ^ 27 by decide) (show 1 < 2 ^ 27 by decide) ?shown ?own
@@ -236,7 +236,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
     exact database rfl (e.constant call.update) (by decide) (by decide)
       (keep_within (by simp [bestInputs])) tab'
   case deep => exact le_rfl
-  case deep' => exact show 0 + 656 ≤ 0x1000 + 1168 by decide
+  case deep' => exact show 0 + 664 ≤ 0x1000 + 1176 by decide
   case able =>
     simp only [bestStore, BestStore.ranges, List.cons_append, List.nil_append,
       List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
