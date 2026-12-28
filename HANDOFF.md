@@ -11,26 +11,30 @@ Branch `wip/project-thread-7kki5w`. `docs/block-validation.md` has the theorem t
 - btcd, on the old version: the header functions, the header chain theorem and the three
   reorganize functions.
 - Core `ConnectTip`, stage by stage, in `X86/Chain/Tip/Apply*.lean`: from the entry to the answer of
-  `ConnectBlock`; the whole path after a block fits (`leads_applyFit`); and on the path of a rejected
-  block, marking the entry (`leads_applyMark`), the reason (`leads_applyReason`), the test for a
-  log (`leads_applyLogger`) and the log message (`leads_applyStream`).
+  `ConnectBlock` (`leads_applyOpen`, `leads_applyCached`, `leads_applyNew`, `leads_applyFill`,
+  `leads_applyRead`, `leads_applyFetch`, `leads_applyCheck`); the whole path after a block fits, to
+  the return (`leads_applyFit`); and the whole path after a block is rejected, to the return
+  (`leads_applyUnfit`). These are not yet one theorem.
 
 `X86` above is `BtcLean/Impl/ISA/X86`.
 
 ## Not checked
 
-The `ConnectTip` modules were each built alone. They have had no lint, no `lake exe module-audit`,
-no axiom audit, and no row in `docs/block-validation.md`. The whole library and `Tests` have not
-been built since the block validation branch was merged in.
+Nothing is half done: every module on the branch is in the build, with no `sorry`. The newest
+`ConnectTip` modules were built as `ApplyFit`, `ApplyUnfit` and what they import. They have had no
+lint, no `lake exe module-audit`, no axiom audit, and no row in `docs/block-validation.md`. The
+whole library and `Tests` have not been built since the block validation branch was merged in.
 
 ## Next
 
-1. Port from `RV64/Chain/Tip`: `ApplyDrop` (956 to 1189), `ApplyWrite` (to 1281), `ApplyDiscard`
-   (to 1301), `ApplyGiveUp` (to the return), then `ApplyUnfit` from offset 520.
-2. Join the stages into one theorem for `ConnectTip` that gives the `connects` field of
-   `X86/Chain/Step/StepCalls.lean`.
-3. Register it in `Tests/AxiomAudit.lean` and the docs, then lint and audit.
-4. btcd moved to 45552f56. Merge `wip/project-thread-ef8yb3`, and take 0e3d5023d and 4f0dbba1a from
+1. Join the stages into one theorem for `ConnectTip` that gives the `connects` field of
+   `X86/Chain/Step/StepCalls.lean`: `leads_applyOpen`, then the cached block or a new block and
+   the read, then `leads_applyFetch` and `leads_applyCheck`, with `leads_applyFit` and
+   `leads_applyUnfit` as its two continuations. `leads_applyUnfit` needs `t ≠ 0` for the reference
+   record of the block, as `leads_applyFit` needs `b ≠ 0` for the block.
+2. Run `lake build`, `lake lint` and `lake exe module-audit`. Register the theorem in
+   `Tests/AxiomAudit.lean` and add its row to the docs.
+3. btcd moved to 45552f56. Merge `wip/project-thread-ef8yb3`, and take 0e3d5023d and 4f0dbba1a from
    `wip/project-thread-r1lk21` (the x86-64 header context and difficulty proofs, already moved).
    Then move the x86-64 header accept, `connectBestChain`, reorganize, `processOrphans` and
    `ProcessBlock` proofs. Other work named "Move btcd proofs onto latest master" may overlap: check
