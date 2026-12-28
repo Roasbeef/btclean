@@ -543,6 +543,7 @@ import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Look
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Pop
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Ready
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.AllocateNode.Site
+import BtcLean.Impl.ISA.X86.Chain.Coins.Table.CacheCalls
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.EraseNode
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin
 import BtcLean.Impl.ISA.X86.Chain.Coins.Table.FetchCoin.Ask

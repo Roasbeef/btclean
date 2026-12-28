@@ -100,6 +100,13 @@ theorem below_head (fit : j ≤ n) : Part (stackBelow a j) (stackBelow a n) := b
   have := below_part (a := a) (i := 0) (j := j) (n := n) (by omega)
   rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] at this
 
+/-- The lower part of the stack is enough. -/
+theorem below_less {n k : Nat} (own : Owned p.readable p.writable 16 (stackBelow a n))
+    (fit : k ≤ n) (round : (n - k) % 16 = 0) :
+    Owned p.readable p.writable 16 (stackBelow a k) := by
+  have := below_owned own (i := 0) (j := k) (by omega) (by omega)
+  rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] at this
+
 /-- A piece of the stack is apart from the frame above it. -/
 theorem below_apart (fit : j + n ≤ 2 ^ 64) : Apart (stackBelow a j) (a, n) := by
   have := slice_apart (a := a - BitVec.ofNat 64 j) (o := 0) (k := j) (q := j) (j := n) (by omega)

@@ -9,7 +9,7 @@ cache and of the views below, and the static object for a missing coin.
 
 Checked claims:
 
-* `cacheView`: a cache is a view for its callers.
+* `cacheViewAt`, `cacheView`: a cache is a view for its callers.
 * `CacheHolds.shown`: the coin object of an entry shows the coin of the set.
 -/
 
@@ -25,26 +25,27 @@ variable {slots : Word × Word} {p : Permissions} {H : Heap (Data p)}
   {F G S T gone : List (Word × Nat)} {s : CacheShape} {e : Entry} {o : OutPoint} {c : Coin}
   {a d v w : Word} {k : Nat} {m heap : Memory}
 
-/-- The range of the static object for a missing coin. -/
-abbrev emptyCoinRange : Word × Nat := (emptyCoinAddress, 48)
+/-- The range of the static object for a missing coin at `z`. -/
+abbrev emptyCoinRange (z : Word) : Word × Nat := (z, 48)
 
-/-- The static object stands for a missing coin, and the ranges `F` are apart from it. -/
-structure EmptyCoinAt (p : Permissions) (H : Heap (Data p)) (F : List (Word × Nat)) (m : Memory) :
-    Prop where
+/-- The static object at `z` stands for a missing coin, and the ranges `F` are apart from
+it. -/
+structure EmptyCoinAt (p : Permissions) (H : Heap (Data p)) (z : Word) (F : List (Word × Nat))
+    (m : Memory) : Prop where
   /-- The program may read the object. -/
-  shown : Shown p.readable 8 emptyCoinRange
+  shown : Shown p.readable 8 (emptyCoinRange z)
   /-- The object is in use. -/
-  taken : H.Owned m emptyCoinAddress 48
+  taken : H.Owned m z 48
   /-- The amount. -/
-  value : readLE m emptyCoinAddress 8 = spentValue
+  value : readLE m z 8 = spentValue
   /-- The object is apart from the ranges. -/
-  off : ∀ f ∈ F, Apart f emptyCoinRange
+  off : ∀ f ∈ F, Apart f (emptyCoinRange z)
 
 /-- The static object after a step of a view. -/
-theorem EmptyCoinAt.through (h : EmptyCoinAt p H F m) {R : Memory → Nat → Prop}
+theorem EmptyCoinAt.through {z : Word} (h : EmptyCoinAt p H z F m) {R : Memory → Nat → Prop}
     (step : Through H R F S k m heap) (spread : Spread H m F G)
-    (off : ∀ q ∈ S, Apart q emptyCoinRange) :
-    EmptyCoinAt p H G heap := by
+    (off : ∀ q ∈ S, Apart q (emptyCoinRange z)) :
+    EmptyCoinAt p H z G heap := by
   obtain ⟨shown, taken, value, apart⟩ := h
   have copy := step.copy taken (List.forall_mem_append.mpr ⟨apart, off⟩)
   exact ⟨shown, step.owned taken apart,
@@ -56,24 +57,28 @@ theorem Since.apart (h : Since H gone T k m heap) (some : ∀ g ∈ gone, 0 < g.
   h.through (fun g mem => ⟨g, mem, .refl⟩) some h.room
 
 /-- The cache at `v` stands for `coins`, and the callers may use the object for a missing coin. -/
-def CacheSeen (p : Permissions) (H : Heap (Data p)) (B : CoinBase p H) (v : Word)
-    (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
-  ∃ F', F = emptyCoinRange :: F' ∧ CacheStands p H coreRV64CacheSlots B v coins F' m ∧
-    EmptyCoinAt p H F' m
+def CacheSeen (p : Permissions) (H : Heap (Data p)) (slots : Word × Word) (z : Word)
+    (B : CoinBase p H) (v : Word) (coins : UtxoSet) (F : List (Word × Nat)) (m : Memory) : Prop :=
+  ∃ F', F = emptyCoinRange z :: F' ∧ CacheStands p H slots B v coins F' m ∧
+    EmptyCoinAt p H z F' m
 
-/-- A cache on top of the views `B`. -/
-def cacheView (B : CoinBase p H) : CoinView p H where
-  holds := CacheSeen p H B
+/-- A cache on top of the views `B`, with the virtual functions at `slots` and the static
+object for a missing coin at `z`. -/
+def cacheViewAt (slots : Word × Word) (haveCoin : Word) (has : slots.2 = haveCoin) (z : Word)
+    (B : CoinBase p H) : ViewModel z haveCoin p H where
+  holds := CacheSeen p H slots z B
   taken := by
     rintro v coins F m ⟨F', rfl, stands, empty⟩ f mem
     rcases List.mem_cons.mp mem with rfl | mem
     · exact empty.taken
-    · exact (cacheBase B).taken stands f mem
+    · obtain ⟨-, s, w, under, G, rfl, holds⟩ := stands
+      exact (List.mem_append.mp mem).elim (holds.cache.all_taken f) (B.taken holds.base f)
   after := by
     rintro v coins F gone T k m heap ⟨F', rfl, stands, empty⟩ step same some off
     have next := step.apart some
-    refine ⟨F', rfl, (cacheBase B).after stands next same fun q mem f inside =>
-      off q mem f (.tail _ inside), ?_⟩
+    obtain ⟨short, s, w, under, G, rfl, holds⟩ := stands
+    refine ⟨_, rfl, ⟨short, s, w, under, G, rfl, holds.after next same fun q mem f inside =>
+      off q mem f (.tail _ inside)⟩, ?_⟩
     have clear := fun q mem => off q mem _ (.head _)
     have copy := next.copy empty.taken clear
     exact { empty with
@@ -84,8 +89,8 @@ def cacheView (B : CoinBase p H) : CoinView p H where
   room_heap := cacheRoom_heap
   room_after := by
     rintro v coins F gone T k m heap ⟨F', rfl, stands, -⟩ step same some off
-    exact (cacheBase B).room_after stands (step.apart some) same fun q mem f inside =>
-      off q mem f (.tail _ inside)
+    obtain ⟨-, s, w, under, G, rfl, holds⟩ := stands
+    exact holds.room_after (step.apart some) same fun q mem f inside => off q mem f (.tail _ inside)
   empty := by
     rintro v coins F m ⟨F', rfl, -, empty⟩
     exact ⟨⟨_, .head _, .refl⟩, empty.shown, empty.taken, empty.value⟩
@@ -93,8 +98,12 @@ def cacheView (B : CoinBase p H) : CoinView p H where
     rintro v coins F m ⟨F', rfl, ⟨-, s, w, under, G, rfl, holds⟩, -⟩
     obtain ⟨shown, -, -, have_⟩ := holds.virtual
     have object := holds.cache.object.toShown
-    exact ⟨_, by region, rfl, by region, have_⟩
+    exact ⟨_, by region, rfl, by region, have_.trans has⟩
   cost := B.cost + 7
+
+/-- A cache on top of the views `B`. -/
+abbrev cacheView (B : CoinBase p H) : CoinView p H :=
+  cacheViewAt coreRV64CacheSlots coreRV64HaveCoinBase rfl emptyCoinAddress B
 
 /-- A coin object of the program as a coin object of the view. -/
 theorem TempCoin.coinAt (h : TempCoin p H a c d m)

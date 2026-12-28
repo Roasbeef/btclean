@@ -94,4 +94,17 @@ theorem ViewStep.point {o : OutPoint} (h : ViewStep p H R F S c m F' heap)
     exact ⟨point.copied (h.copy own off), .inr ⟨stay, List.forall_mem_append.mpr
       ⟨away, fun q mem => off q (List.mem_append_right _ mem)⟩⟩⟩
 
+/-- One more range in front of those of the view, which does not change. -/
+theorem ViewStep.front (h : ViewStep p H R F S c m F' heap) :
+    ViewStep p H R (q :: F) S c m (q :: F') heap where
+  through := h.through.view (fun f mem => ⟨f, .tail _ mem, .refl⟩)
+    fun q mem => ⟨q, List.mem_append_right _ mem, .refl⟩
+  spread := fun x own out => by
+    have out := outside_iff.mp out
+    refine outside_iff.mpr fun f mem => ?_
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact out _ (.head _)
+    · exact outside_iff.mp (h.spread x own (outside_iff.mpr fun g at_ => out g (.tail _ at_))) f mem
+  still := h.still
+
 end BtcLean.Impl.ISA.RV64.Chain
