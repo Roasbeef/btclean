@@ -449,6 +449,18 @@ architectures, two names with an underscore and unused premises. The successor
 the changed block of the path audit ran again. The module audit now needs about
 16 GB of memory.
 
+**What ran on the tenth round, which adds btcd's ConnectTip on RV64, the first
+libsecp256k1 proofs and btcd's coin cache (`5e9a08959`).** The full library
+build and all test modules (19,288 jobs), the linter on `Tests`, the comparison
+of the Lean images with the four pinned binaries, the SpendCheck, EngineCheck,
+CoreSpendCheck, CoreCheck and BarrierCheck replays, the original btcd replay,
+both sets of negative controls and all nine parts of the path audit. The module
+audit rejected two recursive inductive predicates, and the linter on `BtcLean`
+found 32 items: generated definitions without a documentation string and unused
+premises. The successor `5c219fd52` fixes them. There the full build, the module
+audit, the linter and the changed block of the path audit ran again. The module
+audit runs in batches and needs about 3 GB of memory.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
