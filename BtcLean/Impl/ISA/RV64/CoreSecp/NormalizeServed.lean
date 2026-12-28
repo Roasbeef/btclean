@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreSecp.Normalize
 import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
+import BtcLean.Impl.ISA.RV64.CoreSecp.Normalize
 
 /-!
   # The signature normalizer of the spend theorems runs its linked code

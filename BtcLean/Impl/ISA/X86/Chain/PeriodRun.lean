@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.Slots
 import BtcLean.Impl.ISA.RV64.Chain.Go.HashKey
 import BtcLean.Impl.ISA.RV64.Chain.Go.Pool
+import BtcLean.Impl.ISA.RV64.Chain.Go.Slots
 import BtcLean.Impl.ISA.X86.Chain.Go.Midway
 import BtcLean.Impl.ISA.X86.Chain.PeriodFacts
 import BtcLean.Impl.ISA.X86.Chain.VoteCode

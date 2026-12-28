@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentAMD64
-import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 import BtcLean.Impl.ISA.X86.Chain.Go.Program
 
 /-!

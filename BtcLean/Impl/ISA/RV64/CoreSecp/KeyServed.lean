@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldNormalize
 import BtcLean.Impl.ISA.RV64.CoreSecp.PubkeyParse
-import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 
 /-!
   # The public key parser of the spend theorems runs its linked code

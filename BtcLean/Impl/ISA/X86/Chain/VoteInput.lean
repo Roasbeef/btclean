@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Chain.Go.InputCode
 import BtcLean.Impl.ISA.RV64.Chain.Go.Given
+import BtcLean.Impl.ISA.RV64.Chain.Go.InputCode
 import BtcLean.Impl.ISA.X86.Chain.VoteCode
 
 /-!

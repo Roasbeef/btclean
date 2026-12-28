@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreSecp.ParseCompact
 import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
+import BtcLean.Impl.ISA.RV64.CoreSecp.ParseCompact
 
 /-!
   # The compact signature parser of the spend theorems runs its linked code

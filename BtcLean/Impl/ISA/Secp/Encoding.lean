@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Secp.Parse
-import BtcLean.Impl.ISA.Symbolic.Number
 import BtcLean.Impl.ISA.ShaReply
+import BtcLean.Impl.ISA.Symbolic.Number
 
 /-!
   # The bytes of a signature object

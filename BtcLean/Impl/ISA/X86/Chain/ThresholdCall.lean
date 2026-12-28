@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentAMD64
-import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 import BtcLean.Impl.ISA.RV64.Chain.Go.CheckerAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.WindowAt
+import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 import BtcLean.Impl.ISA.X86.Chain.Go.ChainAt
 import BtcLean.Impl.ISA.X86.Chain.Go.ForkAt
 

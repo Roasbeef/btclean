@@ -1,13 +1,13 @@
-import BtcLean.Impl.ISA.X86.Chain.Go.QuietMove
 import BtcLean.Impl.ISA.X86.Chain.BtcdGlobals
 import BtcLean.Impl.ISA.X86.Chain.BtcdTables
 import BtcLean.Impl.ISA.X86.Chain.BtcdTypes
-import BtcLean.Impl.ISA.X86.Chain.VoteTables
 import BtcLean.Impl.ISA.X86.Chain.Go.BigArithmetic
 import BtcLean.Impl.ISA.X86.Chain.Go.BigLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.HashLibrary
 import BtcLean.Impl.ISA.X86.Chain.Go.IndexLibrary
+import BtcLean.Impl.ISA.X86.Chain.Go.QuietMove
 import BtcLean.Impl.ISA.X86.Chain.Go.SortLibrary
+import BtcLean.Impl.ISA.X86.Chain.VoteTables
 
 /-!
   # What the questions about a soft fork need on x86-64

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.PeriodCall
-import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 import BtcLean.Impl.ISA.X86.Chain.Go.Logger
+import BtcLean.Impl.ISA.X86.Chain.Go.Runtime
 import BtcLean.Impl.ISA.X86.Chain.LogTypes
 import BtcLean.Impl.ISA.X86.Chain.StepCall
 import BtcLean.Impl.ISA.X86.Chain.VoteCode

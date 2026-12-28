@@ -3,10 +3,10 @@ import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptGrow
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptParent
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
-import BtcLean.Impl.ISA.X86.Chain.VoteCode
-import BtcLean.Impl.ISA.X86.Chain.VoteLibs
 import BtcLean.Impl.ISA.X86.Chain.Go.Freeze
 import BtcLean.Impl.ISA.X86.Chain.Go.HashWords
+import BtcLean.Impl.ISA.X86.Chain.VoteCode
+import BtcLean.Impl.ISA.X86.Chain.VoteLibs
 
 /-!
   # The median time past for a soft fork in btcd on x86-64
