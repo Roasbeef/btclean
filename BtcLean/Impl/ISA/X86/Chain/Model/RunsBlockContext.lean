@@ -45,8 +45,8 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
         (Returned G ⟨btcdAMD64BlockContextBase, r, f, m, fs⟩
           ([(r 4 + 8#64, 32), (r 0 + 240#64, 16)] ++ boxCells bs) (contextCost G b.txs.val)
             fun q heap => BlockContextOutcome
-              (ContextVerdict P fast false (.onTop (h' :: l) b.header) true (· = .none)) fast
-              (BodyContext b (l.length + 1)
+              (ContextVerdict P fast false (.onTop (h' :: l) b.header) true (· = .none))
+              (ContextRules fast b (l.length + 1)
                 (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
                 P.version.bip34Height segwit)
               (∃ new, NewCaches G.base m [] bs b.txs.val new heap) (q 0)) := by
@@ -79,7 +79,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
   simp only [reduceIte, Nat.reduceEqDiff] at r0 r3 r1 r7
   have rest := call.rest
   rw [start] at rest
-  obtain ⟨chain, o, at_, net, versions, shown, own, none⟩ :=
+  obtain ⟨chain, o, at_, net, versions, shown, own, none, sig⟩ :=
     rest.chainPart even pos few usable small
   rw [← r0] at at_
   subst at_
@@ -89,6 +89,8 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
     ⟨r1 ▸ near_chain low chain.1, (ite_eq_right (by cases ·)).symm⟩
   have net := near_network (serve := fun pc => (table.lookup pc).getD id) low net
   have shown := near_shown near own shown
+  have unsigned : Unsigned simple S (r 0) :=
+    ⟨near_shown near sig.own sig.shown, sig.own, sig.nil⟩
   have box := call.box
   have links := call.links
   rw [← r3] at box links
@@ -108,7 +110,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
     cases fast <;> rfl
   have result := leads_blockContext (f := f) (fs := fs) call.contextLibs call.contextCode
     call.logger (simple_deployment one) (simple_deployment two) ready call.args box links
-    (by omega) call.caches txs base call.null chain flags net versions checks
+    (by omega) call.caches txs base call.null chain flags net unsigned versions checks
     (clear _ fun x hit => ?_) (clear _ fun x hit => ?_) some bounds valid fixed
   · exact ⟨simple, S, r, S.start, bs, net, box, chain, r7, result⟩
   · have hit : (x - (r 0 + 240#64)).toNat < 8 := hit

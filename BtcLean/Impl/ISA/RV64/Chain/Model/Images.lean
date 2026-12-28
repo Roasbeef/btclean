@@ -206,7 +206,7 @@ def infoMethod : Word × Array (BitVec 8) := (0x5f0890#64, Pinned.words [0x2bda4
 abbrev traceFunction : Word := 0x0e000800#64
 
 /-- The entry for `Tracef` in the table of the methods of a logger. -/
-def traceMethod : Word × Array (BitVec 8) := (0x5de5d0#64, Pinned.words [traceFunction])
+def traceMethod : Word × Array (BitVec 8) := (0x5f08b0#64, Pinned.words [traceFunction])
 
 /-- The entry for `Update` in the table of the methods of a database. -/
 def updateMethod : Word × Array (BitVec 8) := (0x5edb98#64, Pinned.words [0x34bfc0#64])

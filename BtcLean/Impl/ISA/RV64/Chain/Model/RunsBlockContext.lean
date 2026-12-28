@@ -31,7 +31,7 @@ def chainPart (a : Nat) (l : List BlockHeader) (P : HeaderChainParams) : List (B
 
 /-- The offset of the BlockChain. -/
 def behindChain (l : List BlockHeader) (p : PowParams) : Nat :=
-  256 * l.length + (200 + 8 * digits p.powLimit)
+  256 * l.length + (224 + 8 * digits p.powLimit)
 
 /-- The number of the bytes. -/
 theorem chainPart_length (few : l.length ≤ 4000) :
@@ -40,7 +40,8 @@ theorem chainPart_length (few : l.length ≤ 4000) :
     le_length, chainBytes_length (show l.length ≤ 4096 by omega)]
   omega
 
-/-- The bytes give all of these objects. The BlockChain has no checkpoints. -/
+/-- The bytes give all of these objects. The BlockChain has no checkpoints, and its network
+has no signet challenge. -/
 theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 8 = 0)
     (pos : 0 < a) (few : l.length < 4000) (usable : Usable P.pow)
     (small : P.version.bip34Height < 2 ^ 31 ∧ P.version.bip66Height < 2 ^ 31 ∧
@@ -50,7 +51,7 @@ theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 
         NetworkAt simple S o P.pow ∧
         VersionsAt S (readLE S.start (o + 48#64) 8) P.version ∧
         Shown simple.p.readable 8 (o + 8#64, 8) ∧ Within S.I (o + 8#64, 8) ∧
-        readLE S.start (o + 8#64) 8 = 0#64 := by
+        readLE S.start (o + 8#64) 8 = 0#64 ∧ Unsigned simple S o := by
   have few' : (h' :: l).length ≤ 4096 := by
     rw [List.length_cons]
     omega
@@ -63,7 +64,8 @@ theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 
   rw [tip, ite_eq_right (by cases ·), List.length_cons, Nat.add_sub_cancel] at chain
   rw [Nat.add_assoc a, ← behindChain] at object
   have offset : behindChain (h' :: l) P.pow =
-      256 * (l.length + 1) + (200 + 8 * digits P.pow.powLimit) := rfl
+      256 * (l.length + 1) + (224 + 8 * digits P.pow.powLimit) := by
+    rw [behindChain, List.length_cons]
   rw [List.length_cons] at params object
   have net := object.object (serve := fun pc => (table.lookup pc).getD id)
     (by omega) (by omega) usable.small usable.some
@@ -73,7 +75,23 @@ theorem Holds.chainPart (at_ : Holds S a (chainPart a (h' :: l) P)) (even : a % 
       (le 8 0 ++ (le 8 0 ++ le 32 0)) := object.left
   have none := zeros.right.left
   rw [le_length] at link none
-  refine ⟨⟨chain, (ite_eq_right (by cases ·)).symm⟩, _, rfl, net, ?_, ?_, ?_, ?_⟩
+  have head : Holds S (a + 256 * (l.length + 1)) (le 80 0 ++ (le 8 0 ++ le 16 0)) := by
+    have : le 104 0 = le 80 0 ++ (le 8 0 ++ le 16 0) := by decide
+    rw [← this]
+    exact params.left
+  have challenge := head.right.left
+  rw [le_length] at challenge
+  have at_challenge : readLE S.start (BitVec.ofNat 64 (a + behindChain (h' :: l) P.pow) + 48#64) 8
+      + 80#64 = BitVec.ofNat 64 (a + 256 * (l.length + 1) + 80) := by
+    rw [← BitVec.ofNat_add, link, ← BitVec.ofNat_add]
+  refine ⟨⟨chain, (ite_eq_right (by cases ·)).symm⟩, _, rfl, net, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 4
+  · rw [at_challenge]
+    exact challenge.shown (by omega) (by simp)
+  · rw [at_challenge]
+    exact challenge.within (by simp)
+  · rw [at_challenge]
+    exact challenge.number (by decide) (by decide)
   all_goals rw [← BitVec.ofNat_add]
   · rw [link]
     exact params.versions small
@@ -120,8 +138,8 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
         (Returned G ⟨btcdRV64BlockContextBase, r, m⟩
           ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) (contextCost G b.txs.val)
             fun q heap => BlockContextOutcome
-              (ContextVerdict P fast false (.onTop (h' :: l) b.header) true (· = .none)) fast
-              (BodyContext b (l.length + 1)
+              (ContextVerdict P fast false (.onTop (h' :: l) b.header) true (· = .none))
+              (ContextRules fast b (l.length + 1)
                 (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
                 P.version.bip34Height segwit)
               (∃ new, NewCaches G m [] bs b.txs.val new heap) (q 10)) := by
@@ -155,7 +173,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
   simp only [reduceIte, Nat.reduceEqDiff] at r10 r11 r12 r13
   have rest := call.rest
   rw [start] at rest
-  obtain ⟨chain, o, at_, net, versions, shown, own, none⟩ :=
+  obtain ⟨chain, o, at_, net, versions, shown, own, none, unsigned⟩ :=
     rest.chainPart even pos few usable small
   rw [← r10] at at_
   subst at_
@@ -179,7 +197,7 @@ theorem runs_blockContext (P : HeaderChainParams) (usable : Usable P.pow)
     cases fast <;> rfl
   have result := leads_blockContext call.contextLibs call.contextCode call.logger
     (simple_deployment one) (simple_deployment two) ready call.args box links (by omega) call.caches
-    txs base call.null chain flags net versions checks (clear _ fun x hit => ?_)
+    txs base call.null chain flags net unsigned versions checks (clear _ fun x hit => ?_)
     (clear _ fun x hit => ?_) some bounds valid fixed
   · exact ⟨simple, S, r, S.start, bs, net, box, chain, r13, result⟩
   · have hit : (x - (r 10 + 240#64)).toNat < 8 := hit
