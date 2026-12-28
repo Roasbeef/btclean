@@ -20576,6 +20576,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.cache_spends
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.cache_adds
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_applyUndo
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setBestBlock
 #assert_axioms BtcLean.UtxoSet.disconnectTxs_applyTxsCore
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_addCoins
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_updateCoins

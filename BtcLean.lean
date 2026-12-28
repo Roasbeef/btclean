@@ -671,6 +671,9 @@ import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckWitness
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsContextualCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.TreeLive
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.ApplyTxInUndo
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.SetBestBlock
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.UndoData
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.UndoRow
 import BtcLean.Impl.ISA.X86.Chain.EraseFrame
 import BtcLean.Impl.ISA.X86.Chain.EraseRoom
 import BtcLean.Impl.ISA.X86.Chain.HashPairs

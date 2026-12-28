@@ -351,6 +351,7 @@ state the same as on RV64.
 | `AddCoins`, given `AddCoin` | Core x86-64 | [`leads_addCoins`](../BtcLean/Impl/ISA/X86/Chain/Coins/AddCoins.lean) |
 | `UpdateCoins`, given `AddCoin` and `SpendCoin` | Core x86-64 | [`leads_updateCoins`](../BtcLean/Impl/ISA/X86/Chain/Coins/UpdateCoins.lean) |
 | `ApplyTxInUndo`, given `FetchCoin` and `AddCoin` | Core x86-64 | [`leads_applyUndo`](../BtcLean/Impl/ISA/X86/Chain/Disconnect/ApplyTxInUndo.lean) |
+| `CCoinsViewCache::SetBestBlock` | Core x86-64 | [`leads_setBestBlock`](../BtcLean/Impl/ISA/X86/Chain/Disconnect/SetBestBlock.lean) |
 | `CCoinsViewCache::FetchCoin` of the concrete cache, as its callers need it | Core x86-64 | [`cache_fetches`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/CacheCalls.lean) |
 | `CCoinsViewCache::AccessCoin` of the concrete cache, as its callers need it | Core x86-64 | [`cache_accesses`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/CacheCalls.lean) |
 | `CCoinsViewCache::SpendCoin` of the concrete cache, as its callers need it | Core x86-64 | [`cache_spends`](../BtcLean/Impl/ISA/X86/Chain/Coins/Table/CacheCalls.lean) |
