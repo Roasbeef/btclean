@@ -56,16 +56,16 @@ def constants : List (Word × Array (BitVec 8)) := [
 
 /-- The errors `ErrShortBuffer`, `EOF` and `ErrUnexpectedEOF`. -/
 def errorVars : Word × Array (BitVec 8) :=
-  (0xa5e950#64, Pinned.words [errorStringTable, 0, errorStringTable, 0, errorStringTable, 0])
+  (0xa6e960#64, Pinned.words [errorStringTable, 0, errorStringTable, 0, errorStringTable, 0])
 
 /-- The variables. The errors have no text here. -/
 def globals : List (Word × Array (BitVec 8)) := [
-  zone, guard, errorVars, (0xa5ec20#64, Pinned.words [errorStringTable, 0]),
-  (0xa5ec30#64, Pinned.words [0x5c03a4#64, 77#64]),
-  (0xa77600#64, Pinned.words [messageErrorTable, 0]),
-  (0xa12de0#64, Pinned.words ((List.range 4).map fun i => BitVec.ofNat 64 (chunkSize i))),
-  (0xa78220#64, Pinned.words ((List.range 4).map poolAt)), blank (poolAt 0) 256,
-  blank bufferChannel 8, blank 0x5a46fd#64 34, blank 0x5a6c62#64 36, blank 0x5931f1#64 19]
+  zone, guard, errorVars, (0xa6ec30#64, Pinned.words [errorStringTable, 0]),
+  (0xa6ec40#64, Pinned.words [0x5c03a4#64, 77#64]),
+  (0xa877c0#64, Pinned.words [messageErrorTable, 0]),
+  (0xa22de0#64, Pinned.words ((List.range 4).map fun i => BitVec.ofNat 64 (chunkSize i))),
+  (0xa88420#64, Pinned.words ((List.range 4).map poolAt)), blank (poolAt 0) 256,
+  blank bufferChannel 8, blank 0x5b6276#64 34, blank 0x5b8821#64 36, blank 0x5a4c8b#64 19]
 
 /-- All ranges of the memory. The input lies behind them. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
@@ -179,11 +179,11 @@ private theorem blank_own (small : bytes.size ≤ 0x100000) {a : Word} {n : Nat}
 /-- The names of the fields are loaded. -/
 theorem names_loaded (small : bytes.size ≤ 0x100000) :
     FieldNames reading (given (parts bytes)) where
-  input := blank_own small (a := 0x5a46fd#64) (n := 34) (item (i := 28) rfl)
+  input := blank_own small (a := 0x5b6276#64) (n := 34) (item (i := 28) rfl)
   input_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  output := blank_own small (a := 0x5a6c62#64) (n := 36) (item (i := 29) rfl)
+  output := blank_own small (a := 0x5b8821#64) (n := 36) (item (i := 29) rfl)
   output_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  item := blank_own small (a := 0x5931f1#64) (n := 19) (item (i := 30) rfl)
+  item := blank_own small (a := 0x5a4c8b#64) (n := 19) (item (i := 30) rfl)
   item_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
 
 private theorem word (small : bytes.size ≤ 0x100000) {a : Word} {l : List Word}
@@ -196,41 +196,41 @@ theorem globals_loaded (small : bytes.size ≤ 0x100000) :
     ReadGlobals reading (given (parts bytes)) where
   errors_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   errors_own := (constant (t := errorVars) small (item (i := 20) rfl)).own
-  eof := word small (a := 0xa5e950#64) (item (i := 20) rfl) (i := 2) (by decide)
-  unexpected := word small (a := 0xa5e950#64) (item (i := 20) rfl) (i := 4) (by decide)
+  eof := word small (a := 0xa6e960#64) (item (i := 20) rfl) (i := 2) (by decide)
+  unexpected := word small (a := 0xa6e960#64) (item (i := 20) rfl) (i := 4) (by decide)
   format_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  format_own := (constant (t := (0xa5ec30#64, Pinned.words [0x5c03a4#64, 77#64])) small
+  format_own := (constant (t := (0xa6ec40#64, Pinned.words [0x5c03a4#64, 77#64])) small
     (item (i := 22) rfl)).own
-  format := word small (a := 0xa5ec30#64) (item (i := 22) rfl) (i := 0) (by decide)
-  format_len := word small (a := 0xa5ec30#64) (item (i := 22) rfl) (i := 1) (by decide)
+  format := word small (a := 0xa6ec40#64) (item (i := 22) rfl) (i := 0) (by decide)
+  format_len := word small (a := 0xa6ec40#64) (item (i := 22) rfl) (i := 1) (by decide)
   full_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  full_own := (constant (t := (0xa5ec20#64, Pinned.words [errorStringTable, 0])) small
+  full_own := (constant (t := (0xa6ec30#64, Pinned.words [errorStringTable, 0])) small
     (item (i := 21) rfl)).own
-  full := word small (a := 0xa5ec20#64) (item (i := 21) rfl) (i := 0) (by decide)
+  full := word small (a := 0xa6ec30#64) (item (i := 21) rfl) (i := 0) (by decide)
   zone_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   zone_own := (constant (t := zone) small (item (i := 18) rfl)).own
-  zone := word small (a := 0xa5d018#64) (item (i := 18) rfl) (i := 0) (by decide)
+  zone := word small (a := 0xa6d018#64) (item (i := 18) rfl) (i := 0) (by decide)
   superfluous_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  superfluous_own := (constant (t := (0xa77600#64, Pinned.words [messageErrorTable, 0])) small
+  superfluous_own := (constant (t := (0xa877c0#64, Pinned.words [messageErrorTable, 0])) small
     (item (i := 23) rfl)).own
-  superfluous := word small (a := 0xa77600#64) (item (i := 23) rfl) (i := 0) (by decide)
+  superfluous := word small (a := 0xa877c0#64) (item (i := 23) rfl) (i := 0) (by decide)
 
 /-- So do the tables of the pools. -/
 theorem pools_loaded (small : bytes.size ≤ 0x100000) :
     PoolGlobals reading (given (parts bytes)) poolAt where
   sizes_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  sizes_own := (constant (t := (0xa12de0#64,
+  sizes_own := (constant (t := (0xa22de0#64,
     Pinned.words ((List.range 4).map fun i => BitVec.ofNat 64 (chunkSize i)))) small
     (item (i := 24) rfl)).own
   sizes i lt := by
-    refine (word small (a := 0xa12de0#64) (item (i := 24) rfl) (i := i)
+    refine (word small (a := 0xa22de0#64) (item (i := 24) rfl) (i := i)
       (by simpa using lt)).trans ?_
     simp
   pools_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
-  pools_own := (constant (t := (0xa78220#64, Pinned.words ((List.range 4).map poolAt))) small
+  pools_own := (constant (t := (0xa88420#64, Pinned.words ((List.range 4).map poolAt))) small
     (item (i := 25) rfl)).own
   pools i lt := by
-    refine (word small (a := 0xa78220#64) (item (i := 25) rfl) (i := i)
+    refine (word small (a := 0xa88420#64) (item (i := 25) rfl) (i := i)
       (by simpa using lt)).trans ?_
     simp
   channel_shown i lt := by

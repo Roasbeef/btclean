@@ -138,47 +138,47 @@ def families : List (List CodeImage) :=
     block.map BtcdBlockContextAMD64.image]
 
 /-- The variable `time.Local`. -/
-def zone : Word × Array (BitVec 8) := (0xf97060#64, Pinned.words [localZone])
+def zone : Word × Array (BitVec 8) := (0xfac060#64, Pinned.words [localZone])
 
 /-- The variables for the integers 1 and 2 ^ 256 of the package `workmath`. -/
 def bigVars : Word × Array (BitVec 8) :=
-  (0xfb1118#64, Pinned.words [0x0e000000#64, 0x0e000028#64])
+  (0xfc62d0#64, Pinned.words [0x0e000000#64, 0x0e000028#64])
 
 /-- The table of the methods of the logger. -/
-abbrev logTable : Word := 0xb09880#64
+abbrev logTable : Word := 0xb17ba0#64
 
 /-- The variable `log` of the package `blockchain`. -/
-def logVar : Word × Array (BitVec 8) := (0xfb1620#64, Pinned.words [logTable, logObject])
+def logVar : Word × Array (BitVec 8) := (0xfc67d0#64, Pinned.words [logTable, logObject])
 
 /-- The entry for `Debugf` in the table of the methods of a logger. -/
-def logMethod : Word × Array (BitVec 8) := (0xb098b0#64, Pinned.words [0x77d420#64])
+def logMethod : Word × Array (BitVec 8) := (0xb17bd0#64, Pinned.words [0x780480#64])
 
 /-- The entry for `Infof` in this table. -/
-def infoMethod : Word × Array (BitVec 8) := (0xb098d0#64, Pinned.words [0x77d560#64])
+def infoMethod : Word × Array (BitVec 8) := (0xb17bf0#64, Pinned.words [0x7805c0#64])
 
 /-- The entry for `Update` in the table of the methods of a database. -/
-def updateMethod : Word × Array (BitVec 8) := (0xb04f50#64, Pinned.words [0x82d380#64])
+def updateMethod : Word × Array (BitVec 8) := (0xb13270#64, Pinned.words [0x835540#64])
 
 /-- The table of small numbers for the messages. -/
-def numbers : Word × Array (BitVec 8) := (0xaf5e00#64, (List.replicate 2048 0#8).toArray)
+def numbers : Word × Array (BitVec 8) := (0xb04068#64, (List.replicate 2048 0#8).toArray)
 
 /-- The limits for the messages. -/
-def limits : Word × Array (BitVec 8) := (0xaf8000#64, (List.replicate 1024 0#8).toArray)
+def limits : Word × Array (BitVec 8) := (0xb062c8#64, (List.replicate 1024 0#8).toArray)
 
 /-- The variable `zeroHash`. -/
-def zeroHash : Word × Array (BitVec 8) := (0xfd60e0#64, (List.replicate 32 0#8).toArray)
+def zeroHash : Word × Array (BitVec 8) := (0xfeb2e0#64, (List.replicate 32 0#8).toArray)
 
 /-- The variable that points to the opcode table of the package `txscript`. -/
-def opcodeVar : Word × Array (BitVec 8) := (0xfb0f08#64, Pinned.words [0xfaeb20#64])
+def opcodeVar : Word × Array (BitVec 8) := (0xfc60c8#64, Pinned.words [0xfc3ce0#64])
 
 /-- The bytes of this table. -/
 def opcodeTable : Word × Array (BitVec 8) :=
-  (0xfaeb20#64, ((List.range 8192).map fun k =>
+  (0xfc3ce0#64, ((List.range 8192).map fun k =>
     (btcdAMD64Opcodes[k / 32]! >>> (8 * (k % 32))).truncate 8).toArray)
 
 /-- The variable `WitnessMagicBytes` of the package `blockchain`. -/
 def magicVar : Word × Array (BitVec 8) :=
-  (0xf9bae0#64, Pinned.words [0xf4ae8c#64, 6#64, 6#64])
+  (0xfb0b00#64, Pinned.words [0xf4ae8c#64, 6#64, 6#64])
 
 /-- The bytes of this variable. -/
 def magicText : Word × Array (BitVec 8) :=
@@ -373,21 +373,21 @@ theorem globals_loaded (small : bytes.size ≤ 0x100000) :
     BtcdGlobals (program serve) (given (parts bytes)) := by
   have zone_ := item small (t := zone) (i := 11) rfl
   have vars := item small (t := bigVars) (i := 13) rfl
-  have one := (vars.part (a := 0xfb1118#64) 0 (piece := Pinned.words [0x0e000000#64])
+  have one := (vars.part (a := 0xfc62d0#64) 0 (piece := Pinned.words [0x0e000000#64])
     (by decide +kernel) (by decide +kernel)).own
-  have most := (vars.part (a := 0xfb1118#64) 8 (piece := Pinned.words [0x0e000028#64])
+  have most := (vars.part (a := 0xfc62d0#64) 8 (piece := Pinned.words [0x0e000028#64])
     (by decide +kernel) (by decide +kernel)).own
   exact {
-    zone_shown := near_shown (near small) (s := (0xf97060#64, 8)) zone_.own
+    zone_shown := near_shown (near small) (s := (0xfac060#64, 8)) zone_.own
       ⟨by decide, by decide, fun _ _ => trivial⟩
     zone_own := zone_.own
     zone := Pinned.read_words (l := [localZone]) zone_.mapped (i := 0) (by decide)
-    one := ⟨_, _, _, _, near_shown (near small) (s := (0xfb1118#64, 8)) one
+    one := ⟨_, _, _, _, near_shown (near small) (s := (0xfc62d0#64, 8)) one
         ⟨by decide, by decide, fun _ _ => trivial⟩, one,
       Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64]) vars.mapped (i := 0) (by decide),
       near_big (near small) ((ints small).left.big (serve := fun _ t => t) (by decide)
         (by decide))⟩
-    most := ⟨_, _, _, _, near_shown (near small) (s := (0xfb1120#64, 8)) most
+    most := ⟨_, _, _, _, near_shown (near small) (s := (0xfc62d8#64, 8)) most
         ⟨by decide, by decide, fun _ _ => trivial⟩, most,
       Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64]) vars.mapped (i := 1) (by decide),
       near_big (near small) ((ints small).right.big (serve := fun _ t => t) (by decide +kernel)
@@ -451,13 +451,13 @@ theorem builderTypes_loaded (small : bytes.size ≤ 0x100000) :
   builder := item small (i := 40) rfl
 
 private theorem numbers_own (small : bytes.size ≤ 0x100000) :
-    Within (given (parts bytes)).I (0xaf5e00#64, 2048) := by
+    Within (given (parts bytes)).I (0xb04068#64, 2048) := by
   have := (item small (t := numbers) (i := 25) rfl).own
   rwa [show numbers.2.size = 2048 by
     rw [numbers, List.size_toArray, List.length_replicate]] at this
 
 private theorem limits_own (small : bytes.size ≤ 0x100000) :
-    Within (given (parts bytes)).I (0xaf8000#64, 1024) := by
+    Within (given (parts bytes)).I (0xb062c8#64, 1024) := by
   have := (item small (t := limits) (i := 26) rfl).own
   rwa [show limits.2.size = 1024 by
     rw [limits, List.size_toArray, List.length_replicate]] at this
@@ -480,7 +480,7 @@ theorem blockGlobals_loaded (small : bytes.size ≤ 0x100000) :
     interval_cases j <;> rfl
 
 private theorem table_own (small : bytes.size ≤ 0x100000) :
-    Within (given (parts bytes)).I (0xfaeb20#64, 8192) := by
+    Within (given (parts bytes)).I (0xfc3ce0#64, 8192) := by
   have := (item small (t := opcodeTable) (i := 35) rfl).own
   rwa [show opcodeTable.2.size = 8192 by simp [opcodeTable]] at this
 
@@ -490,7 +490,7 @@ theorem opcodes_loaded (small : bytes.size ≤ 0x100000) :
   slot_shown := near_shown (near small) (item small (t := opcodeVar) (i := 34) rfl).own
     ⟨by decide, by decide, fun _ _ => trivial⟩
   slot_own := (item small (t := opcodeVar) (i := 34) rfl).own
-  slot := Pinned.read_words (l := [0xfaeb20#64])
+  slot := Pinned.read_words (l := [0xfc3ce0#64])
     (item small (t := opcodeVar) (i := 34) rfl).mapped (i := 0) (by decide)
   shown := near_shown (near small) (table_own small) ⟨by decide, by decide, fun _ _ => trivial⟩
   own := table_own small
@@ -514,7 +514,7 @@ theorem magic_loaded (small : bytes.size ≤ 0x100000) :
   have var := item small (t := magicVar) (i := 37) rfl
   have held := item small (t := magicText) (i := 38) rfl
   exact {
-    shown := near_shown (near small) (s := (0xf9bae0#64, 24)) var.own
+    shown := near_shown (near small) (s := (0xfb0b00#64, 24)) var.own
       ⟨by decide, by decide, fun _ _ => trivial⟩
     own := var.own
     data := Pinned.read_words (l := [0xf4ae8c#64, 6#64, 6#64]) var.mapped (i := 0) (by decide)

@@ -355,7 +355,7 @@ BtcdSizesRV64	btcdRV64	BlockWeight	github.com/btcsuite/btcd/blockchain.GetBlockW
 BtcdSanityRV64	btcdRV64	TxSanity	github.com/btcsuite/btcd/blockchain.CheckTransactionSanity	-	-
 BtcdSanityRV64	btcdRV64	BlockSanity	github.com/btcsuite/btcd/blockchain.checkBlockSanity	-	-
 BtcdSanityRV64	btcdRV64	RuleErrorType	-	0x52c600	48
-BtcdSanityRV64	btcdRV64	Limits	-	0x5e2ae8	1192
+BtcdSanityRV64	btcdRV64	Limits	-	0x5e2ae8	1200
 BtcdSanityRV64	btcdRV64	ScriptLimits	-	0x5e0838	1008
 BtcdSanityRV64	btcdRV64	ConvTnoptrJump	runtime.convTnoptr-tramp1	-	-
 BtcdWorkAMD64	btcdAMD64	HashToBig	github.com/btcsuite/btcd/blockchain/internal/workmath.HashToBig	-	-

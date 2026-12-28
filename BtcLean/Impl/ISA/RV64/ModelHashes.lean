@@ -152,11 +152,11 @@ theorem hash_program (h : Based m) : HashProgram shared m where
     flag := low_shown (by unfold Low; decide) (by decide)
     flagFixed := kept_low (by unfold Low; decide)
     off := by
-      have zero := h.loaded _ (field_mem (s := .image 0xa9b7d3 #[0]) (by simp [fields])) 0
+      have zero := h.loaded _ (field_mem (s := .image 0xaab9f3 #[0]) (by simp [fields])) 0
         (by decide)
-      have zero : m 0xa9b7d3 = 0 := (congrArg m (BitVec.add_zero _)).symm.trans zero
+      have zero : m 0xaab9f3 = 0 := (congrArg m (BitVec.add_zero _)).symm.trans zero
       simp only [readLE]
-      rw [show (0xa9b7d3#64 + BitVec.ofNat 64 0 : Word) = 0xa9b7d3 from rfl, zero]
+      rw [show (0xaab9f3#64 + BitVec.ofNat 64 0 : Word) = 0xaab9f3 from rfl, zero]
       rfl }
 
 end BtcLean.Impl.ISA.RV64.Model

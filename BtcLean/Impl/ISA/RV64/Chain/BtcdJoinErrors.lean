@@ -44,8 +44,8 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have rt := lib.rt
   have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
   have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.gl.limitsShown
   replace now := now.input limits
   replace others := others.input limits
   have still := now.world.still
@@ -60,7 +60,7 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have was := others
   have able := now.able
   go_run
-  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5e2ae8#64, 1192)] 2 with q₂ heap
+  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5e2ae8#64, 1200)] 2 with q₂ heap
     ⟨short, text, own⟩
   · go_prints
   · go_prints

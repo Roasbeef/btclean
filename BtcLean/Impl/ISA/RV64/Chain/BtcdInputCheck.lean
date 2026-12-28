@@ -66,8 +66,8 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
     coins⟩ := state
   obtain ⟨back, tx_, number, view, params, map⟩ := kept
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.gl.limitsShown
   have max : readLE S.start 0x5e2b40#64 8 = 2100000000000000#64 :=
     gl.gl.limits.read 88 8 2100000000000000 (by decide)
   have money : maxMoney = 2100000000000000 := by decide

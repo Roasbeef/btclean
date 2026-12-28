@@ -109,8 +109,8 @@ theorem inputError_value (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have rt := lib.rt
   have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.gl.limitsShown
   replace now := now.input limits
   replace pool := pool.input limits
   xgo_resume 336
@@ -124,7 +124,7 @@ theorem inputError_value (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have was := pool
   have able := now.able
   xgo_run
-  xgo_keep pool lib.errors.sprintf _ _ _ _ _ [(q₁ 0, 8), (0xaf8000#64, 1024)] 2
+  xgo_keep pool lib.errors.sprintf _ _ _ _ _ [(q₁ 0, 8), (0xb062c8#64, 1024)] 2
     with q₂ heap ⟨short, made', text⟩
   · change Shown (reads G.p) 8 (_, 32)
     region
@@ -157,8 +157,8 @@ theorem inputError_sum (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have rt := lib.rt
   have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.gl.limitsShown
   replace now := now.input limits
   replace pool := pool.input limits
   xgo_resume 336
@@ -172,7 +172,7 @@ theorem inputError_sum (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have was := pool
   have able := now.able
   xgo_run
-  xgo_keep pool lib.errors.sprintf _ _ _ _ _ [(q₁ 0, 8), (0xaf8000#64, 1024)] 2
+  xgo_keep pool lib.errors.sprintf _ _ _ _ _ [(q₁ 0, 8), (0xb062c8#64, 1024)] 2
     with q₂ heap ⟨short, made', text⟩
   · change Shown (reads G.p) 8 (_, 32)
     region

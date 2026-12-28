@@ -66,8 +66,8 @@ theorem blockError_size (rt : Runtime G) (gl : Globals G S) (room : SanityRoom G
   intro more q heap f g fs st
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   sanity_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -76,7 +76,7 @@ theorem blockError_size (rt : Runtime G) (gl : Globals G S) (room : SanityRoom G
   xgo_run
   xgo_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -91,8 +91,8 @@ theorem blockError_count (rt : Runtime G) (gl : Globals G S) (room : SanityRoom 
   intro more q heap f g fs st
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   sanity_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -101,7 +101,7 @@ theorem blockError_count (rt : Runtime G) (gl : Globals G S) (room : SanityRoom 
   xgo_run
   xgo_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -138,8 +138,8 @@ theorem blockError_sigOps (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
   intro more q heap f g fs st
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   sanity_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -148,7 +148,7 @@ theorem blockError_sigOps (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
   xgo_run
   xgo_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run

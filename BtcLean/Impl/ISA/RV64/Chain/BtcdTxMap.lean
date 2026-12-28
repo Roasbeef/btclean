@@ -53,8 +53,8 @@ theorem leads_txMap {post : Btcd.RiscV.State → Prop} {A : Activation}
   obtain ⟨now, jumps, code, top, thread, link, own, arg⟩ := st
   have still := now.world.still
   have skirts := now.skirts
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.limitsShown
   have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.limits.read 136 8 0x8080808080808080 (by decide)
   go_run
