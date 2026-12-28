@@ -29,8 +29,8 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S S' : Given} {H : HoldSi
 
 /-- The function returns, and the block belongs to the index. -/
 theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H.b H.i H.v g w)
-    (code : BestCode G C m) (parts : Linked G.p BtcdBlockRV64.image m) (deep : G.deep + 1168 ≤ d)
-    (deep' : C.deep + 656 ≤ d) (split : d + 288 ≤ depth)
+    (code : BestCode G C m) (parts : Linked G.p BtcdBlockRV64.image m) (deep : G.deep + 1176 ≤ d)
+    (deep' : C.deep + 664 ≤ d) (split : d + 288 ≤ depth)
     (next : HoldNext G H A old) (inputs : NewInputs G H.entry.mem S S' N)
     (run : HoldRun G V C S' ⟨A, old, ms', base, H.b, H.i, H.v, H.sp⟩ (joinFrame H) n s' t
       (C.after c'.chain).headers W' c' depth e q m)

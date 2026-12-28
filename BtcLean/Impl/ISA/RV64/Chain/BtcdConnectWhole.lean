@@ -36,7 +36,7 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     (locks : Linked G.p BtcdLockRV64.image m) (index : Linked G.p BtcdIndexRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
     (starts : Linked G.p SwitchPart.image m) (checks : Linked G.p VerifyPart.image m)
-    (coinCode : Linked G.p C.code m) (deep : G.deep + 1168 ≤ depth) (deep' : C.deep + 656 ≤ depth)
+    (coinCode : Linked G.p C.code m) (deep : G.deep + 1176 ≤ depth) (deep' : C.deep + 664 ≤ depth)
     (ready : Ready G S u m (bestRanges u i v) s.ranges (depth + 288) cost)
     (able : ∀ r ∈ s.ranges, Able G S r)
     (spill : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 24)) (site : BestSite G S (u 10) i v)

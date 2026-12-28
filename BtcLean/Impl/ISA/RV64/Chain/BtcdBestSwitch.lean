@@ -57,7 +57,7 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (locks : Linked G.p BtcdLockRV64.image m) (index : Linked G.p BtcdIndexRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
     (starts : Linked G.p SwitchPart.image m) (checks : Linked G.p VerifyPart.image m)
-    (coinCode : Linked G.p C.code m) (deep : G.deep + 1168 ≤ depth) (deep' : C.deep + 656 ≤ depth)
+    (coinCode : Linked G.p C.code m) (deep : G.deep + 1176 ≤ depth) (deep' : C.deep + 664 ≤ depth)
     (chain : ChainAt G S (u 11) a) (fork : ForkAt S (u 11) a t l j) (pos : 0 < j)
     (two : 2 ≤ a.length) (above : j < a.length)
     (status : ∀ i < a.length, (back S (u 11) i + 112#64, 1) ∈ s.status)
@@ -120,7 +120,7 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
   rcases split with ⟨clean, rfl, rfl, rfl, rfl⟩ | ⟨k, low, known, rfl, rfl, rfl, rfl⟩
   · have one : (descend S t (l.length - j)).length = l.length - j := by simp [descend]
     have two : (climb S (u 11) (a.length - j)).length = a.length - j := length_climb _ _ _
-    refine ((leads_reorganize (T := T) (N := N) (d := depth - 656)
+    refine ((leads_reorganize (T := T) (N := N) (d := depth - 664)
       (sp := u 2 + 18446744073709551080#64) (b := bestLeft u) rt blocks lib
       coins undo types types' logs output logger jumps views starts checks coinCode locks index run
       open_ (by omega) (by omega) (by omega) use leave far cover own even r₁₀ r₁₁ r₁₂ lists

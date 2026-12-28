@@ -36,7 +36,7 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (code : Linked G.p C.code m) (locks : Linked G.p BtcdLockRV64.image m)
     (states : Linked G.p BtcdIndexRV64.image m)
     (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 248#64)
-    (split : d + 656 ≤ depth) (deep : G.deep + 512 ≤ d) (deep' : C.deep ≤ d)
+    (split : d + 664 ≤ depth) (deep : G.deep + 512 ≤ d) (deep' : C.deep ≤ d)
     (use : Covered [(sp + 256#64, 24)] f) (leave : Covered b f)
     (far : ∀ r ∈ b, Away r [(sp + 256#64, 24)])
     (cover : ∀ r ∈ f, ∀ x, Hits r x → ∃ u ∈ [(sp + 256#64, 24)] ++ b, Hits u x)

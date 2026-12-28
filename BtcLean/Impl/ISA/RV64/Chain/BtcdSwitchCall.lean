@@ -39,7 +39,7 @@ theorem leads_switchCall (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (code : Linked G.p C.code m) (locks : Linked G.p BtcdLockRV64.image m)
     (states : Linked G.p BtcdIndexRV64.image m)
     (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 248#64)
-    (split : d + 656 ≤ depth) (deep : G.deep + 512 ≤ d) (deep' : C.deep ≤ d)
+    (split : d + 664 ≤ depth) (deep : G.deep + 512 ≤ d) (deep' : C.deep ≤ d)
     (use : Covered [(sp + 256#64, 24)] f) (leave : Covered b f)
     (far : ∀ r ∈ b, Away r [(sp + 256#64, 24)])
     (spill : Owned G.p.readable G.p.writable 8 (sp + 256#64, 24))
@@ -88,7 +88,7 @@ theorem leads_switchCall (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
   go_run
   rw [ite_eq_left bound]
   go_run
-  refine ((leads_verify (H := H.inner sp b m) (sp := sp + 18446744073709551208#64)
+  refine ((leads_verify (H := H.inner sp b m) (sp := sp + 18446744073709551200#64)
     (b := [(sp, 8), (sp + 32#64, 216), (sp + 256#64, 24)]) (T := T) (N := N) rt blocks lib coins
       undo types jumps views parts code locks states (run.scratch lib coins ?_ ?_ ?_) ?_
       (Nat.le_refl _) deep deep' ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (lists.same ?_)

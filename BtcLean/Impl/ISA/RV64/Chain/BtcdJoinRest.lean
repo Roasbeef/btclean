@@ -38,8 +38,8 @@ set_option maxRecDepth 65536 in
 /-- The rest of the function. -/
 theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H.b H.i H.v g w)
     (code : BestCode G C m)
-    (joins : Linked G.p BtcdBlockRV64.image m) (deep : G.deep + 1168 ≤ d)
-    (deep' : C.deep + 656 ≤ d) (split : d + 288 ≤ depth)
+    (joins : Linked G.p BtcdBlockRV64.image m) (deep : G.deep + 1176 ≤ d)
+    (deep' : C.deep + 664 ≤ d) (split : d + 288 ≤ depth)
     (run : HoldRun G V C S H (joinFrame H) n s t (C.after c.chain).headers W c depth e q m)
     (slots : JoinSlots H.sp back' H.b x z m) (even : back'.toNat % 2 = 0)
     (frame : Owned G.p.readable G.p.writable 8 (H.sp, 136))

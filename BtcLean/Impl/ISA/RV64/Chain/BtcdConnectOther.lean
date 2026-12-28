@@ -34,7 +34,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
     (locks : Linked G.p BtcdLockRV64.image m) (index : Linked G.p BtcdIndexRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
     (starts : Linked G.p SwitchPart.image m) (checks : Linked G.p VerifyPart.image m)
-    (coinCode : Linked G.p C.code m) (deep : G.deep + 1168 ≤ depth) (deep' : C.deep + 656 ≤ depth)
+    (coinCode : Linked G.p C.code m) (deep : G.deep + 1176 ≤ depth) (deep' : C.deep + 664 ≤ depth)
     (choice : ChainChoice G C S s.status c.stored k W (u 11) t c.chain)
     (known : KnownAt G C S s.status c.stored k (u 11) (B :: bs)) (settled : c.ahead = none)
     (complete : ∀ l B, C.accepts (C.after l) B → C.exist (C.after l) B)
