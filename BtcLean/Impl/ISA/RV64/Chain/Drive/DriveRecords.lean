@@ -4,13 +4,10 @@ import BtcLean.Impl.ISA.RV64.Chain.Slices
 /-!
   # Core's `ActivateBestChain` on RV64 releases the list of connected blocks
 
-  UNFINISHED: Lean has not accepted this file. The last check ran for more than nine minutes without
-  a result and was stopped. `BtcLean.lean` does not import it. See `HANDOFF.md`.
-
   After a round of the loop, the list of connected blocks goes away. The program walks over its
   records of 24 bytes and gives the reference of each record back.
 
-  Claims, not checked yet:
+  Checked claims:
   * `leads_dropRecords`: after the walk, the program holds no reference to a block of the list.
 -/
 
@@ -32,6 +29,21 @@ theorem word_of_words {read : Word → Prop} {a : Word} {n o : Nat} (h : Shown r
   refine ⟨?_, (shown_slice h fit).read⟩
   have := h.aligned
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this ⊢
+  omega
+
+/-- The walk ends behind the last record. -/
+private theorem last_record {x : TipBlock} {xs : List TipBlock}
+    (count : i + (x :: xs).length = n) (small : 24 * n < 2 ^ 32)
+    (same : b + BitVec.ofNat 64 (24 * n) = b + (BitVec.ofNat 64 (24 * i) + 24#64)) : xs = [] := by
+  refine List.length_eq_zero_iff.mp ?_
+  rw [List.length_cons] at count
+  have wide : 24 * n < 2 ^ 64 := small.trans (by decide)
+  have fits : 24 * i + 24 < 2 ^ 64 := Nat.lt_of_le_of_lt
+    (by rw [← count]; clear small wide same; omega) wide
+  have eq := congrArg BitVec.toNat ((BitVec.add_right_inj b).mp same)
+  rw [show (24#64) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_add, BitVec.toNat_ofNat,
+    BitVec.toNat_ofNat, Nat.mod_eq_of_lt wide, Nat.mod_eq_of_lt fits] at eq
+  clear small wide fits same
   omega
 
 /-- The callee saved registers that the walk over the records does not change. -/
@@ -74,7 +86,8 @@ theorem leads_dropRecords (host : Host p lib cell m) (act : Linked p CoreActiveR
     refine leads_dropRecord (c := x.control) (cs := xs.map TipBlock.control) (s := s) (cell := cell)
       host act calls (ready.next (q := Btcd.RiscV.put u 8 x.control)
         (by simp [Btcd.RiscV.put_apply]))
-      (show M.holds s (x.control :: xs.map TipBlock.control) m from held) (by simp [Btcd.RiscV.put_apply]) (by simpa [Btcd.RiscV.put_apply] using threads)
+      (show M.holds s (x.control :: xs.map TipBlock.control) m from held)
+        (by simp [Btcd.RiscV.put_apply]) (by simpa [Btcd.RiscV.put_apply] using threads)
       (by simpa [Btcd.RiscV.put_apply] using one) fun q heap top saves alive stayed => ?_
     have top1 : q 2 = u 2 := top.trans (by simp [Btcd.RiscV.put_apply])
     have keeps : Keeps recordKept q u := fun n mem => by
@@ -92,16 +105,14 @@ theorem leads_dropRecords (host : Host p lib cell m) (act : Linked p CoreActiveR
     rv_run code1 670
     have step : BitVec.ofNat 64 (24 * i) + 24#64 = BitVec.ofNat 64 (24 * (i + 1)) := by
       rw [show 24 * (i + 1) = 24 * i + 24 from by omega, BitVec.ofNat_add]
-    have after : Keeps recordKept (Btcd.RiscV.put q 20 (b + (BitVec.ofNat 64 (24 * i) + 24#64))) u :=
+    have after : Keeps recordKept (Btcd.RiscV.put q 20 (b + (BitVec.ofNat 64 (24 * i) + 24#64))) u
+      :=
       fun n mem => by
         have other : n ≠ 20 := by rintro rfl; exact absurd mem (by decide)
         simp [Btcd.RiscV.put_apply, other, keeps n mem]
     have length : xs.length + 1 = (x :: xs).length := rfl
     refine leads_branch (fun same => ?_) fun more => ?_
-    · have none : xs = [] := by
-        have eq := congrArg BitVec.toNat ((BitVec.add_right_inj b).mp (step ▸ same))
-        simp only [BitVec.toNat_ofNat] at eq
-        exact List.length_eq_zero_iff.mp (by simp only [List.length_cons] at count; omega)
+    · have none : xs = [] := last_record count small same
       subst none
       exact next _ _ (by simpa [Btcd.RiscV.put_apply] using top1) after alive stayed1
     · have some' : xs ≠ [] := by

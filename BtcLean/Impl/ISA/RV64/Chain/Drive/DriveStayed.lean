@@ -58,7 +58,8 @@ theorem Grows.refl : Grows H S S m := fun _ _ gap => gap
 /-- A call of a function, as a fact about what stays. -/
 theorem drive_stayed (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (h : DriveDoes p lib H M s f r m [] extra post) (link : (r 1).toNat % 2 = 0)
-    (top : r 2 = sp) (k : ∀ q heap t, q 2 = sp → Keeps saved q r → Grows H (M.parts s) (M.parts t) m →
+    (top : r 2 = sp) (k : ∀ q heap t, q 2 = sp → Keeps saved q r → Grows H (M.parts s) (M.parts t)
+      m →
       (∀ a n, H.Owned m a n →
         Outer ((sp - 2097152#64, 2097152) :: (extra ++ M.parts s)) (a, n) → Copy m heap a a n) →
       (∀ a n, H.Owned m a n → Outer (M.parts s) (a, n) → H.Owned heap a n) →

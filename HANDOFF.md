@@ -26,32 +26,32 @@ yet.
 
 | File | State |
 | --- | --- |
-| `DrivePlace`, `DriveModel`, `DriveReady`, `DriveReads` | definitions, accepted by Lean |
-| `DriveCalls` | what the loop assumes about each function that it calls, accepted by Lean |
-| `DriveSaved`, `DriveStayed` | the stack frame and what calls leave alone, accepted by Lean |
-| `DriveDrop` | `leads_dropRecord`, giving one block reference back, accepted by Lean |
-| `DriveRecords` | `leads_dropRecords`, the walk over all records. **Not accepted**: the last check ran for more than nine minutes and was stopped |
+| `DrivePlace`, `DriveModel`, `DriveReady`, `DriveReads` | definitions |
+| `DriveCalls` | what the loop assumes about each function that it calls |
+| `DriveSaved`, `DriveStayed` | the stack frame and what calls leave alone |
+| `DriveDrop` | `leads_dropRecord`: one reference to a block goes back |
+| `DriveRecords` | `leads_dropRecords`: the walk over all records (642 to 670) |
 
-"Accepted" means that each file was checked on its own with `lean`. The linter, the module audit and
-the axiom audit have not run on them, and some lines are longer than 100 characters.
+`lake build BtcLean.Impl.ISA.RV64.Chain.Drive.DriveRecords` checks all of them and passes without
+warnings. `lake lint`, the module audit and `Tests/AxiomAudit.lean` do not cover them yet.
 
 ## Next
 
 The function starts at `0x2ec29c`. Offsets are from there, in bytes.
 
-1. Finish `DriveRecords` (642 to 670). The version before the case split after the first record took
-   about 5 seconds, so the slow step is in the last block, after `rv_run code1 670`. I have not
-   found out which one it is. Put `sorry` into the two cases in turn.
-2. The other release loop, with `_M_release` and `delete` (1058 to 1092), for the exits of the
+1. The other release loop, with `_M_release` and `delete` (1058 to 1092), for the exits of the
    inner loop.
-3. The calls of `BlockConnected` for each record (584 to 634).
-4. One round of the inner loop from 350: a new list, the search if S6 is zero, the test for the tip,
-   the step, 3, then 1 or 2, and the comparison with the first tip. Then induction on
+2. The calls of `BlockConnected` for each record (584 to 634).
+3. One round of the inner loop from 350: a new list, the search if S6 is zero, the test for the tip,
+   the step, the reports of 2, then `leads_dropRecords` or 1, and the comparison with the first tip. Then induction on
    `DriveModel.rank`, which falls in each step.
-5. The code after the inner loop (738 to 920) with the reports, and the outer loop from 200. Its
+4. The code after the inner loop (738 to 920) with the reports, and the outer loop from 200. Its
    rank falls too, since each round that goes on has made a step.
-6. The entry (0 to 198) and the return (from 1114).
-7. Imports in `BtcLean.lean`, `Tests/AxiomAudit.lean`, a row in `docs/block-validation.md`.
+5. The entry (0 to 198) and the return (from 1114).
+6. Imports in `BtcLean.lean`, `Tests/AxiomAudit.lean`, a row in `docs/block-validation.md`.
+
+`omega` hangs on goals with `2 ^ 64` next to `24 * n < 2 ^ 32`. Clear the bound first, as in
+`last_record` in `DriveRecords`.
 
 At the head of the inner loop S6 is zero or `best`, and after a step the word at SP+32 is `tip`.
 The planned result: if the function returns one, the tip is the candidate that the last search
@@ -69,6 +69,6 @@ chose, or there is no candidate, or the chain state is off, or the node was aske
   never hold, so this check matters.
 * `leads_invalidChain`: `noteLibrary` describes the log functions and `CheckForkWarningConditions`.
   They have no proofs here. Its premises have not been checked for the problem of #74 either, and
-  that has no issue yet.
+  that is [#77](https://github.com/Roasbeef/btclean/issues/77), together with the fields of `DriveCalls`.
 * `leads_activateStep`, `leads_connectTip`, `leads_disconnectTip`: the fields of `StepCalls`,
   `TipCalls` and the other structures that they name.

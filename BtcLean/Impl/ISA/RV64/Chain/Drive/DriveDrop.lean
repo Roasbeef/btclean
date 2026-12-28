@@ -43,7 +43,8 @@ theorem leads_dropRecord (host : Host p lib cell m) (act : Linked p CoreActiveRV
   refine drive_quiet (sp := u 2) host.keep (calls.gives
     (ready.next (by simp [Btcd.RiscV.put_apply])) held
     (by simp [Btcd.RiscV.put_apply]) (by simp [Btcd.RiscV.put_apply]))
-    (by simp [Btcd.RiscV.put_apply]) (by simp [Btcd.RiscV.put_apply]) fun q1 m1 t top1 saves1 grows1 stayed1 out => ?_
+    (by simp [Btcd.RiscV.put_apply]) (by simp [Btcd.RiscV.put_apply]) fun q1 m1 t top1 saves1
+      grows1 stayed1 out => ?_
   obtain ⟨rfl, dying, alive⟩ := out
   simp only [Btcd.RiscV.put_apply, Nat.reduceEqDiff, reduceIte]
   have top : q1 2 = u 2 := top1
@@ -88,7 +89,8 @@ theorem leads_dropRecord (host : Host p lib cell m) (act : Linked p CoreActiveRV
   rv_run code2
   have call2 := calls.weakens (r := Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put q2 11
     18446744073709551615#64) 10 (c + 52#64)) 1 3065510#64)
-    (ready.after stayed12 Grows.refl (by simp [Btcd.RiscV.put_apply, top'])) gone (by simp [Btcd.RiscV.put_apply])
+    (ready.after stayed12 Grows.refl (by simp [Btcd.RiscV.put_apply, top'])) gone
+      (by simp [Btcd.RiscV.put_apply])
     (by simp [Btcd.RiscV.put_apply])
   refine drive_quiet (sp := u 2) host.keep call2 (by simp [Btcd.RiscV.put_apply])
     (by simp [Btcd.RiscV.put_apply, top']) fun q3 m3 t3 top3 saves3 grows3 stayed3 out => ?_
