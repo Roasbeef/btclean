@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.BlockRules.CoinTable
   # The coins that btcd loads for a block
 
   In front of the checks of a block, btcd collects the outpoints of its inputs that are not in
-  the view yet. If the output comes from the block itself, btcd puts the outputs of that
-  transaction into the view instead.
+  the view yet. It skips the outputs of earlier transactions of the block, because the checks add
+  them to the view later.
 
   Checked claims:
   * `places_find`: the position that btcd finds for an id belongs to a transaction with this id.
@@ -27,23 +27,20 @@ number `i + 1`. -/
 def origin (txs : List Tx) (i : Nat) (o : OutPoint) : Option Tx :=
   (places txs o.txid).bind fun j => if j ≤ i then txs[j]? else none
 
-/-- btcd looks at one outpoint. The table is the view, and the list has the outpoints to load. -/
-def CoinTable.need (txs : List Tx) (height i : Nat) (x : CoinTable × List OutPoint)
-    (o : OutPoint) : CoinTable × List OutPoint :=
-  match origin txs i o with
-  | some tx => (x.1.putAll ⟨height, decide tx.Coinbase⟩ tx.body.creates, x.2)
-  | none => if (x.1 o).isSome then x else (x.1, x.2 ++ [o])
+/-- btcd looks at one outpoint. The list has the outpoints to load. It skips an outpoint of an
+earlier transaction of the block, and one for which the view has an entry. -/
+def CoinTable.need (t : CoinTable) (txs : List Tx) (i : Nat) (l : List OutPoint) (o : OutPoint) :
+    List OutPoint :=
+  if (origin txs i o).isSome ∨ (t o).isSome then l else l ++ [o]
 
 /-- btcd looks at the inputs of the transactions of the list. Each comes with its number. -/
-def CoinTable.needs (txs : List Tx) (height : Nat) (l : List (Tx × Nat))
-    (x : CoinTable × List OutPoint) : CoinTable × List OutPoint :=
-  l.foldl (fun x y => y.1.body.spends.foldl (CoinTable.need txs height y.2) x) x
+def CoinTable.needs (t : CoinTable) (txs : List Tx) (x : List (Tx × Nat)) (l : List OutPoint) :
+    List OutPoint :=
+  x.foldl (fun l y => y.1.body.spends.foldl (t.need txs y.2) l) l
 
-/-- The view and the outpoints to load for a block. The coinbase transaction has no coins to
-load. -/
-def CoinTable.needAll (t : CoinTable) (txs : List Tx) (height : Nat) :
-    CoinTable × List OutPoint :=
-  CoinTable.needs txs height txs.tail.zipIdx (t, [])
+/-- The outpoints to load for a block. The coinbase transaction has no coins to load. -/
+def CoinTable.needAll (t : CoinTable) (txs : List Tx) : List OutPoint :=
+  t.needs txs txs.tail.zipIdx []
 
 /-- The outpoints of a list for which the view has no entry. -/
 def CoinTable.missing (t : CoinTable) (os : List OutPoint) : List OutPoint :=
@@ -86,13 +83,11 @@ theorem places_find {txs : List Tx} {h : Hash256} {j : Nat} (at_ : places txs h 
   · exact ⟨tx, List.mem_zipIdx_iff_getElem?.mp mem, eq⟩
 
 /-- The list gets at most one more outpoint. -/
-theorem CoinTable.need_length (txs : List Tx) (height i : Nat) (x : CoinTable × List OutPoint)
-    (o : OutPoint) : (CoinTable.need txs height i x o).2.length ≤ x.2.length + 1 := by
+theorem CoinTable.need_length (t : CoinTable) (txs : List Tx) (i : Nat) (l : List OutPoint)
+    (o : OutPoint) : (t.need txs i l o).length ≤ l.length + 1 := by
   unfold need
   split
   · exact Nat.le_succ _
-  · split
-    · exact Nat.le_succ _
-    · simp
+  · simp
 
 end BtcLean.Impl.ISA.BlockRules
