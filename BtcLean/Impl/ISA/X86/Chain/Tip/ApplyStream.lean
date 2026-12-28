@@ -4,12 +4,8 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.FailParts
 /-!
   # The message about an invalid block in Core's `ConnectTip` on x86-64
 
-  UNFINISHED. `BtcLean.lean` does not import this module. The proof ends in `sorry` at the call of
-  the format function (offset 922), and `(by dsimp only; omega)` before it fails: use `(by omega)`.
-
   Checked claims:
-  * None yet. `leads_applyStream` is to state that the program writes the message into a stream and
-    copies its string.
+  * `leads_applyStream`: the program writes the message into a stream and copies its string.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -41,6 +37,17 @@ private theorem stream_since {s : Word} {sbs S : List (Word × Nat)} {heap : Mem
     .at_ (s := (s, 376)) 80#64 32 (Nat.le_of_ble_eq_true rfl)
   exact ⟨⟨n, text.since step (used_part own part) fun q mem => (gap q mem).mono_right part⟩,
     by x_fact, ⟨by x_fact, by x_fact, by x_fact⟩, apart⟩
+
+/-- A stream survives a call that keeps its object and its block. -/
+private theorem stream_settled {s : Word} {sbs : List (Word × Nat)} {heap : Memory}
+    (h : StreamAt (user p) H lang s sbs mid) (copy : Copy mid heap s s 376)
+    (blocks : ∀ d k, 0 < k → d ≠ 0#64 → (d, k) ∈ sbs → H.block mid d k → H.block heap d k) :
+    StreamAt (user p) H lang s sbs heap := by
+  obtain ⟨⟨n, text⟩, voice, ⟨one, two, three⟩, apart⟩ := h
+  have inner : Copy mid heap (s + 80#64) (s + 80#64) 32 := fun i lt => by
+    have := copy (80 + i) (by omega)
+    rwa [BitVec.ofNat_add, ← BitVec.add_assoc] at this
+  exact ⟨⟨n, text.settled inner blocks⟩, by x_fact, ⟨by x_fact, by x_fact, by x_fact⟩, apart⟩
 
 set_option maxRecDepth 65536 in
 /-- The program writes the message into a stream and copies its string. -/
@@ -223,10 +230,13 @@ theorem leads_applyStream
     show r 4 + 18446744073709550360#64 = r 4 - 1256#64 by bv_decide,
     show r 4 + 18446744073709550392#64 = r 4 - 1224#64 by bv_decide,
     show r 4 + 18446744073709550712#64 = r 4 - 904#64 by bv_decide]
-  refine leads_pause (known := fun fin => Changes [(r 4 - 1000#64, 16), (r 4 - 984#64, 72)] heap fin ∧
+  refine leads_pause (known := fun fin =>
+    Changes [(r 4 - 1000#64, 16), (r 4 - 984#64, 72)] heap fin ∧
     LogValues (r 4 - 984#64) (r 4 - 1256#64) (r 4 - 1224#64) fin)
     ⟨?_, ?_⟩ fun fin ⟨step, values⟩ => ?_
-  · exact changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (changes_store (fun _ _ => rfl)
+  · exact changes_store (changes_store (changes_store (changes_store (changes_store
+      (changes_store (changes_store (changes_store (changes_store (changes_store
+      (changes_store (fun _ _ => rfl)
       (show Part (r 4 - 992#64, 4) (r 4 - 1000#64, 16) by region) (.head _) _)
       (show Part (r 4 - 960#64, 8) (r 4 - 984#64, 72) by region) (.tail _ (.head _)) _)
       (show Part (r 4 - 984#64, 8) (r 4 - 984#64, 72) by region) (.tail _ (.head _)) _)
@@ -278,7 +288,7 @@ theorem leads_applyStream
     read_copied fun i lt => by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]
       exact (changes_copy step (gap (applyLow r) (by region) (by region))) (a + i) (by
-        dsimp only; omega)
+        omega)
   replace spilled : readLE fin (r 4 - 1424#64) 8 = r 4 - 1224#64 := by
     rw [show r 4 - 1424#64 = r 4 - 1480#64 + BitVec.ofNat 64 56 by bv_decide] at spilled ⊢
     exact (carry 56 (by omega)).trans spilled
@@ -299,7 +309,182 @@ theorem leads_applyStream
   have code' := (entry.act.frozen later) .connectTip
   x_run code'
   refine leads_applyPush entry noted (by simp) rfl fun out2 pushedState pushed2 back2 used2 => ?_
-  trace_state
-  sorry
+  replace name : StringAt (user p) H (r 4 - 1256#64) ln nbs out2 :=
+    name.settled (used2.copies (applyName r) (by simp))
+      fun d j pos nonzero mem => used2.blocks d j pos nonzero (by simp [mem])
+  replace text : StringAt (user p) H (r 4 - 1224#64) lr rbs out2 :=
+    text.settled (used2.copies (applyReason r) (by simp))
+      fun d j pos nonzero mem => used2.blocks d j pos nonzero (by simp [mem])
+  replace empty : StringAt (user p) H (r 4 - 1192#64) 0 [] out2 :=
+    empty.settled (used2.copies (applyText r) (by simp))
+      fun _ _ _ _ mem => absurd mem (List.not_mem_nil)
+  replace stream : StreamAt (user p) H lang (r 4 - 904#64) sbs out2 :=
+    stream_settled stream (used2.copies (applyStream r) (by simp))
+      fun d j pos nonzero mem => used2.blocks d j pos nonzero (by simp [mem])
+  replace values : LogValues (r 4 - 984#64) (r 4 - 1256#64) (r 4 - 1224#64) out2 := by
+    have copy : Copy fin out2 (r 4 - 984#64) (r 4 - 984#64) 72 :=
+      used2.copies (applyList r) (by simp)
+    obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8⟩ := values
+    exact ⟨by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_fact, by x_fact,
+      by x_fact, by x_fact⟩
+  have carry (a : Nat) (fit : a ≤ 56) :
+      readLE out2 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 =
+        readLE fin (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 :=
+    read_copied fun i lt => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact pushed2 (a + i) (by omega)
+  replace spilled : readLE out2 (r 4 - 1424#64) 8 = r 4 - 1224#64 := by
+    rw [show r 4 - 1424#64 = r 4 - 1480#64 + BitVec.ofNat 64 56 by bv_decide] at spilled ⊢
+    exact (carry 56 (by omega)).trans spilled
+  replace sso : readLE out2 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    exact (carry 40 (by omega)).trans sso
+  replace held : readLE out2 (r 4 - 1432#64) 8 = r 4 - 904#64 := by
+    rw [show r 4 - 1432#64 = r 4 - 1480#64 + BitVec.ofNat 64 48 by bv_decide] at held ⊢
+    exact (carry 48 (by omega)).trans held
+  clear carry pushed2
+  refine leads_applyCall
+    (X := applyList r ::
+      (applyStream r :: sbs ++ (applyName r :: nbs ++ applyReason r :: rbs)))
+    (rest := [applyHash r, applyLow r, (r 4 - 1416#64, 128), applyText r, applyCopy r,
+      (r 4 - 1128#64, 128), applyHead r, (r 4 - 912#64, 8), (r 4 - 528#64, 8),
+      (r 4 - 1048568#64, 2608)])
+    entry (ret := coreAMD64ConnectTipBase + 927#64) pushedState (by fail_perm) (by simp)
+      (by x_fact) (by x_fact) back2 (by unfold Canonical; decide) (by omega)
+      (fun _ _ _ ready => entry.logs.prints ready (by region) (by region) (by region)
+        (by region) values stream name text (by x_fact) (by x_fact) (by x_fact) (by x_fact))
+      (fun _ _ _ _ h => by
+        obtain ⟨_, bs, form, _, _, _, apart⟩ := h
+        exact apart)
+      fun fb q3 g3 E3 out3 q34 saves3 forward3 copy3 result3 printed still3 => ?_
+  obtain ⟨phase, sbs', rfl, stream, name, text, _⟩ := result3
+  subst phase
+  replace empty : StringAt (user p) H (r 4 - 1192#64) 0 [] out3 :=
+    empty.settled (still3.copies (applyText r) (by simp))
+      fun _ _ _ _ mem => absurd mem (List.not_mem_nil)
+  have carry (a : Nat) (fit : a ≤ 56) :
+      readLE out3 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 =
+        readLE out2 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 :=
+    read_copied fun i lt => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact copy3 (a + i) (by omega)
+  replace spilled : readLE out3 (r 4 - 1424#64) 8 = r 4 - 1224#64 := by
+    rw [show r 4 - 1424#64 = r 4 - 1480#64 + BitVec.ofNat 64 56 by bv_decide] at spilled ⊢
+    exact (carry 56 (by omega)).trans spilled
+  replace sso : readLE out3 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    exact (carry 40 (by omega)).trans sso
+  replace held : readLE out3 (r 4 - 1432#64) 8 = r 4 - 904#64 := by
+    rw [show r 4 - 1432#64 = r 4 - 1480#64 + BitVec.ofNat 64 48 by bv_decide] at held ⊢
+    exact (carry 48 (by omega)).trans held
+  clear carry copy3
+  have ownLow : H.Owned out3 (r 4 - 1480#64) 64 := printed.owned (b := applyLow r) (by simp)
+  have ⟨_, later⟩ := printed.base entry.ready.later
+  have code' := (entry.act.frozen later) .connectTip
+  x_run code'
+  have stored := printed.store (a := r 4 + 18446744073709550168#64)
+    (v := r 4 + 18446744073709550456#64) (by simp) (by region) (by region)
+  obtain ⟨saved, at_s⟩ : ∃ x, x = storeLE 8 out3 (r 4 + 18446744073709550168#64)
+      (r 4 + 18446744073709550456#64) := ⟨_, rfl⟩
+  rw [← at_s] at stored ⊢
+  simp only [show r 4 + 18446744073709550168#64 = r 4 - 1448#64 by bv_decide,
+    show r 4 + 18446744073709550456#64 = r 4 - 1160#64 by bv_decide] at at_s
+  have change : Changes [(r 4 - 1448#64, 8)] out3 saved := by
+    rw [at_s]
+    exact changes_store (fun _ _ => rfl) .refl (.head _) _
+  have copied : readLE saved (r 4 - 1448#64) 8 = r 4 - 1160#64 := by
+    rw [at_s]
+    x_fact
+  clear at_s
+  have since : Since H [] [(r 4 - 1448#64, 8)] 0 out3 saved :=
+    .changes change (List.forall_mem_singleton.mpr (used_part ownLow
+      (show Part (r 4 - 1448#64, 8) (r 4 - 1480#64, 64) by region)))
+  have gap (q : Word × Nat) (one : Apart (r 4 - 1448#64, 8) q) :
+      ∀ s ∈ [(r 4 - 1448#64, 8)], Apart s q := List.forall_mem_singleton.mpr one
+  replace name : StringAt (user p) H (r 4 - 1256#64) ln nbs saved :=
+    name.since since (printed.owned (b := applyName r) (by simp)) (gap _ (by region))
+  replace text : StringAt (user p) H (r 4 - 1224#64) lr rbs saved :=
+    text.since since (printed.owned (b := applyReason r) (by simp)) (gap _ (by region))
+  replace empty : StringAt (user p) H (r 4 - 1192#64) 0 [] saved :=
+    empty.since since (printed.owned (b := applyText r) (by simp)) (gap _ (by region))
+  replace stream : StreamAt (user p) H lang (r 4 - 904#64) sbs' saved :=
+    stream_since stream since (printed.owned (b := applyStream r) (by simp)) (gap _ (by region))
+  replace spilled : readLE saved (r 4 - 1424#64) 8 = r 4 - 1224#64 :=
+    (read_copied (changes_copy change (gap (r 4 - 1424#64, 8) (by region)))).trans spilled
+  replace sso : readLE saved (r 4 - 1440#64) 8 = r 4 - 1176#64 :=
+    (read_copied (changes_copy change (gap (r 4 - 1440#64, 8) (by region)))).trans sso
+  clear since change ownLow gap
+  refine leads_applyPush entry stored (by simp) rfl
+    fun out4 ready4 pushed4 back4 used4 => ?_
+  replace name : StringAt (user p) H (r 4 - 1256#64) ln nbs out4 :=
+    name.settled (used4.copies (applyName r) (by simp))
+      fun d j pos nonzero mem => used4.blocks d j pos nonzero (by simp [mem])
+  replace text : StringAt (user p) H (r 4 - 1224#64) lr rbs out4 :=
+    text.settled (used4.copies (applyReason r) (by simp))
+      fun d j pos nonzero mem => used4.blocks d j pos nonzero (by simp [mem])
+  replace empty : StringAt (user p) H (r 4 - 1192#64) 0 [] out4 :=
+    empty.settled (used4.copies (applyText r) (by simp))
+      fun _ _ _ _ mem => absurd mem (List.not_mem_nil)
+  replace stream : StreamAt (user p) H lang (r 4 - 904#64) sbs' out4 :=
+    stream_settled stream (used4.copies (applyStream r) (by simp))
+      fun d j pos nonzero mem => used4.blocks d j pos nonzero (by simp [mem])
+  have carry (a : Nat) (fit : a ≤ 56) :
+      readLE out4 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 =
+        readLE saved (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 :=
+    read_copied fun i lt => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact pushed4 (a + i) (by omega)
+  replace spilled : readLE out4 (r 4 - 1424#64) 8 = r 4 - 1224#64 := by
+    rw [show r 4 - 1424#64 = r 4 - 1480#64 + BitVec.ofNat 64 56 by bv_decide] at spilled ⊢
+    exact (carry 56 (by omega)).trans spilled
+  replace sso : readLE out4 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    exact (carry 40 (by omega)).trans sso
+  replace copied : readLE out4 (r 4 - 1448#64) 8 = r 4 - 1160#64 := by
+    rw [show r 4 - 1448#64 = r 4 - 1480#64 + BitVec.ofNat 64 32 by bv_decide] at copied ⊢
+    exact (carry 32 (by omega)).trans copied
+  clear carry pushed4
+  refine leads_applyCall
+    (X := applyCopy r :: applyStream r :: sbs')
+    (rest := (applyName r :: nbs) ++ (applyReason r :: rbs) ++
+      [applyHash r, applyLow r, (r 4 - 1416#64, 128), applyText r, (r 4 - 1128#64, 128),
+        applyHead r, applyList r, (r 4 - 912#64, 8), (r 4 - 528#64, 8),
+        (r 4 - 1048568#64, 2608)])
+    entry (ret := coreAMD64ConnectTipBase + 956#64) ready4 (by fail_perm) (by simp)
+      (by x_fact) (by x_fact) back4 (by unfold Canonical; decide) (by omega)
+      (fun _ _ _ ready => entry.logs.copies ready (by region) (by region) stream (by x_fact)
+        (by x_fact))
+      (fun _ _ _ _ h => by
+        obtain ⟨_, _, cs, form, _, _, apart⟩ := h
+        exact apart)
+      fun fc q5 g5 E5 out5 q54 saves5 forward5 copy5 result5 wrote still5 => ?_
+  obtain ⟨phase, cn, cs, rfl, string, stream, _⟩ := result5
+  subst phase
+  replace name : StringAt (user p) H (r 4 - 1256#64) ln nbs out5 :=
+    name.settled (still5.copies (applyName r) (by simp))
+      fun d j pos nonzero mem => still5.blocks d j pos nonzero (by simp [mem])
+  replace text : StringAt (user p) H (r 4 - 1224#64) lr rbs out5 :=
+    text.settled (still5.copies (applyReason r) (by simp))
+      fun d j pos nonzero mem => still5.blocks d j pos nonzero (by simp [mem])
+  replace empty : StringAt (user p) H (r 4 - 1192#64) 0 [] out5 :=
+    empty.settled (still5.copies (applyText r) (by simp))
+      fun _ _ _ _ mem => absurd mem (List.not_mem_nil)
+  have carry (a : Nat) (fit : a ≤ 56) :
+      readLE out5 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 =
+        readLE out4 (r 4 - 1480#64 + BitVec.ofNat 64 a) 8 :=
+    read_copied fun i lt => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact copy5 (a + i) (by omega)
+  replace sso : readLE out5 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    exact (carry 40 (by omega)).trans sso
+  replace copied : readLE out5 (r 4 - 1448#64) 8 = r 4 - 1160#64 := by
+    rw [show r 4 - 1448#64 = r 4 - 1480#64 + BitVec.ofNat 64 32 by bv_decide] at copied ⊢
+    exact (carry 32 (by omega)).trans copied
+  clear carry copy5
+  refine next q5 g5 out5 cn cs sbs' ⟨q54, by x_fact, by x_fact, by x_fact, forward5⟩
+    (by x_fact) (by x_fact) (by x_fact) copied sso string stream empty name text ?_
+  rw [show n + 3 * c = n + c + c + c by omega]
+  exact wrote.perm (by fail_perm)
 
 end BtcLean.Impl.ISA.X86.Chain
