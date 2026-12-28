@@ -1,4 +1,7 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedAdd
+import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedPlaces
+import BtcLean.Impl.ISA.RV64.Chain.NeedAt
+import BtcLean.Impl.ISA.RV64.Chain.NeedLoop
+import BtcLean.Impl.ISA.RV64.Chain.NeedSlice
 
 /-!
   # Appending an outpoint in btcd's findInputsToFetch on RV64
@@ -94,8 +97,8 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
       NeedLoop (u 2) a txs.length i count j y heap →
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 10 = d →
       q 11 = BitVec.ofNat 64 (l ++ [o]).length → q 12 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x2f8b14#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f8c46#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f8b12#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8c1c#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, other, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨back, saved, saved', list', count', room', map', at_⟩ := kept
@@ -105,7 +108,7 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have still := now.world.still
   have skirts := now.skirts
-  go_run 0x28c
+  go_run 0x262
   rw [outpoint_place]
   have hold : Away (d, 36 * room) _ := other.away _ (.head _)
   have part := outpoint_part d more list.small
@@ -115,7 +118,7 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
   have free : Away (z, 36) [(u 2 + 18446744073709551008#64, 192),
       (u 2 + 18446744073709551528#64, 40), (u 2 + 8#64, 16), (v, 8), (b + 64#64, 4)] :=
     fun s mem => apart_parts (hold s mem) part .refl
-  go_run 0x14c
+  go_run 0x14a
   refine leads_name (fun last => CoinCode G.p last ∧ Changes [(z, 36)] m last ∧
     Copy m last z (u 2 + 18446744073709551092#64) 36) ⟨⟨jumps, reads, sigs,
       scripts, merkle, sizes, sanity, code⟩, by region, copy_halves (n := 9) fun j lt => ?_⟩ ?_

@@ -44,8 +44,8 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 10 = d →
       q 11 = BitVec.ofNat 64
         (if (t s.input.prevout).isSome then l else l ++ [s.input.prevout]).length →
-      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f8b14#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f8ba0#64, r, m⟩ post := by
+      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f8b12#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8b76#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, other, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨back, saved, saved', list', count', room', map', at_b⟩ := kept
@@ -84,7 +84,7 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
     | true =>
       simp only [some, ite_true] at answer next ⊢
       rw [ite_eq_right (by decide)]
-      go_run 0x14c
+      go_run 0x14a
       refine next _ heap d room new ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩,
         now.cheaper (Nat.le_add_right _ _), pool, others.split.1, others.split.2, far, off, coins,
         ⟨f, map, at_f⟩, fresh⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ list ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -93,7 +93,7 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
     | false =>
       simp only [some, Bool.false_eq_true, ite_false] at answer next ⊢
       rw [ite_eq_left (by decide)]
-      go_run 0x254
+      go_run 0x22a
       have key := input.key still
       refine leads_name (fun mid => CoinCode G.p mid ∧
         Changes [(u 2 + 18446744073709551008#64, 192)] heap mid ∧

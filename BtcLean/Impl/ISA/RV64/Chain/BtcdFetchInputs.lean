@@ -23,7 +23,7 @@ variable {G : Program} {S : Given} {V : CoinMapView} {C : CacheView} {M : PlaceV
 /-- Loading the coins for a block takes at most this much from the heap. -/
 def fetchInputsCost (G : Program) (V : CoinMapView) (C : CacheView) (M : PlaceView)
     (txs : List Tx) (n n' k : Nat) : Nat :=
-  needAllCost G V M txs n + loadAllCost G V C (needKeys txs n) n' k
+  needAllCost G M txs + loadAllCost G V C n n' k
 
 set_option maxRecDepth 65536 in
 /-- The view is at X10, the cache is at X11, and the btcutil.Block is at X12. -/
@@ -33,13 +33,13 @@ theorem leads_fetchInputs (lib : CoinRuntime G V) (blocks : BlockLibrary G)
     (deep' : C.deep + 80 ≤ depth)
     (ready : Ready G S r m [(r 2 + 8#64, 24)] ([(r 10, 8), (r 12 + 64#64, 4)] ++ (hs ++ cs))
       (depth + 48) (fetchInputsCost G V C M B.txs.val n n'
-        (t.needAll B.txs.val height).2.length))
+        (t.needAll B.txs.val).length))
     (able : ∀ s ∈ hs ++ cs, Able G S s)
     (apart : ∀ s ∈ hs ++ cs, Away s [(r 10, 8), (r 12 + 64#64, 4)]) (far : ∀ s ∈ hs, Away s cs)
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
     (view : Shown G.p.readable 8 (r 10, 8)) (map : readLE m (r 10) 8 = p)
     (block : BlockBoxAt G S (r 12) B) (at_ : readLE m (r 12 + 64#64) 4 = BitVec.ofNat 64 height)
-    (low : height < 2 ^ 31) (coins : BlockCoins G S V m p bs B.txs.val hs t n)
+    (coins : BlockCoins G S V m p bs B.txs.val hs t n)
     (holds : C.holds S m (r 11) cs U n')
     (at_bs : ∀ i < B.txs.val.length,
       bs[i]? = some (S.data (S.data (r 12 + 72#64) + BitVec.ofNat 64 (8 * i))))
@@ -47,9 +47,9 @@ theorem leads_fetchInputs (lib : CoinRuntime G V) (blocks : BlockLibrary G)
     (few : B.txs.val.length < 2 ^ 24) (most : inCount B.txs.val.tail < 2 ^ 24) :
     Leads G.p G.lib ⟨0x2f8c90#64, r, m⟩
       (Returned G ⟨0x2f8c90#64, r, m⟩ ([(r 2 + 8#64, 24)] ++ (hs ++ cs))
-        (fetchInputsCost G V C M B.txs.val n n' (t.needAll B.txs.val height).2.length)
+        (fetchInputsCost G V C M B.txs.val n n' (t.needAll B.txs.val).length)
         fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧ LoadListResult G S V C m p (r 11) bs B.txs.val hs
-          cs (needKeys B.txs.val n) n' U (t.needAll B.txs.val height) heap) := by
+          cs n n' U (t, t.needAll B.txs.val) heap) := by
   have pool := ready.pool able apart (n := 48) (by omega) rfl
   have ready' := ready.known
   have fresh : ∀ s ∈ hs ++ cs, Fresh G m m (hs ++ cs) s := pool.fresh m
@@ -64,10 +64,10 @@ theorem leads_fetchInputs (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   refine leads_renew now pool.split.1 pool.split.2 far
     (leads_needAll (S := S) (hs := hs) (n := n) (height := height) (t := t) (p := p) (bs := bs)
       (B := B) lib blocks gl places_ ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ low ?_ ?_ small some_ few most) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ small some_ few most) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     go_next q mid ⟨pool, other, bytes, hs₁, room, coins, list, le, len, cap, fresh', off⟩
-    generalize t.needAll B.txs.val height = x at *
+    generalize t.needAll B.txs.val = os at *
     obtain ⟨poolH, farH, freshH⟩ := pool _ fresh'
     have made := list.made
     dsimp only at made
@@ -75,10 +75,10 @@ theorem leads_fetchInputs (lib : CoinRuntime G V) (blocks : BlockLibrary G)
       List.mem_singleton.mp mem ▸ made.more (by simp)
     have fresh₂ : Fresh G m mid [] (q 10, 36 * room) :=
       made.chain (fun _ mem => nomatch mem) (before.stores (by region)).live
-    have length : x.2.length < 2 ^ 31 := by omega
+    have length : os.length < 2 ^ 31 := by omega
     go_run
-    refine leads_callLoad (d := q 10) (room := room) (os := x.2) (t := x.1) (p := p) (bs := bs)
-      (n := needKeys B.txs.val n) (n' := n') (U := U) (v := r 10) (c := r 11) lib cache gl now poolH
+    refine leads_callLoad (d := q 10) (room := room) (os := os) (t := t) (p := p) (bs := bs)
+      (n := n) (n' := n') (U := U) (v := r 10) (c := r 11) lib cache gl now poolH
       other poolN farH (fun s mem t one => ?_)
       ⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩ coins (cache.same holds bytes)
       ⟨list.cells, list.keys, list.fits, list.small, fresh₂⟩ length

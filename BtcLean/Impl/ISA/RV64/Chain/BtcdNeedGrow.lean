@@ -56,8 +56,8 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
       NeedLoop (u 2) a txs.length i count j y heap →
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 10 = d →
       q 11 = BitVec.ofNat 64 (l ++ [o]).length → q 12 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x2f8b14#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f8c1c#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f8b12#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8bf2#64, r, m⟩ post := by
   have whole := state
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, other, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
@@ -81,7 +81,7 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     omega
   by_cases more : l.length < room
   · rw [ite_eq_right (full.not.mpr (by omega))]
-    go_run 0x27e
+    go_run 0x254
     refine leads_needWrite lib places frame away' { whole with
       now := whole.now.cheaper (Nat.le_add_right _ _) } kept' list loop' more tmp ?_ ?_ ?_ ?_ ?_
       fun q heap new => next q heap d room new

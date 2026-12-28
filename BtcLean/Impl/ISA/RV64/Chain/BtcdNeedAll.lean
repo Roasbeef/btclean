@@ -7,8 +7,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdTxMap
   # The coins that btcd needs for a block on RV64
 
   Checked claims:
-  * `leads_needAll`: `findInputsToFetch` puts outputs of the block into the view and returns the
-    outpoints to load from the cache.
+  * `leads_needAll`: `findInputsToFetch` returns the outpoints to load from the cache. It skips
+    the outputs of earlier transactions of the block, and it does not change the view.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -21,22 +21,19 @@ variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {r : Nat �
   {n height : Nat} {p : Word} {hs : List (Word × Nat)} {bs : List Word} {B : BtcLean.Block}
   {t : CoinTable}
 
-/-- The view has at most this many keys after the search for the coins of a block. -/
-def needKeys (txs : List Tx) (n : Nat) : Nat := n + inCount txs.tail * outCount txs
-
 /-- The search takes at most this much from the heap. -/
-def needAllCost (G : Program) (V : CoinMapView) (M : PlaceView) (txs : List Tx) (n : Nat) : Nat :=
+def needAllCost (G : Program) (M : PlaceView) (txs : List Tx) : Nat :=
   2 * G.fee + 72 * txs.length + placesCost G M txs.length txs +
-    inCount txs.tail * needCost G V txs (needKeys txs n) (inCount txs.tail)
+    inCount txs.tail * needCost G (inCount txs.tail)
 
-/-- The result of the search. The view has the coins `x.1`, and the array at `q 10` has the
-outpoints `x.2`. -/
+/-- The result of the search. The view keeps its coins `t`, and the array at `q 10` has the
+outpoints `l`. -/
 def NeedAllResult (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : Word)
-    (bs : List Word) (txs : List Tx) (hs : List (Word × Nat)) (n : Nat)
-    (x : CoinTable × List OutPoint) (q : Nat → Word) (heap : Memory) : Prop :=
-  ∃ hs' room, BlockCoins G S V heap p bs txs hs' x.1 (needKeys txs n) ∧
-    NeedAt G ⟨0#64, [], 0, m⟩ (q 10) room x.2 heap ∧ x.2.length ≤ inCount txs.tail ∧
-    q 11 = BitVec.ofNat 64 x.2.length ∧ q 12 = BitVec.ofNat 64 room ∧
+    (bs : List Word) (txs : List Tx) (hs : List (Word × Nat)) (n : Nat) (t : CoinTable)
+    (l : List OutPoint) (q : Nat → Word) (heap : Memory) : Prop :=
+  ∃ hs' room, BlockCoins G S V heap p bs txs hs' t n ∧
+    NeedAt G ⟨0#64, [], 0, m⟩ (q 10) room l heap ∧ l.length ≤ inCount txs.tail ∧
+    q 11 = BitVec.ofNat 64 l.length ∧ q 12 = BitVec.ofNat 64 room ∧
     (∀ s ∈ hs', Fresh G m heap hs s) ∧ ∀ s ∈ hs', Away s [(q 10, 36 * room)]
 
 set_option maxRecDepth 65536 in
@@ -44,19 +41,19 @@ set_option maxRecDepth 65536 in
 theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
     (gl : CoinInputs G S) (places_ : PlaceLibrary G M) (code : CoinCode G.p m)
     (ready : Ready G S r m [(r 2 + 8#64, 16)] ([(r 10, 8), (r 11 + 64#64, 4)] ++ hs)
-      (G.deep + 1192) (needAllCost G V M B.txs.val n))
+      (G.deep + 1192) (needAllCost G M B.txs.val))
     (able : ∀ s ∈ hs, Able G S s) (apart : ∀ s ∈ hs, Away s [(r 10, 8), (r 11 + 64#64, 4)])
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
     (view : Shown G.p.readable 8 (r 10, 8)) (map : readLE m (r 10) 8 = p)
     (block : BlockBoxAt G S (r 11) B) (at_ : readLE m (r 11 + 64#64) 4 = BitVec.ofNat 64 height)
-    (low : height < 2 ^ 31) (coins : BlockCoins G S V m p bs B.txs.val hs t n)
+    (coins : BlockCoins G S V m p bs B.txs.val hs t n)
     (at_bs : ∀ i < B.txs.val.length,
       bs[i]? = some (S.data (S.data (r 11 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (small : ∀ tx ∈ B.txs.val, Bounded tx) (some_ : B.txs.val ≠ [])
     (few : B.txs.val.length < 2 ^ 24) (most : inCount B.txs.val.tail < 2 ^ 24) :
     Leads G.p G.lib ⟨0x2f89c8#64, r, m⟩
-      (Returned G ⟨0x2f89c8#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ hs) (needAllCost G V M B.txs.val n)
-        (NeedAllResult G S V m p bs B.txs.val hs n (t.needAll B.txs.val height))) := by
+      (Returned G ⟨0x2f89c8#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ hs) (needAllCost G M B.txs.val)
+        (NeedAllResult G S V m p bs B.txs.val hs n t (t.needAll B.txs.val))) := by
   have pool := ready.pool able apart (n := 608) (by omega) rfl
   have ready' := ready.known
   have fresh : ∀ s ∈ hs, Fresh G m m hs s := pool.fresh m
@@ -66,7 +63,7 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
   have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.gl.limits.read 136 8 0x8080808080808080 (by decide)
-  have enough : G.fee ≤ needAllCost G V M B.txs.val n := by
+  have enough : G.fee ≤ needAllCost G M B.txs.val := by
     unfold needAllCost
     omega
   clear ready able apart
@@ -107,8 +104,8 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   replace now := now.stores stores
   replace pool := pool.stores now.able stores
   replace same := fun s mem => same_trans (same_trans (bytes₁ s mem) (bytes₂ s mem)) (same s mem)
-  replace now := now.less (d := G.deep + 584) (k' := inCount B.txs.val.tail * needCost G V
-    B.txs.val (needKeys B.txs.val n) (inCount B.txs.val.tail) + (G.fee + 72 * B.txs.val.length) +
+  replace now := now.less (d := G.deep + 584) (k' := inCount B.txs.val.tail *
+    needCost G (inCount B.txs.val.tail) + (G.fee + 72 * B.txs.val.length) +
       placesCost G M B.txs.val.length B.txs.val)
     (w' := (r 2 + 18446744073709551200#64, 328) :: (r 2 + 18446744073709551568#64, 48) ::
       needWrites (r 2))
@@ -143,19 +140,18 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   refine leads_needMake (cap := cap) lib gl places_ pos few le_rfl frame away state kept fit
     high top thread' at11
     fun q heap new₂ d state kept list most' regs => ?_
-  rw [← Nat.zero_add (inCount B.txs.val.tail * needCost G V _ _ _)] at state
-  refine leads_needEach (hs₀ := hs) (N := needKeys B.txs.val n) (L := inCount B.txs.val.tail) lib gl
-    places_ rows at_bs small (by omega) low le_rfl frame args view shown away most
-    (B.txs.val.length - 1) 0 _ heap hs₁ new₂ d _ n t [] (by omega) state kept list most' le_rfl
-    (by simp) regs fun q heap hs₂ new₃ d room x eq state kept list le top thread' at5 at10 at12 =>
-      ?_
+  rw [← Nat.zero_add (inCount B.txs.val.tail * needCost G _)] at state
+  refine leads_needEach (hs₀ := hs) (L := inCount B.txs.val.tail) lib gl places_ rows small
+    (by omega) le_rfl frame args view away most (B.txs.val.length - 1) 0 _ heap hs₁ new₂ d _ []
+    (by omega) state kept list most' (by simp) regs
+    fun q heap hs₂ new₃ d room x eq state kept list le top thread' at5 at9 at10 => ?_
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, -, other, far, -,
     coins, -, fresh⟩ := state
   have back := kept.back
   delta needWrites needHolds at *
   go_run
   go_return
-  replace eq : x = t.needAll B.txs.val height := eq
+  replace eq : x = t.needAll B.txs.val := eq
   rw [List.length_nil, Nat.zero_add] at le
   rw [← eq]
   refine ⟨hs₂, room, coins, ?_, le, ?_, ?_, fresh, fun s mem => ?_⟩ <;>

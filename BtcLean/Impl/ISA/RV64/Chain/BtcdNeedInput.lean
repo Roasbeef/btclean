@@ -18,22 +18,15 @@ variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {A : Activa
   {hs hs₀ ms new : List (Word × Nat)} {depth k cap room i j j' count : Nat} {t : CoinTable}
   {l : List OutPoint} {r : Nat → Word} {m : Memory} {s : SegwitInput}
 
-/-- One of the transactions does not have more outputs than all of them. -/
-theorem le_outCount {tx : Tx} (mem : tx ∈ txs) : tx.body.outputs.val.length ≤ outCount txs :=
-  List.single_le_sum (fun _ _ => Nat.zero_le _) _ (List.mem_map.mpr ⟨tx, mem, rfl⟩)
-
 set_option maxRecDepth 65536 in
 /-- The pointer to the input is at `y`. It is the input with the number `j` of the transaction with
 the number `i + 1`. -/
 theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
-    (gl : CoinInputs G S) (places_ : PlaceLibrary G M)
-    (rows : Pointers G S (BoxAt G S) a txs)
-    (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (a + BitVec.ofNat 64 (8 * i))))
-    (small : ∀ tx ∈ txs, Bounded tx) (few : txs.length < 2 ^ 31) (low : height < 2 ^ 31)
+    (gl : CoinInputs G S) (places_ : PlaceLibrary G M) (few : txs.length < 2 ^ 31)
     (lt : i < 2 ^ 31) (deep : G.deep + 584 ≤ depth)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551008#64, 608))
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 16))
-    (view : Shown G.p.readable 8 (v, 8)) (block : Shown G.p.readable 8 (b, 104))
+    (view : Shown G.p.readable 8 (v, 8))
     (away : Separate (needWrites (u 2)) [(v, 8), (b + 64#64, 4)])
     (state : NeedState G S V M A (u 2) v b depth new (k + e) p bs txs hs₀ hs ms
       [(d, 36 * room)] n t (places txs) txs.length m)
@@ -41,22 +34,20 @@ theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V
     (loop : NeedLoop (u 2) a txs.length i count j' y' m)
     (shown : Shown G.p.readable 8 (y, 8)) (own : Within S.I (y, 8))
     (input : InputAt G S (S.data y) s) (few' : l.length + 1 < 2 ^ 24)
-    (cheap : ∀ tx ∈ txs, idCost G tx + addCost G V tx.body.outputs.val.length n ≤ e)
-    (cheap' : G.fee + 4 * (36 * (l.length + 1)) ≤ e)
+    (cheap : G.fee + 4 * (36 * (l.length + 1)) ≤ e)
     (top : r 2 = u 2 + 18446744073709551008#64) (thread : r 27 = G.thread)
-    (at5 : r 5 = BitVec.ofNat 64 room) (at10 : r 10 = d) (at12 : r 12 = BitVec.ofNat 64 l.length)
-    (at14 : r 14 = y) (at15 : r 15 = BitVec.ofNat 64 j)
+    (at5 : r 5 = BitVec.ofNat 64 room) (at9 : r 9 = BitVec.ofNat 64 l.length) (at10 : r 10 = d)
+    (at11 : r 11 = BitVec.ofNat 64 j) (at14 : r 14 = y)
     (next : ∀ q heap hs d room new,
-      NeedState G S V M A (u 2) v b depth new k p bs txs hs₀ hs ms [(d, 36 * room)]
-        (n + outCount txs) (CoinTable.need txs height i (t, l) s.input.prevout).1 (places txs)
-        txs.length heap →
+      NeedState G S V M A (u 2) v b depth new k p bs txs hs₀ hs ms [(d, 36 * room)] n t
+        (places txs) txs.length heap →
       NeedKept u v b a height txs.length cap p heap →
-      NeedAt G A d room (CoinTable.need txs height i (t, l) s.input.prevout).2 heap →
+      NeedAt G A d room (t.need txs i l s.input.prevout) heap →
       NeedLoop (u 2) a txs.length i count j y heap →
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 10 = d →
-      q 11 = BitVec.ofNat 64 (CoinTable.need txs height i (t, l) s.input.prevout).2.length →
-      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f8b14#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f8b3a#64, r, m⟩ post := by
+      q 11 = BitVec.ofNat 64 (t.need txs i l s.input.prevout).length →
+      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f8b12#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8b32#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, other, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨back, saved, saved', list', count', room', map', at_b⟩ := kept
@@ -108,17 +99,15 @@ theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V
     go_run
     have load (none : origin txs i s.input.prevout = none) (q : Nat → Word)
         (top : q 2 = u 2 + 18446744073709551008#64) (thread : q 27 = G.thread) :
-        Leads G.p G.lib ⟨0x2f8ba0#64, q, heap⟩ post := by
-      have result : CoinTable.need txs height i (t, l) s.input.prevout =
-          (t, if (t s.input.prevout).isSome then l else l ++ [s.input.prevout]) := by
+        Leads G.p G.lib ⟨0x2f8b76#64, q, heap⟩ post := by
+      have result : t.need txs i l s.input.prevout =
+          if (t s.input.prevout).isSome then l else l ++ [s.input.prevout] := by
         unfold CoinTable.need
-        rw [none]
-        dsimp only
-        split <;> rfl
+        simp only [none, Option.isSome_none, Bool.false_eq_true, false_or]
       rw [result] at next
-      refine leads_needPush lib gl places_ (by omega) frame args view away' state kept list loop
-        slice few' input at_ cheap' top thread fun q heap d room new state => next q heap hs d room
-          new { state with coins := state.coins.grow lib.maps (Nat.le_add_right _ _) }
+      exact leads_needPush lib gl places_ (by omega) frame args view away' state kept list loop
+        slice few' input at_ cheap top thread fun q heap d room new state =>
+          next q heap hs d room new state
     cases place_ : places txs s.input.prevout.txid with
     | none =>
       rw [place_] at look
@@ -138,16 +127,15 @@ theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V
         omega
       by_cases early : c ≤ i
       · rw [ite_eq_right (order.not.mpr (by omega))]
-        have result : CoinTable.need txs height i (t, l) s.input.prevout =
-            (t.putAll ⟨height, decide tx.Coinbase⟩ tx.body.creates, l) := by
+        have result : t.need txs i l s.input.prevout = l := by
           unfold CoinTable.need
           rw [origin, place_, Option.bind_some, ite_eq_left early, one]
+          exact ite_eq_left (.inl rfl)
         rw [result] at next
-        have mem := List.mem_of_getElem? one
-        refine leads_needAdd lib gl places_ rows at_bs few low deep frame args view block away'
-          state kept list loop slice one (small tx mem) (cheap tx mem) ?_ ?_ ?_
-          fun q heap hs new state => next q heap hs d room new { state with
-            coins := state.coins.grow lib.maps (Nat.add_le_add_left (le_outCount mem) _) }
+        go_run 0x14a
+        refine next _ heap hs d room new
+          { state with now := state.now.cheaper (Nat.le_add_right _ _) } kept list loop
+          ?_ ?_ ?_ ?_ ?_
         all_goals simp only [↓readPut]
       · rw [ite_eq_left (order.mpr (by omega))]
         exact load (by rw [origin, place_, Option.bind_some, ite_eq_right early]) _
