@@ -55,7 +55,7 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
     (apart : Apart (r 8 + 240#64, 16) (r 4 + 18446744073709551296#64, 320))
     (word : readLE heap (r 8 + 240#64) 8 = w₁) (word' : readLE heap (r 8 + 248#64) 8 = w₂)
     (fine : ruleCode P fast ctx = none) :
-    Leads G.p G.lib ⟨0x7cafa8#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cafb8#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => ∃ e, ContextVerdict P fast skip ctx (good ctx.height h.hash) last e ∧
@@ -87,21 +87,21 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
     generalize at_ : q₁ 0 = d at *
     xgo_run
     xgo_call hashes.headerHash _ _ _ _ _ h with q₂ heap hash
-    xgo_run 819
+    xgo_run 835
     refine leads_have (fun heap => Symbolic.Bytes heap (r 4 + 18446744073709551396#64) h.hash.bytes)
       (fun i lt => (copy_words (n := 4) (fun k less => ?_) i (by simpa using lt)).trans
         (hash i lt)) fun hash => ?_
     · clear * - less
       interval_cases k <;> simp only [Nat.mul_zero, Nat.reduceMul, readMemory, BitVec.add_zero,
         BitVec.add_assoc, addLiterals]
-    xgo_run 842
+    xgo_run 858
     refine leads_have (fun heap => Symbolic.Bytes heap (r 4 + 18446744073709551364#64) h.hash.bytes)
       (fun i lt => (copy_words (n := 4) (fun k less => ?_) i (by simpa using lt)).trans
         (hash i lt)) fun hash => ?_
     · clear * - less
       interval_cases k <;> simp only [Nat.mul_zero, Nat.reduceMul, readMemory, BitVec.add_zero,
         BitVec.add_assoc, addLiterals]
-    xgo_run 868
+    xgo_run 884
     refine leads_have (fun heap => Symbolic.Bytes heap d h.hash.bytes)
       (fun i lt => (copy_words (n := 4) (fun k less => ?_) i (by simpa using lt)).trans
         (hash i lt)) fun hash => ?_
