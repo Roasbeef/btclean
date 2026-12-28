@@ -9,6 +9,13 @@ import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.SpentScripts
 
 /-!
   # The calls of `Init` on x86-64
+
+  `Init` hashes the inputs and the outputs of the transaction once. For BIP143
+  it hashes each of those three hashes again.
+
+  Checked claims:
+  * `leads_singles`: the three calls leave the single hashes in the data object.
+  * `leads_doubles`: the next three calls leave the double hashes and their flag.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
