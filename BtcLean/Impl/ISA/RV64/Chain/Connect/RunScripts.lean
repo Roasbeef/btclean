@@ -169,14 +169,16 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
   replace none1 : readLE out (r 2 - 2152#64) 8 = 0#64 := by rv_fact
   replace none2 : readLE out (r 2 - 2144#64) 8 = 0#64 := by rv_fact
   have owned : ∀ g ∈ (o.ranges ++ G) ++ connectStack r :: K.ranges,
-      g ∈ F'' ++ G ∨ H.Owned heap g.1 g.2 := by
+      g ∈ F'' ++ G ∨ H.Owned heap g.1 g.2 ∧ ∀ f ∈ F', Apart f g := by
     rintro g mem
     rcases List.mem_append.mp mem with mem | mem
     · rcases List.mem_append.mp mem with mem | mem
-      · exact .inr (now.memory.mine g mem)
+      · exact .inr ⟨now.memory.mine g mem, now.memory.over.gap g mem⟩
       · exact .inl (List.mem_append_right _ mem)
-    · exact .inr (now.memory.over.mine g mem)
+    · exact .inr ⟨now.memory.over.mine g mem, fun f inside =>
+        now.memory.over.away g mem f (List.mem_append_left _ inside)⟩
   have before := now.memory.over.step.used
+  have grownBefore := now.memory.over.grown
   replace now := now.scripted (at_.symm ▸ lt) step still grown view (List.forall_mem_cons.mpr
     ⟨.inr (.inl (scratch_calls .refl)), List.forall_mem_cons.mpr ⟨.inr (.inl (scratch_objects
       (by region))), List.forall_mem_cons.mpr ⟨.inl .refl, fun q mem => .inr (.inr ⟨q, mem,
@@ -186,7 +188,7 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
   obtain ⟨u2, u8, u9, u21, u24, u26, kept⟩ := id now.regs
   have queue := now.saved.queue
   have code' := connectScans_loaded (now.saved.code .connectBlock)
-  rcases verdict with ⟨yes, pass, state⟩ | ⟨no, fails, refused⟩
+  rcases verdict with ⟨yes, pass, state⟩ | ⟨no, fails, m₁, still₁, refused⟩
   · rv_run code'
     rv_run code'
     refine name_regs fun w regs' => ?_
@@ -202,13 +204,16 @@ theorem runScripts (cover : lib.Covers (heapLibrary H)) (checks : ChecksScripts 
   · rv_run code'
     clear u2 u8 u9 u21 u24 u26 kept
     refine .done (.inl ⟨⟨.scripts, rfl, a, i, cost, fees, coins, _, F'', _, len, few,
-      now.turn (now.regs.after (by rv_keeps)), ⟨heap, F'' ++ G, refused, fun g mem => ?_,
-      before⟩, by
+      now.turn (now.regs.after (by rv_keeps)), ⟨m₁, F'' ++ G, refused, fun g mem => ?_,
+      fun x own out => still₁ x (before x own out) (outside_iff.mpr fun g mem =>
+        outside_iff.mp (grownBefore x own out) g (List.mem_append_left _ mem))⟩,
+      by
         refine (congrArg (fun z => Shown p.readable 1 (z + 57#64, 32)) (?_ : _ = a)).mpr hashShown
         exact now.regs.u8, by rv_fact, by rv_fact⟩, fails⟩)
     rw [RunOwn.ranges_spent] at mem
     rcases List.mem_append.mp mem with mem | mem
     · exact .inl (List.mem_append_left _ mem)
-    · exact owned g mem
+    · exact (owned g mem).imp_right fun own i lt =>
+        still₁ _ (own.1 i lt) (outside_apart own.2 (hits_offset lt))
 
 end BtcLean.Impl.ISA.RV64.Chain

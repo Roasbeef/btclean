@@ -1333,6 +1333,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Scripts.MessageCalls
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptRefuse
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.RunsInsert
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptStore
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptCacheRules
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.ScriptDecides
+import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptTools
 import BtcLean.Impl.ISA.BlockImages.CoreInitRV64
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.HashOfHash
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.Inputs

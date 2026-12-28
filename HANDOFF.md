@@ -2,7 +2,7 @@
 
 Branch `wip/project-thread-nfyirm`. All paths are under
 `BtcLean/Impl/ISA/RV64/Chain/`. The code is Core v28.0 compiled for RV64. There is no `sorry`
-and no new axiom. Unfinished parts are not yet written, so no unfinished file is in the build.
+and no new axiom. No unfinished file is in the branch.
 
 ## Proved
 
@@ -12,26 +12,15 @@ and no new axiom. Unfinished parts are not yet written, so no unfinished file is
   `AccessesCoins`, `SpendsCoins` and `AddsCoins`.
 - `ConnectBlock`: `connectBlockDecides` (`Connect/Decides.lean`) covers accept and reject. Its
   callees are premises, in `ConnectTools`, `StoreTools` and `RejectTools`.
-- `CheckInputScripts`, in pieces that are each proved, in `Scripts/`:
-  `leads_scriptStart`, `leads_scriptKey`, `leads_scriptLookup`, `leads_scriptHit`,
-  `leads_spentReserve`, `leads_spentLoop`, `preparesData`, `leads_spentPrepare`,
-  `leads_scriptChecks`, `leads_scriptRefuse`, `leads_scriptStore`, `leads_scriptReturn`.
+- `CheckInputScripts`: `leads_checkInputScripts` and `checksScripts` (`Scripts/ScriptDecides.lean`)
+  prove the contract `ChecksScripts` under the assumptions below.
+- The join: `ConnectTools.of_scripts` (`Connect/ScriptTools.lean`) builds the tools of
+  `ConnectBlock` without assuming `ChecksScripts`.
 
-## Half done
-
-There is no theorem yet that joins these pieces. `ChecksScripts` (`Connect/ScriptSite.lean`) is
-therefore still a premise of `ConnectBlock`.
-
-## Next
-
-1. Prove `ChecksScripts V K lib flags m` in a new `Scripts/ScriptDecides.lean`. The chain is
-   start, key, lookup. On a cache hit: hit, return. On a miss: reserve, fill loop, hashes,
-   check loop. Then refuse or store, then return.
-2. In the success case the spent-output list is `outputRanges b outs`. After a cache hit it is
-   empty, and the three words at `r 16 + 264` are zero.
-3. The script cache key at `r 2 - 608` is carried through the fill loop as a `Copy` fact.
-4. Use the new theorem for the `scripts` field of `ConnectTools`.
-5. Register it in `Tests/AxiomAudit.lean`.
+The contract `ScriptBack` (`Connect/ScriptSite.lean`) changed for this. It said that the blocks of a
+refusal message were not in use at the call. That cannot be proven, because the coin view can return
+memory during the call. It now says that they were not in use in a later memory in which all bytes of
+the caller outside the view were still in use.
 
 ## Assumed or open
 
@@ -40,12 +29,13 @@ therefore still a premise of `ConnectBlock`.
 - `RunsInsert` (`Scripts/RunsInsert.lean`): the insert into the script cache.
 - `messageLibrary` (`Scripts/MessageCalls.lean`): `ScriptErrorString` and `tinyformat::format`.
 - The library contracts for the heap, hashing, comparison, atomics and text functions.
-- The rules of the script cache: what `K.holds` gives, and that a cached key stands for scripts
-  that pass. The final theorem needs these as one premise.
+- `ScriptCacheRules` (`Scripts/ScriptCacheRules.lean`): what the script cache holds, and that a
+  cached key stands for scripts that pass.
+- That the coins in the view have scripts of at most 10,000 bytes (`ShortCoins`).
 - `ChecksInputs` (`CheckInputs/CheckSite.lean`), the contract `ConnectBlock` uses for
   `CheckTxInputs`, has no proof. `leads_checkTxInputs` stops in front of the code that writes a
   rejection.
-- The memory budget of the whole call (`K.need`) and the size limits of the block (`BlockFit`).
+- The memory budget: `K.need` covers `scriptsRoom`, and the size limits of the block (`BlockFit`).
 
 ## Checks
 

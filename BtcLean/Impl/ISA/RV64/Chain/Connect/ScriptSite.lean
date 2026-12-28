@@ -93,7 +93,9 @@ structure ScriptSite (V : CoinView p H) (K : ScriptCaches p H) (r : Nat → Word
   room : ∃ k, V.room (r 12) m (k + K.need tx coins)
 
 /-- What the function returns. It is true when all scripts pass, or false with a reason. The data
-object has got the blocks `G`. -/
+object has got the blocks `G`. The blocks of the reason were not in use in a memory `m₁` in which
+all bytes of the caller outside the view were still in use. They may have been blocks of the view
+at the call, because the view can return memory. -/
 def ScriptBack (V : CoinView p H) (K : ScriptCaches p H) (r : Nat → Word) (flags : Flags) (tx : Tx)
     (utxos : UtxoSet) (coins : List Coin) (F : List (Word × Nat)) (m : Memory) : State → Prop :=
   Handed H ⟨coreRV64CheckInputScriptsBase, r, m⟩ (F ++ scriptRanges K r) fun q heap =>
@@ -103,7 +105,8 @@ def ScriptBack (V : CoinView p H) (K : ScriptCaches p H) (r : Nat → Word) (fla
         (∀ g ∈ G, Gained H m F g ∧ H.Owned heap g.1 g.2 ∧ ∀ f ∈ F', Apart f g) ∧
         (q 10 = 1#64 ∧ InputScriptsPass (scriptCheck flags) coins tx ∧ EmptyState p H (r 11) heap ∨
           q 10 = 0#64 ∧ ¬InputScriptsPass (scriptCheck flags) coins tx ∧
-            RefusedState p H (r 11) (F' ++ G) m heap)
+            ∃ m₁, (∀ x, H.taken m x → Outside F x → H.taken m₁ x) ∧
+              RefusedState p H (r 11) (F' ++ G) m₁ heap)
 
 /-- From the memory `m₀` on, the machine code of `CheckInputScripts` decides the Lean rule. -/
 def ChecksScripts (V : CoinView p H) (K : ScriptCaches p H) (lib : Library) (flags : Flags)
