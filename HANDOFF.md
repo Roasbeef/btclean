@@ -16,10 +16,13 @@ certificates. There is no `sorry`.
 
 ## Open
 
-1. `lake lint` and `lake exe module-audit` have not run on the x86-64 files.
-2. `lake lint` failed on this branch before this work (12 errors and many
-   `#check` entries, among them `docBlame` in the CoreSecp modules and an unused
-   argument in `X86/HashServices.lean:24`).
+1. `lake exe runLinter` passes on each new x86-64 module. `lake lint` and
+   `lake exe module-audit` have not run on the merged tree.
+2. `lake lint` failed on this branch before the merge (12 errors and many
+   `#check` entries). Most are `docBlame` in the CoreSecp modules and names in
+   the hash block files. One may belong to this work: an unused argument in
+   `X86/HashServices.lean:24`. It is not fixed, since checking a fix needs a
+   large rebuild.
 3. The merged tree has not been built as a whole (see below).
 
 ## Assumed by the statement

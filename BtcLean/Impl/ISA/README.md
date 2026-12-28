@@ -6426,3 +6426,11 @@ The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).
 [reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of
 the functions with the pinned executable.
+
+## Block validation: the transaction hashes of Bitcoin Core on x86-64
+
+[preparesData](X86/Chain/Scripts/Init/Function.lean) says that the machine code
+of `PrecomputedTransactionData::Init` leaves the BIP143 and BIP341 hashes of a
+transaction in the data object whenever an input needs them. It is about the
+call with `force` false, and it assumes that the code of the function and of the
+hasher is linked and that the library serves SHA-256.
