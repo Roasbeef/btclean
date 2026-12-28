@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.JoinCode
 import BtcLean.Impl.ISA.BlockRules.BlockJoin
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEach
 import BtcLean.Impl.ISA.RV64.Chain.JoinKept
@@ -22,11 +23,11 @@ open Wide Go BlockRules
 /-- The ranges that the function writes itself: its frame, the storage of the caller for the
 arguments, and the hash in the view at `v`. -/
 def joinWrites (x v : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551368#64, 248), (x + 8#64, 40), (v + 8#64, 32)]
+  [(x + 18446744073709551384#64, 232), (x + 8#64, 40), (v + 8#64, 32)]
 
 /-- The ranges that a call leaves alone. -/
 def joinHolds (x v : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551368#64, 248), (x + 8#64, 40), (v + 8#64, 32), (v, 8)]
+  [(x + 18446744073709551384#64, 232), (x + 8#64, 40), (v + 8#64, 32), (v, 8)]
 
 /-- The state of the function. It leaves the ranges `ks` as they were in the memory `m`. -/
 structure JoinState (G : Program) (S : Given) (V : CoinMapView) (A : Activation) (x v : Word)
@@ -34,13 +35,13 @@ structure JoinState (G : Program) (S : Given) (V : CoinMapView) (A : Activation)
     (txs : List Tx) (hs₀ hs ks : List (Word × Nat)) (t : CoinTable) (n : Nat) (m heap : Memory) :
     Prop where
   /-- The code. -/
-  code : SequenceCode G.p heap
+  code : JoinCode G.p heap
   /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551368#64) depth (joinWrites x v) (joinHolds x v) new k heap
+  now : Now G S A (x + 18446744073709551384#64) depth (joinWrites x v) (joinHolds x v) new k heap
   /-- The function owns the coins and the ids. -/
-  pool : Pool G S A (x + 18446744073709551368#64) (joinHolds x v) hs heap
+  pool : Pool G S A (x + 18446744073709551384#64) (joinHolds x v) hs heap
   /-- It owns the other ranges. -/
-  others : Pool G S A (x + 18446744073709551368#64) (joinHolds x v) ks heap
+  others : Pool G S A (x + 18446744073709551384#64) (joinHolds x v) ks heap
   /-- The ranges are separate. -/
   far : ∀ s ∈ hs, Away s ks
   /-- The coins and the ids. -/

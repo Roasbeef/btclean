@@ -7,13 +7,14 @@ import BtcLean.Impl.ISA.BlockRules.CoinLocks
 /-!
   # The rules of btcd's checkConnectBlock over its view
 
-  After the loading of the coins, the function goes over the transactions of a block three times.
-  It adds the signature operation costs, it checks the inputs and connects the transaction to the
-  view, and it checks the relative lock times. This file says what each loop accepts.
+  After the loading of the coins, the function goes over the transactions of a block two times.
+  For each transaction, the first loop adds the signature operation cost, checks the inputs and
+  connects the transaction to the view. The second loop checks the relative lock times. This file
+  says what each loop accepts.
 
   Checked claims:
   * `CoinTable.connect_some`: a transaction whose inputs are right can be connected.
-  * `CoinTable.joins_known`: behind the second loop, the view still has an entry for each coin
+  * `CoinTable.joins_known`: behind the first loop, the view still has an entry for each coin
     that the block spends, and its height is not above that of the block.
 -/
 
@@ -21,13 +22,8 @@ namespace BtcLean.Impl.ISA.BlockRules
 
 open Consensus BtcLean.Script
 
-variable {t t' : CoinTable} {height fees fees' : Nat} {txs : List Tx} {tx : Tx} {o : OutPoint}
-
-/-- The first loop accepts these transactions. Those before have the cost `sum`. -/
-def CoinTable.CostsOk (t : CoinTable) (flags : Flags) : List Tx → Nat → Prop
-  | [], _ => True
-  | tx :: txs, sum => ∃ c, t.costOf? flags tx = some c ∧ sum + c ≤ maxBlockSigOpsCost ∧
-      t.CostsOk flags txs (sum + c)
+variable {t t' : CoinTable} {height sum fees fees' : Nat} {flags : Flags} {txs : List Tx} {tx : Tx}
+  {o : OutPoint}
 
 /-- The inputs of a transaction are right. A coinbase transaction has none. -/
 def CoinTable.Pays (t : CoinTable) (height : Nat) (tx : Tx) : Prop :=
@@ -37,13 +33,16 @@ def CoinTable.Pays (t : CoinTable) (height : Nat) (tx : Tx) : Prop :=
 def CoinTable.feeOf (t : CoinTable) (height : Nat) (tx : Tx) : Nat :=
   if tx.Coinbase then 0 else t.inputFee height tx
 
-/-- The second loop ends with the view `t'` and the sum `fees'`. The transactions before have the
-fees `fees`. The sum is a signed number of 64 bits. -/
-def CoinTable.Joins (height : Nat) : CoinTable → List Tx → Nat → CoinTable → Nat → Prop
-  | t, [], fees, t', fees' => t' = t ∧ fees' = fees
-  | t, tx :: txs, fees, t', fees' => t.Pays height tx ∧ fees + t.feeOf height tx < 2 ^ 63 ∧
+/-- The loop over the transactions ends with the view `t'` and the fees `fees'`. The transactions
+before have the signature operation cost `sum` and the fees `fees`. The sum of the fees is a signed
+number of 64 bits. The cost of a transaction is that over the view behind the ones before. -/
+def CoinTable.Joins (flags : Flags) (height : Nat) :
+    CoinTable → List Tx → Nat → Nat → CoinTable → Nat → Prop
+  | t, [], _, fees, t', fees' => t' = t ∧ fees' = fees
+  | t, tx :: txs, sum, fees, t', fees' => ∃ c, t.costOf? flags tx = some c ∧
+      sum + c ≤ maxBlockSigOpsCost ∧ t.Pays height tx ∧ fees + t.feeOf height tx < 2 ^ 63 ∧
       ∃ x, t.connectTx? height tx = some x ∧
-        Joins height x.1 txs (fees + t.feeOf height tx) t' fees'
+        Joins flags height x.1 txs (sum + c) (fees + t.feeOf height tx) t' fees'
 
 /-- The next block may have a transaction with this lock. -/
 def LockMet (height time : Nat) (pair : Int × Int) : Prop := pair.1 < height ∧ pair.2 < time
@@ -54,10 +53,9 @@ times count, and `scripts` says that the scripts are right or that the function 
 structure CoinTable.JoinsBlock (t : CoinTable) (halving : Nat) (flags : Flags) (locks : Prop)
     (scripts : CoinTable → Prop) (l : List BlockHeader) (txs : List Tx) (t' : CoinTable) :
     Prop where
-  /-- The signature operation costs. -/
-  costs : t.CostsOk flags txs 0
-  /-- The inputs, and the coinbase transaction gets at most the subsidy and the fees. -/
-  joins : ∃ fees, CoinTable.Joins l.length t txs 0 t' fees ∧
+  /-- The costs and the inputs, and the coinbase transaction gets at most the subsidy and the
+  fees. -/
+  joins : ∃ fees, CoinTable.Joins flags l.length t txs 0 0 t' fees ∧
     fees + blockSubsidy halving l.length < 2 ^ 63 ∧
     ((txs.head?.map Tx.valueOut).getD 0) ≤ fees + blockSubsidy halving l.length
   /-- The relative lock times. -/
@@ -232,16 +230,17 @@ theorem CoinTable.connect_known {x : CoinTable × List Coin} (h : t.Pays height 
     exact ⟨e, entry_, below o e entry_ live⟩
   · cases at_
 
-/-- Behind the second loop, the view still has an entry for each coin that the block spends. -/
-theorem CoinTable.joins_known (h : Joins height t txs fees t' fees') (below : t.Below height) :
+/-- Behind the loop, the view still has an entry for each coin that the block spends. -/
+theorem CoinTable.joins_known (h : Joins flags height t txs sum fees t' fees')
+    (below : t.Below height) :
     (∀ tx ∈ txs, ∀ o ∈ spentBy tx, t'.Knows height o) ∧
       ∀ o, t.Knows height o → t'.Knows height o := by
-  induction txs generalizing t fees with
+  induction txs generalizing t sum fees with
   | nil =>
     obtain ⟨rfl, -⟩ := h
     exact ⟨nofun, fun _ => id⟩
   | cons tx txs ih =>
-    obtain ⟨pays, -, x, at_, rest⟩ := h
+    obtain ⟨_, _, _, pays, _, x, at_, rest⟩ := h
     obtain ⟨one, two, three⟩ := connect_known pays below at_
     obtain ⟨four, five⟩ := ih rest one
     exact ⟨List.forall_mem_cons.mpr ⟨fun o mem => five o (two o mem), four⟩,

@@ -1,6 +1,5 @@
 import BtcLean.Consensus.Header.Version
 import BtcLean.Impl.ISA.RV64.Chain.Go.DeploymentStates
-import BtcLean.Impl.ISA.RV64.Chain.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.JoinState
 
 /-!
@@ -30,15 +29,15 @@ structure RuleState (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentV
     (bs : List Word) (txs : List Tx) (hs₀ ds₀ hs ds ks : List (Word × Nat)) (t : CoinTable)
     (n : Nat) (m heap : Memory) : Prop where
   /-- The code. -/
-  code : SequenceCode G.p heap
+  code : JoinCode G.p heap
   /-- The run goes on. -/
-  now : Now G S A (x + 18446744073709551368#64) depth (joinWrites x v) (joinHolds x v) new k heap
+  now : Now G S A (x + 18446744073709551384#64) depth (joinWrites x v) (joinHolds x v) new k heap
   /-- The function owns the coins and the ids. -/
-  pool : Pool G S A (x + 18446744073709551368#64) (joinHolds x v) hs heap
+  pool : Pool G S A (x + 18446744073709551384#64) (joinHolds x v) hs heap
   /-- It owns the maps with the deployments. -/
-  states : Pool G S A (x + 18446744073709551368#64) (joinHolds x v) ds heap
+  states : Pool G S A (x + 18446744073709551384#64) (joinHolds x v) ds heap
   /-- It owns the other ranges. -/
-  others : Pool G S A (x + 18446744073709551368#64) (joinHolds x v) ks heap
+  others : Pool G S A (x + 18446744073709551384#64) (joinHolds x v) ks heap
   /-- The coins are separate from the other ranges. -/
   far : ∀ s ∈ hs, Away s ks
   /-- The maps are separate from both. -/
@@ -87,7 +86,7 @@ theorem joinWrites_held : Covered (joinWrites x v) (joinHolds x v) := fun s mem 
 /-- Writes to the stack frame keep the state. -/
 theorem RuleState.stores (h : RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m
     heap) (maps : CoinMapLibrary G V) (states : DeploymentStates G S D chain seen active)
-    (stores : Changes (joinWrites x v) heap last) (code : SequenceCode G.p last) :
+    (stores : Changes (joinWrites x v) heap last) (code : JoinCode G.p last) :
     RuleState G S V D A x v depth new k p bs txs hs₀ ds₀ hs ds ks t n m last := by
   have ⟨now, pool⟩ := h.now.commit h.pool (stores.mono fun _ => List.mem_append_left _)
   have dpool := (h.now.commit h.states (stores.mono fun _ => List.mem_append_left _)).2

@@ -27,7 +27,7 @@ after the headers `l`. The last checkpoint has the height `last`. -/
 structure BtcdConnectArgs (G : Program) (S : Given) (u : Nat → Word) (l : List BlockHeader)
     (b : BtcLean.Block) (P : ChainParams) (last : Option Nat) (bs : List Word) : Prop where
   /-- The stack frame. -/
-  frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248)
+  frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232)
   /-- The storage of the caller for the arguments. -/
   args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 40)
   /-- The hash of the last block in the view. -/
