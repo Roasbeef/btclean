@@ -78,10 +78,11 @@ theorem leads_releaseArena (rt : Runtime G) (pools : ScriptPools G pool)
       (out' := fun _ _ => True) both.drop_pool (by simpa using pool₁) (fun _ _ q mem => nomatch mem)
       ?call ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     case call =>
-      have run := leads_release rt pools gl (s := s) (f := minus (r 4 + 18446744073709551608#64) 8#64)
-        (fs := fs) (r := put (put (put r 5 (r 4 + 18446744073709551608#64)) 4
-          (r 4 + 18446744073709551592#64)) 0 a) code (ready_pool (qs := []) wide owned ?_ ?_ ?_ ?_ ?_
-          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) able pairs ?_ ?_ ?_ ?_ off' far
+      have run := leads_release rt pools gl (s := s)
+        (f := minus (r 4 + 18446744073709551608#64) 8#64) (fs := fs)
+        (r := put (put (put r 5 (r 4 + 18446744073709551608#64)) 4
+          (r 4 + 18446744073709551592#64)) 0 a) code (ready_pool (qs := []) wide owned ?_ ?_ ?_
+          ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) able pairs ?_ ?_ ?_ ?_ off' far
       · simp only [↓readPut, BitVec.add_assoc, addLiterals] at run
         exact run
       all_goals try simp only [↓readPut]
