@@ -1063,6 +1063,10 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.LogCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.LogWords
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyEntry
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyFrame
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyEarly
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyKept
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyState
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipEnd
 import BtcLean.Impl.ISA.X86.Chain.Tip.TipHost
