@@ -45,6 +45,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     (chain : readLE m (H.sp + 256#64) 8 = H.b) (down : readLE m (H.sp + 264#64) 8 = J.down)
     (up : readLE m (H.sp + 272#64) 8 = J.up) (even : back'.toNat % 2 = 0)
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
+    (tall : F.length + ys.length < 2 ^ 31)
     (cheap : loopCost G C T J.vs.length J.ws.length ≤ e) :
     Leads G.p G.lib ⟨0x2dfcc4#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 248#64 ∧
       o.regs 27 = G.thread ∧
@@ -120,7 +121,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
       new.same le_rfl same₃ fun _ _ _ one => one, slots, slot⟩
   clear run slots same₃ new
   refine ((leads_switchUp (T := T) rt lib coins type jumps parts code deep deep' site
-    (stored₂ ▸ plan₁.up) turn head even (by omega) (by omega)).frozen G.keep).bind ?_
+    (stored₂ ▸ plan₁.up) turn head even (by omega) tall (by omega)).frozen G.keep).bind ?_
   clear turn head
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨here₁, x, s₃, c₃, head, turn⟩ |
     ⟨here₁, some, other, top, thread, j, x, B, s₃, q', out⟩, frozen⟩

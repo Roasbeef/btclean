@@ -75,7 +75,7 @@ theorem BestRun.store {d : Word} (run : BestRun G V C S A old u i v s t l W c de
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 10)) (code : Linked G.p C.code m)
     (deep : C.deep ≤ depth) (cache : Within S.I (u 10 + 184#64, 8))
     (a₀ : q 10 = S.data (u 10 + 184#64)) (a₂ : q 12 = bestSpent u) (settled : c.ahead = none)
-    (block : c.blocks (q 11) B (c.chain.length + 1))
+    (block : c.blocks (q 11) B (c.chain.length + 1)) (tall : c.chain.length + 1 < 2 ^ 31)
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (data : readLE m (bestSpent u) 8 = d) (len : readLE m (bestSpent u + 8#64) 8 = 0#64)
     (cap : readLE m (bestSpent u + 16#64) 8 = BitVec.ofNat 64 (spendCount B))
@@ -108,7 +108,7 @@ theorem BestRun.store {d : Word} (run : BestRun G V C S A old u i v s t l W c de
     s.coins c B (spendCount B) (run.now.ready_pool (qs := []) pool .refl link top run.thread
       (by rw [top, a₂]; region) (by rw [top, a₂]; region) (fun _ mem => nomatch mem) deep cheap
       (by rw [top, a₂]; go_separate)) pool.able (by rw [top]; region) cache a₀ run.coins settled
-    block passes place (by rw [a₂]; exact len) (by rw [a₂]; exact cap) (by rw [a₂]; exact room)
+    block tall passes place (by rw [a₂]; exact len) (by rw [a₂]; exact cap) (by rw [a₂]; exact room)
     (by rw [a₂]; exact own) rfl code) sub cheap fun q' heap ⟨yes, no⟩ state spares frozen => ?_
   rw [top, a₂] at spares
   by_cases ok : C.exist (C.after c.chain) B

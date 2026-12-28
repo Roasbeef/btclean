@@ -109,7 +109,7 @@ theorem coinLibrary (library : IndexLibrary (program serve) indexMaps)
     dsimp only [countCoins]
     rw [ite_eq_left rfl, look, known]
     rfl
-  store S r m cs c B cap ready able own field at_ held settled block passes slice none room mem
+  store S r m cs c B cap ready able own field at_ held settled block _ passes slice none room mem
       owned size code := by
     have keep := old_fresh (old := cs) (heap := m) ready (fun _ => id) able (fun _ => id)
       fun _ => id

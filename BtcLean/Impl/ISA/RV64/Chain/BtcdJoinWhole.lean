@@ -152,7 +152,8 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
           (fun _ _ _ => Or.inl) (Or.inr ⟨rfl, rfl, tall.symm⟩) few few'
           (shown_prefix box.shown (by omega) rfl) box.own shown
           box.msg.header.previous slow frame spill lock taken ?_ even rfl top entry
-          thread).mono fun o back => back.imp fun q heap result => ⟨result.1, .inr result.2⟩
+          thread le le_rfl).mono fun o back =>
+            back.imp fun q heap result => ⟨result.1, .inr result.2⟩
       have := cheap i le
       unfold joinCost at this
       dsimp only
@@ -169,7 +170,8 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
           (fun _ _ _ => Or.inl) (Or.inr ⟨rfl, rfl, tall.symm⟩) few few'
           (shown_prefix box.shown (by omega) rfl) box.own shown box.msg.header.previous slow
           frame spill lock taken ?_ even rfl top entry
-          thread).mono fun o back => back.imp fun q heap result => ⟨result.1, .inr result.2⟩
+          thread le (Nat.le_succ _)).mono fun o back =>
+            back.imp fun q heap result => ⟨result.1, .inr result.2⟩
       have := cheap i le
       unfold joinCost at this
       dsimp only

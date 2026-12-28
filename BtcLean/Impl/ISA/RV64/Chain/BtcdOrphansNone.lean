@@ -54,7 +54,7 @@ theorem leads_orphansNone (rt : Runtime G) (orphans : OrphanLibrary G O b)
     exact List.forall_mem_cons.mpr ⟨one.symm, List.forall_mem_singleton.mpr two.symm⟩
   go_start 224
   go_run
-  go_meet 0x2ed8b4 [5 ↦ r 2 + 18446744073709551536#64, 6 ↦ 1#64, 7, 9, 10 ↦ r 10, 13 ↦ r 11]
+  go_meet 0x2e9e24 [5 ↦ r 2 + 18446744073709551536#64, 6 ↦ 1#64, 7, 9, 10 ↦ r 10, 13 ↦ r 11]
     with u heap
   replace pool : O.holds S heap (r 10) os P := by
     refine orphans.same pool (same_all (fun s mem => same_off ?_ (far s mem)) fun s mem x hit =>
@@ -73,7 +73,7 @@ theorem leads_orphansNone (rt : Runtime G) (orphans : OrphanLibrary G O b)
     region
   replace spares := fun s mem => spares s (sub s mem)
   change Spares [(r 2 + 18446744073709551392#64, 224), (r 2 + 8#64, 24)] _ _ _ at spares
-  obtain ⟨shown₂, ⟨zero, -⟩ | ⟨_, K', x, B, -, -, -, -, -, -, -, some, prev⟩⟩ := slice
+  obtain ⟨shown₂, ⟨zero, -⟩ | ⟨_, K', x, B, -, -, -, -, -, -, -, -, some, prev⟩⟩ := slice
   swap
   · exact absurd prev (none K' x B some)
   go_run

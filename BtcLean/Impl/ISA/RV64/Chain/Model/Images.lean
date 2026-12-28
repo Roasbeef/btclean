@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdIndexRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdJumpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdLockRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdMerkleRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdProcessRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSanityRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSigOpsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdSizesRV64
@@ -42,7 +43,7 @@ import BtcLean.Impl.ISA.RV64.Chain.SwitchTypes
     `time_linked`, `sanity_linked`, `merkle_linked`, `context_linked`,
     `sigOps_linked`, `checkpoint_linked`, `witness_linked`, `accept_linked`,
     `index_linked`, `view_linked`, `lock_linked`, `block_linked`, `best_linked`,
-    `process_linked`, `storeClosureType_loaded`,
+    `process_linked`, `hash_linked`, `storeClosureType_loaded`,
     `opcodes_loaded`, `builderTypes_loaded`, `weightLimit_constant`,
     `listType_constant`, `elementType_constant`, `spentOutputType_loaded`,
     `switchTypes_loaded`, `viewMethod_loaded`, `bigIntType_constant`,
@@ -50,8 +51,8 @@ import BtcLean.Impl.ISA.RV64.Chain.SwitchTypes
     `tables_loaded`, `globals_loaded`, `globals`, `logVar_loaded`,
     `logMethod_loaded`, `infoMethod_loaded`, `updateMethod_loaded`,
     `fourValuesType_loaded`, `nodePointerType_loaded`, `flushClosureType_loaded`,
-    `hashBytesType_constant` and `magic_loaded`: the memory has the code, the
-    constants and the global variables.
+    `hashBytesType_constant`, `magic_loaded`, `queryClosureType_loaded` and
+    `traceMethod_loaded`: the memory has the code, the constants and the global variables.
   * `null_free`: no range has the address zero.
 -/
 
@@ -151,7 +152,7 @@ def choice : List CodeImage :=
   accept.map BtcdAcceptRV64.image ++ (index.map BtcdIndexRV64.image ++
     (view.map BtcdViewRV64.image ++ (lock.map BtcdLockRV64.image ++
       (block.map BtcdBlockContextRV64.image ++ (best.map BtcdBestRV64.image ++
-        process.map BtcdBlockRV64.image)))))
+        (process.map BtcdBlockRV64.image ++ [BtcdProcessRV64.image .blockHash]))))))
 
 /-- All functions. -/
 def codes : List CodeImage :=
@@ -189,6 +190,10 @@ def logMethod : Word × Array (BitVec 8) := (0x5de590#64, Pinned.words [0x2bb4a0
 
 /-- The entry for `Infof` in this table. -/
 def infoMethod : Word × Array (BitVec 8) := (0x5de5b0#64, Pinned.words [0x2bb590#64])
+
+/-- The entry for `Tracef` in this table. It has the address of `Debugf`, which also prints
+nothing. -/
+def traceMethod : Word × Array (BitVec 8) := (0x5de5d0#64, Pinned.words [0x2bb4a0#64])
 
 /-- The entry for `Update` in the table of the methods of a database. -/
 def updateMethod : Word × Array (BitVec 8) := (0x5db8b8#64, Pinned.words [0x345d00#64])
@@ -247,7 +252,8 @@ abbrev constants (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
     (btcdRV64LoadClosureTypeBase, btcdRV64LoadClosureType),
     (btcdRV64SpentClosureTypeBase, btcdRV64SpentClosureType),
     (btcdRV64ViewpointTypeBase, btcdRV64ViewpointType), viewMethod,
-    (btcdRV64StoreClosureTypeBase, btcdRV64StoreClosureType), (input, bytes)]
+    (btcdRV64StoreClosureTypeBase, btcdRV64StoreClosureType),
+    (btcdRV64QueryClosureTypeBase, btcdRV64QueryClosureType), traceMethod, (input, bytes)]
 
 /-- All ranges of the memory. -/
 def parts (bytes : Array (BitVec 8)) : List (Word × Array (BitVec 8)) :=
@@ -478,7 +484,14 @@ theorem process_linked (small : bytes.size ≤ 0x100000) :
     Linked access BtcdBlockRV64.image (first (parts bytes)) := fun k =>
   choice_loaded small (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
     (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-      (List.mem_map_of_mem (by cases k <;> simp [process]))))))))
+      (List.mem_append_left _ (List.mem_map_of_mem (by cases k <;> simp [process])))))))))
+
+/-- So is the hash of a block. -/
+theorem hash_linked (small : bytes.size ≤ 0x100000) :
+    Linked access BtcdProcessRV64.image (first (parts bytes)) := fun
+  | .blockHash => choice_loaded small (List.mem_append_right _ (List.mem_append_right _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ (List.mem_append_right _ (.head _))))))))
 
 /-- The type of `big.Int` is loaded. -/
 theorem bigIntType_constant (small : bytes.size ≤ 0x100000) :
@@ -696,6 +709,16 @@ theorem storeClosureType_loaded (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) btcdRV64StoreClosureTypeBase btcdRV64StoreClosureType :=
   constant small (item (i := 52) rfl)
 
+/-- The type of the closure that asks the database is loaded. -/
+theorem queryClosureType_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) btcdRV64QueryClosureTypeBase btcdRV64QueryClosureType :=
+  constant small (item (i := 53) rfl)
+
+/-- The entry for `Tracef` is loaded. -/
+theorem traceMethod_loaded (small : bytes.size ≤ 0x100000) :
+    Constant (given (parts bytes)) traceMethod.1 traceMethod.2 :=
+  constant small (item (i := 54) rfl)
+
 /-- The bound of the stack is in memory. -/
 theorem guard_mem : guard ∈ parts bytes := item (i := 10) rfl
 
@@ -721,6 +744,6 @@ theorem globals (small : bytes.size ≤ 0x100000) :
 /-- So are the inputs. -/
 theorem input_constant (small : bytes.size ≤ 0x100000) :
     Constant (given (parts bytes)) input bytes :=
-  constant small (item (i := 53) rfl)
+  constant small (item (i := 55) rfl)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

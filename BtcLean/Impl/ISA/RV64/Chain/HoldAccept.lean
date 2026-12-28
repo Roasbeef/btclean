@@ -43,7 +43,7 @@ theorem HoldRun.accept
       (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N s' t' c' W' g' T' ms' j' q' heap,
-      BlockTaken G V C S m (z :: (ws ++ s.ranges)) H.b H.i H.v x c T B bs N s' t' c' W' g' T' ms'
+      BlockTaken G V C S m (z :: (ws ++ s.ranges)) H.b H.i H.v x c j T B bs N s' t' c' W' g' T' ms'
         j' q' heap →
       LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 →
       HoldRun G V C (S.keep heap N) (H.rest heap (e - k) f (ms' ++ os) s'.ranges) f [] s' t'
@@ -52,6 +52,7 @@ theorem HoldRun.accept
       HoldNext G H (H.rest heap (e - k) f (ms' ++ os) s'.ranges).entry
         ((ms' ++ os) ++ s'.ranges) →
       (∀ r ∈ ms', Away r os) → (∀ r ∈ os, Same r m heap) → Spares f rs m heap → Frozen G.p m heap →
+      (∀ x, G.heap.live H.entry.mem x → G.heap.live heap x) →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
     Leads G.p G.lib ⟨pc, q, m⟩ post := by
   have mine := run.toHoldState
@@ -147,6 +148,6 @@ theorem HoldRun.accept
       run.off run.apart top thread state.index state.coins
     exact taken N s' t' c' W' g' T' ms' j' q' heap taken' lock run' grants' next
       (fun r mem => near r (List.mem_append_right _ (List.mem_append_left _ mem))) bytes spares'
-      frozen
+      frozen now.live
 
 end BtcLean.Impl.ISA.RV64.Chain

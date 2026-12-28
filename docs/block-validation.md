@@ -147,6 +147,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `BlockChain.getReorganizeNodes` | btcd RV64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd RV64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd RV64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) |
+| `BlockChain.connectBestChain` | btcd RV64 | [`leads_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/BtcdConnectWhole.lean) |
+| `BlockChain.maybeAcceptBlock` | btcd RV64 | [`leads_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockAccept.lean) |
+| `BlockChain.ProcessBlock`, if no orphan waits for the block | btcd RV64 | [`leads_processBlock`](../BtcLean/Impl/ISA/RV64/Chain/BtcdProcessBlock.lean) |
+| `BlockChain.processOrphans` | btcd RV64 | [`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -571,7 +575,7 @@ The theorems have these conditions:
 * The time of the block is not in the future, and there are no checkpoints. These
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
-  has to check this, and its proof is open.
+  looks the parent up in the block index.
 * The state of the deployments CSV and SegWit is a contract
   ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
 
@@ -638,6 +642,31 @@ to be invalid, it marks the blocks above that one and returns two empty lists. T
 `connectBestChain` leaves the chain as it is but returns true.
 [`runs_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsNodes.lean) has a memory
 with two such chains.
+
+`connectBestChain`, `maybeAcceptBlock` and `ProcessBlock` are proved as whole
+functions on RV64. All three keep one rule: the best chain is the first choice
+among the known chains that btcd has not refused. If `checkConnectBlock` decides
+the consensus rules, then this chain is a preferred valid chain
+([`ChainChoice.preferred`](../BtcLean/Impl/ISA/RV64/Chain/PreferredChoice.lean)). The theorems have these
+conditions:
+
+* `checkConnectBlock`, the database, the functions for the coins and for the
+  orphan pool, and the runtime's maps are contracts
+  ([`BestLibs`](../BtcLean/Impl/ISA/RV64/Chain/BestLibs.lean) and
+  [`ProcessLibs`](../BtcLean/Impl/ISA/RV64/Chain/ProcessLibs.lean)). The coin cache has all
+  coins for a block that `checkConnectBlock` accepts, and the database can save
+  the block index.
+* For `ProcessBlock`, the flags skip no check, there are no checkpoints, the
+  `btcutil.Block` already has its list of transactions, and no orphan waits for
+  the block. The function that accepts the waiting orphans, `processOrphans`, is
+  proved on its own ([`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean)).
+  It is not yet joined to `ProcessBlock`, and no model shows that its conditions
+  can hold at once.
+
+[`runs_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBestChain.lean),
+[`runs_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockAccept.lean) and
+[`runs_processBlock`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsProcessBlock.lean) show that
+the conditions of each theorem can hold at once.
 
 ### Parsing (M5)
 

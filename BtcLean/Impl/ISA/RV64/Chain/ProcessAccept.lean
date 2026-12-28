@@ -81,7 +81,7 @@ theorem ProcessState.accept
         os f T k P q' heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post)
     (taken : ∀ N s' t' c' W' f' T' ms' k' q' heap,
       BlockTaken G V C S m ((x + 8#64, 64) :: ((boxCells bxs ++ hs ++ ms) ++ s.ranges)) H.b H.i H.v
-        x c T B bs N s' t' c' W' f' T' ms' k' q' heap →
+        x c k T B bs N s' t' c' W' f' T' ms' k' q' heap →
       HoldNext G H (H.rest heap (e - cost) (processFrame H) (ms' ++ os) s'.ranges).entry
         ((ms' ++ os) ++ s'.ranges) → readLE heap (H.sp + 136#64) 8 = p →
       ProcessStop G V C O (S.keep heap N)
@@ -138,7 +138,8 @@ theorem ProcessState.accept
       store.apart, libs.orphans.same pool bytes, code.frozen frozen⟩
     any_goals region
     exact (store.grants r (List.mem_append_right _ (List.mem_append_right _ mem))).2
-  · intro N s' t' c' W' f' T' ms' k' q' heap taken' lock run' grants next apart' bytes spares frozen
+  · intro N s' t' c' W' f' T' ms' k' q' heap taken' lock run' grants next apart' bytes spares
+      frozen _
     rw [top] at spares
     refine taken N s' t' c' W' f' T' ms' k' q' heap taken' next ?_ ⟨run', main.slots.same ?_ ?_ ?_
       ?_, lock, taken'.state, grants, fun r mem y hit => ⟨((grants r mem).2.1 y hit).1,

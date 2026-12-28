@@ -77,11 +77,11 @@ theorem simple_blockLibrary : BlockLibrary simple := blockLibrary rfl rfl
 
 /-- It meets the contracts for sets. -/
 theorem simple_setLibrary : SetLibrary simple sets :=
-  setLibrary rfl fun _ other => ite_eq_right other
+  setLibrary (fun _ _ => rfl) fun _ other => ite_eq_right other
 
 /-- It meets the contracts for the block index. -/
 theorem simple_indexLibrary : IndexLibrary simple indexMaps :=
-  indexLibrary rfl (fun _ type => ite_eq_left type) rfl rfl rfl rfl
+  indexLibrary (fun _ _ => rfl) (fun _ type => ite_eq_left type) rfl rfl rfl rfl
 
 /-- It copies slices. -/
 theorem simple_sliceCopy : SliceCopy simple := sliceCopy rfl

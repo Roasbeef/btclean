@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.WholeCost
 import BtcLean.Impl.ISA.RV64.Chain.BlockSettled
 import BtcLean.Impl.ISA.RV64.Chain.BlocksAt
 
@@ -18,9 +19,10 @@ open Wide Go
 in the ranges `old`. It returns with the memory `heap`. The block `B` comes behind the blocks
 `bs`. The function has made the objects `N`, which never change again. -/
 structure BlockTaken (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Memory)
-    (old : List (Word × Nat)) (b i v x : Word) (c : CoinState) (T : Hash256 → List BlockHeader)
-    (B : BtcLean.Block) (bs : List BtcLean.Block) (N : List (Word × Nat)) (s' : BestStore)
-    (t' : Word) (c' : CoinState) (W' : Word → Word) (f' : List (BitVec 8) → Word)
+    (old : List (Word × Nat)) (b i v x : Word) (c : CoinState) (k : Nat)
+    (T : Hash256 → List BlockHeader) (B : BtcLean.Block) (bs : List BtcLean.Block)
+    (N : List (Word × Nat)) (s' : BestStore) (t' : Word) (c' : CoinState) (W' : Word → Word)
+    (f' : List (BitVec 8) → Word)
     (T' : Hash256 → List BlockHeader) (ms' : List (Word × Nat)) (k' : Nat) (q : Nat → Word)
     (heap : Memory) : Prop where
   /-- The objects are new. -/
@@ -49,5 +51,11 @@ structure BlockTaken (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   chain : c'.chain = c.chain ∨ c'.chain = B :: bs
   /-- The function returns an error only if it refuses a block of the new chain. -/
   answer : q 11 = 0#64 ∨ q 11 = ruleErrorTable ∧ Refuted C (B :: bs)
+  /-- The function has loaded at most this many blocks and coins. -/
+  count : c'.count ≤ chosenCount C (c.count + 2 * B.size) (B :: bs) c.chain + B.size
+  /-- The index has at most one more node. -/
+  nodes : k' ≤ k + 1
+  /-- No node is left to save. -/
+  clean : s'.dirty = ∅
 
 end BtcLean.Impl.ISA.RV64.Chain

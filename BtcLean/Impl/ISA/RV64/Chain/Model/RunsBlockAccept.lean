@@ -29,7 +29,7 @@ abbrev joinParams (D : Ledger) (B : BtcLean.Block) : List (BitVec 8) :=
   paramsBytes (restAt 0 B) D.pow (headerParams D.pow D.params).version
 
 /-- No two of the separate ranges meet. -/
-private theorem separate_pairs {rs l : List (Word × Nat)} (h : Separate rs l) :
+theorem separate_pairs {rs l : List (Word × Nat)} (h : Separate rs l) :
     rs.Pairwise Apart := by
   induction rs with
   | nil => exact .nil
@@ -109,7 +109,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
   have width := B.txs.2
   obtain ⟨m', page, frozen, rest, build⟩ := call.paged
     (bytes := joinPage (restAt 0 B) D.pow D.params.genesis.header (S.data 0x0f001000#64).toNat
-      (S.data (0x0f001000#64 + 72#64)).toNat B.txs.val.length B.header.hash)
+      (S.data (0x0f001000#64 + 72#64)).toNat B.txs.val.length B.header.hash 1 0xc0000000)
     joinPage_length (by decide)
   have low : restAt 0 B < 2 ^ 63 := by
     have := boxedInput_length 0 B (joinParams D B)
@@ -183,11 +183,12 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
   have libs : BestLibs (coined D) indexMaps (ledger D) 0x0f800000#64 0x34beb0#64 0x34bfc0#64 :=
     ⟨rt, big, blocks, lib, coins, undo, coined_save, id, fun _ _ _ => trivial, limit⟩
   have given_ := join_given (V := indexMaps) (serve := coinServe D) rfl rfl small' more page low
-    usable
+    usable (by decide) (by decide)
   have here {k n al : Nat} (step : k % al = 0) (fit : 8 % al = 0) (le : k + n ≤ 0x1000) :
       Owned access.readable access.writable al (BitVec.ofNat 64 (0x0f800000 + k), n) :=
     far_owned step fit le
-  obtain ⟨-, -, -, -, lock, -, word, word'⟩ := page.joinChain low usable.small
+  obtain ⟨-, -, -, -, lock, -, word, word'⟩ := page.joinChain low usable.small (by decide)
+    (by decide)
   have data : (S.keep m' joinInputs).data 0x0f8002b0#64 = S.data 0x0f001000#64 := message
   have data' : (S.keep m' joinInputs).data (0x0f8002b0#64 + 72#64) =
       S.data (0x0f001000#64 + 72#64) := txs
@@ -213,6 +214,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
     rwa [show firstHash (ledger D) = D.params.genesis.header.hash from rfl, node] at this
   have context := join_context (serve := coinServe D) rfl call.contextLibs call.logger call.null
     ext page low even usable call.rest heights positive bounds valid fixed one two
+    (by decide) (by decide)
   have a := call.contextCode
   refine leads_blockAccept (k := 1) (hs := []) (j := 0) libs given_ coined_box.math
     coined_box.hashes (more.globals (globals_loaded small'))

@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.ReorgPage
   comes last, for the library.
 
   Checked claims:
-  * `Holds.joinChain`, `Holds.joinNode`, `Holds.joinIndex`, `Holds.joinBox`: the bytes of the
-    page have these objects.
+  * `Holds.joinChain`, `Holds.joinClock`, `Holds.joinNode`, `Holds.joinIndex`,
+    `Holds.joinBox`: the bytes of the page have these objects.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -24,11 +24,14 @@ open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Consensus BtcLean.Consensus.Pow
 open Go Wide
 
-/-- The BlockChain with the parameters `p` of a network at `e`. Its lock is taken for writing. -/
-def joinChain (e : Nat) (p : PowParams) : List (BitVec 8) :=
-  le 32 0 ++ (le 8 databaseTable.toNat ++ (le 8 0 ++ (le 8 e ++ (le 48 0 ++
+/-- The BlockChain with the parameters `p` of a network at `e`. The words of its lock are `s`
+and `c`. A writer that holds the lock has the words 1 and 0xc0000000. Its time source is the
+object at `0x100000000`. -/
+def joinChain (e : Nat) (p : PowParams) (s c : Nat) : List (BitVec 8) :=
+  le 32 0 ++ (le 8 databaseTable.toNat ++ (le 8 0 ++ (le 8 e ++
+    ((le 8 0x5ebc50 ++ (le 8 0x100000000 ++ le 32 0)) ++
     (le 8 (p.targetTimespan / 4) ++ (le 8 (p.targetTimespan * 4) ++ (le 4 p.interval ++
-      (le 4 1 ++ (le 12 0 ++ (le 4 0xc0000000 ++ (le 4 0 ++ (le 12 0 ++ (le 8 0x0f800200 ++
+      (le 4 s ++ (le 12 0 ++ (le 4 c ++ (le 4 0 ++ (le 12 0 ++ (le 8 0x0f800200 ++
         (le 8 0x0f800240 ++ (le 64 0 ++ (le 8 0 ++ le 8 0))))))))))))))))
 
 /-- The node of the genesis block `g`. The status says that the database has the block and that
@@ -51,18 +54,18 @@ def joinBox (msg txs n : Nat) (new : Hash256) : List (BitVec 8) :=
     (le 8 0 ++ (sliceBytes txs n ++ (le 1 1 ++ (le 7 0 ++ new.bytes.map UInt8.toBitVec)))))))))))
 
 /-- The page at the address 0x0f800000. -/
-def joinPage (e : Nat) (p : PowParams) (g : BlockHeader) (msg txs n : Nat) (new : Hash256) :
-    List (BitVec 8) :=
-  joinChain e p ++ (joinNode g ++ (joinIndex g ++ joinBox msg txs n new))
+def joinPage (e : Nat) (p : PowParams) (g : BlockHeader) (msg txs n : Nat) (new : Hash256)
+    (s c : Nat) : List (BitVec 8) :=
+  joinChain e p s c ++ (joinNode g ++ (joinIndex g ++ joinBox msg txs n new))
 
-variable {e msg txs n : Nat} {p : PowParams} {g : BlockHeader} {new : Hash256}
+variable {e msg txs n s c : Nat} {p : PowParams} {g : BlockHeader} {new : Hash256}
 
 private theorem hash_size (h : Hash256) : (h.bytes.map UInt8.toBitVec).length = 32 := by
   rw [List.length_map]
   exact h.2
 
 /-- The size of the first part. -/
-theorem joinChain_length : (joinChain e p).length = 256 := by simp [joinChain]
+theorem joinChain_length : (joinChain e p s c).length = 256 := by simp [joinChain]
 
 /-- The size of the node. -/
 theorem joinNode_length : (joinNode g).length = 256 := by
@@ -78,7 +81,7 @@ theorem joinBox_length : (joinBox msg txs n new).length = 136 := by
   simp only [joinBox, List.length_append, le_length, hash_size, sliceBytes_length]
 
 /-- The size of the page. -/
-theorem joinPage_length : (joinPage e p g msg txs n new).length = 824 := by
+theorem joinPage_length : (joinPage e p g msg txs n new s c).length = 824 := by
   simp only [joinPage, List.length_append, joinChain_length, joinNode_length, joinIndex_length,
     joinBox_length]
 
@@ -91,15 +94,17 @@ def joinInputs : List (Word × Nat) :=
 variable {S : Given} {m : Memory} {serve : Word → Btcd.RiscV.State → Btcd.RiscV.State}
 
 /-- The fields of the BlockChain. -/
-theorem Holds.joinChain (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new))
-    (low : e < 2 ^ 63) (small : p.targetTimespan * 4 < 2 ^ 32) :
+theorem Holds.joinChain
+    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new s c))
+    (low : e < 2 ^ 63) (small : p.targetTimespan * 4 < 2 ^ 32) (one : s < 2 ^ 32)
+    (two : c < 2 ^ 32) :
     readLE m 0x0f800008#64 8 = 0#64 ∧ readLE m 0x0f800020#64 8 = databaseTable ∧
       readLE m 0x0f800030#64 8 = BitVec.ofNat 64 e ∧
       (readLE m 0x0f800068#64 8 = BitVec.ofNat 64 (p.targetTimespan / 4) ∧
         readLE m 0x0f800070#64 8 = BitVec.ofNat 64 (p.targetTimespan * 4) ∧
         readLE m 0x0f800078#64 4 = BitVec.ofNat 64 p.interval) ∧
-      (readLE m 0x0f80007c#64 4 = 1#64 ∧ readLE m 0x0f80008c#64 4 = 0xc0000000#64 ∧
-        readLE m 0x0f800090#64 4 = 0#64) ∧
+      (readLE m 0x0f80007c#64 4 = BitVec.ofNat 64 s ∧
+        readLE m 0x0f80008c#64 4 = BitVec.ofNat 64 c ∧ readLE m 0x0f800090#64 4 = 0#64) ∧
       (readLE m 0x0f8000a0#64 8 = 0x0f800200#64 ∧ readLE m 0x0f8000a8#64 8 = 0x0f800240#64) ∧
       readLE m 0x0f8000f0#64 8 = 0#64 ∧ readLE m 0x0f8000f8#64 8 = 0#64 := by
   have few : p.interval ≤ p.targetTimespan := Nat.div_le_self ..
@@ -122,14 +127,24 @@ theorem Holds.joinChain (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage
     h2.left.number (by decide) (by omega),
     ⟨h3.left.number (by decide) (by omega), h4.left.number (by decide) (by omega),
       h5.left.number (by decide) (by omega)⟩,
-    ⟨h6.left.number (by decide) (by decide), h7.left.number (by decide) (by decide),
+    ⟨h6.left.number (by decide) (by omega), h7.left.number (by decide) (by omega),
       h8.left.number (by decide) (by decide)⟩,
     ⟨h9.left.number (by decide) (by decide), h10.left.number (by decide) (by decide)⟩,
     h11.left.number (by decide) (by decide), h12.number (by decide) (by decide)⟩
 
+/-- The time source of the BlockChain. -/
+theorem Holds.joinClock
+    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new s c)) :
+    readLE m 0x0f800038#64 8 = 0x5ebc50#64 ∧ readLE m 0x0f800040#64 8 = 0x100000000#64 := by
+  have h0 := at_.left.right.right.right.right.left
+  simp only [le_length, Nat.reduceAdd] at h0
+  have h1 := h0.right
+  simp only [le_length, Nat.reduceAdd] at h1
+  exact ⟨h0.left.number (by decide) (by decide), h1.left.number (by decide) (by decide)⟩
+
 /-- The node of the genesis block. -/
 theorem Holds.joinNode (S : Given)
-    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new)) :
+    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new s c)) :
     ChainAt (program serve) (S.keep m joinInputs) 0x0f800100#64 [g] ∧
       readLE m 0x0f800170#64 1 = 3#64 := by
   have node := at_.right.left
@@ -145,7 +160,7 @@ theorem Holds.joinNode (S : Given)
 
 /-- The block index and the view. -/
 theorem Holds.joinIndex
-    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new)) :
+    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new s c)) :
     readLE m 0x0f800200#64 8 = databaseTable ∧
       (readLE m 0x0f800218#64 4 = 0#64 ∧ readLE m 0x0f800228#64 4 = 0#64 ∧
         readLE m 0x0f80022c#64 4 = 0#64) ∧
@@ -193,7 +208,7 @@ theorem Holds.joinIndex
 
 /-- The new block and its hash. All fields that btcd computes later are zero. -/
 theorem Holds.joinBox (S : Given)
-    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new))
+    (at_ : Holds ⟨fun _ => True, m⟩ 0x0f800000 (joinPage e p g msg txs n new s c))
     (low : msg < 2 ^ 64 ∧ txs < 2 ^ 64 ∧ n < 2 ^ 63) :
     readLE m 0x0f8002b0#64 8 = BitVec.ofNat 64 msg ∧
       (readLE m 0x0f8002c0#64 8 = 0#64 ∧ readLE m 0x0f8002d8#64 8 = 0#64 ∧

@@ -22,7 +22,8 @@ open Wide Go
 variable {G : Program} {V : IndexView} {C : CoinView} {S S' : Given} {H : HoldSite}
   {A : Activation} {n old ms' N : List (Word × Nat)} {s s' : BestStore}
   {pc t a g w x back' z : Word}
-  {W W' : Word → Word} {c c' : CoinState} {depth d e k' : Nat} {u q : Nat → Word} {m base : Memory}
+  {W W' : Word → Word} {c c' : CoinState} {depth d e k k' : Nat}
+  {u q : Nat → Word} {m base : Memory}
   {B : BtcLean.Block} {bs : List BtcLean.Block} {f f' : List (BitVec 8) → Word}
   {T T' : Hash256 → List BlockHeader}
 
@@ -57,11 +58,11 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
     (cheap : joinRestCost G V C c'.count (B :: bs) c.chain ≤ e) (even : back'.toNat % 2 = 0)
     (link : u 1 = back') (top : u 2 = H.sp + 136#64) (entry : u 2 = H.entry.base)
-    (thread : u 27 = G.thread) :
+    (thread : u 27 = G.thread) (loaded : c'.count ≤ c.count + 2 * B.size) (size : k' ≤ k + 1) :
     Leads G.p G.lib ⟨0x2dc0ea#64, q, m⟩ (Returned G ⟨pc, u, H.entry.mem⟩ H.entry.writes H.entry.cost
       fun q heap => LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
-        ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S H.entry.mem H.old H.b H.i H.v x c T B bs N
-          s' t' c' W' f' T' ms' k' q heap) := by
+        ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S H.entry.mem H.old H.b H.i H.v x c k T B
+          bs N s' t' c' W' f' T' ms' k' q heap) := by
   have more := inputs.more
   have data : S'.data x = S.data x := more.read ownBlock
   have grown := joins.known tree new parent same passes
@@ -69,11 +70,15 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
   have rules := joins.rules tree new parent same passes
   rw [← stored] at grown choice' rules
   rw [← chain] at choice' few' cheap
+  have most : chosenCount C c'.count (B :: bs) c.chain ≤
+      chosenCount C (c.count + 2 * B.size) (B :: bs) c.chain := by
+    unfold chosenCount
+    omega
   refine (leads_joinRest (H := ⟨A, old, ms', base, H.b, H.i, H.v, H.sp⟩) libs
     (given.more more) code parts deep deep' split run slots even frame spill
     node choice' grown settled block few few' shown (more.within ownBlock) (data ▸ shown')
     (data ▸ more.text previous) slow lock taken cheap).mono fun o back => ?_
-  obtain ⟨here, top', thread', taken, s₂, t₂, W₂, c₂, q₂, run, out⟩ := back
+  obtain ⟨here, top', thread', taken, s₂, t₂, W₂, c₂, q₂, run, out, clean, few₂⟩ := back
   have still := run.now.world.still
   have last := inputs.last still
   have pool := run.pool
@@ -88,7 +93,9 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
         more.within own, ?_, fun r mem => (maps r mem).2.1, fun r mem u at_ => (pool.away u at_ r
           (List.mem_append_right _ mem)).symm, ?_, ?_⟩ libs.coins last, passes, ?_, ?_, joins.heads,
       fun y B' n one => out.blocks y B' n (blocks y B' n one), out.blocks _ _ _ block,
-      chain ▸ out.chain, out.answer⟩
+      chain ▸ out.chain, out.answer, by
+        rw [← chain] at most ⊢
+        omega, size, clean⟩
   · exact run.now.room
   · have := run.now.kept
     dsimp only at this ⊢

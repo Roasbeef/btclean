@@ -56,6 +56,7 @@ theorem HoldRun.store {x d : Word} (run : HoldRun G V C S H f n s t l W c depth 
     (spill : Owned G.p.readable G.p.writable 8 (q 2 + 8#64, 24))
     (cache : Within S.I (H.b + 184#64, 8)) (a₀ : q 10 = S.data (H.b + 184#64)) (a₂ : q 12 = x)
     (settled : c.ahead = none) (block : c.blocks (q 11) B (c.chain.length + 1))
+    (tall : c.chain.length + 1 < 2 ^ 31)
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (cell : Owned G.p.readable G.p.writable 8 (x, 24)) (data : readLE m x 8 = d)
     (len : readLE m (x + 8#64) 8 = 0#64)
@@ -74,7 +75,7 @@ theorem HoldRun.store {x d : Word} (run : HoldRun G V C S H f n s t l W c depth 
   subst a₂ data
   exact run.grown lib coins ((coins.store S q m s.coins c B (spendCount B) (run.ready (qs := [])
     link sub (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap) separate) run.able
-    spill cache a₀ run.coins settled block passes cell len cap room own rfl code).mono
+    spill cache a₀ run.coins settled block tall passes cell len cap room own rfl code).mono
       fun _ h => h.imp fun _ _ out => out.1 exist) sub fits cheap next
 
 /-- `connectTransactions` misses a coin. The function goes on without the coins. -/
@@ -86,6 +87,7 @@ theorem HoldRun.missing {x d : Word} (run : HoldRun G V C S H f n s t l W c dept
     (spill : Owned G.p.readable G.p.writable 8 (q 2 + 8#64, 24))
     (cache : Within S.I (H.b + 184#64, 8)) (a₀ : q 10 = S.data (H.b + 184#64)) (a₂ : q 12 = x)
     (settled : c.ahead = none) (block : c.blocks (q 11) B (c.chain.length + 1))
+    (tall : c.chain.length + 1 < 2 ^ 31)
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (cell : Owned G.p.readable G.p.writable 8 (x, 24)) (data : readLE m x 8 = d)
     (len : readLE m (x + 8#64) 8 = 0#64)
@@ -102,7 +104,7 @@ theorem HoldRun.missing {x d : Word} (run : HoldRun G V C S H f n s t l W c dept
   have le := (coins.mono fits).trans cheap
   exact run.toHoldState.turn lib (coins.store S q m s.coins c B (spendCount B) (run.ready
     (qs := []) link sub (fun _ mem => nomatch mem) deep le separate) run.able spill cache a₀
-    run.coins settled block passes cell len cap room own rfl code) sub le
+    run.coins settled block tall passes cell len cap room own rfl code) sub le
     fun q' heap out state spares frozen => next q' heap (out.2 exist)
       ((state [] fun _ mem => nomatch mem).less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
         (Nat.sub_le_sub_left (coins.mono fits) _)) spares frozen

@@ -32,7 +32,7 @@ def BlockAnswer (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Me
         (Refuted C bs ∨ ContextAnswer C (C.after bs) B good last ruleErrorTable) ∧
         (∀ r ∈ ms ++ s.ranges, Fresh G m heap old r) ∧
         BlocksAt G V C S heap b i v s t c W f T ms k) ∨
-      ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S m old b i v x c T B bs N s' t' c' W' f' T'
+      ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S m old b i v x c k T B bs N s' t' c' W' f' T'
         ms' k' q heap)
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}

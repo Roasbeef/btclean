@@ -17,8 +17,10 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide Go
 
 /-- The slice at `p` has the orphans of the pool `P` whose parent has the hash `K`. Either there
-are none, or the first element points to an orphan. -/
-def OrphanSlice (G : Program) (P : Orphans) (K : Hash256) (p : Word) (m : Memory) : Prop :=
+are none, or the first element points to an orphan. That structure is a part of the storage `os`
+of the pool. -/
+def OrphanSlice (G : Program) (os : List (Word × Nat)) (P : Orphans) (K : Hash256) (p : Word)
+    (m : Memory) : Prop :=
   Shown G.p.readable 8 (p, 24) ∧
     ((readLE m (p + 8#64) 8 = 0#64 ∧
         ∀ K' x B, P K' = some (x, B) → B.header.prevBlockHash ≠ K) ∨
@@ -26,6 +28,7 @@ def OrphanSlice (G : Program) (P : Orphans) (K : Hash256) (p : Word) (m : Memory
         readLE m (p + 8#64) 8 = BitVec.ofNat 64 k ∧ Shown G.p.readable 8 (readLE m p 8, 8) ∧
         readLE m (readLE m p 8) 8 ≠ 0#64 ∧
         Shown G.p.readable 8 (readLE m (readLE m p 8) 8, 8) ∧
+        (∃ u ∈ os, Part (readLE m (readLE m p 8) 8, 8) u) ∧
         readLE m (readLE m (readLE m p 8) 8) 8 = x ∧ P K' = some (x, B) ∧
         B.header.prevBlockHash = K)
 
@@ -51,7 +54,7 @@ structure OrphanLibrary (G : Program) (O : OrphanView) (b : Word) : Prop where
     r 11 = S.data (b + 224#64) → Text G S (r 12) K.bytes → O.holds S m b os P →
     Leads G.p G.lib ⟨0x1d3d0#64, r, m⟩
       (Returned G ⟨0x1d3d0#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
-        OrphanSlice G P K (q 10) heap)
+        OrphanSlice G os P K (q 10) heap)
   /-- `addOrphanBlock` adds the block at X11 to the pool. It may drop old orphans. -/
   add : ∀ (S : Given) (r : Nat → Word) (m : Memory) (x : Word) (bs : List Word)
       (hs os : List (Word × Nat)) (P : Orphans) (B : BtcLean.Block) (n : Nat),

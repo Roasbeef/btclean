@@ -41,6 +41,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
     (tip : l = (C.after c.chain).headers) (chain : ChainAt G S (u 11) (B.header :: l))
     (head : (C.after c.chain).headers.head? = some y) (same : B.header.prevBlockHash = y.hash)
     (settled : c.ahead = none) (block : c.blocks (u 12) B (c.chain.length + 1))
+    (tall : c.chain.length + 1 < 2 ^ 31)
     (previous : Text G S (S.data (u 12) + 4#64) B.header.prevBlockHash.bytes)
     (cache : Shown G.p.readable 8 (u 10 + 184#64, 8)) (cache' : Within S.I (u 10 + 184#64, 8))
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
@@ -82,7 +83,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
       refine (leads_bestCoins (s := ⟨s.array, s.room, s.status, ∅, hs, cs⟩)
         (c := { c with view := some (p, B :: c.chain), inputs := none, count := n }) rt lib coins
         db works type type' jumps locks code coinCode parts deep deep' mem tip chain settled block
-        cache cache' passes known (.inl ⟨rfl, ?_⟩) run ?_).mono fun x back => back.imp
+        tall cache cache' passes known (.inl ⟨rfl, ?_⟩) run ?_).mono fun x back => back.imp
           fun q heap result => .passed (.inr ok) (result.checked.more ?_)
       · exact withFlag_valid W (u 11)
       · unfold connectCost
@@ -94,7 +95,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
         (le.trans (by dsimp only; omega)) after)
   · rw [ite_eq_right valid] at known ⊢
     refine (leads_bestCoins rt lib coins db works type type' jumps locks code coinCode parts deep
-      deep' mem tip chain settled block cache cache' passes known (.inr rfl) run ?_).mono
+      deep' mem tip chain settled block tall cache cache' passes known (.inr rfl) run ?_).mono
       fun x back => back.imp fun q heap result => .passed (.inl valid) ?_
     · unfold connectCost
       omega

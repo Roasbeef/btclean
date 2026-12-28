@@ -68,6 +68,7 @@ theorem leads_bestCoins (rt : Runtime G) (lib : IndexLibrary G V)
     (deep' : C.deep ≤ depth) (mem : (u 11 + 112#64, 1) ∈ s.status)
     (tip : l = (C.after c.chain).headers) (chain : ChainAt G S (u 11) (B.header :: l))
     (settled : c.ahead = none) (block : c.blocks (u 12) B (c.chain.length + 1))
+    (tall : c.chain.length + 1 < 2 ^ 31)
     (cache : Shown G.p.readable 8 (u 10 + 184#64, 8)) (cache' : Within S.I (u 10 + 184#64, 8))
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (known : readLE m (bestFlag u) 8 = f)
@@ -102,7 +103,7 @@ theorem leads_bestCoins (rt : Runtime G) (lib : IndexLibrary G V)
   have two := mono (k₁ + B.size) (by omega)
   go_run
   best_turn (run.scratch lib coins (by region) ?_ ?_).store lib coins coinCode deep' (B := B)
-    (d := q₂ 10) cache' ?_ ?_ settled ?_ passes ?_ ?_ ?_ ?_ own ?_ ?_ ?_ with
+    (d := q₂ 10) cache' ?_ ?_ settled ?_ tall passes ?_ ?_ ?_ ?_ own ?_ ?_ ?_ with
     s₃ c₃ q₃ heap ⟨exist, nil, cs, k₂, le₂, rfl, rfl⟩
   case refine_6 =>
     delta bestSpent

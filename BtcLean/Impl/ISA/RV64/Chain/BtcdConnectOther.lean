@@ -71,7 +71,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
   clear run
   rintro ⟨at₁, q₁, heap₁⟩ ⟨⟨less, back⟩ | ⟨more, here, run⟩, frozen⟩
   · refine .done (back.imp fun q heap ⟨r₁₀, r₁₁, after⟩ => ⟨s, t, W, c, after, ?_, rfl, rfl,
-      fun _ _ _ => id, settled, room, .inl r₁₁, .inl rfl, .refl⟩)
+      fun _ _ _ => id, settled, room, .inl r₁₁, .inl rfl, .refl, id⟩)
     exact choice.stay known (headers ▸ less)
   · dsimp only at here run frozen
     rv_transport frozen
@@ -89,7 +89,9 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
       undo db works types types' logs list elem closure output logger code jumps locks index views
       parts starts checks coinCode deep deep' known.chain fork pos (by omega) (by omega)
       (fun i lt => known.status i (by omega)) (fun clean => ?_) rfl settled store cache cache'
-      (by omega) (bound _ _) run (by rw [size, size']; omega)).mono fun x back => back.imp
+      (by omega) (bound _ _)
+      (by rw [List.length_drop, List.length_reverse, List.length_take]; omega) run
+      (by rw [size, size']; omega)).mono fun x back => back.imp
         fun q heap result => ?_
     · rw [size] at clean
       rw [size, size']

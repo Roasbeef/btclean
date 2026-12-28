@@ -49,6 +49,7 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (size : s.dirty.card + ws.length ≤ N)
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
+    (tall : F.length + ys.length < 2 ^ 31)
     (cheap : reorganizeCost G V C T N vs.length ws.length ≤ e) :
     Leads G.p G.lib ⟨0x2dfc90#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
       ((o.regs 10 = 0#64 ∧ o.regs 11 = 0#64 ∧ Passing C ys F ws.length ∧ ∃ x s' c',
@@ -81,7 +82,7 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     have passing := passed.passing
     refine (leads_switchLoops (H := H.inner sp b m) (T := T) rt lib coins undo types types' logs
       type logger jumps views starts code states (by omega) (by omega) site plan passed result b₁ b₂
-        b₃ b₄ even fits (by omega)).mono ?_
+        b₃ b₄ even fits tall (by omega)).mono ?_
     rintro ⟨at₂, q₂, heap₂⟩ ⟨here₂, top, thread, out⟩
     dsimp only at here₂ top thread out
     refine ⟨here₂, ?_, ?_⟩

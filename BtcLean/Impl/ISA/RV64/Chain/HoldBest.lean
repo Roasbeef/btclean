@@ -90,7 +90,7 @@ theorem HoldRun.best (run : HoldRun G V C S H f n s t (C.after c.chain).headers 
     (previous : Text G S (S.data x + 4#64) B.header.prevBlockHash.bytes)
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ e)
     (next : ∀ s' t' W' c' q' heap, (BlockSettled G C S a y s s' t' W W' c c' (B :: bs) q' ∧
-        c'.count ≤ chosenCount C c.count (B :: bs) c.chain) →
+        c'.count ≤ chosenCount C c.count (B :: bs) c.chain ∧ (s.dirty = ∅ → s'.dirty = ∅)) →
       HoldRun G V C S H f n s' t' (C.after c'.chain).headers W' c' depth
         (e - chosenCost G V C c.count s.dirty.card (B :: bs) c.chain) q' heap →
       Spares f [holdArgs H.sp] m heap → Frozen G.p m heap →
@@ -131,9 +131,10 @@ theorem HoldRun.best (run : HoldRun G V C S H f n s t (C.after c.chain).headers 
     (arg ▸ given.cache) (arg ▸ given.cacheOwn) run.index (arg ▸ run.coins) choice known settled
     block libs.complete libs.limit few few' shown own shown' previous slow le_rfl) cheap
     fun q' heap ⟨s', t', W', c', out⟩ state spares frozen => ?_
-  obtain ⟨after, choice, status, stored, blocks, settled, count, answer, chain, marked⟩ := out
+  obtain ⟨after, choice, status, stored, blocks, settled, count, answer, chain, marked,
+    clean⟩ := out
   exact next s' t' W' c' q' heap ⟨⟨choice, status, stored, blocks, settled,
-    answer.imp_right fun h => h.2, chain, marked⟩, count⟩ (state _ _ _ _ _ (arg ▸ after)) spares
-      frozen
+    answer.imp_right fun h => h.2, chain, marked⟩, count, clean⟩
+      (state _ _ _ _ _ (arg ▸ after)) spares frozen
 
 end BtcLean.Impl.ISA.RV64.Chain

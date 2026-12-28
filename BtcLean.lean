@@ -16890,3 +16890,5 @@ import BtcLean.Impl.ISA.X86.ModelImplemented
 import BtcLean.Impl.ISA.X86.ModelLibrary
 import BtcLean.Impl.ISA.BlockRules.ConnectRun
 import BtcLean.Impl.ISA.RV64.Chain.Go.SliceBody
+import BtcLean.Impl.ISA.RV64.Chain.Model.RunsProcessBlock
+import BtcLean.Impl.ISA.RV64.Chain.BtcdOrphans

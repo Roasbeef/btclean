@@ -22,17 +22,17 @@ open BtcLean.Consensus BtcLean.Consensus.Pow
 open Go Wide
 
 variable {serve : Word → State → State} {D : Ledger} {V : IndexView} {S : Given} {m : Memory}
-  {bytes : Array (BitVec 8)} {e msg txs n : Nat} {new : Hash256}
+  {bytes : Array (BitVec 8)} {e msg txs n s c : Nat} {new : Hash256}
 
 /-- The constants and the objects of the BlockChain. -/
 theorem join_given (update : serve 0x34bfc0#64 = nothing) (info : serve 0x2bda40#64 = silent)
     (small : bytes.size ≤ 0x100000) (more : Extend (given (parts bytes)) (S.keep m joinInputs))
     (page : Holds ⟨fun _ => True, m⟩ 0x0f800000
-      (joinPage e D.pow D.params.genesis.header msg txs n new)) (low : e < 2 ^ 63)
-    (usable : Usable D.pow) :
+      (joinPage e D.pow D.params.genesis.header msg txs n new s c)) (low : e < 2 ^ 63)
+    (usable : Usable D.pow) (one' : s < 2 ^ 32) (two' : c < 2 ^ 32) :
     BestGiven (program serve) V (S.keep m joinInputs) 0x0f800000#64 0x0f800200#64 0x0f800240#64
       0x34beb0#64 0x34bfc0#64 := by
-  obtain ⟨-, db, -, -, -, ⟨index, view⟩, -⟩ := page.joinChain low usable.small
+  obtain ⟨-, db, -, -, -, ⟨index, view⟩, -⟩ := page.joinChain low usable.small one' two'
   obtain ⟨table, -⟩ := page.joinIndex
   have here {k n al : Nat} (step : k % al = 0) (fit : 8 % al = 0) (le : k + n ≤ 0x1000) :
       Owned access.readable access.writable al (BitVec.ofNat 64 (0x0f800000 + k), n) :=
@@ -89,7 +89,7 @@ theorem join_context (state : serve deploymentBase = deployed)
     (logger : Logger (program serve) S 0xa87720#64 t o f) (null : ¬S.I 0#64)
     (ext : Extends S (S.keep m joinInputs))
     (page : Holds ⟨fun _ => True, m⟩ 0x0f800000
-      (joinPage e D.pow D.params.genesis.header msg txs n new)) (low : e < 2 ^ 63)
+      (joinPage e D.pow D.params.genesis.header msg txs n new s c)) (low : e < 2 ^ 63)
     (even : e % 8 = 0)
     (usable : Usable D.pow)
     (params : Holds S e (paramsBytes e D.pow (headerParams D.pow D.params).version))
@@ -100,10 +100,11 @@ theorem join_context (state : serve deploymentBase = deployed)
     (valid : (D.pow.deriveTarget D.params.genesis.header.bits).isSome)
     (fixed : D.pow.noRetargeting = true → D.params.genesis.header.bits = D.pow.powLimitCompact)
     (one : D.params.scriptFlags.checkSequenceVerifyHeight ≤ 1)
-    (two : D.params.scriptFlags.segwitHeight ≤ 1) :
+    (two : D.params.scriptFlags.segwitHeight ≤ 1)
+    (one' : s < 2 ^ 32) (two' : c < 2 ^ 32) :
     ContextGiven (program serve) (ledger D) (S.keep m joinInputs) 0x0f800000#64 0x0f800100#64
       [D.params.genesis.header] 0#64 0#64 (fun _ _ => true) (· = .none) := by
-  obtain ⟨none, -, link, ⟨least, most, interval⟩, -⟩ := page.joinChain low usable.small
+  obtain ⟨none, -, link, ⟨least, most, interval⟩, -⟩ := page.joinChain low usable.small one' two'
   have more : Extend S (S.keep m joinInputs) := fun x own => ⟨ext.sub x own, ext.same x own⟩
   have here {k n al : Nat} (step : k % al = 0) (fit : 8 % al = 0) (le : k + n ≤ 0x1000) :
       Owned access.readable access.writable al (BitVec.ofNat 64 (0x0f800000 + k), n) :=

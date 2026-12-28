@@ -20882,5 +20882,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_cacheLibraries
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceGet
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceDelete
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_connectBest
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_connectBest
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.accepted_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.ChainChoice.preferred
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockAccept
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockAccept
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_processBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_processBlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_orphans
 
 end Tests.AxiomAudit
