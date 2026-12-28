@@ -326,6 +326,8 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
     (read_copied (slotKept (r 2 - 632#64) 8 (by region) (by region))).trans now.first
   have capacityLast : readLE last (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) :=
     (read_copied (slotKept (r 2 - 616#64) 8 (by region) (by region))).trans now.capacity
+  have checkLast : readLE last (r 2 - 728#64) 8 = r 2 - 384#64 :=
+    (read_copied (slotKept (r 2 - 728#64) 8 (by region) (by region))).trans now.check
   -- The records before this one.
   have recordGap {o k : Nat} (before : o + k ≤ 40 * j) :
       Copy mm last (b + BitVec.ofNat 64 o) (b + BitVec.ofNat 64 o) k ∧
@@ -419,6 +421,7 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
   case first => exact firstLast
   case last => exact lastNew
   case capacity => exact capacityLast
+  case check => exact checkLast
   case live =>
     exact round.blocks b _ (by omega) now.nonzero now.live
       (outside_apart now.off (by rw [Hits, BitVec.sub_self]; show 0 < 40 * coins.length; omega))

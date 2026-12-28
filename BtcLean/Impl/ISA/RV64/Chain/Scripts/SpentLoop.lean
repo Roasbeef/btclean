@@ -49,9 +49,9 @@ theorem leads_spentStart (site : ScriptSite (lib := lib) V K r flags tx utxos co
       readLE m (r 10) 8 = begin_ ∧ out.pc = coreRV64CheckInputScriptsBase + 1802#64 ∧
         SpentFill p lib H V cell r flags utxos coins F m b begin_ 0 [] F out.regs out.mem := by
   obtain ⟨pc, u, mm⟩ := s
-  obtain ⟨at_, regs, u8, u25, head, saved, low, high, limit, framed, zeroed, grown, stores, grant,
-    written⟩ := now
-  dsimp only at at_ regs u8 u25 head saved low high limit framed written
+  obtain ⟨at_, regs, u8, u25, head, saved, low, high, limit, check, framed, zeroed, grown, stores,
+    grant, written⟩ := now
+  dsimp only at at_ regs u8 u25 head saved low high limit check framed written
   subst at_
   have stack := site.stack
   have some := site.fit.some
@@ -116,6 +116,7 @@ theorem leads_spentStart (site : ScriptSite (lib := lib) V K r flags tx utxos co
       first := low
       last := by simpa using high
       capacity := limit
+      check := check
       live := (Since.changes written (slots upToGrown)).blocks _ _ (by omega) grant.nonzero
         grant.live (by simp)
       nonzero := grant.nonzero
@@ -204,6 +205,7 @@ theorem SpentFill.list (site : ScriptSite (lib := lib) V K r flags tx utxos coin
     { first := h.first
       last := h.last
       capacity := h.capacity
+      check := h.check
       spent :=
         { some := length ▸ some
           live := length ▸ h.live

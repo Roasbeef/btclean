@@ -37,6 +37,8 @@ structure SpentList (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (co
   last : readLE m (r 2 - 624#64) 8 = b + BitVec.ofNat 64 (40 * coins.length)
   /-- It has no more capacity. -/
   capacity : readLE m (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * coins.length)
+  /-- The frame has the address of the object for a script check. -/
+  check : readLE m (r 2 - 728#64) 8 = r 2 - 384#64
   /-- The records have the scripts in blocks of their own. -/
   spent : OutputsAt p H b outs m
   /-- The scripts are the ones of the coins. -/
@@ -55,6 +57,7 @@ def AtFirst (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) (
     Keeps [3, 4] out.regs r ∧ out.regs 14 = 0#64 ∧ out.regs 9 = 0#64 ∧ out.regs 20 = 28#64 ∧
     out.regs 24 = b ∧ out.regs 25 = 0xffffffff#64 ∧ out.regs 26 = place + 200#64 ∧
     readLE out.mem (r 2 - 712#64) 8 = 0x0fffffffffffffff#64 ∧
+    readLE out.mem (r 2 - 728#64) 8 = r 2 - 384#64 ∧
     ScriptSaved p lib cell r flags out.mem
 
 set_option maxRecDepth 65536 in
@@ -231,12 +234,19 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
       argument next (r 16 + BitVec.ofNat 64 o) 32#64 =
         argument fin (r 16 + BitVec.ofNat 64 o) 32#64 :=
     written.argument (List.forall_mem_singleton.mpr (piece o 32 fit).reads)
+  have check : readLE next (r 2 - 728#64) 8 = r 2 - 384#64 := by
+    have clear : ∀ q ∈ [(r 2 - 752#64 - 65536#64, 65536), (r 16, 296), (r 2 - 632#64, 24)],
+        Apart q (r 2 - 728#64, 8) := by
+      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      exact ⟨by region, apart_parts site.own.2.1.symm (fun _ h => h) (by region), by region⟩
+    exact (read_copied (changes_copy written (List.forall_mem_singleton.mpr (by region)))).trans
+      ((read_copied (changes_copy changes clear)).trans list.check)
   have d0 : argument next (r 16) 32#64 = argument fin (r 16) 32#64 := by
     simpa using digest 0 (by decide)
   refine .done ⟨⟨rfl, by dsimp only; rv_fact, by dsimp only; rv_fact, by dsimp only; rv_fact,
     by dsimp only; rv_fact, by dsimp only; rv_fact, by dsimp only; rv_keeps,
     by dsimp only; rv_fact, by dsimp only; rv_fact, by dsimp only; rv_fact,
-    by dsimp only; rv_fact, by dsimp only; rv_fact; rfl, ?_, mask, saved''⟩, fin, changes,
+    by dsimp only; rv_fact, by dsimp only; rv_fact; rfl, ?_, mask, check, saved''⟩, fin, changes,
     written, (field 264 8 (by decide)).trans e264, (field 288 1 (by decide)).trans e288,
     fun uses => ?_, fun uses => ?_⟩
   · dsimp only

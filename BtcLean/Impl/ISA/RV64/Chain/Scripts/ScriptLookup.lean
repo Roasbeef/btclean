@@ -94,6 +94,7 @@ def AtLookup (p : Permissions) (lib : Library) (cell : Word) (r : Nat → Word) 
     (entries : List (List UInt8)) (key : List UInt8) (m : Memory) (out : State) : Prop :=
   ScriptRegs r out.regs ∧ Changes [(r 2 - 4848#64, 4848)] m out.mem ∧
     ScriptSaved p lib cell r flags out.mem ∧ Spells (r 2 - 608#64) key out.mem ∧
+    readLE out.mem (r 2 - 728#64) 8 = r 2 - 384#64 ∧
       (out.pc = coreRV64CheckInputScriptsBase + 436#64 ∨
         out.pc = coreRV64CheckInputScriptsBase + 1732#64 ∧ key ∈ entries ∧
           ∃ i < entries.length, (out.regs 24).setWidth 32 = BitVec.ofNat 32 i)
@@ -106,6 +107,7 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
       v 8 = r 2 - 608#64 → v 20 = table → v 21 = r 2 - 416#64 + BitVec.ofNat 64 (4 * j) →
       v 25 = r 2 - 384#64 → Changes [(r 2 - 4848#64, 4848)] m mm →
       ScriptSaved p lib cell r flags mm → Spells (r 2 - 608#64) key mm →
+      readLE mm (r 2 - 728#64) 8 = r 2 - 384#64 →
       (∀ l < 8, ∃ i < entries.length,
         readLE mm (r 2 - 416#64 + BitVec.ofNat 64 (4 * l)) 4 = BitVec.ofNat 64 i) →
       Leads p lib ⟨coreRV64CheckInputScriptsBase + 398#64, v, mm⟩
@@ -114,7 +116,7 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
   induction k with
   | zero => intro j _ positive; omega
   | succ k ih =>
-    intro j sum _ v mm regs frame start pointer final changes saved text rows
+    intro j sum _ v mm regs frame start pointer final changes saved text check rows
     have stack := site.stack
     have code := saved.code .checkInputScripts
     have keep := saved.host.keep
@@ -154,6 +156,8 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
         (changes_copy later (List.forall_mem_singleton.mpr (by region)))
     have text' : Spells (r 2 - 608#64) key heap :=
       spells_across text later long (by region)
+    have check' : readLE heap (r 2 - 728#64) 8 = r 2 - 384#64 :=
+      (read_copied (changes_copy later (List.forall_mem_singleton.mpr (by region)))).trans check
     by_cases hit : q 10 = 0#64
     · have found : key = entries[i] := by
         have gap : Apart (r 2 - 4848#64, 4848) (table + BitVec.ofNat 64 (32 * i), 32) :=
@@ -164,7 +168,7 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
           (cache.long _ (List.getElem_mem inside)) (by region)) text
           (cache.long _ (List.getElem_mem inside)) long copy).symm
       rv_run code
-      refine .done ⟨?_, total, saved', text', .inr ⟨rfl, found ▸ List.getElem_mem inside,
+      refine .done ⟨?_, total, saved', text', check', .inr ⟨rfl, found ▸ List.getElem_mem inside,
         i, inside, ?_⟩⟩
       · exact regs.after (w := q) (by rv_keeps)
       · have value : q 24 = BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 i)) := by
@@ -181,12 +185,12 @@ private theorem leads_probe (site : ScriptSite (lib := lib) V K r flags tx utxos
       by_cases last : j = 7
       · rw [ite_eq_left (cond.mpr last)]
         have base : ScriptRegs r q := regs.after (by rv_keeps)
-        refine .done ⟨?_, total, saved', text', .inl rfl⟩
+        refine .done ⟨?_, total, saved', text', check', .inl rfl⟩
         change ScriptRegs r (Btcd.RiscV.put q 21 _)
         exact base.after (by rv_keeps)
       · rw [ite_eq_right (fun h => last (cond.mp h))]
         refine ih (j + 1) (by omega) (by omega) _ heap ?_ ?_ ?_ ?_ ?_ total saved' text'
-          fun l lt => ?_
+          check' fun l lt => ?_
         · have base : ScriptRegs r q := regs.after (by rv_keeps)
           exact base.after (by rv_keeps)
         · rv_fact
@@ -236,8 +240,10 @@ theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos 
   have refl : Changes [(r 2 - 728#64, 8), (r 2 - 416#64, 32)] mid mid := fun _ _ => rfl
   refine leads_pause (known := fun next =>
     Changes [(r 2 - 728#64, 8), (r 2 - 416#64, 32)] mid next ∧
+    readLE next (r 2 - 728#64) 8 = r 2 - 384#64 ∧
     ∀ l < 8, ∃ i < entries.length,
-      readLE next (r 2 - 416#64 + BitVec.ofNat 64 (4 * l)) 4 = BitVec.ofNat 64 i) ⟨by region, ?_⟩ ?_
+      readLE next (r 2 - 416#64 + BitVec.ofNat 64 (4 * l)) 4 = BitVec.ofNat 64 i)
+    ⟨by region, by rv_fact, ?_⟩ ?_
   · intro l lt
     have first := pair (r 2 + 18446744073709551008#64) (r 2 + 18446744073709551012#64)
     have second := pair (r 2 + 18446744073709551016#64) (r 2 + 18446744073709551020#64)
@@ -254,7 +260,7 @@ theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos 
     · exact third.2
     · exact fourth.1
     · exact fourth.2
-  rintro next ⟨stores, rows⟩
+  rintro next ⟨stores, check, rows⟩
   have total : Changes [(r 2 - 4848#64, 4848)] m next := by region
   have saved' : ScriptSaved p lib cell r flags next := by
     refine saved.copied (frozen_inside stores (by
@@ -271,7 +277,7 @@ theorem leads_scriptLookup (site : ScriptSite (lib := lib) V K r flags tx utxos 
       have := cache.apart
       region)))).trans cache.start
   refine leads_probe site cover cache long 8 0 (by omega) (by omega) _ next ?_ ?_ ?_ ?_ ?_ total
-    saved' text' rows
+    saved' text' check rows
   · exact regs.after (by rv_keeps)
   · rv_fact
   · change readLE mid (K.place + 104#64) 8 = table

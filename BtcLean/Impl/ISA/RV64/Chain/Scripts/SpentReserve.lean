@@ -36,6 +36,7 @@ def AtReserved (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wor
     ScriptSaved p lib cell r flags out.mem ∧
     readLE out.mem (r 2 - 632#64) 8 = b ∧ readLE out.mem (r 2 - 624#64) 8 = b ∧
     readLE out.mem (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * n) ∧
+    readLE out.mem (r 2 - 728#64) 8 = r 2 - 384#64 ∧
     Frozen p mid out.mem ∧ ∃ zeroed grown, Changes [(r 2 - 632#64, 24)] mid zeroed ∧
       H.Grant [(r 2 - 752#64 - 4096#64, 4096)] zeroed grown (40 * n) b ∧
         Changes [(r 2 - 632#64, 24)] grown out.mem
@@ -65,6 +66,7 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
     (heapCalls : lib.Covers (heapLibrary H)) (regs : ScriptRegs r u)
     (changes : Changes [(r 2 - 4848#64, 4848)] m mid)
     (saved : ScriptSaved p lib cell r flags mid)
+    (check : readLE mid (r 2 - 728#64) 8 = r 2 - 384#64)
     (room : ∃ k, H.room mid (k + units (40 * tx.body.inputs.val.length))) :
     Leads p lib ⟨coreRV64CheckInputScriptsBase + 436#64, u, mid⟩ fun out =>
       ∃ b begin_, AtReserved p lib H cell r flags tx.body.inputs.val.length mid b begin_ out := by
@@ -189,8 +191,13 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
     ⟨by region, by rv_fact, by rv_fact, by rv_fact; exact BitVec.add_comm _ _⟩ ?_
   rintro last ⟨written, low, high, limit'⟩
   obtain ⟨saved3, keptLast, framed⟩ := later last written
+  have check3 : readLE last (r 2 - 728#64) 8 = r 2 - 384#64 :=
+    (read_copied (changes_copy written (List.forall_mem_singleton.mpr (by region)))).trans
+      ((read_copied (outside (r 2 - 728#64) 8 (by region) (by region))).trans
+        ((read_copied (changes_copy stores (List.forall_mem_singleton.mpr (by region)))).trans
+          check))
   have object'' := site.object.frozen keptLast
-  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', framed, next, fin,
+  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', check3, framed, next, fin,
     stores, grant, written⟩
   · exact regs.after (by dsimp only; rv_keeps)
   · dsimp only

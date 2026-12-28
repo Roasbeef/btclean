@@ -56,6 +56,8 @@ structure SpentFill (p : Permissions) (lib : Library) (H : Heap (Data p)) (V : C
   last : readLE mm (r 2 - 624#64) 8 = b + BitVec.ofNat 64 (40 * j)
   /-- The end of the block. -/
   capacity : readLE mm (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * coins.length)
+  /-- The address of the object for a script check. -/
+  check : readLE mm (r 2 - 728#64) 8 = r 2 - 384#64
   /-- The block of the vector. -/
   live : H.block mm b (40 * coins.length)
   /-- It is not at the null address. -/
