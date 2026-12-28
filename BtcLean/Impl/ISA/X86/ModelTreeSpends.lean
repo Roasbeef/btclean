@@ -53,9 +53,9 @@ private theorem constant_sub : ∀ t ∈ treeConstants, t ∈ data := by
 
 /-- The code and the library calls for the commitment. -/
 theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 58) :
-    TreeTools permissions (Services.loopLibrary arena) heap Stored
+    TreeTools permissions linkedLibrary heap Stored
       (minted body i input pk items outs amount) costs.stack (fare most) most := by
-  have runtime := (Services.loop_services (p := permissions) usable costs.stack).guarded
+  have runtime := services (d := costs.stack) (by decide)
   have signing := runtime.signing Stored (minted body i input pk items outs amount)
   have bytes := tap_constants (outs := outs) (amount := amount) l r
     (t := (btcdAMD64ByteTypeBase, btcdAMD64ByteType)) (constant_sub _ (.head _))
@@ -66,17 +66,17 @@ theorem tree_tools (l : Fits body i input [] pk) (r : Room ledge items) (small :
     tags := fun k => by
       cases k <;> exact ⟨tap_constants l r (by simp [data, pathConstants, TapTag.x86]),
         tap_constants l r (by simp [data, pathConstants, TapTag.x86])⟩
-    calls := (Services.tree_services usable (by omega) bytes.1).guarded
+    calls := (Services.tree_services usable (by omega) bytes.1).guarded.joined walled user
     copies := signing.copies
     compares := signing.compares
-    keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded
+    keys := (Services.schnorr_services (p := permissions) (A := arena)).guarded.joined walled user
     errors := Services.error_services signing.boxes
     deep := by decide }
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem tree_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
-    TreeSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (minted body i input pk items outs amount) body (2 ^ 30) dues 2880 (fare limit) 166
+    TreeSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (minted body i input pk items outs amount) body (2 ^ 30) dues 3768 (fare limit) 166
       limit where
   toTapSupplies := tap_supplies l r le_rfl
   build := tap_tools l r (by decide)
@@ -115,7 +115,7 @@ private theorem budget (control : List UInt8) :
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script check on every
 script path of Taproot that ends before its script runs and that fits in the example. The
-witness can have an annex and up to 2,000 items. No assumption about the machine is left. -/
+witness can have an annex and up to 4,000,000 items. No assumption about the machine is left. -/
 theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -124,13 +124,13 @@ theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
     (paired : flags.p2sh = true) (active : flags.witness = true ∧ flags.taproot = true)
     (split : (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs)
     (early : earlyVerdict key control script ≠ none)
-    (few : (tx.inputWitness i).length ≤ 2000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
+    (few : (tx.inputWitness i).length ≤ 4000000 ∧ (tx.inputWitness i).flatten.length < 2 ^ 31) :
     TapChecks tx.body i input (versionOneScript key) (tx.inputWitness i) (coins.map Coin.output)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   obtain ⟨ok, early⟩ := Option.ne_none_iff_exists'.mp early
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 2000 ∧
+  have small : (tx.inputWitness i).length ≤ 4000000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by omega
   have short : script.length < 2 ^ 31 := by
     have mem := List.mem_of_getElem? (split_items split).2.2.2
@@ -139,7 +139,7 @@ theorem engine_tree_example (bounds : Spend.TxLimits tx.body)
       exact List.le_sum_of_mem (List.mem_map_of_mem mem)
     omega
   have h := minted_tap (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (amount := coin.output.value.toBitVec) (depth := 3384) (room := 34 * dues + 140 * fare limit)
+    (amount := coin.output.value.toBitVec) (depth := 4272) (room := 34 * dues + 140 * fare limit)
     l small rfl rfl paired active size (by decide) (by decide)
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ :=
     (tree_supplies l (ledge_room small.1 small.2)).spends h

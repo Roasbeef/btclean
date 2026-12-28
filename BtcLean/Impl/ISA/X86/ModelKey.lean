@@ -80,7 +80,7 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
     (unlock : Spend.PushSequence bytes (prior ++ [sig])) (lock : Spend.KeyScript pk key)
     (few : prior.length ≤ 900) (paired : flags.witness = true → flags.p2sh = true) :
     OpCheckSig.KeyEntry permissions live respond arena.heap 4096 0 0 32 0 0
-      (start ctx.tx.body i input bytes pk) (registers flags i pk) f old 0 0x400000 (pk := pk)
+      (start ctx.tx.body i input bytes pk) (registers flags i pk) f old tls 0x400000 (pk := pk)
       (entry l) flags ctx prior sig key := by
   have seen := l.complete
   have same := Spend.TxRead.readBody seen
@@ -93,13 +93,10 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
     unfold Spend.TxFixture.Held at mine
     have low : Low x 1 := by unfold Low; omega
     simpa using (fixed low).2 0 (by decide)
-  have threadLow := fixed (a := thread + 16) (n := 8) (by unfold Low; decide)
   have used : arena.used (start ctx.tx.body i input bytes pk) = 0 := by
     have zero : Segment.field counter 0 ∈ segments := field_mem (by simp [fields])
     rw [GoBump.used, show arena.slot = counter from rfl, word_loaded l zero]
     exact Nat.min_eq_right (Nat.zero_le _)
-  have guard : readLE (start ctx.tx.body i input bytes pk) (thread + 16) 8 = 0 :=
-    word_loaded l (field_mem (by simp [fields]))
   exact {
     toKeyCaller := caller l unlock.parses lock.1 paired
     nocache := rfl
@@ -111,11 +108,14 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
     place := {
       held := area_held (by decide)
       aligned := by decide
-      guard := ⟨(by decide : (thread + 16).toNat % 8 = 0), threadLow.mono fun _ h => h.1,
-        threadLow.mono fun _ h => h.2⟩
+      guard := ⟨(by decide : (thread + 16).toNat % 8 = 0), guard_read.mono fun _ h => h.2,
+        guard_held⟩
       bound := by
-        rw [show registers flags i pk 14 = thread from rfl, guard]
-        decide }
+        rw [show registers flags i pk 14 = thread from rfl, start_guard]
+        decide
+      mark := fun _ => by
+        rw [show registers flags i pk 14 = thread from rfl, start_guard]
+        exact guard_mark }
     opcode := image l
     calls := by
       rw [respond_library]
@@ -164,7 +164,7 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
         (unlock.bounds sig (by simp)).2
       refine ⟨⟨shared (by decide) more, cached_frozen path cached, small.trans ?_⟩,
         fun t bit answer done pushed effect => closes (by omega) more ?_ pushed effect⟩
-      · change _ ≤ 8 * (2 ^ 42 - arena.used v.mem)
+      · change _ ≤ 8 * (0xf1fff800000 - arena.used v.mem)
         omega
       omega }
 
@@ -178,7 +178,7 @@ theorem fits_of (bounds : Spend.TxLimits body) (selected : body.inputs.val[i]? =
   sigSmall := small
   pkSmall := short
   images := fits
-  kept x mine := ite_eq_left (by unfold Spend.TxFixture.Region at mine; omega)
+  kept x mine := start_low (by unfold Spend.TxFixture.Region at mine; omega)
 
 /-- btcd's NewEngine and Execute agree with the Script rule on the example,
 without any assumption about the machine. The spend is any spend of a key script
@@ -190,7 +190,7 @@ theorem agree_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (allowed : flags.witness = false ∨ flags.p2sh = true ∧ (tx.inputWitness i).isEmpty = true)
     (unlock : Spend.PushSequence bytes (prior ++ [sig])) (lock : Spend.KeyScript pk key)
     (small : bytes.length ≤ 10000) (depth : prior.length ≤ 900) :
-    ∃ vm pair main alt s, NewEngine.Returned permissions live respond old 0 vm pair main alt
+    ∃ vm pair main alt s, NewEngine.Returned permissions live respond old tls vm pair main alt
         (registers flags i pk) f (start tx.body i input bytes pk) 0xc000 (word bytes.length)
         (word bytes.length) s ∧
       Served permissions (Responds respond) (fun t => t.pc = 0x400000 ∧ t.regs 4 = old + 208 ∧

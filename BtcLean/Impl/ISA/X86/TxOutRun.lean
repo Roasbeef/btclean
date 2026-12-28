@@ -36,7 +36,8 @@ theorem txOut_run
     (args : Wrap.Args row tab sink s) (record : Span (fun x => p.readable x ∧ I x) row 32)
     (script : Span (fun x => p.readable x ∧ I x) (readLE start (row + 8) 8)
       (TxRead.count start (row + 8)))
-    (full : TxRead.count start (row + 8) ≤ (readLE start (row + 24) 8).toNat)
+    (full : TxRead.count start (row + 8) ≤ (readLE start (row + 24) 8).toNat ∧
+      (readLE start (row + 24) 8).toNat < 2 ^ 63)
     (short : kind.Fits (msg ++ Codec.encode (TxRead.output start row)).length)
     (small : TxRead.count start (row + 8) < 2 ^ 63)
     (room : H.charge 8 + 4 * kind.fee ≤ H.room s.mem) :

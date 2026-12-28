@@ -49,18 +49,20 @@ theorem built_place (used : arena.used m = 0)
   exact ⟨count, cached_frozen (.single last) cached⟩
 
 /-- The places of the inputs of Execute. They lie below the arena, in the part of the arena
-that is in use behind the four objects of NewEngine, or above the stack. -/
+that is in use behind the four objects of NewEngine, in the stack bound, or above the stack. -/
 def Beside (m : Memory) (x : Word) : Prop :=
-  (x.toNat < 0x4000000 ∨ 0x4000000 + 8 * 6070 ≤ x.toNat ∧
-    x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x
+  ((x.toNat < 0x4000000 ∨ 0x79fffffffff8 ≤ x.toNat ∧ x.toNat < 0x7a0000000000) ∨
+    0x4000000 + 8 * 6070 ≤ x.toNat ∧ x.toNat < 0x4000000 + 8 * arena.used m ∨
+      0x790000001000 ≤ x.toNat ∧ x.toNat < 0x790000001010 ∨ 0x7e0000000000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
-/-- The bytes that NewEngine keeps lie below the arena. -/
+/-- The bytes that NewEngine keeps lie below the arena or in the stack bound. -/
 theorem lasting_beside (h : Lasting live old x) : Beside m x :=
   ⟨.inl (lasting_low h).1, (lasting_low h).2⟩
 
 /-- The stack area and the goroutine when NewEngine returns, for any inputs. -/
 theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
-    (guard : readLE m (thread + 16) 8 = 0) (held : Span I (thread + 16) 8)
+    (guard : readLE m (thread + 16) 8 = stackLimit) (held : Span I (thread + 16) 8)
     (inputs : ∀ x, I x → Beside m x) :
     GoFrame permissions arena.heap (seat depth) thread I m m where
   held := seat_held small
@@ -69,21 +71,22 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     refine ⟨interval (show (old + 144).toNat + 152 ≤ 2 ^ 64 by decide) fun x lo hi =>
       seat_safe used (fun mine => ?_) (.inr lo), fun x lo _ => .inr ?_⟩
     · have := records mine
-      have high : 0x600000000090 ≤ x.toNat := lo
+      have high : 0x7d0000000090 ≤ x.toNat := lo
       omega
-    change 2 ^ 46 ≤ x.toNat at lo
-    change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
+    change 0x7a0000000000 ≤ x.toNat at lo
+    change 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x lo hi =>
-      ⟨Nat.le_trans (by decide) lo,
-        hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩, held⟩
+  guard := ⟨by decide, guard_read.mono fun _ h => h.2, held⟩
   bound := by
     rw [guard]
-    change 0 + depth ≤ (old + 144).toNat
-    rw [show (old + 144).toNat = 0x600000000090 from by decide]
+    change 0x7a0000001000 + depth ≤ (old + 144).toNat
+    rw [show (old + 144).toNat = 0x7d0000000090 from by decide]
     omega
+  mark _ := by
+    rw [guard]
+    exact guard_mark
   off x mem := seat_off small (by
-    have few : arena.used m ≤ 2 ^ 42 := Nat.min_le_left _ _
+    have few : arena.used m ≤ 0xf1fff800000 := Nat.min_le_left _ _
     have := (inputs x mem).1
     omega)
   same _ _ := rfl
@@ -111,7 +114,7 @@ theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
 
 /-- When NewEngine returns, the loop of the example owns what it needs. -/
 theorem kept_arrival (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
-    (guard : readLE m (thread + 16) 8 = 0) (held : Span I (thread + 16) 8)
+    (guard : readLE m (thread + 16) 8 = stackLimit) (held : Span I (thread + 16) 8)
     (inputs : ∀ x, I x → Beside m x) :
     Arrival permissions heap (seat depth) thread I (spot 0) (spot 55) (spot 61) (spot 3070) m where
   frame := (kept_frame small used guard held inputs).guarded
@@ -152,9 +155,9 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     (left : Spend.Parses sig) (right : Spend.Parses pk)
     (paired : flags.witness = true → flags.p2sh = true)
     (empty : flags.witness = true → ctx.tx.inputWitness i = []) (small : depth ≤ 2 ^ 40)
-    (room : n ≤ 8 * (2 ^ 42 - 6081)) :
+    (room : n ≤ 8 * (0xf1fff800000 - 6081)) :
     EngineCaller permissions live (Lasting live old) respond heap (seat depth) n
-      (start ctx.tx.body i input sig pk) (registers flags i pk) f old 0 0x400000 (pk := pk)
+      (start ctx.tx.body i input sig pk) (registers flags i pk) f old tls 0x400000 (pk := pk)
       (entry l) flags ctx := by
   have c := caller (f := f) l left right paired
   obtain ⟨spans, sized, aligned, text⟩ := posted l
@@ -204,9 +207,9 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
       refine ⟨kept_arrival small count.1 ((ret.done.data.kept _ _ ⟨guard_held.1, fun j lt =>
         (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
-          (word_loaded l (field_mem (by simp [fields])))) guard_held fun _ => lasting_beside, ?_⟩
+          start_guard) guard_held fun _ => lasting_beside, ?_⟩
       rw [heap, GoHeap.guarded_room cached]
-      change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      change n ≤ 8 * (0xf1fff800000 - arena.used s.mem)
       have := count.2
       omega }
 

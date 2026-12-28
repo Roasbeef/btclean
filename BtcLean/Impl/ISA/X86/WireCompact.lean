@@ -345,7 +345,7 @@ theorem compact_run
       (by omega)
     refine h.write serves at_ le_rfl
       (by rcases place with rfl | rfl | rfl | rfl <;> decide) u0 u3
-      u1 (by rw [u7]; exact bytes.2.trans (by decide)) source apart
+      u1 (by rw [u7]; exact ⟨bytes.2.trans (by decide), by decide⟩) source apart
       (stored_argument stored (by omega)) (List.length_append ▸ short) (by omega) (by omega)
       (of_decide_eq_true rfl) (by decide) fun t run t3 h => ?_
     exact Served.block (Compact.leave (.head _) h code user enter.canonical place run t3)

@@ -152,6 +152,10 @@ private theorem stacked {out : Memory} {off k : Nat}
     obtain rfl := List.mem_singleton.mp one
     exact e.frame.held.off_high (e.frame.held.records x mine) fits
 
+private theorem legal_cap : 32 ≤ (word 32).toNat ∧ (word 32).toNat < 2 ^ 63 := by
+  rw [show (word 32).toNat = 32 from rfl]
+  omega
+
 private theorem sha (u : Usable p A) (enough : A.heap.charge 32 ≤ fee) :
     ShaWrites p (library A) A.heap depth fee where
   write I start msg input s e sink fits _ _ _ _ actual := by
@@ -172,7 +176,7 @@ private theorem sha (u : Usable p A) (enough : A.heap.charge 32 ≤ fee) :
     obtain ⟨-, read, -, free, live, bytes, effect⟩ := spec
     refine answer (t := ret s (A.top s.mem) (word 32) (word 32)
       (A.take s.mem 32 fun i => (ShaStream.finish s.mem (s.regs 0))[i]!.toBitVec)) ?_
-      ⟨back e, rfl, by change 32 ≤ (word 32).toNat; decide, read, free, live, ?_,
+      ⟨back e, rfl, legal_cap, read, free, live, ?_,
         effect.weaken enough⟩
     · unfold next
       dsimp only
@@ -228,13 +232,13 @@ private theorem pool : Wire.Pool p (library A) A.heap depth where
     unfold next
     dsimp only
     rw [e.run.pc]
-    iterate 18 rw [ite_eq_right (by decide)]
+    iterate 22 rw [ite_eq_right (by decide)]
   send I start b s e _ _ _ _ _ _ _ := by
     refine answer (t := ret s 0 0 0 s.mem) ?_ ⟨back e, ?_⟩
     · unfold next
       dsimp only
       rw [e.run.pc]
-      iterate 18 rw [ite_eq_right (by decide)]
+      iterate 22 rw [ite_eq_right (by decide)]
     exact ⟨fun _ h _ => h, le_rfl, fun _ _ _ _ => rfl, fun _ h => h, fun h => h⟩
 
 private theorem low_bit (x : Bool) : (bit x).truncate 8 = (if x then 1 else 0 : BitVec 8) := by
@@ -314,6 +318,6 @@ theorem steady (A : GoBump writerAssert) : Steady (library A) := by
   rintro s _ - rfl
   unfold next
   dsimp only
-  simp only [apply_ite State.fsBase, ret, ite_self]
+  simp only [apply_ite State.fsBase, ret, added, ite_self]
 
 end BtcLean.Impl.ISA.X86.Services

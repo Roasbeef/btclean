@@ -187,7 +187,8 @@ theorem input_run (enter : GoEnter p H depth 64 Input.here btcdAMD64WriteTxInBuf
     (args : Row w b row s) (record : Span (fun x => p.readable x ∧ I x) row 96)
     (script : Span (fun x => p.readable x ∧ I x) (readLE start (row + 40) 8)
       (TxRead.count start (row + 40)))
-    (full : TxRead.count start (row + 40) ≤ (readLE start (row + 56) 8).toNat)
+    (full : TxRead.count start (row + 40) ≤ (readLE start (row + 56) 8).toNat ∧
+      (readLE start (row + 56) 8).toNat < 2 ^ 63)
     (small : TxRead.count start (row + 40) < 2 ^ 32)
     (short : w.kind.Fits (msg ++ Codec.encode (TxRead.input start row)).length)
     (cash : 6 * w.kind.fee ≤ H.room s.mem) :

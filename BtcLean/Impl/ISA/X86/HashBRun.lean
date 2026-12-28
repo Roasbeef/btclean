@@ -50,7 +50,7 @@ theorem Needs.steady (h : Needs p lib H e fee I m) (same : ∀ x, I x → J x �
 theorem hash_run (needs : Needs p lib H e fee I start)
     (enter : GoEnter p H depth 32 here btcdAMD64HashB I start s) (deep : 80 + e ≤ depth)
     (short : input.length < 2 ^ 61) (size : s.regs 3 = word input.length)
-    (fits : input.length ≤ (s.regs 1).toNat)
+    (fits : input.length ≤ (s.regs 1).toNat ∧ (s.regs 1).toNat < 2 ^ 63)
     (source : Source p H ⟨s.regs 4, depth, 32⟩ s.mem (s.regs 0) input.length)
     (text : ShaReply.argument s.mem (s.regs 0) (s.regs 3) = input)
     (room : H.charge 32 ≤ H.room s.mem) :

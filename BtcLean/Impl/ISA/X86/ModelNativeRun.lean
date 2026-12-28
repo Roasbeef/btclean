@@ -101,7 +101,7 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
       (dawn 2704 reserve) 0x400000 (executing f (nativeBoard tx.body i input pk
         (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)) := by
-    refine entered native_dawning (laden_guard l r)
+    refine entered native_dawning (laden_guard r)
       (e.listed (sig := []) l r 1 (by decide)) _ parses (fun t mem => ⟨rfl, .inr (bare t mem)⟩)
       (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts
     refine le_trans ?_ ground_room.ge

@@ -40,7 +40,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link kind src cap 
 theorem rootLoop (tools : TreeTools p lib H I start e fee most) (deep : 8 ≤ e ∧ e + 208 ≤ depth)
     (h : InRoot p H sp g depth I start first (root + 312) (rootFields link o src cap (word n))
       (cost + i * pairCost H fee) s) (counts : s.regs 5 = word n ∧ s.regs 6 = word i) (le : i ≤ n)
-    (small : 32 * n < 2 ^ 63) (roomy : 32 * n ≤ cap.toNat)
+    (small : 32 * n < 2 ^ 63) (roomy : 32 * n ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (own : GoLocals.Fresh p H ⟨sp, depth, 176⟩ I first s.mem [(o, 32)])
     (bytes : ShaReply.argument s.mem o 32 = merkleRootOfPath leafHash (proofNodes proof i))
     (leafSize : leafHash.length = 32) (size : proof.length = 32 * n)
@@ -68,7 +68,7 @@ theorem rootLoop (tools : TreeTools p lib H I start e fee most) (deep : 8 ≤ e 
     have bound : i * pairCost H fee + pairCost H fee ≤ n * pairCost H fee := by
       rw [← Nat.succ_mul]
       exact Nat.mul_le_mul_right _ more
-    refine .block (rootNode code h.restart counts more small roomy)
+    refine .block (rootNode code h.restart counts more small roomy.1)
       fun t ⟨ht, t1, t10, t11, t12, t13, t14, t15⟩ => ?_
     have ⟨own, same⟩ := h.keeps ht own (by decide)
     have bytes := (same 32 (by decide) (by decide)).trans bytes

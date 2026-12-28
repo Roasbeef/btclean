@@ -6078,9 +6078,10 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
 * [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
   [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
   in one concrete memory with the program image, the transaction, both scripts
-  and the witness. Each script may have up to 10,000 bytes, which is the limit
-  of the rules. [witness_fits](Core/WitnessValid.lean) shows that the witness of
-  every valid P2WPKH and P2WSH spend has room as well.
+  and the witness. The output script may have up to 10,000 bytes, which is the
+  limit of the rules, and the input script up to one MiB, because VerifyScript
+  has to refuse the longer ones. [witness_fits](Core/WitnessValid.lean) shows
+  that the witness of every valid P2WPKH and P2WSH spend has room as well.
   `served_beforeTaproot_every` adds the code, the text and the tables of the
   exception.
 * [exists_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) shows on RV64 that the
@@ -6133,7 +6134,25 @@ interpreter for every script.
 
 [agree_every_four](Spend/EveryFour.lean) puts the four theorems below side by
 side for one spend: each binary has a concrete memory in which it gives the
-verdict of `scriptCheck`, with no condition on the machine state.
+verdict of `scriptCheck`, with no condition on the machine state. On RV64 the
+hash functions are the linked ones.
+`judge_every_four` in the same file states this for every input of every
+transaction in a block within the weight limit. The one bound on a script is
+that each spent script has at most 10,000 bytes. Both nodes drop an output with
+a longer script, so it is never a coin. The script of an input can have any
+size. All four binaries refuse one with more than 10,000 bytes, and so does
+`scriptCheck`. `accept_every_four` needs no limit on a spent script either: if
+`scriptCheck` accepts all inputs of the transaction, then all four binaries
+accept each of them.
+[validate_every_four](Spend/EveryCaller.lean) says the same for the caller in
+btcd's block validation. This caller passes the cached hashes of a transaction
+with witness data and nil for every other transaction. It also passes btcd's
+signature cache, and the code of this cache runs. No two inputs may spend the
+same outpoint, which is a consensus rule.
+[judge_every_cached](Spend/EveryCached.lean) also takes the caller in Core's
+block validation. There the code of Core's signature cache runs on a table with
+entries from valid signatures. One premise is about SHA-256: no input that the
+run hashes for the cache has the digest of another one or the digest zero.
 
 These theorems have no condition on the kind of spend. Both scripts may use
 every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
@@ -6147,7 +6166,8 @@ the transaction hashes that the caller must have prepared.
   [EngineRefusesParse](RV64/EngineRefusesParse.lean) reject the longer scripts
   and the ones that do not parse. A Taproot spend needs a source of the spent
   outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
-  meets all premises.
+  meets all premises. [distant_refuses](RV64/ModelFar.lean) is one for an input
+  script with more than 10,000 bytes, which btcd refuses.
 * [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
   statement on x86-64 for every pair of scripts, with any number of witness
   items. The caller can also pass no cached transaction hashes. NewEngine then
@@ -6155,7 +6175,15 @@ the transaction hashes that the caller must have prepared.
   [engine_agrees_example](X86/ModelEngineAgrees.lean) is one concrete state for
   a caller with cached hashes.
   [engine_agrees_late](X86/ModelEngineLate.lean) is one for a caller without
-  them, for a transaction with one input.
+  them, for a transaction with one input. As on RV64, the witness is any one
+  that fits in a block.
+  [engine_agrees_hashing](X86/ModelEngineHashing.lean) takes any number of
+  inputs. There a Taproot spend has no witness, as in a transaction without
+  witness data. The callers in [ModelKeeperAgrees](X86/ModelKeeperAgrees.lean),
+  [ModelKeeperLate](X86/ModelKeeperLate.lean) and
+  [ModelKeeperHashing](X86/ModelKeeperHashing.lean) also pass a signature cache
+  from NewSigCache. [engine_refuses_far](X86/ModelFar.lean) is the state for an
+  input script with more than 10,000 bytes.
 * [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
   return value and the status word of Core's VerifyScript on RV64, and
   [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) does so on x86-64.
@@ -6166,7 +6194,7 @@ the transaction hashes that the caller must have prepared.
 * `exists_every` on [RV64](RV64/CoreEverySpendLoaded.lean) and on
   [x86-64](X86/EverySpendLoaded.lean) is one concrete state that meets all
   premises. The state has room for each spend in a block within the weight limit
-  if no script has more than 10,000 bytes, as
+  if the output script has at most 10,000 bytes, as
   [LoadedBlock](Core/LoadedBlock.lean) shows.
 * `agree_every_linked` on [RV64](RV64/CoreEverySpendLinked.lean) and on
   [x86-64](X86/EverySpendLinked.lean) gives the verdict of the consensus rule
@@ -6208,6 +6236,13 @@ RIPEMD-160. On RV64 the linked code of Core v28.0 now meets these contracts.
   [CoreSha1/Transform](RV64/CoreSha1/Transform.lean).
 * `Assumed.hashed` in [CoreHashedRun](RV64/CoreHashedRun.lean) replaces the
   contracts by the code in every proof about a run.
+* `exists_linked_hashed` in
+  [CoreEverySpendLinkedHashed](RV64/CoreEverySpendLinkedHashed.lean) runs the
+  linked code of the signature cache and of the hash functions together, on one
+  concrete state for each spend and each honest table.
+  [CacheHashed](RV64/CacheHashed.lean) puts the hash functions into the run on
+  the full memory. The premise about SHA-256 only speaks about states that the
+  real run reaches.
 
 The code calls `memcpy` of the C library and the two byte swaps of libgcc.
 These are not part of the executable. Their contracts are in
@@ -6217,11 +6252,59 @@ it later. On RV64 Core has only this one block function.
 [reflected.go](../../../Verification/ISA/reflected.go) compares the code, the
 tables of the padding and this pointer with the pinned executable.
 
-## btcd's hash functions on RV64
+## Core's hash functions on x86-64
 
-The theorems about btcd assume contracts for its hash functions. These modules
-prove what the linked code does. The final theorems still use the contracts.
+On x86-64 the linked code of Core v28.0 also meets the contracts for SHA-256,
+SHA-1 and RIPEMD-160.
 
+* [CoreEverySpendHashed](X86/CoreEverySpendHashed.lean) has the final theorem.
+  `served_hashed_cached` covers every spend, with or without a signature cache.
+  Its library has no contract for a hash function.
+  `exists_hashed_cached` gives outside functions that meet the other contracts.
+* `exists_linked_hashed` in
+  [EverySpendLinkedHashed](X86/EverySpendLinkedHashed.lean) runs the linked code
+  of the signature cache and of the hash functions together, on one concrete
+  state for each spend and each honest table. [CacheHashed](X86/CacheHashed.lean)
+  puts the hash functions into the run on the full memory.
+  `judge_every_cached` in [EveryCached](Spend/EveryCached.lean) uses this for
+  Core.
+* [HashLoaded](X86/HashLoaded.lean) shows that the concrete memory holds the
+  block functions of the hashes, their tables and the pointer to the SHA-256
+  block function.
+* The stack guard at 0x6028 is not writable in this memory
+  ([VerifySequencePoolLayout](X86/VerifySequencePoolLayout.lean)). The hash
+  functions compare their frames with it.
+* The pointer to the SHA-256 block function has the value of the loader. Core
+  replaces it at the start on a processor with SHA or AVX2 instructions. These
+  theorems do not cover the other block functions.
+
+## btcd's hash functions
+
+The theorems about btcd assumed contracts for its hash functions. On both
+processors the linked code of btcd now meets these contracts. `validated` in
+[EveryCaller](Spend/EveryCaller.lean) states the verdict on every spend with that
+code.
+
+On x86-64, `Agrees.placed` in [ModelImplemented](X86/ModelImplemented.lean) turns
+a theorem about the contracts into one about the linked code, `Agrees.implements`
+in [EngineImplemented](X86/EngineImplemented.lean) replaces the contracts in any
+theorem about NewEngine and Execute, and `split_services` in
+[HashServices](X86/HashServices.lean) meets the contracts with the replies of the
+code. The functions themselves are in `X86/GoSha256`, `X86/GoSha1`,
+`X86/GoRipemd160` and `X86/GoHash160`.
+
+On RV64:
+
+* `hashing_code` in [ModelImplemented](RV64/ModelImplemented.lean) is the final
+  theorem. It covers every spend in range, for a caller with cached hashes and
+  for one without them. Its memory holds the code of the hash functions, and its
+  library is only the Go runtime with the functions for keys and signatures.
+* `AgreesLate.implements` in [EngineImplemented](RV64/EngineImplemented.lean)
+  replaces the contracts by the code in every such theorem about NewEngine and
+  Execute, and `implement` in [HashImplemented](RV64/HashImplemented.lean) does so
+  for a single run.
+* `leads_hash160` in [GoHash160/Hash](RV64/GoHash160/Hash.lean) covers
+  `scriptcrypto.Hash160`, the function that hashes a public key.
 * `leads_single` in [GoSha256/Single](RV64/GoSha256/Single.lean) covers
   `crypto/sha256.Sum256`: the result is the SHA-256 hash in `BtcLean/Crypto`.
   `leads_single` in [GoSha1/Single](RV64/GoSha1/Single.lean) covers
@@ -6308,3 +6391,38 @@ DisconnectTip are not proved yet, but the functions for the chain itself are.
 * [leads_activeState](RV64/Chain/Active/ActiveState.lean) takes the lock
   `cs_main` and reads the pointer to the active chain state. The contract of the
   lock functions is for a thread that already holds the lock.
+## Core's secp256k1 functions on RV64 (work in progress)
+
+The theorems about VerifyScript above still assume contracts for the functions
+of libsecp256k1. These contracts are being replaced by proofs about the linked
+code against the definitions in `BtcLean/Crypto`. So far there are theorems for
+the following functions. A function with calls takes the statements about the
+called functions as premises. These theorems are not yet joined into one
+statement about the linked code, and no contract has been removed.
+
+* Conversions between bytes, field elements and scalars:
+  [Bytes](RV64/CoreSecp/Bytes.lean).
+* Field products, squares, reductions and tests for zero:
+  [FieldMultiply](RV64/CoreSecp/FieldMultiply.lean),
+  [FieldNormalize](RV64/CoreSecp/FieldNormalize.lean) and
+  [FieldZero](RV64/CoreSecp/FieldZero.lean). Square roots:
+  [FieldSqrt](RV64/CoreSecp/FieldSqrt.lean).
+* Scalar addition, negation, product and reduction:
+  [ScalarArithmetic](RV64/CoreSecp/ScalarArithmetic.lean).
+* Point doubling and addition: [GejDouble](RV64/CoreSecp/GejDouble.lean),
+  [GejAdd](RV64/CoreSecp/GejAdd.lean) and
+  [GejAddRatio](RV64/CoreSecp/GejAddRatio.lean).
+* The point with a given x coordinate: [GeSetXo](RV64/CoreSecp/GeSetXo.lean).
+* The stored form of public keys: [Storage](RV64/CoreSecp/Storage.lean).
+* The parser for x-only public keys:
+  [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
+  `memcpy` and `memset` of the C library.
+* The parser for compact signatures and the normalization to a low second
+  scalar: [ParseCompact](RV64/CoreSecp/ParseCompact.lean) and
+  [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for
+  `memcpy`.
+
+The method runs the code on symbolic words ([Tape](Tape/)) and checks the
+resulting equations and bounds ([Secp](Secp/)).
+[reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of
+the functions with the pinned executable.

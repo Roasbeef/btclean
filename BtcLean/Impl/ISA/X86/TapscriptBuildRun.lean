@@ -129,7 +129,7 @@ theorem makerRun (tools : MakerTools p lib H depth I s.mem e fee most)
       fun u ⟨hu, u2, ku⟩ => ?_
     have k (n : Nat) (mem : n ∈ [0, 1, 3, 6, 7, 8, 9] := by decide) : u.regs n = s.regs n :=
       (ku n mem (by rintro rfl; simp at mem) (by rintro rfl; simp at mem)).trans (keep n mem)
-    have length : key.length < 2 ^ 64 := lt_of_le_of_lt keys.room (s.regs 1).isLt
+    have length : key.length < 2 ^ 64 := lt_of_le_of_lt keys.room.1 (s.regs 1).isLt
     refine Served.block (makerTest (n := key.length) user code hu u2 ((k 3).trans keys.size)
       length) fun v ⟨hv, kv⟩ => ?_
     have k (n : Nat) (mem : n ∈ [0, 1, 3, 6, 7, 8, 9] := by decide) : v.regs n = s.regs n :=

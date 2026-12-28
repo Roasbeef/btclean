@@ -36,7 +36,7 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting Fixed)
 
 variable {body : TxBody} {i depth k n : Nat} {input : TxIn} {sig pk : List UInt8} {c : Call}
   {cur : Cursor} {flags : Script.Flags} {a x : Word} {ctx : SpendContext} {script : List UInt8}
-  {sigs : List (List UInt8)}
+  {sigs : List (List UInt8)} {m : Memory}
 
 /-- The words of the engine in the example. -/
 private theorem engine_at (laid : Laid c cur) (few : k < 61) :
@@ -85,10 +85,13 @@ private theorem transaction (l : Fits body i input sig pk) (laid : Laid c cur) :
   have moved : Spend.TxRead.SameHeader (called body i input sig pk c cur flags) 0x2000
       (c.vm + 8) := fun k => by
     have lt := k.isLt
-    have one := spans.header.field (8 * k.val) 8 (by omega)
+    have place : ((0x2000 : Word) + BitVec.ofNat 64 (8 * k.val)).toNat = 0x2000 + 8 * k.val := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+      change (0x2000 + _ % _) % _ = _
+      omega
     refine Eq.trans ?_ ((header_same (base := start body i input sig pk) (flags := flags)
       (index := i) (size := pk.length) laid (.inl (by decide)) k).trans
-        (called_read (one.mono fun x h => ?_)).symm)
+        (called_read (interval (by omega) fun x lo hi => ⟨by omega, fun mine => ?_⟩)).symm)
     · refine called_read ?_
       have at_ := Multisig.Scene.spot_nat (o := 8 + 8 * k.val) (by omega)
       rw [laid.vm, show (8 : Word) = BitVec.ofNat 64 8 from rfl, Multisig.Scene.spot_add,
@@ -96,8 +99,8 @@ private theorem transaction (l : Fits body i input sig pk) (laid : Laid c cur) :
       refine interval (by omega) fun x lo hi => ⟨by omega, fun mine => ?_⟩
       have := records mine
       omega
-    have low := lasting_low h.2
-    exact ⟨by omega, low.2⟩
+    have := records mine
+    omega
   refine ⟨moved.spans ?_ ?_, moved.sized (sized.kept same spans), ?_⟩
   · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := spans'
     have up {b : Word} {n : Nat} (s : Span (Fixed permissions live old) b n) :
@@ -179,7 +182,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       rw [text]
       refine ⟨(fixed low).mono fun _ h => ⟨h.1, given_lasting h.2⟩, fun j lt => ?_⟩
       rw [called_same ((fixed low).2 j lt).2]
-      refine (ite_eq_left ?_).trans (Spend.SplitFixture.lockingWith l.front j lt)
+      refine (start_low ?_).trans (Spend.SplitFixture.lockingWith l.front j lt)
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       change (0x9000 + j % _) % _ < _
       omega
@@ -193,7 +196,10 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       have row := row_at (tx := 0x2000) (base := start body i input sig pk) (flags := flags)
         (index := i) (size := pk.length) laid at_
       have quiet : Span (fun x => x.toNat < 0x11110000 ∧ ¬arena.Record x)
-          (StackPush.slot c.main (c.below + j)) 24 := span.mono fun _ h => ⟨h.2.1, h.2.2.1⟩
+          (StackPush.slot c.main (c.below + j)) 24 :=
+        interval (by omega) fun x lo hi => ⟨by omega, fun mine => by
+          have := records mine
+          omega⟩
       exact ⟨span, (called_read (quiet.field 0 8 (by decide))).trans row.1,
         (called_read (quiet.field 8 8 (by decide))).trans row.2.1,
         (called_read (quiet.field 16 8 (by decide))).trans row.2.2⟩
@@ -207,7 +213,7 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
         (by omega)
       refine ⟨span, fun b hb => ?_, short, by omega, by omega⟩
       have one := span.2 b hb
-      exact (called_low one.2.1 one.2.2.1).trans (item_at laid at_ hb)
+      exact (called_low (by have := one.2.1; omega) one.2.2.1).trans (item_at laid at_ hb)
     target := by
       have pos := slot_nat (d := c.below) (by omega)
       exact interval (by omega) fun x lo hi =>
@@ -223,7 +229,9 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
       · exact below (by decide +kernel)
       · exact below (by decide)
       rw [own]
-      exact below (by decide)
+      exact apart (by omega) (by decide) (.inl (by
+        rw [guard_at]
+        omega))
     fits := ⟨by omega, by rw [record, vm]; decide, cap, cut⟩
     small := by omega
     counts := counts
@@ -233,12 +241,10 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
 /-- The linked program of the example. -/
 theorem desk_image (l : Fits body i input sig pk) :
     Multisig.Image permissions given (called body i input sig pk c cur flags) := by
-  have thread_low : Span (Lasting live old) (thread + 16) 8 :=
-    (fixed (by unfold Low; decide)).mono fun _ h => h.2
   have frame := desk_frame (depth := 4096) (first := start body i input sig pk)
     (called_used (body := body) (i := i) (input := input) (sig := sig) (pk := pk) (c := c)
       (cur := cur) (flags := flags)) (by decide) (fun x h => given_lasting h)
-    (fun x h => called_same h) thread_low (word_loaded l (field_mem (by simp [fields])))
+    (fun x h => called_same h) guard_held start_guard
   have base := (image l).now frame fun x h => given_lasting h
   exact { base with
     opcode := fun t mem => by
@@ -408,14 +414,11 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       (by rw [few, many]; exact counts)
   have image := desk_image (c := c) (cur := Multisig.Scene.cursor 0x9000 cap sep) (flags := flags) l
   have back_at : readLE s.mem desk 8 = back := called_back
-  have low : Span (Lasting live old) (thread + 16) 8 :=
-    (fixed (by unfold Low; decide)).mono fun _ h => h.2
-  have guard : readLE s.mem (thread + 16) 8 = 0 :=
-    (Spend.TxRead.Spans.keep (fun _ h => called_same h) low).trans
-      (word_loaded l (field_mem (by simp [fields])))
+  have guard : readLE s.mem (thread + 16) 8 = stackLimit :=
+    (Spend.TxRead.Spans.keep (fun _ h => called_same h) guard_held).trans start_guard
   have frame : GoFrame permissions arena.heap ⟨desk, 4096, 48⟩ thread given s.mem s.mem :=
     desk_frame used (by decide) (fun _ h => h) (fun _ _ => rfl)
-      (low.mono fun _ h => given_lasting h) guard
+      (guard_held.mono fun _ h => given_lasting h) guard
   have out := Multisig.checkMultiSig_run (s := s) (c := c) (index := ctx.index) (ctx := ctx)
     (depth := 4096) (d := 0) (askFee := 0)
     (enter := ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, (image.opcode _ (List.mem_cons_self ..)).2.2, by
@@ -434,7 +437,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       exact this.trans_eq ins.symm⟩)
     (segwit := fun no => nomatch no) (parses := parses) (cached := called_cached)
     (room := cost.trans (by
-      change _ ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      change _ ≤ 8 * (0xf1fff800000 - arena.used s.mem)
       rw [used]
       decide))
   rw [signatures, publics] at out

@@ -229,7 +229,7 @@ theorem treeAdded
       List.mem_of_getElem? (i := 1) rfl⟩ ⟨rfl, rfl⟩ heldU ⟨field.read.1, fun i lt =>
       .inr (.inr (.inr (hits_offset lt)))⟩
     ⟨by have := fill.new.read.1; omega, fun i lt => fill.new.read.2 i (by omega)⟩ ?_
-    ⟨slice.room, limit⟩ h.short.2 ?_ fun v pc stack thread P leaf => ?_
+    ⟨slice.room.1, limit⟩ h.short.2 ?_ fun v pc stack thread P leaf => ?_
   · obtain ⟨i, lt, rfl⟩ := hit.offset
     have bad := free (28 + i) (by dsimp only at lt; omega)
     rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at bad
@@ -258,7 +258,7 @@ theorem treeAdded
         change (o + word i - o).toNat < 72
         rw [at0]
         omega))
-    refine next v o _ _ _ slice.room limit ⟨slice.span, slice.byte⟩ {
+    refine next v o _ _ _ slice.room.1 limit ⟨slice.span, slice.byte⟩ {
       pc := pc
       stack := stack
       thread := thread

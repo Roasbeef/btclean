@@ -204,7 +204,7 @@ theorem run (code : ∀ t ∈ texts, Linked p I start t)
   have size : (Sha256.sha256 bytes).length = 32 := Sha256.sha256_length bytes
   refine (calls.single I start (Sha256.sha256 bytes) z ⟨zpc, one.now seat.frame, by rw [zl]; decide,
     by rw [zsp, zg]; exact seat.frame.enter deep (by decide : 64 ≤ 152)⟩ (by rw [size]; decide)
-    (by rw [z11, y11, size]; rfl) (by rw [z12, size]; exact y12)
+    (by rw [z11, y11, size]; rfl) (by rw [z12, size]; exact y12.1) (by rw [z12]; exact y12.2)
     (by rw [zsp, size]; exact source.enter seat.frame deep (by decide : 64 ≤ 152))
     (by rw [z10, z11, y11]; exact hash)).run fun q ⟨⟨qpc, qsp, qg⟩, final, effect⟩ => ?_
   rw [zl] at qpc

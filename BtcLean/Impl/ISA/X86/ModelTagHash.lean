@@ -34,9 +34,9 @@ private theorem tagged_sub : ∀ t ∈ TagHash.codes, t ∈ code := by
 /-- The example memory holds the linked TaggedHash and a table of tag hashes, and its library
 serves the calls. -/
 theorem tags_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large : 32 ≤ most) :
-    TagHash.Needs permissions (Services.loopLibrary arena) heap 16 most Stored
+    TagHash.Needs permissions linkedLibrary heap 1192 most Stored
       (minted body i input pk items outs amount) := by
-  have runtime := (Services.loop_services (p := permissions) usable 16).guarded
+  have runtime := services (d := 1192) le_rfl
   have calls := runtime.signing Stored (minted body i input pk items outs amount)
   have constant {t : Word × Array (BitVec 8)} (mem : t ∈ data) :=
     tap_constants (outs := outs) (amount := amount) l r mem
@@ -52,7 +52,7 @@ theorem tags_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large 
     sha := runtime.sums.deeper le_rfl large
     makes := calls.makes
     copies := calls.copies
-    looks := Services.look_services.guarded
+    looks := Services.look_services.guarded.joined walled user
     hash := constant (by simp [data, HashDriver.constants, OpCheckSig.tables])
     type := constant (by simp [data, tagData])
     cell := span_steady cell same
@@ -64,9 +64,10 @@ theorem tags_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large 
 
 /-- So the linked code gives the facts that the Taproot code needs. -/
 theorem tags_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 60)
-    (deep : 392 ≤ depth) (price : 64 ≤ fee) :
-    TagRuns permissions (Services.loopLibrary arena) heap depth most fee Stored
+    (deep : reach ≤ depth) (price : 64 ≤ fee) :
+    TagRuns permissions linkedLibrary heap depth most fee Stored
       (minted body i input pk items outs amount) :=
-  (tags_loaded l r le_rfl).runs (by omega) deep price (by omega)
+  (tags_loaded l r le_rfl).runs (le_trans (by decide) deep) (le_trans (by decide) deep) price
+      (by omega)
 
 end BtcLean.Impl.ISA.X86.Model

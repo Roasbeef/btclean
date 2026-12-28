@@ -68,17 +68,18 @@ theorem cost_small (same : body m (q.vm + 8) = tx) (limits : Spend.TxLimits tx)
 theorem effect_used {sp : Word} {rs : List (Word × Nat)}
     (e : GoEffect permissions writerAssert arena.heap sp rs cost m heap) :
     arena.used m ≤ arena.used heap ∧ arena.used heap ≤ arena.used m + cost := by
-  have one : arena.used m ≤ 2 ^ 42 := min_le_left _ _
-  have two : arena.used heap ≤ 2 ^ 42 := min_le_left _ _
+  have one : arena.used m ≤ 0xf1fff800000 := min_le_left _ _
+  have two : arena.used heap ≤ 0xf1fff800000 := min_le_left _ _
   have room := e.grown.room
-  change 8 * (2 ^ 42 - arena.used m) ≤ 8 * (2 ^ 42 - arena.used heap) + cost at room
+  change 8 * (0xf1fff800000 - arena.used m) ≤ 8 * (0xf1fff800000 - arena.used heap) + cost at room
   refine ⟨?_, by omega⟩
   by_contra less
   have pos : (spot (arena.used heap)).toNat = _ := spot_nat two
   have live := e.grown.live (spot (arena.used heap)) (.inl (by
     change _ < 0x4000000 + 8 * arena.used m
     omega))
-  change _ < 0x4000000 + 8 * arena.used heap ∨ 0x4000000 + 8 * 2 ^ 42 ≤ _ at live
+  change _ < 0x4000000 + 8 * arena.used heap ∨
+    0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ _ at live
   omega
 
 /-- The runtime keeps the item that the opcode has pushed. -/
@@ -100,7 +101,7 @@ theorem item_held (pushed : Pushed permissions arena.heap bit
 /-- When the opcode has returned, the runtime can answer the calls of the final
 stack check. -/
 theorem closes (small : d < 1003) (many : 6070 ≤ arena.used v.mem)
-    (few : arena.used v.mem + cost + 86 ≤ 2 ^ 42)
+    (few : arena.used v.mem + cost + 86 ≤ 0xf1fff800000)
     (pushed : Returned permissions arena.heap (spot 0) (spot 61) d flags sig (.ok bit) v t)
     (effect : GoEffect permissions writerAssert arena.heap (child old - 72)
       (late old (spot 0) (spot 61) d) cost v.mem t.mem) :

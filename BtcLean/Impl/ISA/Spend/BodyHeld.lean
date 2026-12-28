@@ -190,8 +190,14 @@ theorem BodyAt.full (seen : BodyAt m base i body) : Full m base := by
   refine ⟨fun j lt => ?_, fun j lt => ?_⟩
   · rw [ins] at lt
     rw [input j lt, (unlock j lt).2.1, (unlock j lt).2.2]
+    have few := seen.limits.unlocking
+    have part := pooled (body.inputs.val.map fun x => x.scriptSig.code.val) j (by simpa using lt)
+    simp only [List.getElem_map, List.map_map, Function.comp_def] at part
+    exact ⟨le_rfl, by omega⟩
   rw [outs] at lt
   rw [output j lt, (lock j lt).2.1, (lock j lt).2.2]
+  have place := seen.lock_place j lt
+  exact ⟨le_rfl, by omega⟩
 
 /-- The tables and the records are aligned. -/
 theorem BodyAt.aligned (seen : BodyAt m base i body) (lined : base.toNat % 8 = 0) :

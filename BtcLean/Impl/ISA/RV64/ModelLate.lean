@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library searchBase)
+open BtcLean.Impl.ISA.RV64.Runtime (searchBase)
 open BtcLean.Impl.ISA.RV64.SigHashes (hashesType)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -104,10 +104,10 @@ private theorem whole (l : c.Fits) : SigHashes.Tx permissions given c.start 0x20
 
 /-- The memory and the runtime supply what the two functions need. -/
 theorem hash_supplies (l : c.Fits) (s : c.Spends) :
-    HashSupplies permissions (library arena) arena.strict given c.start 0x1000 lateFee lateBytes
+    HashSupplies permissions goLibrary arena.strict given c.start 0x1000 lateFee lateBytes
       0x2000 Scene.ledger Scene.finder searchBase c.lookup c.outs := by
   have body : Spend.TxRead.body c.start 0x2000 = c.body := (transaction l).2.2.2.1
-  have text {t : Word × Array (BitVec 8)} (mem : t ∈ code) := linked l mem
+  have text {t : Word × Array (BitVec 8)} (mem : t ∈ code) := linked l.based mem
   have few : c.outs.length ≤ 2 ^ 15 := s.every.trans_le l.bounds.inputs
   have flag : Span given Execute.vectorFlag 1 := Low.held (by unfold Low; decide)
   have off : Span given btcdRV64Barrier 4 := Low.held (by unfold Low; decide)
@@ -119,8 +119,9 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
       some := by decide
       slot := ⟨high_given (by decide) (by decide), ledger_method l, by decide⟩
       fetches := by
-        have run := Runtime.finds (A := arena) (depth := 0x1000) (fee := lateFee)
-          (most := lateBytes) (whole l) (outs := c.outs) (obj := Scene.finder)
+        have run := Runtime.finds (own := hashing permissions arena.strict) (A := arena)
+          (depth := 0x1000) (fee := lateFee) (most := lateBytes) (whole l) (outs := c.outs)
+          (obj := Scene.finder)
           ⟨high_given (by decide) (by decide), ledger_tx l⟩ (by rw [body]; exact s.every)
           fun k lt => ledger_output l (s.all l) lt (by decide)
         rw [body] at run
@@ -132,7 +133,7 @@ theorem hash_supplies (l : c.Fits) (s : c.Spends) :
     hops := text (by find_symbol code)
     make := text (by find_symbol code)
     type := constant l (by find_symbol data)
-    tools := Runtime.computes usable (by decide) (by decide) le_rfl (linkage l)
+    tools := Runtime.computes usable performs (by decide) (by decide) le_rfl (linkage l)
       (fun t mem => linked l (late_texts t mem)) (fun t mem => constant l (late_constants t mem))
       ⟨text (by find_symbol code), text (by find_symbol code), flag.mono fun _ => given_readable,
         flag, loaded l (seg := .image Execute.vectorFlag #[0]) (field_mem (by simp [fields]))⟩
@@ -171,7 +172,7 @@ theorem late_cost (l : c.Fits) (s : c.Spends) :
 
 /-- The example meets every premise about a caller without cached hashes. -/
 theorem hashes_late (l : c.Fits) (s : c.Spends) :
-    HashesLate permissions (library arena) live given respond arena.strict (seat 0x3000)
+    HashesLate permissions goLibrary live given respond arena.strict (seat 0x3000)
       (10000 * fee + rest) c.start (supplying c flags amount link) root 0xc000 (word c.sig.length)
       (word c.sig.length) c.outs 0x1000 lateFee lateBytes searchBase c.lookup where
   nil := rfl

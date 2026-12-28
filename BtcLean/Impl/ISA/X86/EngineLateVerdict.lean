@@ -37,7 +37,7 @@ def JudgedLate (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (m : Memory) (r : Nat → Word) (f : Flags)
     (old fs ra script len cap : Word) (verdict : Bool) : Prop :=
   ∃ hash vm pair main alt s w g, ViaStacks p live respond old fs vm pair main alt r f m s ∧
-    Rest p respond s w ∧ w.pc = btcdAMD64NewEngineBase + 2063 ∧
+    Rest p respond s w ∧ w.pc = btcdAMD64NewEngineBase + 2063 ∧ KeepsCaller I fs r m w ∧
     Served p lib (fun t => ∃ x o, x ≠ 0 ∧
       Rested hash I vm pair main alt r x m script len cap t (some g) o ∧
       Served p lib (Judged old ra verdict) (invoke t ra)) w
@@ -45,7 +45,8 @@ def JudgedLate (p : Permissions) (lib : Library) (live I : Word → Prop)
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags}
   {old fs ra vm pair main alt script len cap wit method : Word} {outs : List TxOut}
-  {i count room ver e cost most base F need spare c : Nat} {fee : Fees} {items : List Item}
+  {i count room ver e cost most dear bulk base F need spare c : Nat} {fee : Fees}
+  {items : List Item}
   {answer : OutPoint → Option TxOut} {sig pk redeem program : List UInt8} {flags : Script.Flags}
   {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash verdict : Bool}
   {g : ProgramWords} {body : TxBody} {sc : Word}
@@ -58,9 +59,9 @@ theorem OpensLate.judged
     (run : ∀ t q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len cap g outs
       most body q x t → Served p lib (Judged old ra verdict) (invoke t ra)) :
     JudgedLate p lib live I respond m r f old fs ra script len cap verdict := by
-  obtain ⟨s, w, path, rest, pc, served⟩ := o
-  exact ⟨hash, vm, pair, main, alt, s, w, g, path, rest, pc, served.mono fun t ⟨q, x, J, R⟩ =>
-    ⟨x, _, R.present, R.rested, run t q x J R⟩⟩
+  obtain ⟨s, w, path, rest, pc, keeps, served⟩ := o
+  exact ⟨hash, vm, pair, main, alt, s, w, g, path, rest, pc, keeps,
+    served.mono fun t ⟨q, x, J, R⟩ => ⟨x, _, R.present, R.rested, run t q x J R⟩⟩
 
 /-- The heap for one opcode is enough for the caches of the hash functions. -/
 theorem Supplies.cached {ctx : SpendContext}
@@ -87,7 +88,7 @@ theorem EngineBase.native_lateBy
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩ sc)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
       items ≠ [] →
         TaprootLateWith p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare
@@ -138,7 +139,7 @@ theorem EngineBase.native_late
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (tap : flags.taproot = true → ∀ key, key.length = 32 → pk = Spend.versionOneScript key →
       items ≠ [] →
         TaprootLate p lib H a fee I m ⟨coins.map Coin.output, i, tx⟩ items key base F need spare)
@@ -165,7 +166,7 @@ theorem EngineBase.wrapped_lateBy
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩ sc)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
@@ -204,7 +205,7 @@ theorem EngineBase.wrapped_late
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
     (L : HashesLate p lib live I respond H a (10000 * F + spare) m r f old fs
-      (coins.map Coin.output) e cost most method answer)
+      (coins.map Coin.output) e cost most dear bulk method answer)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (services : SpendServices p live respond m r f old fs pk)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)

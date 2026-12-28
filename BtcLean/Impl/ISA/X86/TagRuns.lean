@@ -24,13 +24,17 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 namespace TagHash
 
-open BtcLean.Impl.ISA.TagHash (Message)
+/-- The only message in the list of slices at `list`. The capacity of its slice is legal. -/
+def Message (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (list : Word)
+    (input : List UInt8) : Prop :=
+  ISA.TagHash.Message p H a m list input ∧ (readLE m (list + 16) 8).toNat < 2 ^ 63
 
 /-- The premises about the arguments of TaggedHash: the bytes of the tag are
 inputs, and the list has one message. -/
 def Args (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
     (key input : List UInt8) (s : State) : Prop :=
-  s.regs 3 = word key.length ∧ key.length < 2 ^ 32 ∧ key.length ≤ (s.regs 1).toNat ∧
+  s.regs 3 = word key.length ∧ key.length < 2 ^ 32 ∧
+    (key.length ≤ (s.regs 1).toNat ∧ (s.regs 1).toNat < 2 ^ 63) ∧
     Span (fun x => p.readable x ∧ I x) (s.regs 0) key.length ∧
     ShaReply.argument start (s.regs 0) (word key.length) = key ∧ s.regs 6 = 1 ∧
     Message p H a s.mem (s.regs 7) input
@@ -44,7 +48,7 @@ theorem Args.of_text {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word �
     (message : Message p H a s.mem (s.regs 7) input) : Args p H a I start key input s := by
   have long : key.length = n := by rw [← name, List.length_map, Array.length_toList, size]
   have small : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
-  refine ⟨long ▸ len.1, long ▸ few, by rw [len.2, small, long], ?_, ?_, one, message⟩
+  refine ⟨long ▸ len.1, long ▸ few, by rw [len.2, small, long]; omega, ?_, ?_, one, message⟩
   · rw [at_, long, ← size]
     exact ⟨text.1.1, fun i hi => ⟨text.1.2 i hi, text.2.1.2 i hi⟩⟩
   rw [at_, long, ← name]

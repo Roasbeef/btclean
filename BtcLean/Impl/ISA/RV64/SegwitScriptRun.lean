@@ -83,7 +83,7 @@ private theorem Stage.varBytes (h : Stage' (here + 770) l cost size msg s)
     by rw [u1]; decide, by rw [u2, u27, um]; exact frame.enter env.deep (by decide : 56 ≤ 224)⟩
     (by rw [u10, um]; exact h.seat.table)
     (by rw [u2, u11, um]; exact h.seat.sink.enter frame env.deep (by decide : 56 ≤ 224))
-    (by omega) u12 u14 (by rw [u15]; exact env.size.2.1)
+    (by omega) u12 u14 (by rw [u15]; exact ⟨env.size.2.1, env.size.2.2.1⟩)
     (by rw [u2, u13, um]; exact source.enter frame env.deep (by decide : 56 ≤ 224))
     (.single (by rw [u11, u13]; exact apart))
     (by
@@ -123,7 +123,7 @@ private theorem Stage.program (h : Stage' (here + 478) fields cost size msg s)
     (next : ∀ t, Stage' (here + 782) fields (cost + 6 * H.charge 1) (size + 26)
       (msg ++ serializeScriptCode (WitnessScriptCode.expand raw)) t → Served p lib post t) :
     Served p lib post s := by
-  have bytes := (form env.bytes env.size.1 env.size.2.2).mp keyhash
+  have bytes := (form env.bytes env.size.1 env.size.2.2.2).mp keyhash
   have len := bytes.1
   refine .block (saveExcess (r := s.regs) h.seat env.code h.stack h.thread |> from_pc h.pc)
     fun t1 ⟨tpc, sp1, g1, tm⟩ => ?_
@@ -172,14 +172,15 @@ private theorem Stage.program (h : Stage' (here + 478) fields cost size msg s)
     refine List.ext_getElem? fun j => ?_
     rw [List.getElem?_drop]
     by_cases lt : j < 20
-    · rw [rawByte env.bytes env.size.2.2 (by omega)]
+    · rw [rawByte env.bytes env.size.2.2.2 (by omega)]
       have fits : j < (word 20).toNat := lt
       simp only [ShaReply.argument, List.getElem?_ofFn, fits, ↓reduceDIte]
       rw [show word (2 + j) = 2 + BitVec.ofNat 64 j from BitVec.ofNat_add _ _, ← BitVec.add_assoc]
     rw [List.getElem?_eq_none (l := raw) (by omega), List.getElem?_eq_none]
     rw [ShaReply.argument, List.length_ofFn]
     exact Nat.le_of_not_lt lt
-  refine h5.slice env (input := raw.drop 2) (cap := v.cap.toNat - 2) (by
+  refine h5.slice env (input := raw.drop 2) (cap := v.cap.toNat - 2)
+    (legal := by have := env.size.2.2.1; omega) (by
       rw [hash]
       exact sendHash (r := t5.regs) h5.seat env.code h5.stack h5.thread
         (h5.seat.holds (208, 8, tab) (by field_mem)) (h5.seat.holds (216, 8, d) (by field_mem))
@@ -221,7 +222,7 @@ theorem Stage.scriptCode (h : Stage' (here + 432) fields cost size msg s)
       (msg ++ serializeScriptCode (WitnessScriptCode.expand raw)) t → Served p lib post t) :
     Served p lib post s := by
   have sized : v.size = 22 → raw.length = 22 := fun eq => by
-    have lt := env.size.2.2
+    have lt := env.size.2.2.2
     have num := congrArg BitVec.toNat (env.size.1.symm.trans eq)
     rwa [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at num
   have same : KeyHash s.mem v.script v.size ↔ KeyHash start v.script v.size := by
@@ -256,7 +257,7 @@ theorem Stage.scriptCode (h : Stage' (here + 432) fields cost size msg s)
     (by rw [tm]; exact h.seat.holds (88, 8, v.cap) (by field_mem)) (by omega) (by omega)
     (of_decide_eq_true rfl) fun u hu => next u ?_
   rw [WitnessScriptCode.expand, ite_eq_right fun yes =>
-    key (same.mpr ((form env.bytes env.size.1 env.size.2.2).mpr yes))]
+    key (same.mpr ((form env.bytes env.size.1 env.size.2.2.2).mpr yes))]
   exact hu.weaken (by omega) (by omega)
 
 end BtcLean.Impl.ISA.RV64.Segwit

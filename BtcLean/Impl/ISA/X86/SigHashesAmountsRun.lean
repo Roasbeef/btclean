@@ -146,7 +146,8 @@ theorem amountsRun (tools : Tools p lib H I s.mem e fee most) (call : Calls amts
   have frame' := ht.locals.frame
   refine (tools.sha.single I s.mem (encodeElems (outs.map TxOut.value)) t
     (ht.run.enter frame' (tools.texts (_, btcdAMD64Sha256) (by simp [texts])) reach (by decide))
-    (small.trans_lt tools.short) t3 (by rw [t1]; exact buffer.holds.fits)
+    (small.trans_lt tools.short) t3
+    (by rw [t1]; exact user.legal buffer.data.read buffer.holds.fits)
     (by rw [t0]; exact ht.run.source frame' reach (by decide) (contents buffer))
     (by rw [t0, t3]; exact buffer.holds.bytes)).run fun u ⟨back, hash, effect⟩ => ?_
   rw [ht.run.up] at hash

@@ -44,7 +44,7 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk digest bytes inner : L
 /-- The loop of the example. -/
 def site : Site where
   old := old
-  fs := 0
+  fs := tls
   g := thread
   vm := spot 0
   pair := spot 55
@@ -145,7 +145,7 @@ theorem lasting_frame (l : Fits body i input sig pk) :
     GoFrame permissions arena.heap (loopArea old 4096) thread (Lasting live old)
       (start body i input sig pk) (board mark body i input sig pk flags) :=
   board_frame board_used (by decide) (fun _ => issued_lasting) (fun _ => board_same) guard_held
-    (word_loaded l (field_mem (by simp [fields])))
+    start_guard
 
 /-- The linked program outside the signature check, before NewEngine runs. The inputs are only
 the bytes of the linked program. -/
@@ -266,7 +266,7 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
       start body i input bytes (payToScriptHashScript digest) (a + word j) =
         Spend.TxFixture.memory body i input bytes (payToScriptHashScript digest) segments
           (a + word j) := by
-    refine ite_eq_left ?_
+    refine start_low ?_
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   exact {
@@ -347,8 +347,8 @@ theorem arrived : PayToHash.Called site (arriving mark body i input sig pk flags
 
 /-- The arena has room for the whole run. -/
 theorem board_room :
-    arena.heap.room (board true body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
-  change 8 * (2 ^ 42 - arena.used _) = _
+    arena.heap.room (board true body i input sig pk flags) = 8 * (0xf1fff800000 - 6070) := by
+  change 8 * (0xf1fff800000 - arena.used _) = _
   rw [board_used]
 
 private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by

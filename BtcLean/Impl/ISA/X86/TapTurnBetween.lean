@@ -57,6 +57,7 @@ theorem Between.tapped (h : Between j w back o [] cost m heap)
     kept := { b.kept with
       frame := { f with
         bound := by rw [Taproot.read_kept same f.guard.2.2]; exact f.bound
+        mark := by rw [Taproot.read_kept same f.guard.2.2]; exact f.mark
         same := fun x mem => (f.same x mem).trans (same x mem).symm } }
     spent := (h.taken b).tapped (tapped_back (h.ready.tap_own (j := j.under 256)) m) read
     rows := h.rows }

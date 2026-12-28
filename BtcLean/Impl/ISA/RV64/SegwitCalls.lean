@@ -71,7 +71,7 @@ theorem Seat.write (h : Seat p H sp g tab d depth I start first l cost msg m)
     (calls : ShaCalls p lib H e fee) (deep : e ≤ depth)
     (code : Linked p I start (btcdRV64ShaWriteBase, btcdRV64ShaWrite))
     (at_ : Enters btcdRV64ShaWriteBase back sp g m u) (args : Sends d src input.length cap u)
-    (even : back &&& ~~~1 = back) (enough : input.length ≤ cap)
+    (even : back &&& ~~~1 = back) (enough : input.length ≤ cap) (legal : cap < 2 ^ 63)
     (source : Source p H ⟨sp, depth, 224⟩ m src input.length)
     (apart : DisjointRead d 120 src input.length)
     (bytes : ShaReply.argument m src (word input.length) = input)
@@ -84,7 +84,7 @@ theorem Seat.write (h : Seat p H sp g tab d depth I start first l cost msg m)
   obtain ⟨rfl, rfl, a2, a3⟩ := args
   have enter := h.frame.enter (d := e) (top := 40) deep (by dsimp only; omega)
   refine (calls.write I start msg input _ ⟨pc, code.now h.frame, even, enter⟩
-    (h.sink.enter h.frame deep (by dsimp only; omega)) short a2 (by omega)
+    (h.sink.enter h.frame deep (by dsimp only; omega)) short a2 (by omega) (by omega)
     (source.enter h.frame deep (by dsimp only; omega)) (.single apart)
     (by rw [a2]; exact bytes)).run fun t ⟨resume, stream, effect⟩ => ?_
   exact next t resume effect (h.sent effect stream (by decide) avoid)

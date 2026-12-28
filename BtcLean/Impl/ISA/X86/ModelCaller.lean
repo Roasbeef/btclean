@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.EngineScriptInput
 import BtcLean.Impl.ISA.X86.ExecuteKeyCaller
 import BtcLean.Impl.ISA.X86.ModelObjects
 
@@ -5,6 +6,7 @@ import BtcLean.Impl.ISA.X86.ModelObjects
   # The caller of the engine in the example memory
 
   Checked claims:
+  * NewEngine can read both scripts of the example, also if a push is incomplete.
   * The example memory meets all assumptions about the caller of NewEngine for
     every transaction, every key script and every flag combination in range.
 -/
@@ -66,20 +68,25 @@ private theorem opcode_low (op : UInt8) :
   rw [pos]
   omega
 
-/-- A script in the example memory is an input of the parser. -/
-theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
-    (low : Low a bytes.length) (small : bytes.length ≤ 10000) (parses : Spend.Parses bytes)
-    (contents : ∀ j (hj : j < bytes.length),
-      start body i input sig pk (a + word j) = bytes[j].toBitVec) :
-    ParseInput permissions live (start body i input sig pk) old thread a (word bytes.length)
-      bytes := by
+/-- NewEngine can read a script in readable memory outside its stack area. The last push can be
+incomplete. -/
+theorem script_anywhere (l : Fits body i input sig pk) {bytes : List UInt8} {I : Word → Prop}
+    {m : Memory} (small : bytes.length < 2 ^ 31)
+    (read : UserSpan permissions.readable a bytes.length) (backing : Span I a bytes.length)
+    (away : ∀ {b : Word} {k : Nat}, 0x7b0000000000 ≤ b.toNat → b.toNat + k ≤ 0x7e0000000000 →
+      DisjointRead b k a bytes.length)
+    (contents : ∀ j (hj : j < bytes.length), m (a + word j) = bytes[j].toBitVec) :
+    ScriptInput permissions I m old thread a (word bytes.length) bytes := by
   have size : (word bytes.length).toNat = bytes.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  have tables {b : Word} {k : Nat} (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+  have tables {b : Word} {k : Nat} (high : 0x7b0000000000 ≤ b.toNat)
+      (fits : b.toNat + k ≤ 0x7e0000000000) :
       OutsideTables b k a bytes.length btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase :=
-    ⟨low.apart high fits, Low.apart (by unfold Low; decide) high fits,
-      Low.apart (by unfold Low; decide) high fits, Low.apart (by unfold Low; decide) high fits⟩
+    have low : 0x4000000 ≤ b.toNat := Nat.le_trans (by decide) high
+    have top : b.toNat + k ≤ 2 ^ 64 := fits.trans (by decide)
+    ⟨away high fits, Low.apart (by unfold Low; decide) low top,
+      Low.apart (by unfold Low; decide) low top, Low.apart (by unfold Low; decide) low top⟩
   have parser := coded l (t := (btcdAMD64CheckScriptParsesBase, btcdAMD64CheckScriptParses))
     (by simp [code, engine])
   have next := coded l (t := (btcdAMD64NextBase, btcdAMD64Next))
@@ -100,9 +107,9 @@ theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
         away := nextLow.apart (by decide) (by decide)
         spill := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide)
         reload := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide) }
-      guard := Low.read (by unfold Low; decide)
-      guardFrame := Low.apart (by unfold Low; decide) (by decide) (by decide)
-      guardSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
+      guard := guard_read
+      guardFrame := guard_apart (by decide) (by decide)
+      guardSpill := guard_apart (by decide) (by decide)
       tables := tables (by decide) (by decide)
       spill := tables (by decide) (by decide)
       separate := nextLow.apart (by decide) (by decide)
@@ -110,18 +117,37 @@ theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
       flag := Low.apart (by unfold Low; decide) (by decide) (by decide)
       flagSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
       lookup := fun j hj => ⟨Low.read (by unfold Low; decide), Low.read (by unfold Low; decide),
-        low.read, (opcode_low _).read⟩
+        read, (opcode_low _).read⟩
       recordRW := ⟨stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide),
         stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)⟩
-      recordGuard := Low.apart (by unfold Low; decide) (by decide) (by decide)
+      recordGuard := guard_apart (by decide) (by decide)
       recordTables := tables (by decide) (by decide)
       recordFlag := Low.apart (by unfold Low; decide) (by decide) (by decide) }
     outside := tables (by decide) (by decide)
-    backing := low.live
+    backing := backing
     contents := contents
     fits := size.ge
     limit := by omega
-    valid := parses }
+    small := small }
+
+/-- NewEngine can read a script in the example memory. The last push can be incomplete. -/
+theorem script_input (l : Fits body i input sig pk) {bytes : List UInt8}
+    (low : Low a bytes.length) (small : bytes.length ≤ 10000)
+    (contents : ∀ j (hj : j < bytes.length),
+      start body i input sig pk (a + word j) = bytes[j].toBitVec) :
+    ScriptInput permissions live (start body i input sig pk) old thread a (word bytes.length)
+      bytes :=
+  script_anywhere l (by omega) low.read low.live (fun high fits =>
+    low.apart (Nat.le_trans (by decide) high) (fits.trans (by decide))) contents
+
+/-- A script with complete pushes is an input of the parser. -/
+theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
+    (low : Low a bytes.length) (small : bytes.length ≤ 10000) (parses : Spend.Parses bytes)
+    (contents : ∀ j (hj : j < bytes.length),
+      start body i input sig pk (a + word j) = bytes[j].toBitVec) :
+    ParseInput permissions live (start body i input sig pk) old thread a (word bytes.length)
+      bytes :=
+  { script_input l low small contents with valid := parses }
 
 /-- A word below the arena is a field of the caller. -/
 private theorem field {m : Memory} {a v : Word} (low : Low a 8) (eq : readLE m a 8 = v) :
@@ -193,43 +219,44 @@ theorem read_zero {m : Memory} (zero : readLE m a 8 = 0) : readLE m a 4 = 0 :=
   (BitVec.or_eq_zero_iff.mp (BitVec.or_eq_zero_iff.mp
     (BitVec.or_eq_zero_iff.mp (BitVec.or_eq_zero_iff.mp zero).1).1).1).1
 
-/-- A live range outside the frame of NewEngine lies below the arena. -/
+/-- A live byte outside the frame of NewEngine lies below the arena or in the stack bound. -/
 theorem live_low (alive : Span live a n) (away : DisjointRead old 296 a n) (j : Nat) (hj : j < n) :
-    (a + BitVec.ofNat 64 j).toNat < 0x4000000 := by
-  rcases alive.2 j hj with low | high
-  · exact low.1
+    (a + BitVec.ofNat 64 j).toNat < 0x4000000 ∨ 0x79fffffffff8 ≤ (a + BitVec.ofNat 64 j).toNat ∧
+      (a + BitVec.ofNat 64 j).toNat < 0x7a0000000000 := by
+  rcases alive.2 j hj with low | bound | high
+  · exact .inl low.1
+  · exact .inr bound
   have := away j hj
-  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl] at this
+  rw [BitVec.toNat_sub, show old.toNat = 0x7d0000000000 from rfl] at this
   omega
 
 /-- It misses the arena and the stack. -/
 theorem live_apart (alive : Span live a n) (away : DisjointRead old 296 a n)
-    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) : DisjointRead b k a n := by
+    (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64)
+    (gap : b.toNat + k ≤ 0x79fffffffff8 ∨ 0x7a0000000000 ≤ b.toNat := by decide) :
+    DisjointRead b k a n := by
   intro j hj
   have := live_low alive away j hj
   rw [BitVec.toNat_sub]
   omega
 
 /-- An object of the arena misses all frames. -/
-theorem object_clear {ptr : Word} (low : ptr.toNat + n ≤ 0x500000000000) :
+theorem object_clear {ptr : Word} (low : ptr.toNat + n ≤ 0x7b0000000000) :
     ClearAt true old ptr n := by
-  have one : (child old).toNat = 0x5fffffffff18 := by decide
-  have two : (child old - 8).toNat = 0x5fffffffff10 := by decide
-  have three : (child old - 40).toNat = 0x5ffffffffef0 := by decide
-  have four : old.toNat = 0x600000000000 := by decide
+  have one : (child old).toNat = 0x7cffffffff18 := by decide
+  have two : (child old - 8).toNat = 0x7cffffffff10 := by decide
+  have three : (child old - 40).toNat = 0x7cfffffffef0 := by decide
+  have four : old.toNat = 0x7d0000000000 := by decide
   exact ⟨⟨apart (by omega) (by omega) (.inr (by omega)),
     apart (by omega) (by omega) (.inr (by omega)), apart (by omega) (by omega) (.inr (by omega))⟩,
     apart (by omega) (by omega) (.inr (by omega))⟩
 
-/-- The example memory meets all assumptions about the caller of NewEngine. -/
-theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right : Spend.Parses pk)
-    (paired : flags.witness = true → flags.p2sh = true) :
-    KeyCaller permissions live respond (start body i input sig pk) (registers flags i pk) f old 0
-      0x400000 (pk := pk) (entry l) flags := by
-  have used : arena.used (start body i input sig pk) = 0 := by
-    have zero : Segment.field counter 0 ∈ segments := field_mem (by simp [fields])
-    rw [GoBump.used, show arena.slot = counter from rfl, word_loaded l zero]
-    exact Nat.min_eq_right (Nat.zero_le _)
+/-- NewEngine can read both scripts of the example. -/
+theorem both_scripts (l : Fits body i input sig pk) :
+    ScriptInput permissions live (start body i input sig pk) old thread 0xc000 (word sig.length)
+        sig ∧
+      ScriptInput permissions live (start body i input sig pk) old thread 0x9000
+        (word pk.length) pk := by
   have sigFit : (0xc000 : Word).toNat + sig.length ≤ 0xf000 := by
     have := l.sigSmall
     change 0xc000 + _ ≤ _
@@ -238,11 +265,20 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
     have := l.pkSmall
     change 0x9000 + _ ≤ _
     omega
-  have sigLow : Low 0xc000 sig.length := .inl ⟨by decide, by omega⟩
-  have pkLow : Low 0x9000 pk.length := .inl ⟨by decide, by omega⟩
-  have guard : readLE (start body i input sig pk) (thread + 16) 8 = 0 :=
-    word_loaded l (field_mem (by simp [fields]))
-  have threadLow : Low (thread + 16) 8 := by unfold Low; decide
+  have bytes {a : Word} {n : Nat} (low : a.toNat + n ≤ 0x4000000) (j : Nat) (lt : j < n) :
+      start body i input sig pk (a + word j) =
+        Spend.TxFixture.memory body i input sig pk segments (a + word j) := by
+    refine start_low ?_
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  exact ⟨script_input l (.inl ⟨by decide, by omega⟩) l.sigSmall fun j lt =>
+      (bytes (sigFit.trans (by decide)) j lt).trans (Spend.SplitFixture.unlockingWith l.front j lt),
+    script_input l (.inl ⟨by decide, by omega⟩) l.pkSmall fun j lt =>
+      (bytes (pkFit.trans (by decide)) j lt).trans (Spend.SplitFixture.lockingWith l.front j lt)⟩
+
+/-- The linked code of NewEngine, its types and its frame. -/
+theorem setup_at (l : Fits body i input sig pk) :
+    Setup permissions live old (start body i input sig pk) := by
   have off : readLE (start body i input sig pk) btcdAMD64Barrier 4 = 0 := by
     have word : readLE (start body i input sig pk) btcdAMD64Barrier 8 = 0 :=
       word_loaded l (field_mem (by simp [fields]))
@@ -253,62 +289,76 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
   have const {base : Word} {bytes : Array (BitVec 8)} (mem : (base, bytes) ∈ data) :
       Loaded live old (start body i input sig pk) base bytes
         (UserSpan permissions.readable base bytes.size) := described l mem
-  have bytes {a : Word} {n : Nat} (low : a.toNat + n ≤ 0x4000000) (j : Nat) (lt : j < n) :
-      start body i input sig pk (a + word j) =
-        Spend.TxFixture.memory body i input sig pk segments (a + word j) := by
-    refine ite_eq_left ?_
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
-  have locking (j : Nat) (lt : j < pk.length) : start body i input sig pk (0x9000 + word j) =
-      pk[j].toBitVec :=
-    (bytes (pkFit.trans (by decide)) j lt).trans
-      (Spend.SplitFixture.lockingWith l.front j lt)
-  have unlocking (j : Nat) (lt : j < sig.length) : start body i input sig pk (0xc000 + word j) =
-      sig[j].toBitVec :=
-    (bytes (sigFit.trans (by decide)) j lt).trans
-      (Spend.SplitFixture.unlockingWith l.front j lt)
+  exact {
+    engine := image (by simp [code, engine])
+    allocator := image (by simp [code, HashDriver.texts])
+    engineType := const (by simp [data, constants])
+    pairType := const (by simp [data, constants])
+    flag := Low.read (by unfold Low; decide)
+    protectedFlag := Low.live (by unfold Low; decide)
+    separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
+    disabled := off
+    frame := interval (by decide) fun x lo hi => .inr (.inr ⟨lo, hi⟩)
+    read := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)
+    write := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide) }
+
+/-- The tokenizer and its tables. -/
+theorem parser_at (l : Fits body i input sig pk) :
+    ParserImage permissions live (start body i input sig pk) old thread := by
+  have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
+      Loaded live old (start body i input sig pk) base text
+        (UserSpan permissions.executable base text.size) := coded l mem
+  exact {
+    parser := image (by simp [code, engine])
+    next := image (by simp [code, OpCheckSig.texts])
+    guard := guard_held.mono fun _ h => h.1
+    apart := guard_apart (by decide) (by decide)
+    room := by
+      rw [start_guard]
+      decide
+    pointer := Low.live (by unfold Low; decide)
+    records := Low.live (by unfold Low; decide)
+    hits := Low.live (by unfold Low; decide)
+    tables := tables l }
+
+/-- The flags argument holds the consensus flags. -/
+theorem flags_at : (registers flags i pk 8).truncate 32 = Spend.btcdFlagWord flags := by
+  change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
+  simp
+
+/-- The example memory meets all assumptions about the caller of NewEngine. -/
+theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right : Spend.Parses pk)
+    (paired : flags.witness = true → flags.p2sh = true) :
+    KeyCaller permissions live respond (start body i input sig pk) (registers flags i pk) f old tls
+      0x400000 (pk := pk) (entry l) flags := by
+  have used : arena.used (start body i input sig pk) = 0 := by
+    have zero : Segment.field counter 0 ∈ segments := field_mem (by simp [fields])
+    rw [GoBump.used, show arena.slot = counter from rfl, word_loaded l zero]
+    exact Nat.min_eq_right (Nat.zero_le _)
+  have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
+      Loaded live old (start body i input sig pk) base text
+        (UserSpan permissions.executable base text.size) := coded l mem
+  have const {base : Word} {bytes : Array (BitVec 8)} (mem : (base, bytes) ∈ data) :
+      Loaded live old (start body i input sig pk) base bytes
+        (UserSpan permissions.readable base bytes.size) := described l mem
   exact {
     top := rfl
     zero := ⟨rfl, rfl⟩
     link := ⟨by
-      rw [show registers flags i pk 4 = old + 200 from rfl, high_zero (by decide) (by decide)]
+      rw [show registers flags i pk 4 = old + 200 from rfl,
+        high_zero (by decide) (by decide) (by decide)]
       decide, by decide⟩
-    mask := by
-      change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
-      simp
+    mask := flags_at
     size := rfl
-    unlocking := parse_input l sigLow l.sigSmall left unlocking
-    locking := parse_input l pkLow l.pkSmall right locking
+    unlocking := { (both_scripts l).1 with valid := left }
+    locking := { (both_scripts l).2 with valid := right }
     source :=
       have low : Low 0x2000 64 := .inl (by decide)
       ⟨low.read, low.live, low.apart (by decide) (by decide)⟩
     witness := fun on => ⟨paired on, entry_witness l, image (by simp [code, engine]),
       image (by simp [code, engine])⟩
-    setup := {
-      engine := image (by simp [code, engine])
-      allocator := image (by simp [code, HashDriver.texts])
-      engineType := const (by simp [data, constants])
-      pairType := const (by simp [data, constants])
-      flag := Low.read (by unfold Low; decide)
-      protectedFlag := Low.live (by unfold Low; decide)
-      separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
-      disabled := off
-      frame := interval (by decide) fun x lo hi => .inr ⟨lo, hi⟩
-      read := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)
-      write := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide) }
-    parser := {
-      parser := image (by simp [code, engine])
-      next := image (by simp [code, OpCheckSig.texts])
-      guard := threadLow.live
-      apart := threadLow.apart (by decide) (by decide)
-      room := by
-        change (readLE (start body i input sig pk) (thread + 16) 8).toNat < _
-        rw [guard]
-        decide
-      pointer := Low.live (by unfold Low; decide)
-      records := Low.live (by unfold Low; decide)
-      hits := Low.live (by unfold Low; decide)
-      tables := tables l }
+    setup := setup_at l
+    parser := parser_at l
     stack := ⟨image (by simp [code, Wire.lendTexts]), const (by
       simp [data, constants, GoElement.base, GoElement.image])⟩
     engine := ⟨image (by simp [code, engine]), image (by simp [code, engine]),

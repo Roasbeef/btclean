@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.X86.GoNew
 
 namespace BtcLean.Impl.ISA.RV64
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86 (New)
@@ -27,13 +27,16 @@ namespace TagHash
 open BtcLean.Impl.ISA.TagHash (Message)
 
 /-- The premises about the arguments of TaggedHash: the bytes of the tag are
-inputs, and the list is aligned and has one message. -/
+inputs, and the list is aligned and has one message. Both slices have legal
+capacities. -/
 def Args (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
     (key input : List UInt8) (s : State) : Prop :=
-  s.regs 11 = word key.length ∧ key.length < 2 ^ 32 ∧ key.length ≤ (s.regs 12).toNat ∧
+  s.regs 11 = word key.length ∧ key.length < 2 ^ 32 ∧
+    (key.length ≤ (s.regs 12).toNat ∧ (s.regs 12).toNat < 2 ^ 63) ∧
     Span (fun x => p.readable x ∧ I x) (s.regs 10) key.length ∧
     ShaReply.argument start (s.regs 10) (word key.length) = key ∧ s.regs 14 = 1 ∧
-    (s.regs 13).toNat % 8 = 0 ∧ Message p H a s.mem (s.regs 13) input
+    ((s.regs 13).toNat % 8 = 0 ∧ (readLE s.mem (s.regs 13 + 16) 8).toNat < 2 ^ 63) ∧
+    Message p H a s.mem (s.regs 13) input
 
 /-- A linked text of the program is a tag. -/
 theorem Args.of_text {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}
@@ -41,11 +44,11 @@ theorem Args.of_text {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word �
     (text : Constant p I start t) (name : t.2.toList.map UInt8.ofBitVec = key)
     (size : t.2.size = n) (few : n < 2 ^ 32) (at_ : s.regs 10 = t.1)
     (len : s.regs 11 = word n ∧ s.regs 12 = word n) (one : s.regs 14 = 1)
-    (even : (s.regs 13).toNat % 8 = 0)
+    (even : (s.regs 13).toNat % 8 = 0 ∧ (readLE s.mem (s.regs 13 + 16) 8).toNat < 2 ^ 63)
     (message : Message p H a s.mem (s.regs 13) input) : Args p H a I start key input s := by
   have long : key.length = n := by rw [← name, List.length_map, Array.length_toList, size]
   have small : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
-  refine ⟨long ▸ len.1, long ▸ few, by rw [len.2, small, long], ?_, ?_, one, even, message⟩
+  refine ⟨long ▸ len.1, long ▸ few, by rw [len.2, small, long]; omega, ?_, ?_, one, even, message⟩
   · rw [at_, long, ← size]
     exact ⟨text.1.1, fun i hi => ⟨text.1.2 i hi, text.2.1.2 i hi⟩⟩
   rw [at_, long, ← name]

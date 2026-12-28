@@ -20349,6 +20349,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_hashed_cached
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed_cached
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.sha_program
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.hash_program
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_hashed
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_hashed
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_hashed_cached
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.exists_hashed_cached
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.native_late
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.wrapped_late
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineBase.taproot_late
@@ -20413,6 +20419,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.signer_allowed
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.signer_tap
 #assert_axioms BtcLean.Impl.ISA.RV64.Model.signs
+
 /-! ## A checker with a signature cache -/
 #assert_axioms BtcLean.Script.cachedCheck_eq
 #assert_axioms BtcLean.Script.cachedCheck_fair
@@ -20457,6 +20464,43 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_sum
 #assert_axioms BtcLean.Impl.ISA.RV64.GoRipemd160.leads_single
 #assert_axioms BtcLean.Impl.ISA.RV64.GoHash160.leads_hash160
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.decode_unique
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_stretch
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_loaded
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_after
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_tail
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_cleared
+#assert_axioms BtcLean.Impl.ISA.X86.Wide.leads_copied
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_blockSubsidy
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintToArith
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintCompare
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintEqual
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintShl
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintShr
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintMulWord
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintBits
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_uintDiv
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_setCompact_plain
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getCompact
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getAncestor
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_medianTimePast
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sortTimes
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sortMedianTimes
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calculateNextWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getNextWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_getBlockProof
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_workCompare
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkProofOfWork
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashToBig
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_copy
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_move
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_clear
+#assert_axioms BtcLean.Impl.ISA.RV64.HashMachine.implement
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AgreesLate.implements
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hash_program
+#assert_axioms BtcLean.Impl.ISA.RV64.Model.hashing_code
+
 /-! ## Every spend in a block in the concrete memories -/
 #assert_axioms BtcLean.Impl.ISA.Core.WitnessLoader.LoadedInput.of_weight
 #assert_axioms BtcLean.Impl.ISA.Core.TaprootLoader.SpentLimits.of_weight
@@ -20607,5 +20651,31 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.rejectScripts
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.connectBlockDecides
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplSetB32Mod_reads
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplGetB32_writes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarGetB32_writes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarSetB32_reads
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarSetB32Flag_reads
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feMulInner_multiplies
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feSqrInner_squares
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplNormalizeWeak_weakens
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplNormalize_normalizes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplNormalizeVar_normalizes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feSqrt_takesRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplNormalizesToZero_testsZero
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.feImplNormalizesToZeroVar_testsZero
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.geSetXoVar_lifts
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.gejAddGeVar_adds
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.gejAddGeVarRatio_adds
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.gejDouble_doubles
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarMul512_multiplies
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarReduce512_reduces
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarAdd_adds
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.scalarNegate_negates
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.geFromStorage_reads
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.pubkeySave_writes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.xonlyPubkeyParse_parses
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureParseCompact_parses
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.ecdsaSignatureNormalize_normalizes
 
 end Tests.AxiomAudit

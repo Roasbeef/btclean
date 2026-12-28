@@ -39,7 +39,8 @@ private theorem fewer (h : Runtime permissions respond Q s) (sub : ∀ x, P x �
 /-- The runtime copies the error of the witness helper. -/
 theorem refusal_runtime (used : arena.used m = 0)
     (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
-    RefusalRuntime permissions alive respond old 0 r f m := fun vm pair main alt s u via rest => by
+    RefusalRuntime permissions alive respond old tls r f m := fun vm pair main alt s u via
+    rest => by
   obtain ⟨-, count, -⟩ := stacks_place used via idle
   have after : 6070 ≤ arena.used u.mem ∧ arena.used u.mem ≤ 6081 := by
     rcases rest with rfl | ⟨b, g, fs, src, n, few, push⟩
@@ -49,7 +50,7 @@ theorem refusal_runtime (used : arena.used m = 0)
   rcases mine with mine | ⟨j, lt, rfl⟩
   · have := busy_objects idle x (.inl (.inl mine))
     exact ⟨by have := this.1; omega, this.2⟩
-  · have place : 0x4000000 + 8 * 2 ^ 42 ≤
+  · have place : 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤
         (BuildWitness.frame old + 88 + BitVec.ofNat 64 j).toNat := by
       interval_cases j <;> decide
     refine ⟨.inr place, fun mine => ?_⟩
@@ -68,11 +69,11 @@ theorem engine_refusal_example (bounds : Spend.TxLimits tx.body)
     (both : flags.p2sh = true) (empty : tx.inputWitness i = [])
     (push : isPayToScriptHash pk = true → isPushOnly sig = true)
     (reason : refusal sig pk (tx.inputWitness i) = some why) :
-    Refuses why permissions live respond old 0 (registers flags i pk) f
+    Refuses why permissions live respond old tls (registers flags i pk) f
       (start tx.body i input sig pk) (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left size.1 size.2
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (depth := 2704) (n := 0) l rfl parsed.1 parsed.2 (fun _ => both) (fun _ => empty)
+    (depth := 2704 + reach) (n := 0) l rfl parsed.1 parsed.2 (fun _ => both) (fun _ => empty)
     (by decide) (by decide)
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
       Loaded live old (start tx.body i input sig pk) base text

@@ -44,7 +44,8 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
     (span : Span (fun x => p.readable x ∧ I x) c 32)
     (entry : readLE start c 8 = (annexed script).1) (srcAt : readLE start (c + 8) 8 = src)
     (size : readLE start (c + 16) 8 = word annex.length)
-    (room : annex.length ≤ (readLE start (c + 24) 8).toNat)
+    (room : annex.length ≤ (readLE start (c + 24) 8).toNat ∧
+      (readLE start (c + 24) 8).toNat < 2 ^ 63)
     (data : Span (fun x => p.readable x ∧ I x) src annex.length)
     (held : ShaReply.argument start src (word annex.length) = annex)
     (short : (Script.Sighash.serializeScriptCode annex).length ≤ most)
@@ -131,7 +132,7 @@ theorem annexOption (user : Canonical p) (code : Linked p I start (annexed scrip
       exact ⟨cut buffer.data.read, cut buffer.data.safe, cut buffer.data.off⟩
     refine (calls I s.mem N t (fun _ => id) (fun x mem => frame.same x mem)
       (ht.run.enter (slots := 32) frame' (now hash) (by omega) (by decide)) short
-      (t3.trans u3) (by rw [t1, u1]; exact fits) ?_ ?_
+      (t3.trans u3) (by rw [t1, u1]; exact ⟨fits, by have := buffer.holds.small; omega⟩) ?_ ?_
       (ht.room (fee := fee) (by change 0 + H.charge 40 + fee + fee ≤ _; omega))).bind
       fun u ⟨ret, ⟨read, write, free, live'⟩, u3, u1, made, effect⟩ => ?_
     · rw [t0, u0]

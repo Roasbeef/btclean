@@ -37,12 +37,13 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- A script of the caller is an input of each call. -/
 theorem VerifyStage.input
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
-    (script : ScriptInput p H start R.ranges obj data code)
-    (place : x = 216#64 ∨ x = 344#64 ∨ x = 472#64) {g : Nat → Word} :
+    {limit : Nat} (script : ScriptInput p H start R.ranges obj data code limit)
+    (place : x = 216#64 ∨ x = 344#64 ∨ x = 472#64) {g : Nat → Word}
+    (bound : limit < 2 ^ 64 := by decide) :
     ScriptInput p H m (R.eval g ret (stackBlocks out cap rows) obj data code x).ranges obj data
-      code := by
+      code limit := by
   obtain ⟨names, trail, own⟩ := h.trail
-  refine script.later trail fun q mem => ?_
+  refine script.later trail (fun q mem => ?_) bound
   rw [eval_ranges] at mem
   simp only [List.mem_cons] at mem
   have frame : ∃ r ∈ R.ranges ++ names, Part R.range r := ⟨_, by simp [VerifyCall.ranges], .refl⟩

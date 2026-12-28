@@ -136,7 +136,8 @@ private theorem absorb (h : Digest (Runs (here + 2008) sp g) fields cost msg [] 
     (TxRead.count start (outRow start v i + 8)) at lock
   change (outRow start v i).toNat % 8 = 0 at align
   change TxRead.count start (outRow start v i + 8) < 2 ^ 59 at short
-  change _ ≤ (readLE start (outRow start v i + 24) 8).toNat at full
+  change _ ≤ (readLE start (outRow start v i + 24) 8).toNat ∧
+    (readLE start (outRow start v i + 24) 8).toNat < 2 ^ 63 at full
   have out : TxRead.output t.mem (outRow start v i) = TxRead.output start (outRow start v i) :=
     TxRead.output_kept (fun x h => frame.same x h.2) record lock
   have ptrAt : readLE t.mem (outRow start v i + 8) 8 = readLE start (outRow start v i + 8) 8 :=
@@ -218,7 +219,7 @@ private theorem squeeze (h : Digest (Runs (here + 2022) sp g) fields cost msg in
   have still : ShaReply.argument y.mem (x.regs 0) 32 = ShaReply.argument x.mem (x.regs 0) 32 :=
     hidden.argument source.2.1 fun _ no => by cases no
   refine hy.write env y0 y3 (input := Sha256.sha256 input)
-    (by rw [size32, y1, x3]; rfl) (by rwa [size32, y7])
+    (by rw [size32, y1, x3]; rfl) (by rw [size32, y7]; exact x1.1)
     (by rw [size32]; exact ⟨source.1, source.2.1.mono fun _ s => s.grown hidden.grown, source.2.2⟩)
     (fun ptr' cap' other => ?_) (by rw [size32]; exact still.trans hash) (of_decide_eq_true rfl)
     (by omega) (by omega) fun z none hz => ?_

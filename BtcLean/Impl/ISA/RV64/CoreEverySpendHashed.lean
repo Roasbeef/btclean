@@ -42,7 +42,7 @@ variable {flags : Script.Flags} {coins : List Coin} {i : Nat} {tx : Tx} {input :
 theorem looksUp_iff :
     LooksUp lib seen ↔ lib.Covers (CacheGet.lookups permissions seat (seen.map (·.known))) := by
   cases seen with
-  | none => exact ⟨fun _ _ ready => ready.elim, fun _ _ none => absurd none (by simp)⟩
+  | none => exact ⟨fun _ _ ready => ready.elim, fun _ _ other => nomatch other⟩
   | some cache =>
     refine ⟨fun h => h cache rfl, fun h other same => ?_⟩
     cases same

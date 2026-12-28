@@ -119,7 +119,7 @@ theorem spend {ctx : Script.CheckContext} {coin : Coin}
 /-- One guard of a static value. -/
 private theorem guard (held : Reserved H (memory m empty sig pk)) (small : pk.length ≤ 10000)
     (listed : (Verify.SequencePool.parts pk)[imageIndex a]? = some (.field a 1))
-    (place : 0x2a000 ≤ a.toNat ∧ a.toNat + 8 ≤ 0x4000000) :
+    (place : 0x2a000 ≤ a.toNat ∧ a.toNat + 8 ≤ 0x3500000) :
     readLE (memory m empty sig pk) a 1 = 1 ∧ UserSpan permissions.readable a 1 ∧
       H.Owned (memory m empty sig pk) a 1 ∧ Apart stack (a, 1) :=
   ⟨firstByte (field small listed (by omega)), readable (by omega), held.owned (by omega),

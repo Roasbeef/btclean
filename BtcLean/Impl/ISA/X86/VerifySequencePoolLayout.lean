@@ -45,7 +45,8 @@ arena can be read and written too. -/
 def permissions : Permissions where
   executable x := (0x50000 ≤ x.toNat ∧ x.toNat < 0xc00000)
   readable x := x.toNat < 0x90000000 ∨ InArena x
-  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x2a000) ∨
+  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x2a000 ∧
+      (x.toNat < 0x6028 ∨ 0x6030 ≤ x.toNat)) ∨
     (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨ InArena x
   protectedCode := by
     intro x text write
@@ -78,12 +79,14 @@ theorem readable (fit : a.toNat + n ≤ 0x90000000) :
   intro x _ upper
   exact ⟨by omega, .inl (upper.trans_le fit)⟩
 
-/-- The low caller region covers the stack and the status word. -/
-theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x2a000) :
+/-- The low caller region covers the stack and the status word. The stack guard
+at 0x6028 is not writable. -/
+theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x2a000)
+    (clear : a.toNat + n ≤ 0x6028 ∨ 0x6030 ≤ a.toNat := by first | decide | omega) :
     UserSpan permissions.writable a n := by
   apply interval (by omega)
   intro x lower upper
-  exact ⟨by omega, .inl ⟨start.trans lower, upper.trans_le fit⟩⟩
+  exact ⟨by omega, .inl ⟨start.trans lower, upper.trans_le fit, by omega⟩⟩
 
 /-- The executable region includes the linked library stub. -/
 theorem executable (start : 0x50000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xc00000) :

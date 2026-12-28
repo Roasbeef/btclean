@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
+import BtcLean.Impl.ISA.RV64.GoRuntimeHash
+import BtcLean.Impl.ISA.RV64.ModelBased
 import BtcLean.Impl.ISA.RV64.ModelScene
 import BtcLean.Impl.ISA.Spend.BodyWitness
 import BtcLean.Impl.ISA.Spend.WitnessSize
@@ -22,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
-open BtcLean.Impl.ISA.RV64.Runtime (Usable)
+open BtcLean.Impl.ISA.RV64.Runtime (Usable library hashing_performs)
 open BtcLean.Impl.ISA.Spend.TxFixture (Loader Slice)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word LiveTables RecordsMapped)
@@ -39,6 +40,7 @@ def arena : GoBump writerAssert where
   size := 7 * 2 ^ 49 - 2 ^ 23
   gap := 0x1000
   floor := 2 ^ 55
+  marks := True
   cells := rfl
   aligned := by decide
   order := by decide
@@ -75,6 +77,14 @@ theorem usable : Usable permissions arena := by
   unfold GoBump.Record at mine
   omega
 
+/-- The library of the model. The hash functions give the digests of the specification. -/
+noncomputable abbrev goLibrary : Library :=
+  library (hashing permissions arena.strict) permissions arena
+
+/-- The hash functions of the library meet their contracts. -/
+theorem performs : Performs (hashing permissions arena.strict) permissions arena.strict :=
+  hashing_performs usable
+
 /-- The transaction, the scripts and the witness fit in the memory. -/
 structure Scene.Fits (c : Scene) : Prop where
   /-- The transaction is short. -/
@@ -95,7 +105,7 @@ theorem Scene.Fits.items {c : Scene} (l : c.Fits) : c.items.length ≤ 4000000 :
 theorem Scene.Fits.size {c : Scene} (l : c.Fits) : c.items.flatten.length ≤ 4000000 :=
   l.witness.flatten
 
-variable {P : Word → Prop} {c : Scene} {n k : Nat} {a b x : Word} {seg : Segment}
+variable {P : Word → Prop} {c : Scene} {m : Memory} {n k : Nat} {a b x : Word} {seg : Segment}
   {t : Word × Array (BitVec 8)}
 
 /-- An interval of addresses. -/
@@ -112,10 +122,12 @@ theorem readable_from (pos : 0 < a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
 
 /-- What the program reads and never writes: the memory below the arena without address
 zero and the records of the allocator, the two fields behind the lock of the signature
-cache, and the witness. -/
+cache, the stack bound of the goroutine, and the witness. -/
 def given (x : Word) : Prop :=
   (0 < x.toNat ∧ x.toNat < 0x4000000) ∧ ¬arena.Record x ∨
-    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨ 0xe0000000000000 ≤ x.toNat
+    0x70000000001000 ≤ x.toNat ∧ x.toNat < 0x70000000001010 ∨
+      0x7ffffffffffff8 ≤ x.toNat ∧ x.toNat < 0x80000000000000 ∨
+        0xe0000000000000 ≤ x.toNat
 
 /-- The program can read its inputs. -/
 theorem given_readable (h : given x) : permissions.readable x :=
@@ -159,6 +171,13 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
 /-- The fields behind the lock of the signature cache follow the gap. -/
 theorem fields_at : (Scene.keeper + 24).toNat = 0x70000000001000 := by decide
 
+/-- The stack bound of the goroutine ends where the stack starts. -/
+theorem thread_at : (thread + 16).toNat = 0x7ffffffffffff8 := by decide
+
+/-- It is an input. -/
+theorem guard_held : Span given (thread + 16) 8 :=
+  interval (by decide) fun x lo hi => .inr (.inr (.inl (by rw [thread_at] at lo hi; omega)))
+
 /-- The parts of the witness do not overlap. -/
 private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true := by
   have := l.items
@@ -167,9 +186,11 @@ private theorem ordered (l : c.Fits) : Segment.ordered 0x4040 c.witness = true :
   obtain ⟨many, long⟩ := c.known_small
   simp only [Scene.witness, Segment.ordered, Spend.TxFixture.slots, Spend.TxFixture.pool,
     Segment.image, List.size_toArray, List.length_map, total, Scene.table, Scene.cache, fields_at,
-    Scene.purse, Scene.store, Scene.ledger, Scene.scripts, Bool.and_eq_true, decide_eq_true_eq,
+    thread_at, Segment.field, Scene.purse, Scene.store, Scene.ledger, Scene.scripts,
+    Bool.and_eq_true, decide_eq_true_eq,
     BitVec.reduceToNat]
-  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, trivial⟩
+  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+    trivial⟩
 
 /-- The bytes of the witness. -/
 theorem witness_at (l : c.Fits) (mem : seg ∈ c.witness) (j : Nat) (lt : j < seg.size) :
@@ -184,12 +205,15 @@ theorem start_plain (l : c.Fits) (low : x.toNat < 0x70000000001000) (away : ¬Sl
   have := x.isLt
   unfold Slice at away
   simp only [Scene.witness, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · change 24 ≤ (x - 0x4040).toNat
     rw [BitVec.toNat_sub, show (0x4040 : Word).toNat = 0x4040 from rfl]
     omega
   · change 16 ≤ (x - (Scene.keeper + 24)).toNat
     rw [BitVec.toNat_sub, fields_at]
+    omega
+  · change 8 ≤ (x - (thread + 16)).toNat
+    rw [BitVec.toNat_sub, thread_at]
     omega
   · have := l.items
     change 8 * (3 * c.items.length) ≤ (x - Scene.table).toNat
@@ -244,12 +268,11 @@ theorem loaded (l : c.Fits) (mem : seg ∈ segments) (j : Nat) (lt : j < seg.siz
   exact Segment.installedWith (loader l).front
     (List.mem_append_right _ (List.mem_append_left _ mem)) j lt
 
-/-- The value of each filled word. -/
-theorem word_loaded (l : c.Fits) {v : Word} (mem : Segment.field a v ∈ segments) :
-    readLE c.start a 8 = v := by
-  have bytes : ∀ j : Nat, j < 8 → c.start (a + word j) = (v >>> (8 * j)).truncate 8 :=
-    loaded l mem
-  have same : Btcd.RiscV.store64 c.start a v = c.start := by
+/-- Eight bytes in memory make a word. -/
+theorem word_of {v : Word}
+    (bytes : ∀ j : Nat, j < 8 → m (a + word j) = (v >>> (8 * j)).truncate 8) :
+    readLE m a 8 = v := by
+  have same : Btcd.RiscV.store64 m a v = m := by
     funext x
     unfold Btcd.RiscV.store64 Btcd.RiscV.storeLE
     dsimp only
@@ -260,7 +283,22 @@ theorem word_loaded (l : c.Fits) {v : Word} (mem : Segment.field a v ∈ segment
         BitVec.sub_add_cancel] at h
       exact h.symm
     rfl
-  exact same ▸ Btcd.RiscV.readLE_store64 c.start a v
+  exact same ▸ Btcd.RiscV.readLE_store64 m a v
+
+/-- The example memory holds the images. -/
+theorem Scene.Fits.based (l : c.Fits) : Based c.start :=
+  ⟨fun _ mem => loaded l mem, word_of (witness_at l (.tail _ (.tail _ (.head _))))⟩
+
+/-- The bounds of a scene are enough for each fact on the images. -/
+instance : Coe c.Fits (Based c.start) := ⟨Scene.Fits.based⟩
+
+/-- The value of each filled word. -/
+theorem word_loaded (h : Based m) {v : Word} (mem : Segment.field a v ∈ segments) :
+    readLE m a 8 = v := word_of (h.loaded _ mem)
+
+/-- The byte that the hash functions set lies in the free part of the stack. -/
+theorem guard_mark : arena.strict.Marked permissions thread Scene.limit.toNat :=
+  ⟨by decide, readable_high (by decide), (by decide : 0x4000000 ≤ (thread + 216).toNat), trivial⟩
 
 /-- The arena and the gap behind it are empty. -/
 theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0x70000000001000) :
@@ -268,36 +306,36 @@ theorem high_zero (l : c.Fits) (high : 0x4000000 ≤ x.toNat) (low : x.toNat < 0
   rw [start_plain l low (by unfold Slice; omega), Scene.plain, ite_eq_right (by omega)]
 
 /-- Linked code. -/
-theorem linked (l : c.Fits) (mem : t ∈ code) : Linked permissions given c.start t := by
+theorem linked (h : Based m) (mem : t ∈ code) : Linked permissions given m t := by
   obtain ⟨even, -, low⟩ := code_low t mem
   have all := symbol_mem (List.mem_append_left data mem)
   refine ⟨⟨even, by omega, fun i hi => ?_⟩,
-    (symbol_low (List.mem_append_left data mem)).held, loaded l all⟩
+    (symbol_low (List.mem_append_left data mem)).held, h.loaded _ all⟩
   change (t.1 + BitVec.ofNat 64 i).toNat < 0x400000
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 /-- Linked constants. -/
-theorem constant (l : c.Fits) (mem : t ∈ data) : Constant permissions given c.start t := by
+theorem constant (h : Based m) (mem : t ∈ data) : Constant permissions given m t := by
   have clean := (symbol_low (List.mem_append_right code mem)).held
   exact ⟨clean.mono fun _ => given_readable, clean,
-    loaded l (symbol_mem (List.mem_append_right _ mem))⟩
+    h.loaded _ (symbol_mem (List.mem_append_right _ mem))⟩
 
 /-- The memory holds the opcode table. -/
-theorem rows (l : c.Fits) : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes c.start := by
+theorem rows (h : Based m) : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes m := by
   intro n hn j hj
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-  have h := loaded l (seg := .table btcdRV64OpcodesBase btcdRV64Opcodes)
-    (field_mem (.tail _ (.tail _ (.head _)))) (n * 32 + j)
+  have h := h.loaded (.table btcdRV64OpcodesBase btcdRV64Opcodes)
+    (field_mem (.tail _ (.head _))) (n * 32 + j)
     (show n * 32 + j < btcdRV64Opcodes.size * 32 by omega)
   dsimp only [Segment.table] at h
   rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
 
 /-- The opcode tables hold their linked values. -/
-theorem tables (l : c.Fits) :
-    LiveTables c.start btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase :=
-  Tokenizer.live_rv64 (word_loaded l (field_mem (by simp [fields]))) (rows l)
-    (loaded l (symbol_mem (t := (btcdRV64SuccessBase, btcdRV64Success))
+theorem tables (h : Based m) :
+    LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase :=
+  Tokenizer.live_rv64 (word_loaded h (field_mem (by simp [fields]))) (rows h)
+    (h.loaded _ (symbol_mem (t := (btcdRV64SuccessBase, btcdRV64Success))
       (List.mem_append_right _ (by simp [data]))))
 
 end BtcLean.Impl.ISA.RV64.Model

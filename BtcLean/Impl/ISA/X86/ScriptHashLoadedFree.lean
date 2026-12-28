@@ -31,7 +31,7 @@ def misses (ranges : List (Nat × Nat)) (s : Segment) : Bool :=
 /-- The ranges lie above the script objects and the witness header, and no
 other part of the memory touches them. -/
 def Free (ranges : List (Nat × Nat)) : Prop :=
-  (∀ r ∈ ranges, 0x20000 ≤ r.1 ∧ r.2 ≤ 2 ^ 63) ∧
+  (∀ r ∈ ranges, 0x20000 ≤ r.1 ∧ (r.2 ≤ 0x3500000 ∨ 0x3600000 ≤ r.1) ∧ r.2 ≤ 2 ^ 63) ∧
     ((parts []).take 7).all (misses ranges) = true ∧
     ((parts []).drop 8).all (misses ranges) = true ∧ helperParts.all (misses ranges) = true
 

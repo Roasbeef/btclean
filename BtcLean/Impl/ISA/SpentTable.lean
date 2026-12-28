@@ -29,7 +29,8 @@ structure SpentTable (P : Word → Prop) (m : Memory) (ptr : Word) (outs : List 
     Taproot.SpentAt P m (readLE m (ptr + word (8 * j)) 8) outs[j] most
   /-- Each script has a sufficient capacity. -/
   full : ∀ j < outs.length, TxRead.count m (readLE m (ptr + word (8 * j)) 8 + 8) ≤
-    (readLE m (readLE m (ptr + word (8 * j)) 8 + 24) 8).toNat
+      (readLE m (readLE m (ptr + word (8 * j)) 8 + 24) 8).toNat ∧
+    (readLE m (readLE m (ptr + word (8 * j)) 8 + 24) 8).toNat < 2 ^ 63
 
 variable {P Q : Word → Prop} {m heap : Memory} {ptr : Word} {outs : List TxOut} {most j : Nat}
 

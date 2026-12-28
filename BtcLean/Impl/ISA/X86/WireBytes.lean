@@ -139,7 +139,8 @@ theorem bytes_run
     (codes : Codes p I start)
     (serves : w.Serves p lib H d I start) (deep : 120 + d ≤ depth)
     (desk : Desk p H ⟨s.regs 4, depth, 80⟩ I w msg s.mem) (own : (b, 8) ∈ w.owns)
-    (args : Bytes.Args w b src cap input.length s) (enough : input.length ≤ cap.toNat)
+    (args : Bytes.Args w b src cap input.length s)
+    (enough : input.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (read : Span p.readable src input.length) (fixed : Span I src input.length)
     (bytes : ShaReply.argument start src (word input.length) = input)
     (short : w.kind.Fits

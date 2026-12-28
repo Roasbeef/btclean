@@ -66,8 +66,8 @@ theorem OutputInvocation.send (inv : OutputInvocation baseMem tx i h sig method 
   have img := SigningSerial.outputMethod filled.live.ready.linked
   have access := CloneOutput.prior inv.held.ctx.space
   obtain ⟨u, call, loc, link, sp, g, method, rcvr, addr, width, cap, mem⟩ :=
-    outputAmountCall (entry := btcdRV64ShaWriteBase) (p := inv.held.ctx.space.outputs.grant)
-      (r := s.regs) img.1 img.2.1
+    outputAmountCall (p := inv.held.ctx.space.outputs.grant) (r := s.regs)
+      (entry := btcdRV64ShaWriteBase) img.1 img.2.1
       (by rw [filled.writer.1]; exact ⟨by decide, (readable (by decide)).mono access.2.1⟩)
       (by rw [filled.writer.1]; exact filled.live.ready.table)
   rw [← filled.pc] at call

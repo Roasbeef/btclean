@@ -125,6 +125,9 @@ theorem WitnessServices.env (serves : WitnessServices p lib H V (a.Input p H m) 
     size := ⟨congrArg word size.symm, by
       change _ ≤ (word (c.cur.cap - c.cur.sep)).toNat
       rw [word, BitVec.toNat_ofNat]
+      omega, by
+      change (word (c.cur.cap - c.cur.sep)).toNat < _
+      rw [word, BitVec.toNat_ofNat]
       omega, by omega⟩
     bytes := ShaReply.reads rfl (by omega) code.2 }
 

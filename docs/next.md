@@ -40,21 +40,31 @@ Further limits on btcd:
   the whole run of NewEngine.
 * For a Taproot output the caller passes a source of the spent outputs. A nil
   source is allowed for every other output.
-* On RV64 the engine may hold a signature cache from `NewSigCache`. The code of
-  its two methods runs, and the lock, the Go map and the atomic addition are
-  contracts. The [concrete memory](../BtcLean/Impl/ISA/RV64/ModelKeeper.lean) may
-  hold such a cache.
-* On x86-64 the caller may pass a signature cache that is nil or that finds only
-  checks that pass, for every kind of spend
-  ([`EngineCaller.agreesHeld`](../BtcLean/Impl/ISA/X86/SigCacheAgrees.lean)). The
-  methods of the cache are contracts, and no concrete memory has a cache yet.
-* The Go runtime, the hash functions and the secp256k1 package are contracts.
-  The proofs do not run their code. On both machines the proofs do run
-  the functions that btcd uses to build its messages: `newTxSigHashes`, the
-  methods of `bytes.Buffer`, the writers in `wire`, `TaggedHash` and `HashB`.
-  On RV64 btcd's code for SHA-256, SHA-1, RIPEMD-160 and
-  [Hash160](../BtcLean/Impl/ISA/RV64/GoHash160/Hash.lean) is proved to compute
-  these hashes. The proofs of the engine do not use that yet.
+* On x86-64 the caller may pass a signature cache. `EngineCaller.agreesBy`
+  holds for every cache that the ECDSA check and the BIP340 check allow, for
+  every kind of spend and both kinds of caller. A cache that is nil, or that
+  finds only checks that pass, is allowed
+  ([`HeldWith`](../BtcLean/Impl/ISA/X86/SigCacheBare.lean),
+  [`TapCache.held`](../BtcLean/Impl/ISA/X86/SigCacheTapHeld.lean)). A cache
+  from NewSigCache is one:
+  [`EngineCaller.agreesMade`](../BtcLean/Impl/ISA/X86/SigCacheMadeAgrees.lean)
+  takes it, because Exists and Add run from their linked code
+  ([`Exists.run`](../BtcLean/Impl/ISA/X86/SigCacheExistsRun.lean),
+  [`Add.run`](../BtcLean/Impl/ISA/X86/SigCacheAddRun.lean)). Only the lock, the
+  map, the comparison of bytes and the atomic addition of the Go runtime
+  remain as contracts. `agrees` is the case without a cache. The x86-64
+  example passes a real cache from NewSigCache in R9, in a gap behind its
+  arena, and the example runtime serves the lock, the map and the atomic
+  additions
+  ([`engine_agrees_cached`](../BtcLean/Impl/ISA/X86/ModelKeeperAgrees.lean),
+  [`engine_agrees_late_cached`](../BtcLean/Impl/ISA/X86/ModelKeeperLate.lean)).
+* The Go runtime and the secp256k1 package are contracts. The proofs do not run
+  their code. On x86-64 the hash functions are contracts too. On RV64
+  [`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) runs them from
+  the linked code. On both machines the proofs do run
+  `newTxSigHashes`. On x86-64 they also run the other functions that btcd uses
+  to build its messages: the methods of `bytes.Buffer`, the writers in `wire`,
+  `TaggedHash` and `HashB`.
 
 Further limits on Core:
 
@@ -72,9 +82,9 @@ Further limits on Core:
 * The allocator, the C++ exception runtime and secp256k1 are contracts. On
   x86-64 the hash functions are contracts too. On RV64
   [`served_hashed`](../BtcLean/Impl/ISA/RV64/CoreEverySpendHashed.lean) proves
-  them from the linked code. The allocator can serve about 403 requests for
-  each byte of the scripts and of the longest witness item, and more for a
-  large witness.
+  them from the linked code. The allocator can serve about 403 requests for each
+  byte of the scripts and of the longest witness item, and more for a large
+  witness.
 
 **A signature cache in Core does not change the verdict.** `agree_every` gives
 the verdict for the entries that the cache holds, whatever they are.
@@ -101,7 +111,9 @@ contradiction between them. For RV64 see
 [`every_example`](../BtcLean/Impl/ISA/RV64/ModelVerdict.lean), which includes
 Taproot with witness items of at most 10,000 bytes, and
 [`hashing_spend`](../BtcLean/Impl/ISA/RV64/ModelLateVerdict.lean) for a caller
-that passes the hashes or nil. For x86-64 see
+that passes the hashes or nil. In
+[`hashing_code`](../BtcLean/Impl/ISA/RV64/ModelImplemented.lean) the same run
+passes through the linked hash functions. For x86-64 see
 [`engine_agrees_example`](../BtcLean/Impl/ISA/X86/ModelEngineAgrees.lean) and
 [`engine_agrees_late`](../BtcLean/Impl/ISA/X86/ModelEngineLate.lean), the second
 for a transaction with one input and no cached hashes.
@@ -126,16 +138,18 @@ a machine state remains.
 [`SpendInRange`](../BtcLean/Impl/ISA/Spend/SpendInRange.lean) lists the bounds:
 both scripts are complete and have at most 10,000 bytes, and the witness has at
 most 2,000 items of at most 10,000 bytes each and one MiB in total. The Go
-runtime, Core's storage functions, the hash functions and secp256k1 are concrete
-libraries that follow their contracts.
+runtime, Core's storage functions and secp256k1 are concrete libraries that
+follow their contracts. So are the hash functions, except those of btcd on RV64,
+where the run passes through the linked code.
 
 **No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
 merged only because a push to their base branch contained their commits.
 
 ### Next steps
 
-1. The code of btcd's signature cache on x86-64 and a concrete memory with a
-   cache, as on RV64. The proofs there take its methods as contracts.
+1. The joint theorem for all four binaries with btcd's signature cache. The
+   x86-64 example now passes a cache from NewSigCache
+   (`engine_agrees_cached`), so the joint theorem can use it.
 2. The rest of block validation. The [map](block-validation.md) lists each
    function with its rule and describes the tactics.
 

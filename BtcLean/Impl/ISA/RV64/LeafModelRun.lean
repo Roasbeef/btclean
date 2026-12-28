@@ -16,7 +16,6 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Handler (ground)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Loop
-open BtcLean.Impl.ISA.RV64.Runtime (library)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
@@ -40,7 +39,7 @@ private theorem core_back {j : Job} (deep : 176 ≤ j.need) : (j.core.under 104)
 
 /-- The premises of Step for the leaf script. -/
 theorem leaf_steps (l : P.Fits) (s : P.Spends spend) :
-    StepNeeds (P.job spend fee 0x2000) (library arena) := by
+    StepNeeds (P.job spend fee 0x2000) goLibrary := by
   have N := leaf_opcodes l s
   have runs := execute_every (leaf_obligations l s)
     fun I m extra => (N.image I m extra).texts _ (by in_image)
@@ -49,7 +48,7 @@ theorem leaf_steps (l : P.Fits) (s : P.Spends spend) :
     code := fun I m extra => LoopImage.step (G := idle (P.job spend fee 0x2000) I m)
       (N.image I m extra)
     box := fun v m extra => LoopImage.box (G := ground (P.job spend fee 0x2000) v m)
-      (N.image _ _ extra) (loop_library (depth := 0x1000))
+      (N.image _ _ extra) (loop_library (depth := 0x1000) (by decide))
     runs := runs
     deep := by change 104 ≤ 0x2000; decide
     few := (by decide : 3 < 2 ^ 63) }
@@ -78,7 +77,7 @@ theorem leaf_runs (l : P.Fits) (s : P.Spends spend) (parses : Spend.Parses P.scr
     (some : P.script ≠ []) :
     let j := P.job spend fee 0x2000
     let w := P.dawn 0x3000 24
-    Served permissions (library arena) (fun t =>
+    Served permissions goLibrary (fun t =>
       (∃ e, run j.ctx P.script w.st = .error e ∧ Broke j w P.link P.state t) ∨
       ∃ w', Relation.ReflTransGen (RunStep j.ctx) (P.script, w.st) ([], w'.st) ∧
         Reached j w w' P.link P.state t) P.state :=
@@ -89,7 +88,7 @@ theorem leaf_runs (l : P.Fits) (s : P.Spends spend) (parses : Spend.Parses P.scr
     omega
   have enough : arena.strict.charge 24 ≤ 24 := by decide
   have start := leaf_round l parses rich (spend := spend)
-  rounds (w := P.dawn 0x3000 24) (leaf_steps l s)
+  Loop.rounds (w := P.dawn 0x3000 24) (leaf_steps l s)
     (fun I m extra => (N.image I m extra).texts _ (by in_image))
     (by decide : 40 ≤ 136) enough (List.length_pos_iff.mpr some) start.call fun t _ _ =>
       .of_small t.opcode start.ready.holds.engine.wide.1 start.ready.small

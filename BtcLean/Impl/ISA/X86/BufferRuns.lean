@@ -40,7 +40,8 @@ structure BufferRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most 
     Mapped btcdAMD64WriterITabBase btcdAMD64WriterITab s.mem →
     HeldBuffer p H ⟨s.regs 4, depth, 56⟩ I (s.regs 3) ptr cap msg s.mem →
     msg.length + (Script.Sighash.serializeScriptCode input).length ≤ most → s.regs 1 = 0 →
-    s.regs 6 = word input.length → input.length ≤ (s.regs 8).toNat →
+    s.regs 6 = word input.length →
+    input.length ≤ (s.regs 8).toNat ∧ (s.regs 8).toNat < 2 ^ 63 →
     Source p H ⟨s.regs 4, depth, 56⟩ s.mem (s.regs 7) input.length →
     Clear [(s.regs 3, 40), (ptr, cap.toNat)] (s.regs 7) input.length →
     ShaReply.argument s.mem (s.regs 7) (s.regs 6) = input → fee ≤ H.room s.mem →
@@ -66,7 +67,8 @@ structure BufferRuns (p : Permissions) (lib : Library) (H : GoHeap) (depth most 
       (TxRead.count s.mem (s.regs 6 + 8)) →
     Clear [(s.regs 3, 40), (ptr, cap.toNat)] (readLE s.mem (s.regs 6 + 8) 8)
       (TxRead.count s.mem (s.regs 6 + 8)) →
-    TxRead.count s.mem (s.regs 6 + 8) ≤ (readLE s.mem (s.regs 6 + 24) 8).toNat →
+    TxRead.count s.mem (s.regs 6 + 8) ≤ (readLE s.mem (s.regs 6 + 24) 8).toNat ∧
+      (readLE s.mem (s.regs 6 + 24) 8).toNat < 2 ^ 63 →
     Served p lib (fun t => Back s t ∧ t.regs 0 = 0 ∧
       Appends p H (s.regs 3) ptr cap (msg ++ Codec.encode (TxRead.output s.mem (s.regs 6)))
         s.mem t.mem ∧

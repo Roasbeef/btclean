@@ -39,6 +39,8 @@ noncomputable def guarded (H : GoHeap) (C : GoAssert) (p : Permissions) : GoHeap
   room m := if C.Cached p H m then H.room m else 0
   charge := H.charge
   floor := H.floor
+  marks := H.marks
+  routine := H.routine
   self := H.self
   nil := H.nil
   view m heap same := by
@@ -114,6 +116,7 @@ theorem GoFrame.unguard (h : GoFrame p (H.guarded C p) a g I start m) :
   used := ⟨guarded_safe (H := H) ▸ h.used.area, h.used.whole⟩
   guard := h.guard
   bound := h.bound
+  mark := h.mark
   off := h.off
   same := h.same
   safe x mem := guarded_safe (H := H) ▸ h.safe x mem
@@ -126,6 +129,7 @@ theorem GoFrame.guarded (h : GoFrame p H a g I start m) :
   used := ⟨guarded_safe (H := H) ▸ h.used.area, h.used.whole⟩
   guard := h.guard
   bound := h.bound
+  mark := h.mark
   off := h.off
   same := h.same
   safe x mem := guarded_safe (H := H) ▸ h.safe x mem

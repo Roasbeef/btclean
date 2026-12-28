@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopModelImage
 import BtcLean.Impl.ISA.X86.LoopModelPrices
 import BtcLean.Impl.ISA.X86.LoopRedeemLibrary
+import BtcLean.Impl.ISA.X86.ModelLibrary
 import BtcLean.Impl.ISA.X86.ModelRedeemStack
 
 /-!
@@ -39,11 +40,13 @@ private theorem charge_le (n : Nat) : heap.charge n ≤ n + 7 := by
 /-- The linked program and the library of the example meet the premises about
 Execute. -/
 theorem supplies (l : Fits body i input sig pk) :
-    Supplies permissions (Services.loopLibrary arena) heap (seat 2704) fees (Lasting live old)
-      (start body i input sig pk) body (2 ^ 30) dues 2200 where
+    Supplies permissions linkedLibrary heap (seat (2704 + reach))
+      ⟨reach, 32, 0, 32, 0, 0, 32⟩ (Lasting live old)
+      (start body i input sig pk) body (2 ^ 30) dues (2200 + reach) where
   image := loop_image l
-  runtime := (Services.loop_services usable 0).guarded
-  price j perms heapAt whole small deep rich := prices heapAt perms l.bounds whole small deep rich
+  runtime := services (by decide)
+  price j perms heapAt whole small deep rich :=
+    prices_at reach heapAt perms l.bounds whole small deep rich
   more n few := by
     have := charge_le n
     have := charge_le 24
@@ -62,10 +65,10 @@ private theorem reserve_fits :
 the verdict `ok`. All steps start from the first memory of the example. -/
 def Checks (hash : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
     (flags : Script.Flags) (f : Flags) (ok : Bool) : Prop :=
-  ∃ s, Built hash permissions live respond old 0 (spot 0) (spot 55) (spot 61) (spot 3070)
+  ∃ s, Built hash permissions live respond old tls (spot 0) (spot 55) (spot 61) (spot 3070)
       (registers flags i pk) f (start body i input sig pk) 0xc000 (word sig.length)
       (word sig.length) s ∧
-    Served permissions (Services.loopLibrary arena) (Judged old 0x400000 ok) (invoke s 0x400000)
+    Served permissions linkedLibrary (Judged old 0x400000 ok) (invoke s 0x400000)
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script
 check on every P2SH spend that fits in the example. The input script has only
@@ -86,11 +89,11 @@ theorem engine_redeem_example (bounds : Spend.TxLimits tx.body)
     decide
   have l := fits_of bounds selected left size short
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (depth := 2704) (n := 10000 * dues + (543 * dues + 50000)) l rfl
+    (depth := 2704 + reach) (n := 10000 * dues + (543 * dues + 50000)) l rfl
     (Spend.parses_of_isPushOnly push) (Spend.parses_of_scriptHash lock)
     (fun _ => active) (fun on => (plain on).1) (by decide) (by unfold dues; decide)
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.redeems (c := 30000) (supplies l)
-    (Services.redeem_services usable 0).guarded (first_image l)
+    ((Services.redeem_services usable reach).guarded.joined walled user) (first_image l)
     (fun n few => (charge_le _).trans (by omega)) reserve_fits ordered selected spent left right
     push lock active fun on => ⟨(plain on).1, (plain on).2, redeem_stack l⟩
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ := built_place (start_used l) ret
@@ -108,8 +111,8 @@ theorem engine_spend_example (bounds : Spend.TxLimits tx.body)
     Checks false tx.body i input sig pk flags f (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left size.1 size.2
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (depth := 2704) (n := 10000 * dues + (10000 * dues + 100)) l rfl parsed.1 parsed.2 paired
-    (fun on => (bare.2.resolve_left fun off => absurd (off.symm.trans on) (by decide)).2)
+    (depth := 2704 + reach) (n := 10000 * dues + (10000 * dues + 100)) l rfl parsed.1 parsed.2
+    paired (fun on => (bare.2.resolve_left fun off => absurd (off.symm.trans on) (by decide)).2)
     (by decide) (by decide)
   have c24 := charge_le 24
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.spends (supplies l) (by omega) ordered selected

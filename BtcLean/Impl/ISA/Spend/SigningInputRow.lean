@@ -21,7 +21,8 @@ structure InputRow (m heap : Memory) (row ptr len : Word) (clear : Bool) : Prop 
   /-- The script length. -/
   len : readLE heap (row + 48) 8 = len
   /-- The script capacity. -/
-  full : (readLE heap (row + 48) 8).toNat ≤ (readLE heap (row + 56) 8).toNat
+  full : (readLE heap (row + 48) 8).toNat ≤ (readLE heap (row + 56) 8).toNat ∧
+    (readLE heap (row + 56) 8).toNat < 2 ^ 63
   /-- The sequence is zero or unchanged. -/
   sequence : readLE heap (row + 88) 4 = if clear then 0 else readLE m (row + 88) 4
 

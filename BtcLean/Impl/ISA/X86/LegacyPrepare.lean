@@ -39,7 +39,7 @@ theorem prepare (needs : Needs p lib H depth fee I start)
       cost m)
     (at_ : Enters btcdAMD64ShallowCopyTxBase (here + 148) sp g m s) (r0 : s.regs 0 = tx)
     (spans : Spans (Reads p H ⟨sp, depth, layout.top⟩ s.mem) s.mem tx)
-    (enough : len.toNat ≤ cap.toNat) (valid : index < count s.mem (tx + 8))
+    (enough : len.toNat ≤ cap.toNat ∧ cap.toNat < 2 ^ 63) (valid : index < count s.mem (tx + 8))
     (regular : ¬(isSingle method.toUInt32 = true ∧ count s.mem (tx + 32) ≤ index))
     (room : Clone.charge H s.mem tx ≤ H.room s.mem) :
     Served p lib (fun t => ∃ b mid version time, Runs (here + 593) sp g t ∧

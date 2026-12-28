@@ -185,7 +185,7 @@ theorem tagged
     (len : s.regs 3 = word tag.size ∧ s.regs 1 = word tag.size) (list : s.regs 7 = sp + word off)
     (one : s.regs 6 = 1) (away : 48 ≤ off)
     (inside : off + 24 ≤ top) (a0 : (off, 8, ptr) ∈ l) (a1 : (off + 8, 8, word msg.length) ∈ l)
-    (a2 : (off + 16, 8, cap) ∈ l) (room : msg.length ≤ cap.toNat)
+    (a2 : (off + 16, 8, cap) ∈ l) (room : msg.length ≤ cap.toNat ∧ cap.toNat < 2 ^ 63)
     (own : GoOwned p H ⟨sp, depth, top⟩ I ptr N s.mem) (fits : msg.length ≤ N)
     (bytes : ShaReply.argument s.mem ptr (word msg.length) = msg) (short : msg.length ≤ most)
     (avoid : Avoid l [(0, 48)] top) (within : Within [(0, 48)] area)
@@ -215,8 +215,8 @@ theorem tagged
     (h.run.enter frame (tools.base.texts (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash)
       (by simp [texts])) deep (by omega)) (.of_text (tools.tags tag).2 tag.texts_eq.2
         (by cases tag <;> rfl) (by cases tag <;> decide) text len one
-      ⟨?_, by rw [list]; exact b1, by rw [list, b2]; exact room, ?_,
-        by rw [list, b0]; exact bytes⟩) short (by have := grown.room; omega))
+      ⟨⟨?_, by rw [list]; exact b1, by rw [list, b2]; exact room.1, ?_,
+        by rw [list, b0]; exact bytes⟩, by rw [list, b2]; exact room.2⟩) short (by have := grown.room; omega))
     fun t ⟨back, new, hash, effect⟩ => ?_
   · rw [list]
     exact h.run.slot (k := 48) frame deep away inside

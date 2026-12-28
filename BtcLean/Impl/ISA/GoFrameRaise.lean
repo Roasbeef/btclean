@@ -60,7 +60,7 @@ theorem upward (f : GoFrame p H a g I m m) (fits : k < a.top) (even : k % 8 = 0)
   have lined := f.aligned
   have bound := f.bound
   refine ⟨⟨?_, ?_, ?_, fun x mine => (raise_off f fits).mpr (f.held.records x mine)⟩, ?_, ⟨?_, ?_⟩,
-    f.guard, ?_, fun x mem => (raise_off f fits).mpr (f.off x mem), f.same,
+    f.guard, ?_, f.mark, fun x mem => (raise_off f fits).mpr (f.off x mem), f.same,
     fun x mem => raise_safe f fits (f.safe x mem) (f.off x mem)⟩
   · change _ + (a.depth + k) ≤ (a.sp + word k).toNat
     omega
@@ -105,6 +105,7 @@ theorem trans {start m heap : Memory} (f : GoFrame p H a g I start m)
     (next : GoFrame p H a g I m heap) : GoFrame p H a g I start heap :=
   { next with
     bound := f.bound
+    mark := f.mark
     same := fun x mem => (next.same x mem).trans (f.same x mem) }
 
 end BtcLean.Impl.ISA.GoFrame

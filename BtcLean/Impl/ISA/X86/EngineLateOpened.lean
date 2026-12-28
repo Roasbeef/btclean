@@ -22,6 +22,11 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 open BtcLean.Serialize
 
+/-- Where NewEngine starts to compute the hashes, the thread base, the goroutine and the inputs of
+the caller are the same as at its call. -/
+def KeepsCaller (I : Word → Prop) (fs : Word) (r : Nat → Word) (m : Memory) (w : State) : Prop :=
+  w.fsBase = fs ∧ w.regs 14 = r 14 ∧ ∀ y, I y → w.mem y = m y
+
 /-- NewEngine has found the witness program `g`. From there it computes the hashes and returns the
 engine `vm`. -/
 def OpensLate (hash : Bool) (p : Permissions) (lib : Library) (live I : Word → Prop)
@@ -30,21 +35,32 @@ def OpensLate (hash : Bool) (p : Permissions) (lib : Library) (live I : Word →
     (script len cap : Word) (g : ProgramWords) (outs : List TxOut) (most : Nat) (body : TxBody) :
     Prop :=
   ∃ s w, ViaStacks p live respond sp fs vm pair main alt r f m s ∧ Rest p respond s w ∧
-    w.pc = btcdAMD64NewEngineBase + 2063 ∧
+    w.pc = btcdAMD64NewEngineBase + 2063 ∧ KeepsCaller I fs r m w ∧
     Served p lib (fun t => ∃ q x J, ReturnedLate p H a I J room hash vm pair main alt r m script len
       cap g outs most body q x t) w
 
 variable {p : Permissions} {lib : Library} {live I : Word → Prop} {respond : State → Option State}
   {H : GoHeap} {a : StackArea} {room : Nat} {m : Memory} {r : Nat → Word} {f : Flags}
-  {old fs ra method : Word} {outs : List TxOut} {e fee most : Nat}
+  {old fs ra method : Word} {outs : List TxOut} {e fee most dear bulk : Nat}
   {answer : OutPoint → Option TxOut} {i count ver : Nat} {sig pk redeem program : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {sc : Word}
+
+/-- The state before the hashes keeps the facts of the caller. -/
+private theorem EngineBase.keeps_caller
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
+    {model : Memory} {vm pair script len cap main alt : Word} {w : State}
+    (ready : ReadyToLook model p live old fs vm pair m r script len cap main alt w) :
+    KeepsCaller I fs r m w := by
+  obtain ⟨⟨-, -, -, thread, base, -, -, -, -, -, data⟩, -⟩ := ready
+  exact ⟨base, thread, h.same data.kept⟩
 
 /-- For every witness program in the output script, NewEngine returns an engine with new hashes. -/
 theorem EngineBase.program_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags ctx sc)
-    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
+    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most dear bulk method
+      answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (found : witnessProgram? pk = some (ver, program)) (active : flags.witness = true)
     (present : r 0 ≠ 0) :
@@ -61,7 +77,7 @@ theorem EngineBase.program_late
     push minimal (on.trans active) (p2sh.trans both) (program_ordinary found) found h.top h.zero.1
     h.zero.2 h.objects apart h.free h.parser h.unlocking h.locking h.size h.stack h.allocations code
     present h.source
-  exact ⟨vm, pair, main, alt, t, t, path, .inl rfl, ready.1.1,
+  exact ⟨vm, pair, main, alt, t, t, path, .inl rfl, ready.1.1, h.keeps_caller ready,
     h.returns_late L cached path (.inl rfl) ready (h.native_text found).2.1⟩
 
 /-- For every witness program in the redeem script of a P2SH output, NewEngine returns an engine
@@ -69,7 +85,8 @@ with new hashes. -/
 theorem EngineBase.nested_late
     {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx sc)
-    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most method answer)
+    (L : HashesLate p lib live I respond H a room m r f old fs outs e fee most dear bulk method
+      answer)
     (cached : ∀ heap, room ≤ H.room heap → writerAssert.Cached p H heap)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
     (found : witnessProgram? redeem = some (ver, program))
@@ -93,7 +110,7 @@ theorem EngineBase.nested_late
       h.locking h.size lock h.short.1 (only ▸ pushes) (scriptHash_plain lock) (last.symm ▸ found)
       (by rw [last]; exact only.trans shape) (wide.imp_left (by omega)) h.stack h.allocations code
       more (last.symm ▸ answers) h.source
-  exact ⟨vm, pair, main, alt, c, s, w, path, .inr pushed, ready.1.1,
+  exact ⟨vm, pair, main, alt, c, s, w, path, .inr pushed, ready.1.1, h.keeps_caller ready,
     h.returns_late L cached path (.inr pushed) ready nonnull⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

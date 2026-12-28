@@ -22,6 +22,13 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
+/-- Go's hash functions set the byte at offset 216 of the goroutine `g`. The byte
+lies below the stack bound, in the part of memory that the runtime counts as
+unused stack, so no routine relies on it. The goroutine is one that may run them. -/
+def GoHeap.Marked (p : Permissions) (H : GoHeap) (g : Word) (bound : Nat) : Prop :=
+  (H.floor ≤ (g + 216).toNat ∧ (g + 216).toNat < bound) ∧ p.readable (g + 216) ∧
+    p.writable (g + 216) ∧ H.routine g
+
 /-- The stack area of a routine, its goroutine and its inputs. -/
 structure GoFrame (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
     (start m : Memory) : Prop where
@@ -35,6 +42,8 @@ structure GoFrame (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I :
   guard : (g + 16).toNat % 8 = 0 ∧ Span p.readable (g + 16) 8 ∧ Span I (g + 16) 8
   /-- The stack has room for the stated depth. -/
   bound : (readLE start (g + 16) 8).toNat + a.depth ≤ a.sp.toNat
+  /-- The hash functions may set their byte in the goroutine. -/
+  mark : H.marks → H.Marked p g (readLE start (g + 16) 8).toNat := by nofun
   /-- The inputs lie outside the area. -/
   off : ∀ x, I x → a.Off x
   /-- The inputs still have their first values. -/
@@ -84,6 +93,7 @@ theorem after (f : GoFrame p H a g I start m) (h : GoEffect p C H a.sp rs cost m
 theorem rebase (f : GoFrame p H a g I start m) : GoFrame p H a g I m m :=
   { f with
     bound := by rw [f.read f.guard.2.2]; exact f.bound
+    mark := by rw [f.read f.guard.2.2]; exact f.mark
     same := fun _ _ => rfl }
 
 /-- More addresses become inputs. -/
@@ -108,6 +118,7 @@ theorem callee (f : GoFrame p H a g I start m) (deep : k + d ≤ a.depth) (fits 
     used := f.used.callee f.held (by omega) fits
     guard := f.guard
     bound := by rw [base]; change _ + d ≤ _; omega
+    mark := f.mark
     off := fun x mem => f.held.off_callee (f.off x mem) deep fits
     same := f.same
     safe := fun x mem => (f.safe x mem).deeper (by rw [base]; omega) }

@@ -36,14 +36,14 @@ theorem Stage.emit (h : Stage' a l cost size msg s) (env : Env p lib H depth I s
     (sends : CheckedArrives p s fun u => Enters btcdRV64ShaWriteBase b sp g s.mem u ∧
       Sends d q input.length cap u) (enough : input.length ≤ cap)
     (even : b &&& ~~~1 = b) (small : size + input.length < 2 ^ 61) (avoid : Avoid l [(8, 32)])
-    (next : ∀ t, Stage' b l cost (size + input.length) (msg ++ input) t → Served p lib post t) :
-    Served p lib post s := by
+    (next : ∀ t, Stage' b l cost (size + input.length) (msg ++ input) t → Served p lib post t)
+    (legal : cap < 2 ^ 63 := by decide) : Served p lib post s := by
   refine .block sends fun u ⟨at_, args⟩ => ?_
   have part {P : Word → Prop} (span : Span P q n) : Span P q input.length :=
     ⟨by have := span.1; omega, fun i hi => span.2 i (by omega)⟩
   exact h.write env.sha env.deep env.append rfl at_ args even enough
     ⟨part own.1.read, part own.1.safe, part own.1.off⟩
-    (fun j hj => own.2.1.flip j (by omega)) bytes small avoid next
+    (fun j hj => own.2.1.flip j (by omega)) bytes small avoid next legal
 
 /-- The serializer appends a slice of its inputs. -/
 theorem Stage.slice (h : Stage' a l cost size msg s) (env : Env p lib H depth I start e fee v raw i)
@@ -52,12 +52,12 @@ theorem Stage.slice (h : Stage' a l cost size msg s) (env : Env p lib H depth I 
     (read : Span p.readable src input.length) (span : Span I src input.length)
     (bytes : ShaReply.argument start src (word input.length) = input) (even : b &&& ~~~1 = b)
     (small : size + input.length < 2 ^ 61) (avoid : Avoid l [(8, 32)])
-    (next : ∀ t, Stage' b l cost (size + input.length) (msg ++ input) t → Served p lib post t) :
-    Served p lib post s := by
+    (next : ∀ t, Stage' b l cost (size + input.length) (msg ++ input) t → Served p lib post t)
+    (legal : cap < 2 ^ 63 := by decide) : Served p lib post s := by
   refine .block sends fun u ⟨at_, args⟩ => ?_
   obtain ⟨source, apart⟩ := h.input read span
   refine h.write env.sha env.deep env.append rfl at_ args even enough source apart ?_ small
-    avoid next
+    avoid next legal
   have fits : (word input.length).toNat = input.length := Nat.mod_eq_of_lt (by omega)
   exact (h.seat.frame.argument (by rwa [fits])).trans bytes
 

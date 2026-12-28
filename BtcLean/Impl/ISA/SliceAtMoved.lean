@@ -34,7 +34,7 @@ theorem SliceAt.moved (h : SliceAt P m a bytes) (same : ∀ x, P x → heap x = 
     (sub : ∀ x, P x → Q x) (ptr : readLE heap a 8 = readLE m a 8)
     (len : readLE heap (a + 8) 8 = readLE m (a + 8) 8)
     (cap : readLE heap (a + 16) 8 = readLE m (a + 16) 8) : SliceAt Q heap a bytes := by
-  refine ⟨len.trans h.size, h.room.trans_eq (congrArg BitVec.toNat cap).symm, by
+  refine ⟨len.trans h.size, by rw [cap]; exact h.room, by
     rw [ptr]; exact h.span.mono sub, ?_⟩
   rw [ptr]
   refine Eq.trans ?_ h.bytes

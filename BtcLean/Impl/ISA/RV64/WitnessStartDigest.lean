@@ -100,6 +100,10 @@ theorem digests (H : Asked A lib e depth fee turn copy)
       have := item1.2.2
       omega) (by
       dsimp only
+      rw [b12, word, BitVec.toNat_ofNat]
+      have := item1.2.2
+      omega) (by
+      dsimp only
       rw [sp2, b10]
       exact .input fr (item1.1.mono fun _ s => s.1) (item1.1.mono fun _ s => .inl s.2)) (by
       dsimp only

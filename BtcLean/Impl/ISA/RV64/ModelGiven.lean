@@ -130,7 +130,7 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     CheckGiven permissions b.scene.hashes signing silent ctx (spot 0) b.scene.index granted
       b.memory := by
   obtain ⟨spans, lined, sized, same, many, -⟩ := transaction_moved l
-  have L := (loop_image l).steady fun _ h => given_granted h
+  have L := (loop_image l.based).steady fun _ h => given_granted h
   have valid := (List.getElem?_eq_some_iff.mp l.selected).choose
   have own (k : Nat) (low : 8 * k + 8 ≤ 0x80) : Span granted (spot 0 + word (8 * k)) 8 := by
     have at_ : (spot 0 + word (8 * k)).toNat = 0x4000000 + 8 * k := by
@@ -172,7 +172,7 @@ theorem loop_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     (table : pl.table = spot 55 ∧ pl.count = 2) :
     LoopGiven permissions b.scene.hashes signing silent ctx b.scene.index pl b.pair
       (bif b.mark then 1 else 0) granted b.memory where
-  image := (loop_image l).steady fun _ h => given_granted h
+  image := (loop_image l.based).steady fun _ h => given_granted h
   checks := vm ▸ check_given l body index
   version := by
     rw [vm]

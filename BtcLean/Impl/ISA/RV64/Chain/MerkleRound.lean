@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {cell v b c : Wor
   {n cap size : Nat} {m heap : Memory} {r u : Nat → Word} {xs : List Hash256} {f : Bool}
 
 /-- The state at the start of a round. -/
-structure PairRound (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b : Word)
+structure LevelRound (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell v b : Word)
     (n cap : Nat) (r : Nat → Word) (m : Memory) (xs : List Hash256) (f : Bool) (u : Nat → Word)
     (heap : Memory) : Prop where
   /-- The frame. -/
@@ -225,7 +225,7 @@ theorem leads_pairs (cover : lib.Covers (pairLibrary p)) (site : RootSite p H v 
     Leads p lib ⟨coreRV64ComputeMerkleRootBase + 88#64, u, heap⟩ (Reached
       (if 1 < (foldLevel xs).length then coreRV64ComputeMerkleRootBase + 76#64
         else coreRV64ComputeMerkleRootBase + 158#64)
-      (PairRound p lib H cell v b n cap r m (foldLevel xs) f)) := by
+      (LevelRound p lib H cell v b n cap r m (foldLevel xs) f)) := by
   obtain ⟨saved, c, size, ys, level, regs, u15, even, low, high, next⟩ := now
   rw [← next]
   obtain ⟨k, count⟩ : ∃ k, ys.length = 2 * k := ⟨ys.length / 2, by omega⟩

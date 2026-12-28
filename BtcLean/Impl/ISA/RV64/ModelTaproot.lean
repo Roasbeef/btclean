@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Model
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.RV64.Loop (LoopFees)
 open BtcLean.Impl.ISA.RV64.NewEngine
-open BtcLean.Impl.ISA.RV64.Runtime (library fetchBase)
+open BtcLean.Impl.ISA.RV64.Runtime (fetchBase)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext witnessSerializedSize)
@@ -76,7 +76,7 @@ theorem taproot_budget (fits : Spend.WitnessFits witness) :
 
 /-- The code and the services of the example check every Taproot output. -/
 theorem taproot_checks (l : c.Fits) :
-    TaprootTools permissions (library arena) arena.strict given c.start thread c.signer
+    TaprootTools permissions goLibrary arena.strict given c.start thread c.signer
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by
   have fits : longest ≤ 2 ^ 40 := by decide
   have bytes := things_bytes (c := c)
@@ -91,7 +91,7 @@ theorem taproot_checks (l : c.Fits) :
     texts := (leaf_tools l le_rfl le_rfl fits).texts
     tree := tree_tools l le_rfl fits
     vector := by
-      obtain ⟨read, mine, zero⟩ := (loop_image l).scalar
+      obtain ⟨read, mine, zero⟩ := (loop_image l.based).scalar
       have only : ∀ j < 1, Execute.vectorFlag + word j = Execute.vectorFlag := fun j lt => by
         obtain rfl : j = 0 := by omega
         exact BitVec.add_zero _
@@ -101,13 +101,13 @@ theorem taproot_checks (l : c.Fits) :
           obtain rfl : j = 0 := by change j < 1 at lt; omega
           exact (congrArg c.start (only 0 (by decide))).trans zero⟩
     leaf := leaf_code l le_rfl
-    steady := Runtime.steady usable
+    steady := Runtime.steady usable performs
     cached := fun m room => GoBump.strict_cached usable.1 (by
       have : 0 < arena.strict.charge 24 := by decide
       exact this.trans_le room)
     cache := signer_tap l
     null := fun h => h rfl
-    bound := Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)
+    bound := guard_held
     short := ⟨by decide, fun x mem => by
       have one := CompactSize.encode_length_le (UInt64.ofNat x.bytes.length)
       have two := item x mem
@@ -133,7 +133,7 @@ theorem taproot_caller (l : c.Fits) (index : ctx.index = c.index)
     (pk : c.pk = coin.scriptPubKey.code.val) (many : c.outs.length = c.body.inputs.val.length)
     (small : depth ≤ 2 ^ 40)
     (room : k ≤ 8 * (7 * 2 ^ 49 - 2 ^ 23 - (6081 + 2 ^ 15))) :
-    TaprootCaller permissions (library arena) live given respond arena.strict (seat depth) k
+    TaprootCaller permissions goLibrary live given respond arena.strict (seat depth) k
       c.start (fetching c flags ctx.amount.toBitVec link) root 0xc000 (word c.sig.length)
       (word c.sig.length) (word c.body.inputs.val.length) 0x4000 fetchBase Scene.record ctx
       (c.things c.items.length) 32 inner fee 0x2000 24000 rest 0x1000 toll longest 160 := by

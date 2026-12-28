@@ -59,7 +59,7 @@ theorem execute_served
     (unlock : Spend.PushSequence bytes (prior ++ [sig])) (lock : Spend.KeyScript pk key)
     (short : bytes.length ≤ 10000) (depth : prior.length + 2 ≤ 1000)
     (size : r 11 = word pk.length)
-    (images : Images p live old S V E a (r 27) m) (depths : Depths p H S V E a)
+    (images : Images p H live old S V E a (r 27) m) (depths : Depths p H S V E a)
     (set : (r 15).truncate 32 = Spend.btcdFlagWord flags)
     (cache : SigCache.Allowed p V.allows (Far p live old) m (r 16))
     (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))

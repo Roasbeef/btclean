@@ -62,7 +62,8 @@ theorem cached_frozen (run : CheckedTrace permissions s t)
 
 /-- The bytes in use when the counter is `k`, apart from the records. -/
 def Busy (k : Nat) (x : Word) : Prop :=
-  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat) ∧ ¬arena.Record x
+  (x.toNat < 0x4000000 + 8 * k ∨ 0x4000000 + 8 * 0xf1fff800000 + 0x1000 ≤ x.toNat) ∧
+    ¬arena.Record x
 
 /-- The arena can be used, and the records can be read. -/
 theorem usable : Services.Usable permissions arena := by
@@ -71,12 +72,12 @@ theorem usable : Services.Usable permissions arena := by
     change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   change 0x4000000 ≤ x.toNat at low
-  change x.toNat < 0x4000000 + 8 * 2 ^ 42 at high
+  change x.toNat < 0x4000000 + 8 * 0xf1fff800000 at high
   exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega,
     show _ ∧ x.toNat < 2 ^ 47 from ⟨low, by omega⟩⟩
 
 /-- The next object. -/
-theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
+theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 0xf1fff800000)
     (busy : ∀ x, protect x → Busy k x) (f : Nat → BitVec 8) :
     (arena.top m).toNat = 0x4000000 + 8 * k ∧ arena.used (arena.take m n f) = k + (n + 7) / 8 ∧
       Tokenizer.Keeps protect m (arena.take m n f) ∧
@@ -84,7 +85,7 @@ theorem fresh (used : arena.used m = k) (few : k + (n + 7) / 8 ≤ 2 ^ 42)
       Span (fun a => a.toNat < 2 ^ 47 ∧ permissions.writable a) (arena.top m) n ∧
       ∀ i, i < n → arena.take m n f (arena.top m + word i) = f i := by
   have room : arena.heap.charge n ≤ arena.heap.room m := by
-    change 8 * ((n + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used m)
+    change 8 * ((n + 7) / 8) ≤ 8 * (0xf1fff800000 - arena.used m)
     omega
   have top : (arena.top m).toNat = 0x4000000 + 8 * k := by
     change (word (0x4000000 + 8 * arena.used m)).toNat = _

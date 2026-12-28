@@ -127,7 +127,8 @@ theorem leafRun (tools : TreeTools p lib H I s.mem e fee most) (call : Calls lea
     ⟨ht.run, ht.seat.locals⟩
   refine ready.tagged tools .leaf reach (msg := N) t0 ⟨t3, t1⟩ t7 t6 (off := 88)
     (by decide) (by decide) (.head _) (.tail _ (.tail _ (.head _))) (.tail _ (.head _))
-    buffer.holds.fits own buffer.holds.fits buffer.holds.bytes size (of_decide_eq_true rfl)
+    (user.legal buffer.data.read buffer.holds.fits) own buffer.holds.fits
+    buffer.holds.bytes size (of_decide_eq_true rfl)
     (by decide) (by change 0 + H.charge 40 + fee + fee + fee ≤ _; omega)
     fun u hu fresh _ hash => ?_
   refine .block (leafReturn user text hu (by simp) call.canonical fresh)

@@ -94,7 +94,7 @@ private theorem range_eq {g : Nat → Word} {blocks : List (Word × Nat)} :
   rw [low_end]
 
 /-- The call of EvalScript with the state of VerifyScript around it. -/
-theorem runScript (services : Services p H lib S base encode pair)
+theorem runScript {limit : Nat} (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H lib S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap'
@@ -103,7 +103,7 @@ theorem runScript (services : Services p H lib S base encode pair)
     (args : Regs (callRegs R obj (R.sp + x)) u.regs) (even : ret.toNat % 2 = 0)
     (place : x = 216#64 ∨ x = 344#64 ∨ x = 472#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code)
+      x).ranges obj data code limit)
     (runs : Runnable (Throws p H lib S base) .base flags ctx need code (stackItems rows))
     (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
@@ -119,7 +119,8 @@ theorem runScript (services : Services p H lib S base encode pair)
         (stackItems rows) = .ok stack → stackItems rows1 = stack) →
       H.Keeps (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals new cap1 rows1 out' cap' rows' temp →
-      Served p lib post v) : Served p lib post u := by
+      Served p lib post v)
+    (bounded : limit + 29 < 2 ^ 31 := by decide) : Served p lib post u := by
   obtain ⟨p1, p2, p3⟩ : (x + 68496#64).toNat + 40 ≤ 69216 ∧
       SlotsApart (18446744073709484096#64, 67520) (x, 40) ∧ SlotsApart (x, 40) (56#64, 24) := by
     rcases place with rfl | rfl | rfl <;> decide
@@ -170,7 +171,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt bounded
       third := fixed.third
       span := fixed.span
       most := fixed.most }

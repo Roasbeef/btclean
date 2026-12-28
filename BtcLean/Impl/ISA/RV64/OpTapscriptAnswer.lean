@@ -132,7 +132,7 @@ theorem checkRun (tools : CallTools p lib H (depth - 480) I start e fee most)
       (cost + checkCost H fee ext annex)) s := by
   unfold checkCost at room ⊢
   have line := check.engine.2.2.2.1
-  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room q.sigCap.isLt
+  have short : sig.length < 2 ^ 64 := lt_of_le_of_lt sigs.room.1 q.sigCap.isLt
   refine RV64.Served.block (prepare code h loaded five) fun t ⟨⟨loaded, five⟩, ht⟩ => ?_
   refine (fourRounds (fun t n small h => wipe code small h) ht).bind fun u hu => ?_
   refine RV64.Served.block (construct code hu loaded five)

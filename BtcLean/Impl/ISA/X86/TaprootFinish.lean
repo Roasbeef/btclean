@@ -180,8 +180,9 @@ theorem Stage.finish (h : At (Runs (here + 1768) sp g) fields cost size msg s)
   refine Served.bind (env.tagged I start "TapSighash" msg t (fun _ => id) (fun _ _ => rfl)
     (ht.run.enter (code := btcdAMD64TaggedHash) frame (env.texts _ (by simp [texts])) env.deep
       (by decide)) (.of_text text (by decide +kernel) rfl (by decide) t0 ⟨t3, t1⟩ t6
-      ⟨?_, by rw [t7]; exact a1, by rw [t7, a2]; exact fits, ?_,
-        by rw [t7, a0]; exact buffer.holds.bytes⟩) (by omega) (ht.room room))
+      ⟨⟨?_, by rw [t7]; exact a1, by rw [t7, a2]; exact fits, ?_,
+        by rw [t7, a0]; exact buffer.holds.bytes⟩,
+        by rw [t7, a2]; exact (env.user.legal buffer.data.read fits).2⟩) (by omega) (ht.room room))
     fun u ⟨ret, new, hash, effect⟩ => ?_
   · rw [t7]
     exact ht.run.slot frame env.deep (by decide : 48 ≤ 120) (by decide : 120 + 24 ≤ 272)

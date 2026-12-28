@@ -24,9 +24,9 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {pk : List UInt8} {items : Lis
 
 /-- The example memory holds the linked HashB, and its library serves the calls. -/
 theorem digest_loaded (l : Fits body i input [] pk) (r : Room ledge items) (large : 32 ≤ most) :
-    HashB.Needs permissions (Services.loopLibrary arena) heap 16 most Stored
+    HashB.Needs permissions linkedLibrary heap 1192 most Stored
       (minted body i input pk items outs amount) := by
-  have runtime := (Services.loop_services (p := permissions) usable 16).guarded
+  have runtime := services (d := 1192) le_rfl
   exact {
     user := user
     code := by
@@ -39,8 +39,8 @@ theorem digest_loaded (l : Fits body i input [] pk) (r : Room ledge items) (larg
 
 /-- So the linked code gives the facts that the option of the annex needs. -/
 theorem digest_run (l : Fits body i input [] pk) (r : Room ledge items) (small : most < 2 ^ 61)
-    (deep : 96 ≤ depth) (price : 32 ≤ fee) :
-    HashBRuns permissions (Services.loopLibrary arena) heap depth most fee Stored
+    (deep : 1272 ≤ depth) (price : 32 ≤ fee) :
+    HashBRuns permissions linkedLibrary heap depth most fee Stored
       (minted body i input pk items outs amount) :=
   (digest_loaded l r le_rfl).runs deep price small
 

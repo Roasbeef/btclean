@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.CallsDeeper
 import BtcLean.Impl.ISA.X86.LoopModelPrices
 import BtcLean.Impl.ISA.X86.LoopProgramGuarded
 import BtcLean.Impl.ISA.X86.LoopProgramLibrary
+import BtcLean.Impl.ISA.X86.ModelLibrary
 import BtcLean.Impl.ISA.X86.ModelNativeImage
 import BtcLean.Impl.ISA.X86.ModelTaprootCaller
 import BtcLean.Impl.ISA.X86.TapPathSupplies
@@ -41,11 +42,11 @@ variable {body : TxBody} {i most : Nat} {input : TxIn} {pk : List UInt8}
 
 /-- What a call takes at most. The linked writers for a buffer use up to 680 bytes of the stack,
 and the library uses less. -/
-def costs : Loop.Fees := ⟨680, 32, 0, 32, 0, 0, 32⟩
+def costs : Loop.Fees := ⟨reach, 32, 0, 32, 0, 0, 32⟩
 
 /-- The heap that one call takes at most if no message has more than `most` bytes. A linked
 writer can make its buffer larger four times. -/
-def fare (most : Nat) : Nat := 16 * most + 32804
+def fare (most : Nat) : Nat := 8 * most + 32804
 
 /-- The bound for the heap of one opcode with its error. -/
 def dues : Nat := 2 ^ 30 + 128
@@ -71,10 +72,10 @@ theorem tap_constants (l : Fits body i input [] pk) (r : Room ledge items)
 paths share. -/
 theorem tap_supplies (l : Fits body i input [] pk) (r : Room ledge items)
     (large : 2 ^ 30 ≤ base) :
-    TapSupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (minted body i input pk items outs amount) body base (base + 128) 2880 where
+    TapSupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (minted body i input pk items outs amount) body base (base + 128) 3768 where
   image := (loop_image_root l).steady fun _ h => minted_rooted r h
-  runtime := (Services.loop_services usable costs.stack).guarded
+  runtime := services (by decide)
   price j perms heapAt whole small deep rich :=
     prices_at costs.stack heapAt perms l.bounds whole small deep (large.trans rich)
   more n few := by
@@ -90,10 +91,10 @@ returns with the verdict `ok`. All steps start from the first memory of the exam
 def TapChecks (body : TxBody) (i : Nat) (input : TxIn) (pk : List UInt8)
     (items : List (List UInt8)) (outs : List TxOut) (amount : Word) (flags : Script.Flags)
     (f : Flags) (ok : Bool) : Prop :=
-  ∃ vm pair main alt q s, ReturnedFetched permissions lasts respond old 0 vm pair main alt
+  ∃ vm pair main alt q s, ReturnedFetched permissions lasts respond old tls vm pair main alt
       (keyRegisters flags i pk amount) f (minted body i input pk items outs amount) 0xc000 0
       (nativeWords (keyRegisters flags i pk amount) 1 32) (word body.inputs.val.length) 0x4000
       (record ledge) Services.fetchAt (record ledge) q s ∧
-    Served permissions (Services.loopLibrary arena) (Judged old 0x400000 ok) (invoke s 0x400000)
+    Served permissions linkedLibrary (Judged old 0x400000 ok) (invoke s 0x400000)
 
 end BtcLean.Impl.ISA.X86.Model

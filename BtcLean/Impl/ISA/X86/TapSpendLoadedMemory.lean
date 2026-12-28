@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Core.TaprootLoader
 import BtcLean.Impl.ISA.CoreTaprootImages
 import BtcLean.Impl.ISA.CoreTapscriptImages
 import BtcLean.Impl.ISA.X86.CacheLoaded
+import BtcLean.Impl.ISA.X86.HashParts
 import BtcLean.Impl.ISA.X86.WitnessLoadedMemory
 
 /-!
@@ -74,19 +75,19 @@ def tapped (m : Memory) : Memory := Segment.loadWith m tapParts
 
 /-- The caller's memory for input `ctx.index`: the transaction, the witness,
 the spent outputs, the prepared hashes, the signature cache `seen` if there is
-one, the code of the caching checker, the code of the Taproot rules and the
-parts of an exception. -/
+one, the block functions of the hashes, the code of the caching checker, the
+code of the Taproot rules and the parts of an exception. -/
 def revealed (seen : Option LoadedCache) (ctx : CheckContext) (coin : Coin)
     (items : List (List UInt8)) : Memory :=
-  thrown (tapped (cached (cacheMemory (spentMemory (witnessedBy (methodsOf seen) ctx.tx.body
-    ctx.index coin items) ctx.tx.body ctx.spentOutputs) seen)))
+  thrown (tapped (cached (hashed (cacheMemory (spentMemory (witnessedBy (methodsOf seen) ctx.tx.body
+    ctx.index coin items) ctx.tx.body ctx.spentOutputs) seen))))
 
 /-- The parts do not overlap. -/
 private theorem tapOrdered : Segment.ordered 0 tapParts = true := by decide +kernel
 
 /-- The addresses of the parts and of the data of the spend. -/
 private def tapRanges : List (Nat × Nat) :=
-  (0x3500000, 0x90000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+  (0x3600000, 0x90000000) :: tapParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
 /-- They are free. -/
 private theorem tapFree : Free tapRanges := by decide +kernel
@@ -119,6 +120,10 @@ private theorem cacheApart : ∀ s ∈ cachingParts, ∀ t ∈ throwParts ++ tap
 
 /-- Also from the functions for witness programs. -/
 private theorem codeCache : ∀ s ∈ codeParts, ∀ t ∈ cachingParts, apartSegs s t = true := by
+  decide +kernel
+
+/-- And from the block functions of the hashes and their data. -/
+private theorem codeHash : ∀ s ∈ codeParts, ∀ t ∈ hashParts, apartSegs s t = true := by
   decide +kernel
 
 /-- The addresses of the caching checker. -/
@@ -203,14 +208,15 @@ private theorem cached_kept {x : Word} (away : x.toNat < 0x50000 ∨ 0x1000000 �
 /-- The data of the spend in the caller's memory are there after the loader
 has run. -/
 private theorem lifted (small : pk.length ≤ 10000) (h : Installed m ls)
-    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
-    Installed (memory (carried (thrown (tapped (cached m)))) empty sig pk) ls := by
+    (place : ∀ s ∈ ls, 0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x90000000) :
+    Installed (memory (carried (thrown (tapped (cached (hashed m))))) empty sig pk) ls := by
   intro s mem j lt
   have range := place s mem
   have at_ := byteAt (by omega) lt
-  refine (free_of tapFree small (r := (0x3500000, 0x90000000)) List.mem_cons_self (by omega)
+  refine (free_of tapFree small (r := (0x3600000, 0x90000000)) List.mem_cons_self (by omega)
     (by omega)).trans ((thrown_kept (.inr (by omega))).trans ((keptAt fun t other => ?_).trans
-      ((cached_kept (.inr (by omega))).trans (h s mem j lt))))
+      ((cached_kept (.inr (by omega))).trans
+        ((hashed_kept (.inr (by omega))).trans (h s mem j lt)))))
   have := tapPlace t other
   omega
 
@@ -268,10 +274,10 @@ theorem revealedKeeps (outputs : SpentLimits ctx.spentOutputs) (witness : Witnes
   refine (carriedKeeps a inside).trans ?_
   unfold Core.Legacy.region at inside
   refine (thrown_kept (by omega)).trans ((keptAt fun t mem => ?_).trans
-    ((cached_kept (by omega)).trans (Core.CacheLoader.txKept
+    ((cached_kept (by omega)).trans ((hashed_kept (by omega)).trans (Core.CacheLoader.txKept
       (Core.TaprootLoader.txKept (witnessedTx witness) outputs) a (by
         unfold Core.Legacy.region
-        omega))))
+        omega)))))
   have := tapPlace t mem
   omega
 
@@ -294,10 +300,11 @@ theorem revealedCode (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.sp
         ((keptSeg (fun t other => codeThrow _ listed t other) lt).trans
         ((keptSeg (fun t other => codeTap _ listed t other) lt).trans
         ((keptSeg (fun t other => codeCache _ listed t other) lt).trans
+        ((keptSeg (fun t other => codeHash _ listed t other) lt).trans
         ((cache_kept (.inl (by rw [seg]; omega))).trans
         ((keptAt fun t other => ?_).trans
         ((keptSeg (fun t other => codeThrow _ listed t other) lt).trans
-        ((keptAt fun t other => ?_).trans (Segment.installedWith codeOrdered listed j lt))))))))
+        ((keptAt fun t other => ?_).trans (Segment.installedWith codeOrdered listed j lt)))))))))
       · have := spentPlace outputs t other
         rw [seg]
         omega

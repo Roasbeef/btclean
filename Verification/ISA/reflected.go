@@ -30,6 +30,67 @@ var reflectedCode = []reflected{
 	{"btcdRV64", "RV64/GoRipemd160/BlockCode.lean", "golang.org/x/crypto/ripemd160._Block"},
 }
 
+// reflectedLibraries lists Lean files with many functions. Each definition is
+// compared with the symbol that is listed for it.
+var reflectedLibraries = []struct {
+	target, file string
+	symbols      [][2]string
+}{
+	{"coreRV64", "RV64/CoreSecp/Code.lean", [][2]string{
+		{"feMulInnerCode", "secp256k1_fe_mul_inner"},
+		{"feSqrInnerCode", "secp256k1_fe_sqr_inner"},
+		{"feImplNormalizeCode", "secp256k1_fe_impl_normalize"},
+		{"feImplNormalizeVarCode", "secp256k1_fe_impl_normalize_var"},
+		{"feImplNormalizeWeakCode", "secp256k1_fe_impl_normalize_weak"},
+		{"feImplNormalizesToZeroCode", "secp256k1_fe_impl_normalizes_to_zero"},
+		{"feImplNormalizesToZeroVarCode", "secp256k1_fe_impl_normalizes_to_zero_var"},
+		{"feImplSetB32ModCode", "secp256k1_fe_impl_set_b32_mod"},
+		{"feImplGetB32Code", "secp256k1_fe_impl_get_b32"},
+		{"feSqrtCode", "secp256k1_fe_sqrt"},
+		{"feImplInvCode", "secp256k1_fe_impl_inv"},
+		{"feImplInvVarCode", "secp256k1_fe_impl_inv_var"},
+		{"scalarMul512Code", "secp256k1_scalar_mul_512"},
+		{"scalarReduce512Code", "secp256k1_scalar_reduce_512"},
+		{"scalarAddCode", "secp256k1_scalar_add.isra.0"},
+		{"scalarNegateCode", "secp256k1_scalar_negate"},
+		{"scalarSetB32Code", "secp256k1_scalar_set_b32"},
+		{"scalarGetB32Code", "secp256k1_scalar_get_b32"},
+		{"scalarSplitLambdaCode", "secp256k1_scalar_split_lambda"},
+		{"scalarToSigned62Code", "secp256k1_scalar_to_signed62"},
+		{"modinv64Code", "secp256k1_modinv64"},
+		{"modinv64VarCode", "secp256k1_modinv64_var"},
+		{"modinv64Normalize62Code", "secp256k1_modinv64_normalize_62"},
+		{"modinv64UpdateDe62Code", "secp256k1_modinv64_update_de_62"},
+		{"modinv64UpdateFg62VarCode", "secp256k1_modinv64_update_fg_62_var"},
+		{"gejDoubleCode", "secp256k1_gej_double"},
+		{"gejAddGeVarCode", "secp256k1_gej_add_ge_var"},
+		{"gejAddZinvVarCode", "secp256k1_gej_add_zinv_var"},
+		{"geSetXoVarCode", "secp256k1_ge_set_xo_var"},
+		{"geSetGejCode", "secp256k1_ge_set_gej"},
+		{"geSetGejVarCode", "secp256k1_ge_set_gej_var"},
+		{"geFromStorageCode", "secp256k1_ge_from_storage"},
+		{"geTableSetGlobalzCode", "secp256k1_ge_table_set_globalz.part.0"},
+		{"ecmultOddMultiplesTableCode", "secp256k1_ecmult_odd_multiples_table"},
+		{"ecmultWnafCode", "secp256k1_ecmult_wnaf.constprop.0"},
+		{"ecmultStraussWnafCode", "secp256k1_ecmult_strauss_wnaf.constprop.0"},
+		{"ecmultCode", "secp256k1_ecmult"},
+		{"ecdsaSigVerifyCode", "secp256k1_ecdsa_sig_verify"},
+		{"ecPubkeyParseCode", "secp256k1_ec_pubkey_parse"},
+		{"pubkeySaveCode", "secp256k1_pubkey_save"},
+		{"pubkeyLoadCode", "secp256k1_pubkey_load"},
+		{"ecPubkeyTweakAddHelperCode", "secp256k1_ec_pubkey_tweak_add_helper"},
+		{"ecdsaSignatureParseCompactCode", "secp256k1_ecdsa_signature_parse_compact"},
+		{"ecdsaSignatureNormalizeCode", "secp256k1_ecdsa_signature_normalize"},
+		{"ecdsaVerifyCode", "secp256k1_ecdsa_verify"},
+		{"xonlyPubkeyParseCode", "secp256k1_xonly_pubkey_parse"},
+		{"xonlyPubkeyTweakAddCheckCode", "secp256k1_xonly_pubkey_tweak_add_check"},
+		{"schnorrsigChallengeCode", "secp256k1_schnorrsig_challenge"},
+		{"schnorrsigVerifyCode", "secp256k1_schnorrsig_verify"},
+		{"sha256WriteCode", "secp256k1_sha256_write"},
+		{"sha256FinalizeCode", "secp256k1_sha256_finalize"},
+	}},
+}
+
 // reflectedTables lists the tables of the block functions. A proof names the
 // address of the first one on a line of its own, and the others follow it. The
 // values are those of a file in BtcLean/Crypto.
@@ -163,6 +224,27 @@ func (t target) checkReflected(f *elf.File, table []elf.Symbol, r reflected, sou
 	return nil
 }
 
+// checkLibrary compares each function of a Lean file with its symbol.
+func (t target) checkLibrary(f *elf.File, table []elf.Symbol, symbols [][2]string, source string) error {
+	// Each function must be in the list, so that none escapes the comparison.
+	if n := strings.Count(source, "hex_bytes%\n"); n != len(symbols) {
+		return fmt.Errorf("%d functions instead of %d", n, len(symbols))
+	}
+	for _, pair := range symbols {
+		_, rest, found := strings.Cut(source, "\ndef "+pair[0]+" : CodeNumeral where\n")
+		if !found {
+			return fmt.Errorf("no definition %s", pair[0])
+		}
+		// The definition ends at its first empty line.
+		body, _, _ := strings.Cut(rest, "\n\n")
+		one := reflected{t.name, "", pair[1]}
+		if err := t.checkReflected(f, table, one, "\ndef "+pair[0]+" where\n"+body+"\n"); err != nil {
+			return fmt.Errorf("%s: %w", pair[0], err)
+		}
+	}
+	return nil
+}
+
 // relative returns the variables that the loader sets to the given address.
 func relative(f *elf.File, addr uint64) ([]uint64, error) {
 	section := f.Section(".rela.dyn")
@@ -186,7 +268,7 @@ func relative(f *elf.File, addr uint64) ([]uint64, error) {
 	return found, nil
 }
 
-// checkReflectedImages compares the code and the constants of the hash proofs
+// checkReflectedImages compares the code and the constants of these proofs
 // with the pinned binaries.
 func checkReflectedImages(root string) error {
 	read := func(name string) (string, error) {
@@ -223,6 +305,19 @@ func checkReflectedImages(root string) error {
 				return fmt.Errorf("%s: %w", r.file, err)
 			}
 			checked++
+		}
+		for _, r := range reflectedLibraries {
+			if r.target != t.name {
+				continue
+			}
+			source, err := read(r.file)
+			if err != nil {
+				return err
+			}
+			if err := t.checkLibrary(f, table, r.symbols, source); err != nil {
+				return fmt.Errorf("%s: %w", r.file, err)
+			}
+			checked += len(r.symbols)
 		}
 		for _, r := range reflectedPads {
 			if r.target != t.name {
@@ -315,12 +410,15 @@ func checkReflectedImages(root string) error {
 		}
 	}
 	want := len(reflectedCode) + len(reflectedPads) + len(reflectedPointers) + len(reflectedPlaces)
+	for _, r := range reflectedLibraries {
+		want += len(r.symbols)
+	}
 	for _, r := range reflectedTables {
 		want += len(r.parts)
 	}
 	if checked != want {
 		return fmt.Errorf("compared %d of %d entries", checked, want)
 	}
-	fmt.Printf("%d code images and constants of the hash proofs match\n", checked)
+	fmt.Printf("%d code images and constants of the proofs match\n", checked)
 	return nil
 }

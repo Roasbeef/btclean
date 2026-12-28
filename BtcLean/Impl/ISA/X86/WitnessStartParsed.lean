@@ -173,7 +173,7 @@ theorem hash_opens (T : Tools p lib H d fee e turn I start)
     refine .block (asks_hash b.kept T.code user (by omega) run t6 t8 t2 (by omega))
       fun u ⟨m, k1, at1, u0, u3, u1⟩ => ?_
     refine sum_call T.sha k1 at1 T.shaCode deep.2 (by decide) u0 u3
-      (by rw [u1, word_nat limit]; exact fits) (by omega)
+      (by rw [u1, word_nat limit]; exact ⟨fits, by omega⟩) (by omega)
       (k1.source (input_apart b.kept E span).1)
       (fun i lt => (k1.same (input_apart b.kept E span).1 i lt).trans (stored i lt))
       (of_decide_eq_true rfl) (by decide) fun w run k2 held => ?_

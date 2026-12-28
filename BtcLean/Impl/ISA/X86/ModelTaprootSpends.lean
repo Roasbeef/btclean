@@ -44,8 +44,8 @@ private def limit : Nat := 2 ^ 36
 
 /-- The linked program and the library of the example meet the premises about Execute. -/
 theorem key_supplies (l : Fits body i input [] pk) (r : Room ledge items) :
-    KeySupplies permissions (Services.loopLibrary arena) heap (seat 3384) costs Stored
-      (minted body i input pk items outs amount) body (2 ^ 30) dues 2880 (fare limit) limit where
+    KeySupplies permissions linkedLibrary heap (seat 4272) costs Stored
+      (minted body i input pk items outs amount) body (2 ^ 30) dues 3768 (fare limit) limit where
   toTapSupplies := tap_supplies l r le_rfl
   spend := tap_texts l r (by simp [code, keySpend])
   tools := tap_tools l r (by decide)
@@ -98,7 +98,7 @@ theorem engine_key_example (bounds : Spend.TxLimits tx.body)
       coin.output.value.toBitVec flags f (scriptCheck flags coins i tx) := by
   have long := Loop.key_length size
   have l := fits_of (pk := versionOneScript key) bounds selected left (Nat.zero_le _) (by omega)
-  have small : (tx.inputWitness i).length ≤ 2000 ∧
+  have small : (tx.inputWitness i).length ≤ 4000000 ∧
       (tx.inputWitness i).flatten.length ≤ 2 ^ 40 := by
     have := key_items shape
     omega
@@ -112,7 +112,7 @@ theorem engine_key_example (bounds : Spend.TxLimits tx.body)
     have := Services.code_length x
     omega
   have h := minted_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
-    (most := limit) (depth := 3384) (room := 34 * dues + 28 * fare limit) l small rfl rfl paired
+    (most := limit) (depth := 4272) (room := 34 * dues + 28 * fare limit) l small rfl rfl paired
     active size shape lengths (by simpa using ordered) (by simp [spent]) right (by decide)
     (by decide) (by decide)
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ := h.spends
