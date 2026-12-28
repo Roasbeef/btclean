@@ -28,6 +28,7 @@ elab "read_function " f:ident fuel:num : command => do
     addDecl <| .defnDecl {
       name := extract, levelParams := [], type := mkConst ``Extract
       value := toExpr (⟨t.ops, outs⟩ : Extract), hints := .abbrev, safety := .safe }
+    addDocStringCore extract s!"The operations and the results of `{name}`."
     setIrreducibleAttribute extract
     addDecl <| .thmDecl {
       name := name.str "checked", levelParams := []
