@@ -14,7 +14,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 and the view, and there is no list for the spent coins. -/
 structure JoinKept (u : Nat → Word) (p : Word) (m : Memory) : Prop where
   /-- The return address. -/
-  back : readLE m (u 2 + 18446744073709551368#64) 8 = u 1
+  back : readLE m (u 2 + 18446744073709551384#64) 8 = u 1
   /-- The BlockChain. -/
   chain : readLE m (u 2 + 8#64) 8 = u 10
   /-- The node. -/

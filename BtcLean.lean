@@ -16312,17 +16312,14 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdInputOuts
 import BtcLean.Impl.ISA.RV64.Chain.BtcdInputYoung
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinAmount
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinBody
-import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinCosts
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinErrors
-import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinFlags
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinForks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinInputs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinLocks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRefuse
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRest
-import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRules
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinSave
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinSetup
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinStart
@@ -16839,8 +16836,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.TextNth
 import BtcLean.Impl.ISA.RV64.Chain.HashBytes
 import BtcLean.Impl.ISA.RV64.Chain.InputState
 import BtcLean.Impl.ISA.RV64.Chain.JoinClock
+import BtcLean.Impl.ISA.RV64.Chain.JoinCode
 import BtcLean.Impl.ISA.RV64.Chain.JoinKept
-import BtcLean.Impl.ISA.RV64.Chain.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.JoinSetup
 import BtcLean.Impl.ISA.RV64.Chain.JoinTxs
 import BtcLean.Impl.ISA.RV64.Chain.LoadState
