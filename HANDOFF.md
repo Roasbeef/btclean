@@ -18,36 +18,24 @@ Everything that `BtcLean.lean` imports builds without `sorry`. All paths are bel
 - `DisconnectBlock` (code at `0x3f7300`) from offset 285 to 682, that is all of its loops:
   `leads_txs` in `Disconnect/TxLoop.lean`. It uses `leads_txHead`, `leads_removeOutputs` and
   `leads_restoreInputs`.
+- `DisconnectBlock` from offset 1065 to its return: the destructor of the undo data and the
+  epilogue, `leads_destroy` in `Disconnect/Destroy.lean`.
 
 ## Half done: `DisconnectBlock`
 
 There is no theorem about the whole function yet. These parts are missing.
 
-1. The destructor of the undo data, offsets 1065 to 1204. `Disconnect/Freed.lean` is finished. It
-   has the state after some blocks were returned. `Disconnect/FreedCalls.lean` is **unfinished**:
-   it does not build, has one `sorry`, and is not imported. After it come three steps.
-   - The loop over the coins, head at 1113, exit at 1137. `UndoNow.moved` with
-     `whole := fun k _ => k < 0` gives `CoinLeft` for every coin. A coin with more than 28
-     script bytes left owns a block and is freed. For the others use `Freed.skip`.
-   - The loop over the rows, head at 1088, exit at 1171. Offset 1141 deletes the block of a row.
-     Row headers come from `UndoNow.headers`.
-   - The vector at 1181, then the guard at 1204 and the return.
-
-   Work along `destroyOrder b cap rows = pre ++ rest`. `UndoData.gaps` and `destroyOrder_perm`
-   give that the blocks in `rest` are apart from those in `pre`. `V.after` and `V.room_after`
-   carry the view over the returned blocks. The RV64 model is `leads_undoDispose` in
-   `RV64/Chain/Connect/UndoDispose.lean`.
-2. The finish, offsets 682 to 757: load the index from `r4 - 432`, its `pprev` at `+8`, the hash
+1. The finish, offsets 682 to 757: load the index from `r4 - 432`, its `pprev` at `+8`, the hash
    pointer there at `+0`, copy 32 bytes to `r4 - 200`, call `SetBestBlock`
-   (`leads_setBestBlock`), set the result to 0 and jump to 1065. The state on entry is the
+   (`leads_setBestBlock`), set the result to 0 and jump to 1065, where `leads_destroy` takes over. The state on entry is the
    premise `done` of `leads_txs`.
-3. The start, offsets 0 to 285: the prologue, `UndoReadFromDisk` (premise `ReadsUndo`), the test
+2. The start, offsets 0 to 285: the prologue, `UndoReadFromDisk` (premise `ReadsUndo`), the test
    `rows + 1 = transactions`, and the two heights 91722 and 91812. At these heights the code
    compares the block hash with a constant and writes a byte at `r4 - 417`. The proofs of the
    loops do not need this byte. The state at 285 has `r1 = vtx.begin`,
    `[r4 - 416] = 16 (n - 1)` and `[r4 - 448] = 24 (n - 1) - 24`, which are the premises of
    `leads_txs` for `i = n - 1`.
-4. The theorem: the function returns 0 and the view goes from `views n` to `views 0`. Build
+3. The theorem: the function returns 0 and the view goes from `views n` to `views 0`. Build
    `TxFacts` from the block, the rows and `disconnectTxs_applyTxsCore`. Then add the row in
    `docs/block-validation.md` and the lines in `Tests/AxiomAudit.lean`, also for `leads_txs`.
 

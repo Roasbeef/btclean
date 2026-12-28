@@ -672,6 +672,11 @@ import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsContextualCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.TreeLive
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.ApplyTxInUndo
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.CoinChecked
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.Destroy
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.FreeRows
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.FreeScripts
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.Freed
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.FreedCalls
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Ground
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Inputs
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Locals

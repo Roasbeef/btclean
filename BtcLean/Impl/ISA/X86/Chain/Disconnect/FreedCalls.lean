@@ -1,11 +1,10 @@
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Freed
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Ground
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.Stores
 import BtcLean.Impl.ISA.X86.Chain.MallocCalls
 
 /-!
 # The calls of the destructor of the undo data
-
-UNFINISHED: this module does not build yet and `BtcLean.lean` does not import it.
 
 `DisconnectBlock` returns the script of a coin with `free` and the block of a vector with
 `operator delete`.
@@ -20,7 +19,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.Wide (Frozen)
+open BtcLean.Impl.ISA.RV64.Chain (taken_part)
+open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
 open BtcLean.Impl.ISA.Symbolic
 open Wide
 
@@ -45,11 +45,14 @@ private theorem leads_give (host : Host p lib fs) (ground : Ground p H r F₀ m�
   unfold disconnectStack at stack
   have link : H.Owned heap (r 4 - 464#64) 8 := taken_part taken (by region)
   have own : ∀ q ∈ [(r 4 - 464#64, 8)], H.Owned heap q.1 q.2 := by simpa using link
-  have frozen : Frozen (user p) heap mid := by
-    have : Owned (reads p) (writes p) 8 (r 4 - 464#64, 8) := by region
-    sorry
+  have frozen : Frozen (user p) heap mid := fun x fixed => changes x (outside_iff.mpr
+    fun q mem hit => by
+      have cell : Owned (reads p) (writes p) 8 (r 4 - 464#64, 8) := by region
+      obtain rfl := List.mem_singleton.mp mem
+      obtain ⟨i, lt, eq⟩ := hit.offset
+      exact fixed (eq ▸ cell.write.2 i lt))
   have stored := freed.stores changes own (by
-    simp only [List.forall_mem_singleton, List.mem_singleton, exists_eq_left, calleeStack]
+    simp only [List.mem_singleton, exists_eq_left, calleeStack, forall_eq]
     region) frozen
   refine leads_handed (call (by rw [u4]; region) (by rw [u4]; region)
     ((Heap.same changes own).2.1 ▸ live)) host.keep
@@ -57,7 +60,7 @@ private theorem leads_give (host : Host p lib fs) (ground : Ground p H r F₀ m�
   · rw [top, u4]
     bv_omega
   · refine stored.release release ?_ pos off same
-    simp only [List.forall_mem_singleton, List.mem_singleton, exists_eq_left, calleeStack, u4]
+    simp only [List.mem_singleton, exists_eq_left, calleeStack, u4, forall_eq]
     region
 
 /-- `free` returns the script of a coin. -/
