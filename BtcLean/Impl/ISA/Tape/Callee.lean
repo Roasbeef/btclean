@@ -31,6 +31,8 @@ structure Callee where
   scalars : List Nat
   /-- Pairs of registers with the same contents. -/
   same : List (Nat × Nat) := []
+  /-- Registers with a given value, such as a size that the function needs. -/
+  fixed : List (Nat × Nat) := []
   /-- The number of the stack pointer. -/
   sp : Nat
   /-- The number of words below the stack pointer that the function uses. -/
@@ -72,8 +74,9 @@ def args (r : Nat → Word) (m : Memory) : List Word :=
 def outs (r : Nat → Word) (m : Memory) (r' : Nat → Word) : List Word :=
   gathered (·.written) r m c.objects ++ (c.result.map r').toList
 
-/-- Some registers have the same contents. -/
-def Same (r : Nat → Word) : Prop := ∀ e ∈ c.same, r e.1 = r e.2
+/-- Some registers have the same contents, and some have their given values. -/
+def Same (r : Nat → Word) : Prop :=
+  (∀ e ∈ c.same, r e.1 = r e.2) ∧ ∀ e ∈ c.fixed, r e.1 = BitVec.ofNat 64 e.2
 
 end Callee
 

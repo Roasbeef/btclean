@@ -32,15 +32,18 @@ def ClearOfCall (s : State) (a : Word) (n : Nat) : Prop :=
   DisjointRead (s.regs 2 - BitVec.ofNat 64 secpStack) secpStack a n
 
 /-- The conditions of each function. The context is the first argument.
-The result object is the second. -/
+The result object is the second. A public key lies in a buffer of 65 bytes,
+whatever its length. -/
 def SecpService.needs (p : Permissions) (encode : Point → Vector UInt8 64)
     (sig : Nat → Nat → Vector UInt8 64) (s : State) : SecpService → Prop
   | .key => Span p.writable (s.regs 11) 64 ∧ ClearOfCall s (s.regs 11) 64 ∧
       Span p.readable (s.regs 12) (s.regs 13).toNat ∧ ClearOfCall s (s.regs 12) (s.regs 13).toNat ∧
-      DisjointRead (s.regs 11) 64 (s.regs 12) (s.regs 13).toNat
+      DisjointRead (s.regs 11) 64 (s.regs 12) (s.regs 13).toNat ∧
+      Span p.readable (s.regs 11) 64 ∧ Span p.readable (s.regs 12) 65 ∧
+      ClearOfCall s (s.regs 12) 65 ∧ DisjointRead (s.regs 11) 64 (s.regs 12) 65
   | .compact => Span p.writable (s.regs 11) 64 ∧ ClearOfCall s (s.regs 11) 64 ∧
       Span p.readable (s.regs 12) 64 ∧ ClearOfCall s (s.regs 12) 64 ∧
-      DisjointRead (s.regs 11) 64 (s.regs 12) 64
+      DisjointRead (s.regs 11) 64 (s.regs 12) 64 ∧ Span p.readable (s.regs 11) 64
   | .normalize => Span p.writable (s.regs 11) 64 ∧ Span p.readable (s.regs 11) 64 ∧
       ClearOfCall s (s.regs 11) 64 ∧ s.regs 12 = s.regs 11 ∧
       ∃ a b, a < groupOrder ∧ b < groupOrder ∧

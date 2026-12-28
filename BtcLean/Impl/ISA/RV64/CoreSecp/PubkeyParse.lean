@@ -37,7 +37,7 @@ def ecPubkeyParse : Function where
     { reg := 11, words := 8, align := 1, read := false, written := true }]
   scalars := [13]
   sp := 2
-  frame := 152
+  frame := 664
   result := some 10
   kept := saved
   code := ecPubkeyParseCode

@@ -65,7 +65,7 @@ def pubkeySave : Function where
     { reg := 10, words := 8, align := 1, read := false, written := true }]
   scalars := []
   sp := 2
-  frame := 24
+  frame := 536
   result := none
   kept := saved
   code := pubkeySaveCode

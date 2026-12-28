@@ -120,7 +120,6 @@ theorem VerifierOperands.job {back e : Word}
     (part : Part (verifyRange (sp + e)) (belowCheck sp)) (even : back.toNat % 2 = 0) :
     VerifyJob p H lib S base heap cell (sp + e) back (sp + 64#64) (sp + 32#64) (sp + 8#64) a encode
       sig key digest body := by
-  have small := keyShort d.shape
   exact {
     ses
     held
@@ -129,8 +128,8 @@ theorem VerifierOperands.job {back e : Word}
     shape := d.shape
     frame := inner
     even
-    keyStack := (Part.head small).trans (d.frame.slot 64#64 65 (by decide))
-    keyAway := ((below_apart 64#64 65 (by decide) (by decide)).mono part).mono_right (.head small)
+    keyStack := d.frame.slot 64#64 65 (by decide)
+    keyAway := (below_apart 64#64 65 (by decide) (by decide)).mono part
     keyBytes := bytes.key
     digStack := d.frame.slot _ _ (by decide)
     digAway := (below_apart _ _ (by decide) (by decide)).mono part

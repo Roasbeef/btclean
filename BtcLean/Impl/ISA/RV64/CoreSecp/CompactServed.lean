@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreSecp.ParseCompact
-import BtcLean.Impl.ISA.RV64.CoreSecp.Served
+import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 
 /-!
   # The compact signature parser of the spend theorems runs its linked code
@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.CoreSecp.Served
 
   Checked claims:
   * From a legal call of the parser the linked code returns the reply of the library
-    contract. It needs contracts for `memcpy` and `memset` of the C library, and it needs
+    contract. It needs the contract of `memcpy` and `memset` of the C library, and it needs
     that the result object can also be read.
   * The signature object has the representation `secpSig`.
 -/
@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSecp
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE reg)
 open BtcLean.Impl.ISA.RV64.Tape BtcLean.Impl.ISA.Tape BtcLean.Impl.ISA.Secp
+open BtcLean.Impl.ISA.RV64.Chain (byteLibrary)
 open BtcLean.Impl.ISA.RV64.CoreSpend (SecpService secpStack secpScratch AbiEntry)
 open BtcLean.Impl.ISA.Core.SecpParse (compactCode compactOutput)
 open BtcLean.Secp256k1
@@ -28,28 +29,24 @@ def compactProgram : Program :=
     ecdsaSignatureParseCompact.pools ++ scalarSetB32Flag.pools⟩
 
 /-- The linked code of the compact parser replaces the reply of the contract. -/
-theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fill : Result}
+theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word}
     {encode : Point → Vector UInt8 64} {s : State}
-    (memcpy : ∀ q, compactProgram.Permitted g q →
-      Serves q lib (compactProgram.Loaded g) copy32 copy)
-    (memset : ∀ q, compactProgram.Permitted g q →
-      Serves q lib (compactProgram.Loaded g) fill64 fill)
-    (copies : Copies32 copy) (fills : Fills fill) (fine : compactProgram.Permitted g p)
+    (bytes : lib.Covers (byteLibrary p)) (fine : compactProgram.Permitted g p)
     (loaded : compactProgram.Loaded g s.mem) (at_ : s.pc = SecpService.compact.base)
-    (entry : AbiEntry p secpStack s) (needs : SecpService.compact.needs p encode secpSig s)
-    (output : Span p.readable (s.regs 11) 64) :
+    (entry : AbiEntry p secpStack s) (needs : SecpService.compact.needs p encode secpSig s) :
     Wide.Leads p lib s fun t => CoreSha.Back s t ∧
       SecpService.compact.effect encode secpSig s t := by
-  obtain ⟨writable, clear, readable, clear', apart⟩ := needs
+  obtain ⟨writable, clear, readable, clear', apart, output⟩ := needs
   -- the operations of the functions
-  let C : Calls := fun n => if n = 53 then copy else if n = 52 then fill
+  let C : Calls := fun n => if n = 53 then copyWords else if n = 52 then fillWords
     else scalarSetB32Flag.extract.eval fun _ _ _ => 0
-  have copied : Copies32 (C 53) := copies
-  have filled : Fills (C 52) := fills
+  have copied : Copies32 (C 53) := copyWords_copies32
+  have filled : Fills (C 52) := fillWords_fills
   have scalars : ReadsScalarFlag (C 116) := scalarSetB32Flag_reads _
   have calls : ∀ c ∈ ecdsaSignatureParseCompact.callees, ∀ q, compactProgram.Permitted g q →
+      (∀ x, q.writable x → p.writable x) → q.readable = p.readable →
       Serves q lib (compactProgram.Loaded g) c (C c.number) := by
-    intro c mem q permitted
+    intro c mem q permitted le rd
     change c ∈ [scalarSetB32Flag.toCallee, copy32, fill64] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl
@@ -57,26 +54,27 @@ theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word} {cop
         (show scalarSetB32Code ∈ compactProgram.texts from
           List.mem_cons_of_mem _ (List.mem_singleton_self _))
         (fun _ mem => List.mem_append_right _ mem) (fun _ mem => by cases mem) permitted
-    · exact memcpy q permitted
-    · exact memset q permitted
+    · exact copy32_serves bytes le rd
+    · exact fill64_serves bytes le rd
   have run := Function.serves (p := p) (lib := lib) ecdsaSignatureParseCompact.checked
     (show ecdsaSignatureParseCompact.code ∈ compactProgram.texts from List.mem_cons_self ..)
     (fun _ mem => List.mem_append_left _ mem) calls fine
   -- the memory ranges
   have r11 : reg s.regs 11 = s.regs 11 := rfl
   have r1 : reg s.regs 1 = s.regs 1 := rfl
-  have small : (144 : Nat) ≤ secpStack := by decide
-  have stack : Span p.readable (s.regs 2 - 144#64) 144 ∧ Span p.writable (s.regs 2 - 144#64) 144 :=
+  have small : (4240 : Nat) ≤ secpStack := by decide
+  have stack : Span p.readable (s.regs 2 - 4240#64) 4240 ∧
+      Span p.writable (s.regs 2 - 4240#64) 4240 :=
     ⟨top_span entry.scratch.1 small (by omega), top_span entry.scratch.2 small (by omega)⟩
   have shapes : ecdsaSignatureParseCompact.toCallee.shapes =
-      [⟨2, 0, 144, 16, true⟩, ⟨14, 0, 64, 1, true⟩, ⟨15, 0, 64, 1, false⟩] := rfl
+      [⟨2, 0, 4240, 16, true⟩, ⟨14, 0, 64, 1, true⟩, ⟨15, 0, 64, 1, false⟩] := rfl
   have layout : Reflect.Layout
       (ecdsaSignatureParseCompact.toCallee.place (reg s.regs 1) (reg s.regs)) p
       ecdsaSignatureParseCompact.toCallee.shapes := by
     have low : Reflect.Shape.start
         (ecdsaSignatureParseCompact.toCallee.place (reg s.regs 1) (reg s.regs))
-        ⟨2, 0, 144, 16, true⟩ = s.regs 2 - 144#64 := by
-      change s.regs 2 - 144#64 + 0#64 = _
+        ⟨2, 0, 4240, 16, true⟩ = s.regs 2 - 4240#64 := by
+      change s.regs 2 - 4240#64 + 0#64 = _
       exact BitVec.add_zero _
     have out : Reflect.Shape.start
         (ecdsaSignatureParseCompact.toCallee.place (reg s.regs 1) (reg s.regs))
@@ -91,11 +89,11 @@ theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word} {cop
     rw [shapes]
     have fit0 : Reflect.Shape.Fits
         (ecdsaSignatureParseCompact.toCallee.place (reg s.regs 1) (reg s.regs)) p
-        ⟨2, 0, 144, 16, true⟩ := by
+        ⟨2, 0, 4240, 16, true⟩ := by
       refine ⟨low ▸ stack.1, fun _ => low ▸ stack.2, ?_⟩
       rw [low]
       have := entry.aligned
-      change (s.regs 2 - 144#64).toNat % 16 = 0
+      change (s.regs 2 - 4240#64).toNat % 16 = 0
       bv_omega
     have fit1 : Reflect.Shape.Fits
         (ecdsaSignatureParseCompact.toCallee.place (reg s.regs 1) (reg s.regs)) p
@@ -132,7 +130,8 @@ theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word} {cop
         exact apart
       | 2, 0, h, _, _ => cases h; cases writes
       | 2, 1, h, _, _ => cases h; cases writes
-  have equal : ecdsaSignatureParseCompact.toCallee.Same (reg s.regs) := fun _ mem => by cases mem
+  have equal : ecdsaSignatureParseCompact.toCallee.Same (reg s.regs) :=
+    ⟨fun _ mem => (nomatch mem), fun _ mem => (nomatch mem)⟩
   refine (run s at_ entry.link loaded equal layout).mono ?_
   rintro t ⟨pc, -, done⟩
   -- the arguments and the results
@@ -221,7 +220,7 @@ theorem compact_served {p : Permissions} {lib : Library} {g : Nat → Word} {cop
     rw [shapes] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl
-    · change 144 ≤ (x - (s.regs 2 - 144#64 + 0#64)).toNat
+    · change 4240 ≤ (x - (s.regs 2 - 4240#64 + 0#64)).toNat
       rw [BitVec.add_zero]
       exact outside_top small (away _ (List.mem_cons_self ..))
     · change 64 ≤ (x - (s.regs 11 + 0#64)).toNat

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldNormalize
 import BtcLean.Impl.ISA.RV64.CoreSecp.PubkeyParse
-import BtcLean.Impl.ISA.RV64.CoreSecp.Served
+import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 
 /-!
   # The public key parser of the spend theorems runs its linked code
@@ -9,9 +9,8 @@ import BtcLean.Impl.ISA.RV64.CoreSecp.Served
   linked code gives this reply.
 
   Checked claims:
-  * From a call of the parser with 65 readable bytes of the key, the linked code returns the
-    reply of the library contract. It needs contracts for `memcpy` and `memset` of the C
-    library.
+  * From a call of the parser that the contract admits, the linked code returns the reply of
+    the contract. It needs the contract of `memcpy` and `memset` of the C library.
   * The key object has the representation `secpPoint`.
 -/
 
@@ -19,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSecp
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE reg readByte DisjointRead)
 open BtcLean.Impl.ISA.RV64.Tape BtcLean.Impl.ISA.Tape BtcLean.Impl.ISA.Secp
+open BtcLean.Impl.ISA.RV64.Chain (byteLibrary)
 open BtcLean.Impl.ISA.RV64.CoreSpend (SecpService secpStack secpScratch AbiEntry ClearOfCall)
 open BtcLean.Impl.ISA.Core.SecpParse (keyCode keyOutput)
 open BtcLean.Secp256k1
@@ -100,12 +100,11 @@ private theorem parses {copy fill : Result} (copies : Copies copy) (fills : Fill
 
 /-- The linked code serves each call of the parser. -/
 private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
-    {copy fill : Result}
-    (memcpy : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g) copy64 copy)
-    (memset : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g) fill64 fill)
-    (fine : keyProgram.Permitted g p) :
+    (bytes : lib.Covers (byteLibrary p)) (fine : keyProgram.Permitted g p) :
     Serves p lib (keyProgram.Loaded g) ecPubkeyParse.toCallee
-      (ecPubkeyParse.extract.eval (keyCalls copy fill)) := by
+      (ecPubkeyParse.extract.eval (keyCalls copyWords fillWords)) := by
+  let copy := copyWords
+  let fill := fillWords
   let none : Calls := fun _ _ _ => 0
   have leaf (f : Function) (fuel : Nat) (e : Extract) (mem : f ∈ keyFunctions)
       (ok : f.check fuel e = true) (empty : f.callees = [])
@@ -151,7 +150,7 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
       feSqrt.toCallee (feSqrt.extract.eval (leafCalls copy fill)) := by
     intro q permitted
     refine Function.serves feSqrt.checked (in_text rootMem) (in_pools rootMem)
-      (fun c h r ok => ?_) permitted
+      (fun c h r ok _ _ => ?_) permitted
     change c ∈ [feMulInner.toCallee, feMulInnerSame.toCallee, feSqrInner.toCallee,
       feSqrInnerSame.toCallee, feImplNormalizesToZero.toCallee] at h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -167,7 +166,7 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
       geSetXoVar.toCallee (geSetXoVar.extract.eval (rootCalls copy fill)) := by
     intro q permitted
     refine Function.serves geSetXoVar.checked (in_text pointMem) (in_pools pointMem)
-      (fun c h r ok => ?_) permitted
+      (fun c h r ok _ _ => ?_) permitted
     change c ∈ [feMulInner.toCallee, feMulInnerSame.toCallee, feSqrInner.toCallee,
       feSqrInnerSame.toCallee, feSqrt.toCallee, feImplNormalizeVar.toCallee] at h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -180,28 +179,29 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
     · exact normalVar r ok
   have saveMem : pubkeySave ∈ keyFunctions := by
     unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
-  have save : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g)
+  have save : ∀ q, keyProgram.Permitted g q → (∀ x, q.writable x → p.writable x) →
+      q.readable = p.readable → Serves q lib (keyProgram.Loaded g)
       pubkeySave.toCallee (pubkeySave.extract.eval (leafCalls copy fill)) := by
-    intro q permitted
+    intro q permitted le rd
     refine Function.serves pubkeySave.checked (in_text saveMem) (in_pools saveMem)
-      (fun c h r ok => ?_) permitted
+      (fun c h r ok less same => ?_) permitted
     change c ∈ [feImplNormalize.toCallee, feImplNormalizeVar.toCallee, copy64] at h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl
     · exact normal r ok
     · exact normalVar r ok
-    · exact memcpy r ok
+    · exact copy64_serves bytes (fun x w => le x (less x w)) (same.trans rd)
   have topMem : ecPubkeyParse ∈ keyFunctions := List.mem_cons_self ..
   refine Function.serves ecPubkeyParse.checked (in_text topMem) (in_pools topMem)
-    (fun c h q permitted => ?_) fine
+    (fun c h q permitted le rd => ?_) fine
   change c ∈ [fill64, feImplSetB32Mod.toCallee, geSetXoVar.toCallee, pubkeySave.toCallee,
     feSqrInner.toCallee, feMulInnerSame.toCallee, feImplNormalizesToZero.toCallee] at h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact memset q permitted
+  · exact fill64_serves bytes le rd
   · exact read q permitted
   · exact point q permitted
-  · exact save q permitted
+  · exact save q permitted le rd
   · exact sqr q permitted
   · exact mulSame q permitted
   · exact zero q permitted
@@ -264,30 +264,25 @@ private theorem parsed (m : Memory) (k len : Word) :
       ite_eq_right (fun c => one (by omega)), ite_eq_right (fun c => two (by omega))]
 
 /-- The linked code of the public key parser replaces the reply of the contract. -/
-theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fill : Result}
+theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word}
     {sig : Nat → Nat → Vector UInt8 64} {s : State}
-    (memcpy : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g) copy64 copy)
-    (memset : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g) fill64 fill)
-    (copies : Copies copy) (fills : Fills fill) (fine : keyProgram.Permitted g p)
+    (bytes : lib.Covers (byteLibrary p)) (fine : keyProgram.Permitted g p)
     (loaded : keyProgram.Loaded g s.mem) (at_ : s.pc = SecpService.key.base)
-    (entry : AbiEntry p secpStack s) (needs : SecpService.key.needs p secpPoint sig s)
-    (output : Span p.readable (s.regs 11) 64) (whole : Span p.readable (s.regs 12) 65)
-    (wholeClear : ClearOfCall s (s.regs 12) 65)
-    (wholeApart : DisjointRead (s.regs 11) 64 (s.regs 12) 65) :
+    (entry : AbiEntry p secpStack s) (needs : SecpService.key.needs p secpPoint sig s) :
     Wide.Leads p lib s fun t => CoreSha.Back s t ∧
       SecpService.key.effect secpPoint sig s t := by
-  obtain ⟨writable, clear, -, -, -⟩ := needs
-  have run := key_serves (lib := lib) memcpy memset fine
+  obtain ⟨writable, clear, -, -, -, output, whole, wholeClear, wholeApart⟩ := needs
+  have run := key_serves (lib := lib) bytes fine
   have r1 : reg s.regs 1 = s.regs 1 := rfl
-  have small : (1216 : Nat) ≤ secpStack := by decide
-  have stack : Span p.readable (s.regs 2 - 1216#64) 1216 ∧
-      Span p.writable (s.regs 2 - 1216#64) 1216 :=
+  have small : (5312 : Nat) ≤ secpStack := by decide
+  have stack : Span p.readable (s.regs 2 - 5312#64) 5312 ∧
+      Span p.writable (s.regs 2 - 5312#64) 5312 :=
     ⟨top_span entry.scratch.1 small (by omega), top_span entry.scratch.2 small (by omega)⟩
-  have shapes : ecPubkeyParse.toCallee.shapes = [⟨2, 0, 1216, 16, true⟩, ⟨15, 0, 1, 1, false⟩,
+  have shapes : ecPubkeyParse.toCallee.shapes = [⟨2, 0, 5312, 16, true⟩, ⟨15, 0, 1, 1, false⟩,
       ⟨15, 1, 64, 1, false⟩, ⟨14, 0, 64, 1, true⟩] := rfl
   let A := ecPubkeyParse.toCallee.place (reg s.regs 1) (reg s.regs)
-  have low : Reflect.Shape.start A ⟨2, 0, 1216, 16, true⟩ = s.regs 2 - 1216#64 := by
-    change s.regs 2 - 1216#64 + 0#64 = _
+  have low : Reflect.Shape.start A ⟨2, 0, 5312, 16, true⟩ = s.regs 2 - 5312#64 := by
+    change s.regs 2 - 5312#64 + 0#64 = _
     exact BitVec.add_zero _
   have head : Reflect.Shape.start A ⟨15, 0, 1, 1, false⟩ = s.regs 12 := by
     change s.regs 12 + 0#64 = _
@@ -306,18 +301,18 @@ theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fi
     exact wholeApart j (by omega)
   have apartBody : DisjointRead (s.regs 11) 64 (s.regs 12 + BitVec.ofNat 64 1) 64 :=
     wholeApart.field 1 64 (by omega)
-  have clearHead : DisjointRead (s.regs 2 - 1216#64) 1216 (s.regs 12) 1 := by
+  have clearHead : DisjointRead (s.regs 2 - 5312#64) 5312 (s.regs 12) 1 := by
     intro j lt
     exact stack_apart wholeClear small j (by omega)
-  have clearBody : DisjointRead (s.regs 2 - 1216#64) 1216 (s.regs 12 + BitVec.ofNat 64 1) 64 :=
+  have clearBody : DisjointRead (s.regs 2 - 5312#64) 5312 (s.regs 12 + BitVec.ofNat 64 1) 64 :=
     (stack_apart wholeClear small).field 1 64 (by omega)
   have layout : Reflect.Layout A p ecPubkeyParse.toCallee.shapes := by
     rw [shapes]
-    have fit0 : Reflect.Shape.Fits A p ⟨2, 0, 1216, 16, true⟩ := by
+    have fit0 : Reflect.Shape.Fits A p ⟨2, 0, 5312, 16, true⟩ := by
       refine ⟨low ▸ stack.1, fun _ => low ▸ stack.2, ?_⟩
       rw [low]
       have := entry.aligned
-      change (s.regs 2 - 1216#64).toNat % 16 = 0
+      change (s.regs 2 - 5312#64).toNat % 16 = 0
       bv_omega
     have fit1 : Reflect.Shape.Fits A p ⟨15, 0, 1, 1, false⟩ :=
       ⟨head ▸ headSpan, fun h => (nomatch h), Nat.mod_one _⟩
@@ -360,7 +355,8 @@ theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fi
         cases h; cases h'
         rw [out, body]
         exact apartBody
-  have equal : ecPubkeyParse.toCallee.Same (reg s.regs) := fun _ mem => by cases mem
+  have equal : ecPubkeyParse.toCallee.Same (reg s.regs) :=
+    ⟨fun _ mem => (nomatch mem), fun _ mem => (nomatch mem)⟩
   refine (run s at_ entry.link loaded equal layout).mono ?_
   rintro t ⟨pc, -, done⟩
   -- the arguments and the results
@@ -386,18 +382,18 @@ theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fi
     rw [List.nil_append, List.nil_append, List.append_nil, BitVec.add_zero, eight_words]
   have results (j : Nat) (x : Word)
       (h : (quad t.mem (s.regs 11) ++ quad t.mem (s.regs 11 + 32) ++ [t.regs 10])[j]? = some x) :
-      x = ecPubkeyParse.extract.eval (keyCalls copy fill)
+      x = ecPubkeyParse.extract.eval (keyCalls copyWords fillWords)
         (ecPubkeyParse.toCallee.args (reg s.regs) s.mem) j :=
     done.outs j x (outs ▸ h)
   rw [args] at results
   have byte : (readLE s.mem (s.regs 12) 1).toNat < 256 := by
     rw [readByte, BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth]
     exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (s.mem (s.regs 12)).isLt
-  have report := parses copies fills (readLE s.mem (s.regs 12) 1) (s.regs 13)
+  have report := parses copyWords_copies fillWords_fills (readLE s.mem (s.regs 12) 1) (s.regs 13)
     (quad s.mem (s.regs 12 + 1)) (quad s.mem (s.regs 12 + 33)) rfl rfl byte
   rw [parsed] at report
   have status := results 8 _ rfl
-  have row : Secp.row (ecPubkeyParse.extract.eval (keyCalls copy fill)) 8
+  have row : Secp.row (ecPubkeyParse.extract.eval (keyCalls copyWords fillWords)) 8
       (readLE s.mem (s.regs 12) 1 ::
         (quad s.mem (s.regs 12 + 1) ++ quad s.mem (s.regs 12 + 33) ++ [s.regs 13])) =
         quad t.mem (s.regs 11) ++ quad t.mem (s.regs 11 + 32) := by
@@ -444,7 +440,7 @@ theorem key_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy fi
     rw [shapes] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl
-    · change 1216 ≤ (x - (s.regs 2 - 1216#64 + 0#64)).toNat
+    · change 5312 ≤ (x - (s.regs 2 - 5312#64 + 0#64)).toNat
       rw [BitVec.add_zero]
       exact outside_top small (away _ (List.mem_cons_self ..))
     · cases writes

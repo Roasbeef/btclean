@@ -344,7 +344,10 @@ theorem VerifyJob.served
     | cons tag rest => exact ⟨tag, rest, rfl⟩
   have size : (word (tag :: rest).length).toNat = (tag :: rest).length :=
     X86.Counts.value (by omega)
-  have readKey := (ks.stack job.keyStack).1
+  have keyPart : Part (K, (tag :: rest).length) S := (Part.head small).trans job.keyStack
+  have keyApart : Apart (verifyRange sp) (K, (tag :: rest).length) :=
+    job.keyAway.mono_right (.head small)
+  have readKey := (ks.stack keyPart).1
   have one : Part (K, 1) (K, (tag :: rest).length) := .head (by simp)
   have head : readLE m0 (r0 10) 1 = tag.toBitVec.zeroExtend 64 := by
     have := slice_byte (i := 0) job.keyBytes (by simp)
@@ -357,7 +360,7 @@ theorem VerifyJob.served
     (ks.frame job.frame) ks.secp (ks.entryAway.mono job.frame.inside).reads
     (ks.slotAway.mono job.frame.inside).reads
     ⟨Nat.mod_one _, a0 ▸ span_head readKey (by simp)⟩
-    (a0 ▸ (job.keyAway.mono_right one).reads) (head ▸ keyTag job.shape)
+    (a0 ▸ (keyApart.mono_right one).reads) (head ▸ keyTag job.shape)
   rw [a2, a1] at call1
   rw [a0] at b2
   have h1 : VerifyMemory H S base mine k m0 sp (readLE base cell 8) back g low := by
@@ -367,11 +370,13 @@ theorem VerifyJob.served
   have ks1 := job.held.session job.ses h1.work
   have objPart : Part (sp + 8#64, 64) (verifyRange sp) := verifyRange_slot _ _ (by decide)
   have keyBytes : ShaReply.argument low K (word (tag :: rest).length) = tag :: rest :=
-    (h1.trail.argument (.single (by rw [size]; exact job.keyAway.reads))).trans job.keyBytes
+    (h1.trail.argument (.single (by rw [size]; exact keyApart.reads))).trans job.keyBytes
   refine .code path1 (call1.secp (k := .key) job.cover (call1.mem ▸ ks1.secp)
     (job.frame.room job.ses) (by decide) (by decide) b0 ?_ fun v site effect => ?_)
   · simp only [SecpService.needs, b1, b2, b3, size]
     exact ⟨(ks1.stack (objPart.trans job.frame.inside)).2, call1.clearOfCall keyClear, readKey,
+      call1.clearOfCall (keyApart.mono callPart), (keyApart.mono objPart).reads,
+      (ks1.stack (objPart.trans job.frame.inside)).1, (ks1.stack job.keyStack).1,
       call1.clearOfCall (job.keyAway.mono callPart), (job.keyAway.mono objPart).reads⟩
   · obtain ⟨change, code, status, result⟩ := effect
     rw [call1.secpScratch, b1, call1.mem] at change

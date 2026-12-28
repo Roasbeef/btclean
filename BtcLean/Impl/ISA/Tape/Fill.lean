@@ -20,6 +20,100 @@ def setAll : List (Place × Slot) → Slots → Slots
 
 variable {W : World} {t : Log} {shapes : List Shape} {m : Memory} {slots : Slots}
 
+/-- Forget `n` slots of a list from slot `k`. Slots after the end of the list are not known. -/
+def blank : Nat → Nat → List Slot → List Slot
+  | _, _, [] => []
+  | 0, 0, l => l
+  | 0, n + 1, _ :: rest => .unknown :: blank 0 n rest
+  | k + 1, n, s :: rest => s :: blank k n rest
+
+/-- Forget `n` slots of a range from slot `k`. -/
+def forget (slots : Slots) (range k n : Nat) : Slots :=
+  update (blank k n (nth [] range slots)) range slots
+
+private theorem nth_nil (j : Nat) : nth Slot.unknown j [] = .unknown := by cases j <;> rfl
+
+private theorem nth_blank : ∀ (k n : Nat) (l : List Slot) (j : Nat),
+    nth .unknown j (blank k n l) =
+      if k ≤ j ∧ j < k + n then .unknown else nth .unknown j l
+  | k, n, [], j => by
+    have : blank k n [] = [] := by cases k <;> cases n <;> rfl
+    rw [this, nth_nil, ite_self]
+  | 0, 0, _ :: _, j => (ite_eq_right (by omega)).symm
+  | 0, n + 1, _ :: rest, j => by
+    cases j with
+    | zero => exact (ite_eq_left (by omega)).symm
+    | succ j =>
+      change nth .unknown j (blank 0 n rest) = if _ then _ else nth .unknown j rest
+      rw [nth_blank 0 n rest j]
+      exact ite_congr (propext (by omega)) (fun _ => rfl) fun _ => rfl
+  | k + 1, n, _ :: rest, j => by
+    cases j with
+    | zero => exact (ite_eq_right (by omega)).symm
+    | succ j =>
+      change nth .unknown j (blank k n rest) = if _ then _ else nth .unknown j rest
+      rw [nth_blank k n rest j]
+      exact ite_congr (propext (by omega)) (fun _ => rfl) fun _ => rfl
+
+private theorem nth_replace {α : Type} (d a : α) : ∀ (i j : Nat) (l : List α), nth d j l = d →
+    a = d ∨ j < l.length → nth d i (update a j l) = if j = i then a else nth d i l
+  | i, j, [], _, fit => by
+    have empty : nth d i [] = d := by cases i <;> rfl
+    have : update a j [] = [] := by cases j <;> rfl
+    rcases fit with rfl | fit
+    · rw [this, empty, ite_self]
+    · exact absurd fit (Nat.not_lt_zero _)
+  | 0, 0, _ :: _, _, _ => rfl
+  | 0, _ + 1, _ :: _, _, _ => (ite_eq_right (by omega)).symm
+  | _ + 1, 0, _ :: _, _, _ => (ite_eq_right (by omega)).symm
+  | i + 1, j + 1, _ :: rest, one, fit => by
+    change nth d i (update a j rest) = if _ then _ else nth d i rest
+    rw [nth_replace d a i j rest one (fit.imp_right Nat.lt_of_succ_lt_succ)]
+    exact ite_congr (propext (by omega)) (fun _ => rfl) fun _ => rfl
+
+/-- A forgotten slot is not known. The other slots stay. -/
+theorem nth_forget (slots : Slots) (range k n i j : Nat) :
+    nth .unknown j (nth [] i (slots.forget range k n)) =
+      if range = i ∧ k ≤ j ∧ j < k + n then .unknown else nth .unknown j (nth [] i slots) := by
+  have inside : ∀ (l : Slots), range < l.length ∨ nth [] range l = [] := by
+    intro l
+    induction l generalizing range with
+    | nil => exact .inr (by cases range <;> rfl)
+    | cons a rest ih =>
+      cases range with
+      | zero => exact .inl (Nat.zero_lt_succ _)
+      | succ range => exact (ih range).imp_left Nat.succ_lt_succ
+  have other : nth [] i (slots.forget range k n) =
+      if range = i then blank k n (nth [] range slots) else nth [] i slots := by
+    rcases inside slots with lt | empty
+    · unfold forget
+      clear inside
+      induction slots generalizing range i with
+      | nil => exact absurd lt (Nat.not_lt_zero _)
+      | cons a rest ih =>
+        cases range with
+        | zero =>
+          cases i with
+          | zero => rfl
+          | succ i => exact (ite_eq_right (by omega)).symm
+        | succ range =>
+          cases i with
+          | zero => exact (ite_eq_right (by omega)).symm
+          | succ i =>
+            change nth [] i (update (blank k n (nth [] range rest)) range rest) =
+              if _ then _ else nth [] i rest
+            rw [ih range i (Nat.lt_of_succ_lt_succ lt)]
+            exact ite_congr (propext (by omega)) (fun _ => rfl) fun _ => rfl
+    · have nil : blank k n [] = [] := by cases k <;> cases n <;> rfl
+      unfold forget
+      rw [empty, nil, nth_replace [] [] i range slots empty (.inl rfl)]
+  rw [other]
+  by_cases here : range = i
+  · subst here
+    rw [ite_eq_left rfl, nth_blank]
+    exact ite_congr (propext (by simp)) (fun _ => rfl) fun _ => rfl
+  · rw [ite_eq_right here, ite_eq_right fun h => here h.1]
+
 /-- The eight bytes of a slot. -/
 abbrev bytes (W : World) (m : Memory) (s : Shape) (j : Nat) : Word :=
   readLE (s.view W.place m) (BitVec.ofNat 64 (8 * j)) 8

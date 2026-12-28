@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreSecp.Normalize
-import BtcLean.Impl.ISA.RV64.CoreSecp.Served
+import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 
 /-!
   # The signature normalizer of the spend theorems runs its linked code
@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreSecp
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE reg)
 open BtcLean.Impl.ISA.RV64.Tape BtcLean.Impl.ISA.Tape BtcLean.Impl.ISA.Secp
 open BtcLean.Impl.ISA.RV64.CoreSpend (SecpService secpStack secpScratch AbiEntry)
+open BtcLean.Impl.ISA.RV64.Chain (byteLibrary)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1
 
@@ -27,31 +28,30 @@ def normalizeProgram : Program :=
     ecdsaSignatureNormalize.pools ++ scalarNegate.pools⟩
 
 /-- The linked code of the normalizer replaces the reply of the contract. -/
-theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word} {copy : Result}
+theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word}
     {encode : Point → Vector UInt8 64} {s : State}
-    (memcpy : ∀ q, normalizeProgram.Permitted g q →
-      Serves q lib (normalizeProgram.Loaded g) copy32 copy)
-    (copies : Copies32 copy) (fine : normalizeProgram.Permitted g p)
+    (bytes : lib.Covers (byteLibrary p)) (fine : normalizeProgram.Permitted g p)
     (loaded : normalizeProgram.Loaded g s.mem) (at_ : s.pc = SecpService.normalize.base)
     (entry : AbiEntry p secpStack s) (needs : SecpService.normalize.needs p encode secpSig s) :
     Wide.Leads p lib s fun t => CoreSha.Back s t ∧
       SecpService.normalize.effect encode secpSig s t := by
   obtain ⟨writable, readable, clear, same, a, b, ha, hb, input⟩ := needs
   -- the operations of the two functions
-  let C : Calls := fun n => if n = 53 then copy
+  let C : Calls := fun n => if n = 53 then copyWords
     else scalarNegateSame.extract.eval fun _ _ _ => 0
-  have copied : Copies32 (C 53) := copies
+  have copied : Copies32 (C 53) := copyWords_copies32
   have negated : NegatesScalar (C 15) := by
     change NegatesScalar (scalarNegateSame.extract.eval fun _ _ _ => 0)
     rw [scalarNegateSame_extract]
     exact scalarNegate_negates _
   have calls : ∀ c ∈ ecdsaSignatureNormalize.callees, ∀ q, normalizeProgram.Permitted g q →
+      (∀ x, q.writable x → p.writable x) → q.readable = p.readable →
       Serves q lib (normalizeProgram.Loaded g) c (C c.number) := by
-    intro c mem q permitted
+    intro c mem q permitted le rd
     change c ∈ [copy32, scalarNegateSame.toCallee] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
-    · exact memcpy q permitted
+    · exact copy32_serves bytes le rd
     · exact Function.serves scalarNegateSame.checked
         (show scalarNegateCode ∈ normalizeProgram.texts from
           List.mem_cons_of_mem _ (List.mem_singleton_self _))
@@ -63,18 +63,19 @@ theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word} {c
   have r11 : reg s.regs 11 = s.regs 11 := rfl
   have r2 : reg s.regs 2 = s.regs 2 := rfl
   have r1 : reg s.regs 1 = s.regs 1 := rfl
-  have small : (128 : Nat) ≤ secpStack := by decide
-  have stack : Span p.readable (s.regs 2 - 128#64) 128 ∧ Span p.writable (s.regs 2 - 128#64) 128 :=
+  have small : (4224 : Nat) ≤ secpStack := by decide
+  have stack : Span p.readable (s.regs 2 - 4224#64) 4224 ∧
+      Span p.writable (s.regs 2 - 4224#64) 4224 :=
     ⟨top_span entry.scratch.1 small (by omega), top_span entry.scratch.2 small (by omega)⟩
   have layout : Reflect.Layout
       (ecdsaSignatureNormalize.toCallee.place (reg s.regs 1) (reg s.regs)) p
       ecdsaSignatureNormalize.toCallee.shapes := by
     have shapes : ecdsaSignatureNormalize.toCallee.shapes =
-        [⟨2, 0, 128, 16, true⟩, ⟨14, 0, 64, 1, true⟩] := rfl
+        [⟨2, 0, 4224, 16, true⟩, ⟨14, 0, 64, 1, true⟩] := rfl
     have low : Reflect.Shape.start
         (ecdsaSignatureNormalize.toCallee.place (reg s.regs 1) (reg s.regs))
-        ⟨2, 0, 128, 16, true⟩ = s.regs 2 - 128#64 := by
-      change s.regs 2 - 128#64 + 0#64 = _
+        ⟨2, 0, 4224, 16, true⟩ = s.regs 2 - 4224#64 := by
+      change s.regs 2 - 4224#64 + 0#64 = _
       exact BitVec.add_zero _
     have obj : Reflect.Shape.start
         (ecdsaSignatureNormalize.toCallee.place (reg s.regs 1) (reg s.regs))
@@ -84,11 +85,11 @@ theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word} {c
     rw [shapes]
     have fit0 : Reflect.Shape.Fits
         (ecdsaSignatureNormalize.toCallee.place (reg s.regs 1) (reg s.regs)) p
-        ⟨2, 0, 128, 16, true⟩ := by
+        ⟨2, 0, 4224, 16, true⟩ := by
       refine ⟨low ▸ stack.1, fun _ => low ▸ stack.2, ?_⟩
       rw [low]
       have := entry.aligned
-      change (s.regs 2 - 128#64).toNat % 16 = 0
+      change (s.regs 2 - 4224#64).toNat % 16 = 0
       bv_omega
     have fit1 : Reflect.Shape.Fits
         (ecdsaSignatureNormalize.toCallee.place (reg s.regs 1) (reg s.regs)) p
@@ -110,7 +111,7 @@ theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word} {c
         rw [low, obj]
         exact object_apart clear small
   have equal : ecdsaSignatureNormalize.toCallee.Same (reg s.regs) := by
-    intro e mem
+    refine ⟨fun e mem => ?_, fun e mem => nomatch mem⟩
     change e ∈ [(12, 11)] at mem
     rw [List.mem_singleton.mp mem]
     exact same
@@ -181,11 +182,11 @@ theorem normalize_served {p : Permissions} {lib : Library} {g : Nat → Word} {c
     intro x away
     refine done.rest x fun shape mem _ => ?_
     have shapes : ecdsaSignatureNormalize.toCallee.shapes =
-        [⟨2, 0, 128, 16, true⟩, ⟨14, 0, 64, 1, true⟩] := rfl
+        [⟨2, 0, 4224, 16, true⟩, ⟨14, 0, 64, 1, true⟩] := rfl
     rw [shapes] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
-    · change 128 ≤ (x - (s.regs 2 - 128#64 + 0#64)).toNat
+    · change 4224 ≤ (x - (s.regs 2 - 4224#64 + 0#64)).toNat
       rw [BitVec.add_zero]
       exact outside_top small (away _ (List.mem_cons_self ..))
     · change 64 ≤ (x - (s.regs 11 + 0#64)).toNat

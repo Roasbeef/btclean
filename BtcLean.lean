@@ -41,6 +41,7 @@ import BtcLean.Impl.ISA.Tape.Register
 import BtcLean.Impl.ISA.Tape.Bounded
 import BtcLean.Impl.ISA.Tape.Unknown
 import BtcLean.Impl.ISA.RV64.CoreSecp.Bytes
+import BtcLean.Impl.ISA.RV64.CoreSecp.CLibraryServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.Code
 import BtcLean.Impl.ISA.RV64.CoreSecp.CompactServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.FieldMultiply

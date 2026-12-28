@@ -111,7 +111,7 @@ theorem LaxJob.compact (job : LaxJob p H lib S base cell sp obj back encode sig)
     exact ⟨(ks.stack job.objStack).2,
       call.clearOfCall ((job.objAway.mono laxLow_range).mono callPart),
       (ks.stack (pairPart.trans job.frame.inside)).1, call.clearOfCall pairAway,
-      (job.objAway.mono pairPart).symm.reads⟩
+      (job.objAway.mono pairPart).symm.reads, (ks.stack job.objStack).1⟩
   · obtain ⟨keep, code, status, result⟩ := effect
     rw [call.secpScratch, a1, call.mem] at keep
     rw [a1, a2, call.mem] at result

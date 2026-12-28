@@ -20203,6 +20203,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.compact_served
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.normalize_served
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.key_served
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.copy64_serves
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.fill64_serves
 #assert_axioms BtcLean.Impl.ISA.Secp.argument_secpSig
 #assert_axioms BtcLean.Impl.ISA.Secp.publicKey_parseSec1
 
