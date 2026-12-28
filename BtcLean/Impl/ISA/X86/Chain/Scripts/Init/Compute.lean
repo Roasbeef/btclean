@@ -16,11 +16,13 @@ import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.SpentScripts
   Checked claims:
   * `leads_singles`: the three calls leave the single hashes in the data object.
   * `leads_doubles`: the next three calls leave the double hashes and their flag.
+  * `leads_spent`: the two calls over the spent outputs leave their hashes and flag.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Serialize (encodeElems)
+open BtcLean.Script.Sighash.Taproot (shaAmounts shaScriptPubKeys)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Wide (Frozen Keeps)
@@ -209,6 +211,125 @@ theorem leads_doubles (h : InitFrame p lib H fs r b tx coins outs m) (df : Forwa
     all_goals x_fact
   · x_fact
   · simp only [↓readPut, subLiteral]
+  · simp only [↓readPut, subLiteral]
+  · x_keeps
+
+/-- The changes of the calls over the spent outputs are inside the part that
+`Init` computes in. -/
+theorem changes_spent (h : Changes [(r 4 - 4416#64, 4344), (r 7 + 96#64, 65)] m mem) :
+    Changes (initWork r) m mem := by region
+
+/-- So are those of the second hashes. -/
+theorem changes_doubles (h : Changes [(r 4 - 4416#64, 4344), (r 7 + 161#64, 97)] m mem) :
+    Changes (initWork r) m mem := by region
+
+set_option maxRecDepth 65536 in
+/-- The calls that hash the spent amounts and the spent scripts. -/
+theorem leads_spent (h : InitFrame p lib H fs r b tx coins outs m) (df : Forward u)
+    (u4 : u 4 = r 4 - 120#64) (u12 : u 12 = r 7) (u13 : u 13 = r 4 - 104#64) :
+    Leads p lib ⟨coreAMD64InitDataBase + 632#64, u, g, m, fs⟩
+      (Reached (coreAMD64InitDataBase + 539#64) fs fun q out =>
+        Changes [(r 4 - 4416#64, 4344), (r 7 + 96#64, 65)] m out ∧ Spent (r 7) coins out ∧
+          Forward q ∧ q 4 = r 4 - 120#64 ∧ Keeps [5, 12, 15] q u) := by
+  have keep := h.host.keep
+  have stack := h.stack
+  have data := h.data
+  have sd := h.apart.1
+  have host := h.host
+  have codes := h.codes
+  have hasher := h.hasher
+  have cover := h.cover
+  have code' := codes .initData
+  have length : ∀ x : List UInt8, (Sha256.sha256 x).length = 32 := Sha256.sha256_length
+  have vsize : (coins.map fun c : Coin => c.output.value).length = coins.length :=
+    List.length_map _
+  have records := h.records
+  have few : coins.length < 2 ^ 31 := by
+    have := h.fit.many
+    have := h.count
+    have : largeLimit = 268435456 := rfl
+    omega
+  have header : Owned (reads p) (writes p) 8 (r 7 + 264#64, 16) := by region
+  have first : readLE m (r 7 + 264#64) 8 = b := h.first
+  have last : readLE m (r 7 + 264#64 + 8#64) 8 =
+      b + BitVec.ofNat 64 (40 * (coins.map fun c : Coin => c.output.value).length) := by
+    rw [vsize, BitVec.add_assoc]
+    exact h.last
+  have table : Owned (reads p) (writes p) 8
+      (b, 40 * (coins.map fun c : Coin => c.output.value).length) := by
+    rw [vsize, ← records]
+    exact h.outputs.own
+  have values : ∀ j, ∀ lt : j < (coins.map fun c : Coin => c.output.value).length,
+      readLE m (b + BitVec.ofNat 64 (40 * j)) 8 =
+        (coins.map fun c : Coin => c.output.value)[j].toBitVec := by
+    intro j lt
+    rw [List.getElem_map]
+    exact h.amounts j (vsize ▸ lt)
+  have small : (coins.map fun c : Coin => c.output.value).length < 2 ^ 31 := by
+    rw [vsize]
+    exact few
+  have offRecords : Apart (r 4 - 128#64 - 4280#64, 4288)
+      (b, 40 * (coins.map fun c : Coin => c.output.value).length) := by
+    rw [vsize, ← records]
+    exact (h.apart.2.1 _ (.head _)).mono (by region)
+  have offOutputs : ∀ g ∈ outputRanges b outs, Apart (r 4 - 128#64 - 4264#64, 4272) g :=
+    fun g mem => (h.apart.2.1 g mem).mono (by region)
+  x_run code' 539 632
+  x_call leads_spentAmountsHash host codes cover hasher
+    (vs := coins.map fun c : Coin => c.output.value) (b := b)
+    (values := by
+      intro j lt
+      refine Eq.trans ?_ (values j lt)
+      exact (show Changes [(r 4 - 128#64, 8)] m _ by region).read (by region))
+    (count := small)
+    with q1 m1 c1 ⟨-, t1⟩
+  have code' := codes .initData
+  have size2 : outs.length = (coins.map fun c : Coin => c.output.scriptPubKey).length := by
+    rw [List.length_map]
+    exact records
+  have same : outs.map Prod.fst = (coins.map fun c : Coin => c.output.scriptPubKey).map
+      (·.code.val) := by
+    rw [List.map_map]
+    exact h.scripts
+  have all1 : Changes [(r 4 - 4416#64, 4344), (r 7 + 96#64, 65)] m m1 := by region
+  have h1 := h.across (changes_spent all1)
+  have outputs := h1.outputs
+  have first1 : readLE m1 (r 7 + 264#64) 8 = b := h1.first
+  have last1 : readLE m1 (r 7 + 264#64 + 8#64) 8 = b + BitVec.ofNat 64 (40 * outs.length) := by
+    rw [records, BitVec.add_assoc]
+    exact h1.last
+  have header1 : Owned (reads p) (writes p) 8 (r 7 + 264#64, 16) := by region
+  x_run code' 539 632
+  x_call leads_spentScriptsHash host codes cover hasher
+    (scripts := coins.map fun c : Coin => c.output.scriptPubKey) (b := b) (same := same)
+    (last := by
+      x_side
+      rw [vsize, records])
+    (outputs := by exact (h.across (changes_spent (by region))).outputs)
+    (off := by
+      intro g mem
+      simp only [↓readPut, readKnown, subLiteral]
+      exact (h.apart.2.1 g mem).mono (by region))
+    with q2 m2 c2 ⟨-, t2⟩
+  have d1 : Spells (r 7 + 96#64) (shaAmounts (coins.map (·.output))) m2 := by
+    rw [shaAmounts, List.map_map]
+    refine spells_words t1 (length _) ?_ ?_ ?_ ?_
+    all_goals refine (c2.read (by region)).trans ?_
+    all_goals x_fact
+  have code' := codes .initData
+  x_run code' 539 632
+  refine .done ⟨rfl, rfl, ?_⟩
+  dsimp only
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · region
+  · x_fact
+    rfl
+  · refine spells_words d1 (length _) ?_ ?_ ?_ ?_
+    all_goals x_fact
+  · rw [shaScriptPubKeys, List.map_map]
+    refine spells_words t2 (length _) ?_ ?_ ?_ ?_
+    all_goals x_fact
+  · x_fact
   · simp only [↓readPut, subLiteral]
   · x_keeps
 
