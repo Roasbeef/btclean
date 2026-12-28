@@ -24,7 +24,7 @@ structure DeploymentsAt (G : Program) (S : Given) (b a : Word) (F : Nat → Soft
   first : Shown (reads G.p) 1 (readLE S.start (b + 48#64) 8, 1)
   /-- They have the parameters of the forks. -/
   fork : ∀ id < 6,
-    ForkAt G S (readLE S.start (b + 48#64) 8 + 208#64 + BitVec.ofNat 64 (48 * id)) b (F id)
+    ForkAt G S (readLE S.start (b + 48#64) 8 + 232#64 + BitVec.ofNat 64 (48 * id)) b (F id)
   /-- The slice in the chain object can be read. -/
   shown : Shown (reads G.p) 8 (b + 312#64, 16)
   /-- No function changes it. -/

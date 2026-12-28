@@ -20,13 +20,13 @@ structure WindowAt (G : Program) (S : Given) (b : Word) (period threshold : Nat)
   /-- No function changes the pointer. -/
   own : Within S.I (b + 48#64, 8)
   /-- The parameters can be read. -/
-  shown' : Shown G.p.readable 8 (readLE S.start (b + 48#64) 8 + 200#64, 8)
+  shown' : Shown G.p.readable 8 (readLE S.start (b + 48#64) 8 + 224#64, 8)
   /-- No function changes them. -/
-  own' : Within S.I (readLE S.start (b + 48#64) 8 + 200#64, 8)
+  own' : Within S.I (readLE S.start (b + 48#64) 8 + 224#64, 8)
   /-- The number of votes. -/
-  votes : readLE S.start (readLE S.start (b + 48#64) 8 + 200#64) 4 = BitVec.ofNat 64 threshold
+  votes : readLE S.start (readLE S.start (b + 48#64) 8 + 224#64) 4 = BitVec.ofNat 64 threshold
   /-- The length of a period. -/
-  blocks : readLE S.start (readLE S.start (b + 48#64) 8 + 204#64) 4 = BitVec.ofNat 64 period
+  blocks : readLE S.start (readLE S.start (b + 48#64) 8 + 228#64) 4 = BitVec.ofNat 64 period
   /-- A period has a block. -/
   some : 0 < period
   /-- The numbers are small. -/

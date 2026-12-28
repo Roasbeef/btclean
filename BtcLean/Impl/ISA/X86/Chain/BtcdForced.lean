@@ -155,7 +155,7 @@ theorem leads_pointerWindow (code : Linked G.p BtcdDeploymentAMD64.image m)
   replace shown : Shown (reads G.p) 8 (r 0, 16) := shown
   have shown₁ : Shown (reads G.p) 8 (b + 48#64, 8) := window.shown
   have own₁ := window.own
-  have shown₂ : Shown (reads G.p) 8 (readLE S.start (b + 48#64) 8 + 200#64, 8) := window.shown'
+  have shown₂ : Shown (reads G.p) 8 (readLE S.start (b + 48#64) 8 + 224#64, 8) := window.shown'
   have own₂ := window.own'
   have value := window.blocks
   have small := window.small

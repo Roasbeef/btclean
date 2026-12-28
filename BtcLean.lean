@@ -14981,6 +14981,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCheckpoints
 import BtcLean.Impl.ISA.RV64.Chain.BtcdContextErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdContextVersion
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAskCheckpoints
+import BtcLean.Impl.ISA.RV64.Chain.BtcdFindNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdHeaderContext
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsContext
 import BtcLean.Impl.ISA.RV64.Chain.Go.CopyWords

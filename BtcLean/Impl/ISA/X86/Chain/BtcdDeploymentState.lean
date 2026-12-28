@@ -86,14 +86,14 @@ theorem leads_deploymentState (libs : PeriodLibs G S V W t o j)
   have wide : BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 id)) =
       BitVec.ofNat 64 id := by interval_cases id <;> rfl
   have entry : readLE S.start (r 0 + 48#64) 8 +
-      ((BitVec.ofNat 64 id + BitVec.ofNat 64 id <<< 1) <<< 4 + 208#64) =
-      readLE S.start (r 0 + 48#64) 8 + 208#64 + BitVec.ofNat 64 (48 * id) := by
+      ((BitVec.ofNat 64 id + BitVec.ofNat 64 id <<< 1) <<< 4 + 232#64) =
+      readLE S.start (r 0 + 48#64) 8 + 232#64 + BitVec.ofNat 64 (48 * id) := by
     have : (BitVec.ofNat 64 id + BitVec.ofNat 64 id <<< 1) <<< 4 =
         BitVec.ofNat 64 (48 * id) := by interval_cases id <;> rfl
     rw [this, BitVec.add_comm (BitVec.ofNat 64 (48 * id)), BitVec.add_assoc]
   rw [wide, entry]
   have fork := forks.fork id lt
-  generalize readLE S.start (r 0 + 48#64) 8 + 208#64 + BitVec.ofNat 64 (48 * id) = d at fork ⊢
+  generalize readLE S.start (r 0 + 48#64) 8 + 232#64 + BitVec.ofNat 64 (48 * id) = d at fork ⊢
   have shift : BitVec.ofNat 64 id <<< 3 = BitVec.ofNat 64 (8 * id) := by
     interval_cases id <;> rfl
   have cell := word_shown forks.cells lt

@@ -43,14 +43,14 @@ def timerWord (t : Option Nat) : Nat → Nat
   | _ => 0
 
 /-- The words behind the chain. The index is at `voteBase`, its map at 64, the BlockChain at
-128, the six cells with the maps of states at 464, these maps at 512, the parameters at 608 and
+128, the six cells with the maps of states at 464, these maps at 512, the parameters at 584 and
 the twelve timers at 1104. -/
 def voteWord (F : Nat → SoftFork) (period threshold k : Nat) : Nat :=
   match k with
   | 6 => 0x0f001140
   | 8 => 0x0f001150
   | 15 => 0x0f001000
-  | 22 => 0x0f001360
+  | 22 => 0x0f001348
   | 36 => 0x0f001100
   | 55 => 0x0f0012d0
   | 56 => 6
@@ -346,7 +346,7 @@ theorem runs_deploymentStates (h : BlockHeader) (F : Nat → SoftFork)
       have hit : (x - 0x0f001128#64).toNat < 4 := hit
       bv_omega
   have window : WindowAt simple S' 0x0f001180#64 N.period N.threshold := by
-    have pointer : readLE S'.start (0x0f001180#64 + 48#64) 8 = 0x0f001360#64 := by
+    have pointer : readLE S'.start (0x0f001180#64 + 48#64) 8 = 0x0f001348#64 := by
       rw [start_]
       exact word 176 8 _ (by decide) (by decide) (by decide) rfl
     have both : voteWord F period threshold 101 = threshold + period * 2 ^ 32 := rfl
@@ -408,7 +408,7 @@ theorem runs_deploymentStates (h : BlockHeader) (F : Nat → SoftFork)
       refine (field 3 (by decide) _ rfl small).trans ?_
       cases time <;> rfl
   have forksAt : DeploymentsAt simple S' 0x0f001180#64 0x0f0012d0#64 N.F N.p := by
-    have pointer : readLE S'.start (0x0f001180#64 + 48#64) 8 = 0x0f001360#64 := by
+    have pointer : readLE S'.start (0x0f001180#64 + 48#64) 8 = 0x0f001348#64 := by
       rw [start_]
       exact word 176 8 _ (by decide) (by decide) (by decide) rfl
     refine ⟨?_, ?_, places _ _ (by decide) (by decide), mid.part (by region), ?_, ?_,
@@ -418,7 +418,7 @@ theorem runs_deploymentStates (h : BlockHeader) (F : Nat → SoftFork)
     · intro k lt
       rw [pointer]
       obtain ⟨bit, lowest, votes, always⟩ := forks k lt
-      have here : 0x0f001360#64 + 208#64 + BitVec.ofNat 64 (48 * k) =
+      have here : 0x0f001348#64 + 232#64 + BitVec.ofNat 64 (48 * k) =
           voteBase + BitVec.ofNat 64 (816 + 48 * k) := by
         rw [BitVec.ofNat_add, ← BitVec.add_assoc]
         rfl
