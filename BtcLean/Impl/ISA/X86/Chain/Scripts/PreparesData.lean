@@ -31,7 +31,7 @@ variable {p : Permissions}
 /-- The parts of the memory that `Init` changes: its stack, the data object and
 the header of the vector that it moves. -/
 abbrev initRanges (r : Nat → Word) : List (Word × Nat) :=
-  [(r 4 - 65536#64, 65536), (r 7, 296), (r 2, 24)]
+  [(r 4 - 65544#64, 65544), (r 7, 296), (r 2, 24)]
 
 /-- From the memory `m₀` on, the machine code of `Init` moves the vector of
 spent outputs into the data object and computes the hashes. -/

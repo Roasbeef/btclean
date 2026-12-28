@@ -35,11 +35,11 @@ structure InitSite (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs
   /-- The direction flag is clear. -/
   df : Forward r
   /-- The stack. -/
-  stack : Owned (reads p) (writes p) 16 (r 4 - 65536#64, 65536)
+  stack : Owned (reads p) (writes p) 16 (r 4 - 65544#64, 65544)
   /-- The place of the return address. -/
   top : Shown (reads p) 8 (r 4, 8)
   /-- The stack and the return address are in use. -/
-  stackTaken : H.Owned m (r 4 - 65536#64) 65544
+  stackTaken : H.Owned m (r 4 - 65544#64) 65552
   /-- The program may use the data object. -/
   data : Owned (reads p) (writes p) 8 (r 7, 296)
   /-- It is in use. -/
@@ -72,7 +72,7 @@ structure InitSite (p : Permissions) (lib : Library) (H : Heap (UserData p)) (fs
   /-- The argument `force` is false. -/
   unforced : (r 1).setWidth 8 = 0#8
   /-- The writable ranges are apart from each other. -/
-  gaps : ((r 4 - 65536#64, 65544) :: (r 7, 296) :: (r 2, 24) ::
+  gaps : ((r 4 - 65544#64, 65552) :: (r 7, 296) :: (r 2, 24) ::
     outputRanges b outs).Pairwise Apart
 
 end BtcLean.Impl.ISA.X86.Chain
