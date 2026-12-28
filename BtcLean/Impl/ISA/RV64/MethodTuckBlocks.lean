@@ -129,7 +129,7 @@ theorem pushes
   refine b.pushRoom w free code rfl rfl fun _ w text => ?_
   have k := w.stage.kept
   have w120 := rv_known% k 120 8 x.ptr
-  have flag : here + 8208496#64 = btcdRV64Barrier := by decide
+  have flag : here + (182#64 + (8208384 + 18446744073709551546#64)) = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, flag, quiet.now k.frame]
   rw [ite_eq_right (by decide)]

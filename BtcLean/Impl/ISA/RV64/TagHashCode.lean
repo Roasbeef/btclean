@@ -102,7 +102,7 @@ theorem ask (b : On [] cost s.mem) (code : Linked p I start (here, btcdRV64Tagge
   rv_step text run [r11]
   desk_put code b text 312 len rfl
   rv_step text run [r10, r11]
-  have cell' : here + 8306520#64 = btcdRV64PrecomputedTags := by decide
+  have cell' : here + (64#64 + (8306688 + -232)) = btcdRV64PrecomputedTags := by decide
   rw [cell']
   refine ⟨⟨by decide, cell.mono fun _ h => h.1⟩, ?_⟩
   refine from_pc (a := lookJump.1) (by dsimp only; decide) ?_

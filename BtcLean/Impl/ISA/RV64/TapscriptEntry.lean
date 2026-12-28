@@ -179,7 +179,7 @@ theorem scriptVersion (code : Linked p I start scriptText)
     (fill.writes.read (mine.spare (quiet.1.mono fun _ h => h.2))).trans
       ((h.locals.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
   rv_window text ex
-  rw [show script + (8208472#64 + 1832) = btcdRV64Barrier by decide, off]
+  rw [show script + 8210304#64 = btcdRV64Barrier by decide, off]
   simp only [h.stack, show readLE m2 (sp + 120) 8 = contextAt start r from
     cell (120, 8, contextAt start r) (by field_mem) (by change 128 ≤ 280; decide) fill]
   refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, h.get (by decide), ?_⟩
