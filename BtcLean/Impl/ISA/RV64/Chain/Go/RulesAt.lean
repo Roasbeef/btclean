@@ -19,16 +19,16 @@ open BtcLean.Impl.ISA.Symbolic
 /-- The chain parameters at `a` have these numbers. -/
 structure RulesAt (G : Program) (S : Given) (a : Word) (P : ChainParams) : Prop where
   /-- The fields can be read. -/
-  shown : Shown G.p.readable 4 (a + 112#64, 16)
+  shown : Shown G.p.readable 4 (a + 136#64, 16)
   /-- No function changes them. -/
-  own : Within S.I (a + 112#64, 16)
+  own : Within S.I (a + 136#64, 16)
   /-- `BIP0065Height`. -/
-  bip65 : readLE S.start (a + 112#64) 4 =
+  bip65 : readLE S.start (a + 136#64) 4 =
     BitVec.ofNat 64 P.scriptFlags.checkLockTimeVerifyHeight
   /-- `BIP0066Height`. -/
-  bip66 : readLE S.start (a + 116#64) 4 = BitVec.ofNat 64 P.scriptFlags.derSigHeight
+  bip66 : readLE S.start (a + 140#64) 4 = BitVec.ofNat 64 P.scriptFlags.derSigHeight
   /-- `SubsidyReductionInterval`. -/
-  interval : readLE S.start (a + 124#64) 4 = BitVec.ofNat 64 P.subsidyHalvingInterval
+  interval : readLE S.start (a + 148#64) 4 = BitVec.ofNat 64 P.subsidyHalvingInterval
   /-- The first height fits a signed number of 32 bits. -/
   low65 : P.scriptFlags.checkLockTimeVerifyHeight < 2 ^ 31
   /-- The second height does. -/

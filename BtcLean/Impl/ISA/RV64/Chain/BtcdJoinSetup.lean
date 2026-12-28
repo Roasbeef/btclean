@@ -25,19 +25,6 @@ variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {u : N
   {seen : List BlockHeader → Prop} [Decidable (active 3#64 l)]
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {q : Nat → Word}
 
-/-- The function stores whether the block comes before the first time of BIP16. -/
-theorem clock_flag {time : Nat} (low : time < 2 ^ 32) {on : Prop} [Decidable on]
-    (on_ : on ↔ scriptHashTime ≤ time) :
-    (if (BitVec.ofNat 64 time).toInt < 1333238400 then 1#64 else 0#64) =
-      if on then 0#64 else 1#64 := by
-  rw [toInt_small (by omega)]
-  rw [scriptHashTime] at on_
-  by_cases yes : on
-  · have := on_.mp yes
-    rw [ite_eq_left yes, ite_eq_right (by omega)]
-  · have := on_.not.mp yes
-    rw [ite_eq_right yes, ite_eq_left (by omega)]
-
 /-- The function stores the last byte of a state as a word. -/
 theorem state_byte (w : Word) : (w.setWidth 8).setWidth 64 = w &&& 255#64 := by
   apply BitVec.eq_of_toNat_eq
@@ -58,9 +45,6 @@ theorem flag_not {on : Prop} [Decidable on] :
     (if BitVec.toNat (((if on then 0#64 else 1#64 : Word).setWidth 8).setWidth 64) < 1 then 1#64
       else 0#64) = if on then 1#64 else 0#64 := by
   by_cases yes : on <;> simp [yes]
-
-/-- The rules of BIP16 count for the block. -/
-abbrev ScriptHashOn (h : BlockHeader) : Prop := scriptHashTime ≤ h.time.toNat
 
 set_option maxRecDepth 65536 in
 /-- The function finds the transactions and the first two rules. -/

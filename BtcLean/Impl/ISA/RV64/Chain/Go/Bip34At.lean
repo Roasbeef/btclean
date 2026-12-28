@@ -21,17 +21,17 @@ structure Bip34At (G : Program) (S : Given) (a : Word) (P : ChainParams) : Prop 
   /-- The pointer is not nil. -/
   some : a ≠ 0#64
   /-- The fields can be read. -/
-  shown : Shown G.p.readable 8 (a + 96#64, 16)
+  shown : Shown G.p.readable 8 (a + 120#64, 16)
   /-- No function changes them. -/
-  own : Within S.I (a + 96#64, 16)
+  own : Within S.I (a + 120#64, 16)
   /-- The height. -/
-  height : readLE S.start (a + 96#64) 4 = BitVec.ofNat 64 P.bip34Height
+  height : readLE S.start (a + 120#64) 4 = BitVec.ofNat 64 P.bip34Height
   /-- It is a positive 32-bit integer. -/
   low : P.bip34Height < 2 ^ 31
   /-- There is a hash. -/
-  known : S.data (a + 104#64) ≠ 0#64
+  known : S.data (a + 128#64) ≠ 0#64
   /-- The hash. -/
-  hash : Text G S (S.data (a + 104#64)) P.bip34Hash.bytes
+  hash : Text G S (S.data (a + 128#64)) P.bip34Hash.bytes
   /-- The blocks that repeat a coinbase. -/
   repeats : P.bip30Repeats =
     [(91842, ChainParams.bip30RepeatHash91842), (91880, ChainParams.bip30RepeatHash91880)]

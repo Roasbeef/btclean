@@ -65,19 +65,6 @@ theorem leads_joinPoint {post : State → Prop} (connect : Linked G.p BtcdConnec
       exact next _ (by simp only [↓readPut]; exact (ite_eq_right (mt less.mp (by omega))).symm)
         (by rv_keeps)
 
-/-- The program compares two heights, then it negates the flag. -/
-theorem rule_flag {version : Int} {h : BlockHeader} {height first : Nat}
-    (enough : version ≤ h.signedVersion) :
-    (if (if (height : Int) < first then 1#64 else 0#64 : Word).toNat < 1 then 1#64 else 0#64) =
-      if RuleCounts version first h height then 1#64 else 0#64 := by
-  by_cases lt : height < first
-  · have one : (if (height : Int) < first then 1#64 else 0#64 : Word) = 1#64 :=
-      ite_eq_left (by exact_mod_cast lt)
-    rw [one, ite_eq_right (by decide), ite_eq_right fun both => absurd both.2 (by omega)]
-  · have one : (if (height : Int) < first then 1#64 else 0#64 : Word) = 0#64 :=
-      ite_eq_right (by exact_mod_cast lt)
-    rw [one, ite_eq_left (by decide), ite_eq_left ⟨enough, by omega⟩]
-
 set_option maxRecDepth 65536 in
 /-- The flag for BIP66. -/
 theorem leads_joinBip66 {post : State → Prop} (connect : Linked G.p BtcdConnectRV64.image heap)

@@ -1,4 +1,5 @@
 import BtcLean.Block.BlockHash
+import BtcLean.Consensus.Header.Version
 import BtcLean.Impl.ISA.RV64.Chain.Go.Text
 
 /-!
@@ -39,5 +40,17 @@ structure NodeAt (G : Program) (S : Given) (a : Word) (h : BlockHeader) (n : Nat
   time : readLE S.start (a + 72#64) 8 = BitVec.ofNat 64 h.time.toNat
   /-- The merkle root. -/
   root : Text G S (a + 80#64) h.merkleRoot.bytes
+
+/-- The version as a signed number. -/
+theorem version_signed (h : BlockHeader) :
+    (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat))).toInt =
+      h.signedVersion := by
+  have same : BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat) = h.version.toBitVec := by
+    apply BitVec.eq_of_toNat_eq
+    have := h.version.toNat_lt
+    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, UInt32.toNat_toBitVec]
+    omega
+  rw [same, BitVec.toInt_signExtend_of_le (by decide)]
+  rfl
 
 end BtcLean.Impl.ISA.RV64.Go

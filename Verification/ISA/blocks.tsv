@@ -865,3 +865,5 @@ BtcdConnectAMD64	btcdAMD64	ConnectBlock	github.com/btcsuite/btcd/blockchain.(*Bl
 BtcdConnectAMD64	btcdAMD64	ConnectSigCost	github.com/btcsuite/btcd/blockchain.GetSigOpCost	-	-
 BtcdConnectAMD64	btcdAMD64	ConnectP2SH	github.com/btcsuite/btcd/blockchain.CountP2SHSigOps	-	-
 BtcdConnectAMD64	btcdAMD64	SequenceLockType	-	0xa3d480	48
+BtcdFlagsRV64	btcdRV64	FlagsBlock	github.com/btcsuite/btcd/blockchain.(*BlockChain).blockScriptFlags	-	-
+BtcdFlagsRV64	btcdRV64	FlagsFastAdd	github.com/btcsuite/btcd/blockchain.(*BlockChain).canFastAdd	-	-
