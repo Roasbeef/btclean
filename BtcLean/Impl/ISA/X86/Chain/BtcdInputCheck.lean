@@ -77,7 +77,7 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have money : maxMoney = 2100000000000000 := by decide
   rw [money] at fits finish next
   obtain ⟨old, own, hundred⟩ := old
-  replace old : Shown (reads G.p) 2 (u 7 + 120#64, 2) := old
+  replace old : Shown (reads G.p) 2 (u 7 + 144#64, 2) := old
   have still := now.world.still
   unfold FoundCoin at found
   have ready' := ready

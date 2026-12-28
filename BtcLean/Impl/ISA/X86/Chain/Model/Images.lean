@@ -163,7 +163,7 @@ def updateMethod : Word × Array (BitVec 8) := (0xb04f50#64, Pinned.words [0x82d
 def numbers : Word × Array (BitVec 8) := (0xaf5e00#64, (List.replicate 2048 0#8).toArray)
 
 /-- The limits for the messages. -/
-def limits : Word × Array (BitVec 8) := (0xaf8000#64, (List.replicate 1024 0#8).toArray)
+def limits : Word × Array (BitVec 8) := (0xb062c8#64, (List.replicate 1024 0#8).toArray)
 
 /-- The variable `zeroHash`. -/
 def zeroHash : Word × Array (BitVec 8) := (0xfd60e0#64, (List.replicate 32 0#8).toArray)
@@ -457,7 +457,7 @@ private theorem numbers_own (small : bytes.size ≤ 0x100000) :
     rw [numbers, List.size_toArray, List.length_replicate]] at this
 
 private theorem limits_own (small : bytes.size ≤ 0x100000) :
-    Within (given (parts bytes)).I (0xaf8000#64, 1024) := by
+    Within (given (parts bytes)).I (0xb062c8#64, 1024) := by
   have := (item small (t := limits) (i := 26) rfl).own
   rwa [show limits.2.size = 1024 by
     rw [limits, List.size_toArray, List.length_replicate]] at this

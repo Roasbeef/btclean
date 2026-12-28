@@ -23,7 +23,7 @@ open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : CoinMapView} {r u : Nat → Word} {m start heap : Memory}
   {t : CoinTable} {n height : Nat} {p sp : Word} {cs hs ws w new : List (Word × Nat)}
-  {A : Activation} {post : State → Prop} {depth k : Nat}
+  {post : State → Prop} {depth k : Nat}
   {g₀ : Flags} {fs : Word}
 
 /-- The ranges that `AddTxOuts` writes. The caller has the stack pointer `x`. -/

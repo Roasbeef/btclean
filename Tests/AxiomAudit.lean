@@ -20332,6 +20332,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewTip
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewContains
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewNode
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewSetTip
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeLock
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeUnlock
@@ -20882,8 +20883,45 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_btcdScriptFlags
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_btcdCanFastAdd
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewNode
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_btcdScriptFlags
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_cacheLibraries
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceGet
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceDelete
+
+/-! ## Block connection in btcd on x86-64 -/
+
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_boxHash
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_callAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinAddAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinConnect
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_coinConnectAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_loadAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_fetchCoins
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_needAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_fetchInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_unspendable
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_pushOnly
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_precise
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_witnessCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_hashCount
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sigCost
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_calcLock
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_repeatNeeded
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheAdd
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheAddAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheSpend
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheSpendAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheConnectTx
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_cacheConnectAll
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.cacheProgram_runtime
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.exists_cacheLibraries
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_countSpent
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sliceDelete
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_sliceGet
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.sliceMapLibrary
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_sliceGet
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.Model.runs_sliceDelete
 
 end Tests.AxiomAudit

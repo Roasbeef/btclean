@@ -32,6 +32,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `SequenceLocks` | Core RV64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/RV64/Chain/SequenceLocks.lean) |
 | `IsBIP30Repeat` | Core RV64 | [`leads_isBip30Repeat`](../BtcLean/Impl/ISA/RV64/Chain/RepeatBlock.lean) |
 | `GetBlockScriptFlags` | Core RV64 | [`leads_blockScriptFlags`](../BtcLean/Impl/ISA/RV64/Chain/ScriptFlags.lean) |
+| `BlockChain.blockScriptFlags` | btcd x86-64 | [`leads_btcdScriptFlags`](../BtcLean/Impl/ISA/X86/Chain/BtcdScriptFlags.lean) |
 | `CScript::IsPayToScriptHash` | Core RV64 | [`leads_isPayToScriptHash`](../BtcLean/Impl/ISA/RV64/Chain/PayToScriptHash.lean) |
 | `GetScriptOp` with a data vector | Core RV64 | [`leads_readToken`](../BtcLean/Impl/ISA/RV64/Chain/ReadToken.lean) |
 | `CScript::GetSigOpCount(const CScript&)` | Core RV64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/RedeemSigOps.lean) |
@@ -386,6 +387,7 @@ state the same as on RV64.
 | `chainView.Tip` | btcd x86-64 | [`leads_viewTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
 | `chainView.FindFork` | btcd x86-64 | [`leads_viewFork`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
 | `chainView.Contains` | btcd x86-64 | [`leads_viewContains`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
+| `chainView.NodeByHeight` | btcd x86-64 | [`leads_viewNode`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewNode.lean) |
 | `chainView.SetTip` | btcd x86-64 | [`leads_viewSetTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewFill.lean) |
 | `blockIndex.LookupNode` | btcd x86-64 | [`leads_indexLookup`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
 | `blockIndex.NodeStatus` | btcd x86-64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
@@ -418,6 +420,29 @@ state the same as on RV64.
 | `CheckSerializedHeight` | btcd x86-64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdSerializedHeight.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
+| `UtxoViewpoint.addTxOut` | btcd x86-64 | [`leads_callAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinAdd.lean) |
+| `UtxoViewpoint.AddTxOuts` | btcd x86-64 | [`leads_coinAddAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinAddAll.lean) |
+| `UtxoViewpoint.connectTransaction` | btcd x86-64 | [`leads_coinConnect`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinConnect.lean) |
+| `UtxoViewpoint.connectTransactions` | btcd x86-64 | [`leads_coinConnectAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdConnectAll.lean) |
+| `UtxoViewpoint.fetchUtxosFromCache`, given the cache | btcd x86-64 | [`leads_loadAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdLoadAll.lean) |
+| `UtxoViewpoint.fetchUtxos`, given the cache | btcd x86-64 | [`leads_fetchCoins`](../BtcLean/Impl/ISA/X86/Chain/BtcdFetchCoins.lean) |
+| `UtxoViewpoint.findInputsToFetch` | btcd x86-64 | [`leads_needAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdNeedAll.lean) |
+| `UtxoViewpoint.fetchInputUtxos`, given the cache | btcd x86-64 | [`leads_fetchInputs`](../BtcLean/Impl/ISA/X86/Chain/BtcdFetchInputs.lean) |
+| `CheckTransactionInputs` | btcd x86-64 | [`leads_checkInputs`](../BtcLean/Impl/ISA/X86/Chain/BtcdInputAll.lean) |
+| `CountP2SHSigOps` | btcd x86-64 | [`leads_hashCount`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashAll.lean) |
+| `GetSigOpCost` | btcd x86-64 | [`leads_sigCost`](../BtcLean/Impl/ISA/X86/Chain/BtcdSigCost.lean) |
+| `calcSequenceLock` for a transaction in a block | btcd x86-64 | [`leads_calcLock`](../BtcLean/Impl/ISA/X86/Chain/BtcdSequenceAll.lean) |
+| `checkBIP0030` | btcd x86-64 | [`leads_repeatAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatAll.lean) |
+| `bip0030CheckNeeded` | btcd x86-64 | [`leads_repeatNeeded`](../BtcLean/Impl/ISA/X86/Chain/BtcdRepeatNeeded.lean) |
+| `utxoCache.addTxOut` | btcd x86-64 | [`leads_cacheAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAdd.lean) |
+| `utxoCache.addTxOuts` | btcd x86-64 | [`leads_cacheAddAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheAddAll.lean) |
+| `utxoCache.addTxIn` | btcd x86-64 | [`leads_cacheSpend`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheSpend.lean) |
+| `utxoCache.addTxIns` | btcd x86-64 | [`leads_cacheSpendAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheSpendAll.lean) |
+| `utxoCache.connectTransaction` | btcd x86-64 | [`leads_cacheConnectTx`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheConnectTx.lean) |
+| `utxoCache.connectTransactions` | btcd x86-64 | [`leads_cacheConnectAll`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheConnectAll.lean) |
+| `countSpentOutputs` | btcd x86-64 | [`leads_countSpent`](../BtcLean/Impl/ISA/X86/Chain/BtcdCacheCountSpent.lean) |
+| `mapSlice.get` | btcd x86-64 | [`leads_sliceGet`](../BtcLean/Impl/ISA/X86/Chain/BtcdSliceGet.lean) |
+| `mapSlice.delete` | btcd x86-64 | [`leads_sliceDelete`](../BtcLean/Impl/ISA/X86/Chain/BtcdSliceDelete.lean) |
 
 ## The rule
 
@@ -945,6 +970,12 @@ as `Fresh G.base m heap [] range`.
 `xgo_run` also runs loops with a fixed number of rounds.
 [`BtcdHashToBig`](../BtcLean/Impl/ISA/X86/Chain/BtcdHashToBig.lean) is a short
 example with such a loop, two calls and a write barrier.
+
+The functions for btcd's coins also call the maps, the map slice of the coin cache,
+`fetchEntries` and the functions for errors.
+[`CacheProgram`](../BtcLean/Impl/ISA/X86/Chain/Model/CacheProgram.lean) adds models of
+them to the library, and `exists_cacheLibraries` shows that one program meets all these
+contracts at once. Its `fetchEntries` has an empty database.
 
 [`X86/Chain/Model`](../BtcLean/Impl/ISA/X86/Chain/Model/Library.lean) is the simple
 program for this machine. It has the functions that the theorems about headers and

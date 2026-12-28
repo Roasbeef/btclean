@@ -29,13 +29,7 @@ open Wide
 abbrev coinMapType : Word := 0xa0f4a0#64
 
 /-- The functions for these maps. -/
-structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop where
-  /-- More keys take more memory. -/
-  mono : Monotone V.total
-  /-- The number of keys is a bound. -/
-  more : ∀ {m p ms f n n'}, V.holds m p ms f n → n ≤ n' → V.holds m p ms f n'
-  /-- Only the ranges of the map matter. -/
-  same : ∀ {m m' p ms f n}, V.holds m p ms f n → (∀ s ∈ ms, Same s m m') → V.holds m' p ms f n
+structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapRules V where
   /-- `mapaccess1` returns the address of the value of the key at RCX. The value is zero if
   the map at RBX does not have the key. -/
   find : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word)
