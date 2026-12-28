@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedWrite
-import BtcLean.Impl.ISA.X86.Chain.BtcdNeedAdd
+import BtcLean.Impl.ISA.X86.Chain.NeedLoop
+import BtcLean.Impl.ISA.X86.Chain.NeedSlice
 
 /-!
   # Appending an outpoint in btcd's findInputsToFetch on x86-64
@@ -18,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {u : Nat → Word}
-  {n height cost cost' D : Nat} {p a v b d z : Word} {bs : List Word} {txs : List Tx}
+  {n cost cost' D : Nat} {p a v b d z : Word} {bs : List Word} {txs : List Tx}
   {hs hs₀ ms new ws : List (Word × Nat)} {depth k cap room i j count : Nat} {t : CoinTable}
   {l : List OutPoint} {pos : Hash256 → Option Nat} {r : Nat → Word} {m start : Memory}
   {o : OutPoint} {g : Flags} {fs : Word}
@@ -31,7 +32,7 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
     (mid : Midway G 600 u start r m)
     (state : NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new k p bs txs hs₀ hs ms
       [(d, 36 * room)] n t pos txs.length m)
-    (kept : NeedKept u v b a height txs.length cap p m)
+    (kept : NeedKept u v b a txs.length cap p m)
     (list : NeedAt G.base ⟨u 4, ws, cost', start⟩ d room l m)
     (loop : NeedLoop (u 4) a z txs.length i count j m) (more : l.length < room)
     (tmp : keyAt m (u 4 + 18446744073709551084#64) 36 = spendKey o) (at0 : r 0 = d)
@@ -39,20 +40,20 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
     (next : ∀ q g heap new,
       NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new k p bs txs hs₀ hs ms
         [(d, 36 * room)] n t pos txs.length heap →
-      Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
+      Midway G 600 u start q heap → NeedKept u v b a txs.length cap p heap →
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room (l ++ [o]) heap →
       NeedLoop (u 4) a z txs.length i count j heap → q 0 = d →
       q 3 = BitVec.ofNat 64 (l ++ [o]).length → q 1 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x7c8207#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c8393#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8203#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c834c#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, other, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state
-  obtain ⟨saved₁, saved₂, list', count', room', map', at_⟩ := kept
+  obtain ⟨saved₁, saved₂, list', count', room', map'⟩ := kept
   obtain ⟨most, index, place, inputs, number, cell⟩ := loop
   delta needWrites needHolds at *
   have ready' := ready
   xgo_resume 600
-  xgo_run 836
+  xgo_run 765
   rw [outpoint_before]
   have hold : Away (d, 36 * room) _ := other.away _ (.head _)
   have part := outpoint_part d more list.small
@@ -62,14 +63,14 @@ theorem leads_needWrite {post : State → Prop} (lib : CoinRuntime G V)
   have free : Away (y, 36) [(u 4 + 18446744073709551008#64, 184),
       (u 4 + 18446744073709551520#64, 40), (u 4 + 18446744073709551608#64, 8), (u 4 + 8#64, 16),
       (u 4, 8), (v, 8), (b + 64#64, 4)] := fun s mem => apart_parts (hold s mem) part .refl
-  xgo_run 423
+  xgo_run 419
   refine leads_name (fun last => CoinCode G last ∧ Changes [(y, 36)] m last ∧
     Copy m last y (u 4 + 18446744073709551084#64) 36) ⟨⟨sigs, scripts, merkle, sizes, code⟩,
       by region, by copy_halves 9⟩ ?_
   clear sigs scripts merkle sizes code
   intro last ⟨code, stores, copy⟩
-  have slots : NeedKept u v b a height txs.length cap p last := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
+  have slots : NeedKept u v b a txs.length cap p last := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
   have loops : NeedLoop (u 4) a z txs.length i count j last := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
   have back' : readLE last (u 4) 8 = readLE start (u 4) 8 := by simp only [readMemory]

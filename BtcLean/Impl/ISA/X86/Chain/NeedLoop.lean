@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedAdd
 import BtcLean.Impl.ISA.X86.Chain.BtcdNeedPlaces
 
 /-!

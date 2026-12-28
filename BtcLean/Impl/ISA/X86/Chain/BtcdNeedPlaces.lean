@@ -19,11 +19,11 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {u : Nat → Word}
-  {n height cost cost' D : Nat} {p a v b : Word} {bs : List Word} {txs : List Tx}
+  {n cost cost' D : Nat} {p a v b : Word} {bs : List Word} {txs : List Tx}
   {hs₀ ws : List (Word × Nat)} {depth k cap : Nat} {t : CoinTable} {start : Memory} {fs : Word}
 
 /-- What the function keeps on its stack. -/
-structure NeedKept (u : Nat → Word) (v b a : Word) (height len cap : Nat) (p : Word)
+structure NeedKept (u : Nat → Word) (v b a : Word) (len cap : Nat) (p : Word)
     (m : Memory) : Prop where
   /-- The view. -/
   view : readLE m (u 4 + 8#64) 8 = v
@@ -37,8 +37,6 @@ structure NeedKept (u : Nat → Word) (v b a : Word) (height len cap : Nat) (p :
   room : readLE m (u 4 + 18446744073709551128#64) 8 = BitVec.ofNat 64 cap
   /-- The map of the view. -/
   map : readLE m v 8 = p
-  /-- The height of the block. -/
-  at_ : readLE m (b + 64#64) 4 = BitVec.ofNat 64 height
 
 /-- Storing the positions takes at most this much from the heap. -/
 def placesCost (G : Program) (M : PlaceView) (N : Nat) : List Tx → Nat
@@ -60,13 +58,13 @@ theorem leads_needPlaces {post : State → Prop}
       i + j = txs.length →
     NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new
       (k + placesCost G M txs.length (txs.drop i)) p bs txs hs₀ hs ms [] n t f i heap →
-    Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
+    Midway G 600 u start q heap → NeedKept u v b a txs.length cap p heap →
     q 0 = a → q 2 = BitVec.ofNat 64 i → q 3 = BitVec.ofNat 64 txs.length →
     q 1 = BitVec.ofNat 64 cap →
     (∀ q g heap hs ms new,
       NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new k p bs txs hs₀ hs ms [] n t
         (placeAll (txs.zipIdx.drop i) f) txs.length heap →
-      Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
+      Midway G 600 u start q heap → NeedKept u v b a txs.length cap p heap →
       q 3 = BitVec.ofNat 64 txs.length →
       Leads G.p G.lib ⟨0x7c8171#64, q, g, heap, fs⟩ post) →
     Leads G.p G.lib ⟨0x7c816c#64, q, g, heap, fs⟩ post := by
@@ -89,7 +87,7 @@ theorem leads_needPlaces {post : State → Prop}
       ⟨f, map, at_f⟩, fresh⟩ := state
     obtain ⟨shown, own', box⟩ := rows.at_ lt
     replace shown : Shown (reads G.p) 8 _ := shown
-    obtain ⟨saved₁, saved₂, list, count, room, map', at_⟩ := kept
+    obtain ⟨saved₁, saved₂, list, count, room, map'⟩ := kept
     delta needWrites needHolds at *
     have ready' := ready
     xgo_resume 600
@@ -123,9 +121,9 @@ theorem leads_needPlaces {post : State → Prop}
         have store : Changes [(z 0, 8)] last
           (Btcd.RiscV.storeLE 8 last (z 0) (BitVec.ofNat 64 i)) := by region
         have kept := pools.same (by region) store
-        have slots : NeedKept u v b a height txs.length cap p
+        have slots : NeedKept u v b a txs.length cap p
             (Btcd.RiscV.storeLE 8 last (z 0) (BitVec.ofNat 64 i)) := by
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
         have value' : readLE (Btcd.RiscV.storeLE 8 last (z 0) (BitVec.ofNat 64 i)) (z 0) 8 =
             BitVec.ofNat 64 i := by simp only [readMemory]
         have back' : readLE (Btcd.RiscV.storeLE 8 last (z 0) (BitVec.ofNat 64 i)) (u 4) 8 =

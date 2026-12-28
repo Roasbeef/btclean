@@ -16,7 +16,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {u : Nat → Word}
-  {n height cost cost' D : Nat} {p a v b d y z : Word} {bs : List Word} {txs : List Tx}
+  {n cost cost' D : Nat} {p a v b d y z : Word} {bs : List Word} {txs : List Tx}
   {hs hs₀ ms new ws : List (Word × Nat)} {depth k cap room i j count : Nat} {t : CoinTable}
   {l : List OutPoint} {pos : Hash256 → Option Nat} {r : Nat → Word} {m start : Memory}
   {s : SegwitInput} {g : Flags} {fs : Word}
@@ -30,7 +30,7 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
     (mid : Midway G 600 u start r m)
     (state : NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new (k + e) p bs txs hs₀ hs
       ms [(d, 36 * room)] n t pos txs.length m)
-    (kept : NeedKept u v b a height txs.length cap p m)
+    (kept : NeedKept u v b a txs.length cap p m)
     (list : NeedAt G.base ⟨u 4, ws, cost', start⟩ d room l m)
     (loop : NeedLoop (u 4) a z txs.length i count j m)
     (slice : NeedSlice (u 4) d room l.length m) (few : l.length + 1 < 2 ^ 24)
@@ -40,17 +40,17 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
     (next : ∀ q g heap d room new,
       NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new k p bs txs hs₀ hs ms
         [(d, 36 * room)] n t pos txs.length heap →
-      Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
+      Midway G 600 u start q heap → NeedKept u v b a txs.length cap p heap →
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room
         (if (t s.input.prevout).isSome then l else l ++ [s.input.prevout]) heap →
       NeedLoop (u 4) a z txs.length i count j heap → q 0 = d →
       q 3 = BitVec.ofNat 64
         (if (t s.input.prevout).isSome then l else l ++ [s.input.prevout]).length →
-      q 1 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x7c8207#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c82f5#64, r, g, m, fs⟩ post := by
+      q 1 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x7c8203#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c82ae#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, other, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state
-  obtain ⟨saved₁, saved₂, list', count', room', map', at_b⟩ := kept
+  obtain ⟨saved₁, saved₂, list', count', room', map'⟩ := kept
   obtain ⟨most, index, place, inputs, number, cell⟩ := loop
   obtain ⟨data, len, cap'⟩ := slice
   delta needWrites needHolds at *
@@ -83,26 +83,26 @@ theorem leads_needPush {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
     | true =>
       simp only [some, ite_true] at answer next ⊢
       rw [answer, ite_eq_right (by decide)]
-      xgo_run 423
+      xgo_run 419
       refine next _ _ heap d room new ⟨⟨sigs, scripts, merkle, sizes, code⟩,
         now.cheaper (Nat.le_add_right _ _), pool, others.split.1, others.split.2, far, off, coins,
-        ⟨f, map, at_f⟩, fresh⟩ (by xgo_midway) ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ list
+        ⟨f, map, at_f⟩, fresh⟩ (by xgo_midway) ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ list
         ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ?_ ?_ ?_
       all_goals first | simp only [readMemory] | simp only [↓readPut]
     | false =>
       simp only [some, Bool.false_eq_true, ite_false] at answer next ⊢
       rw [answer, ite_eq_left rfl]
-      xgo_run 763
+      xgo_run 692
       have key := input.key still
       refine leads_name (fun mid => CoinCode G mid ∧
         Changes [(u 4 + 18446744073709551008#64, 184)] heap mid ∧
         Copy heap mid (u 4 + 18446744073709551084#64) y 36 ∧
-        NeedKept u v b a height txs.length cap p mid ∧
+        NeedKept u v b a txs.length cap p mid ∧
         NeedLoop (u 4) a z txs.length i count j mid ∧ NeedSlice (u 4) d room l.length mid ∧
         readLE mid (u 4) 8 = readLE start (u 4) 8 ∧
         readLE mid (u 4 + 18446744073709551608#64) 8 = u 5)
         ⟨⟨sigs, scripts, merkle, sizes, code⟩, by region, by copy_halves 9,
-          ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩ ?named
+          ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩ ?named
       case named =>
         clear sigs scripts merkle sizes code
         intro mid ⟨code, stores, copy, kept, loop, slice, back, saved⟩

@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
 
 variable {G : Program} {S : Given} {V : CoinMapView} {M : PlaceView} {u : Nat → Word}
-  {n height cost cost' D : Nat} {p a v b d z : Word} {bs : List Word} {txs : List Tx}
+  {n cost cost' D : Nat} {p a v b d z : Word} {bs : List Word} {txs : List Tx}
   {hs hs₀ ms new ws : List (Word × Nat)} {depth k cap room i j count : Nat} {t : CoinTable}
   {l : List OutPoint} {pos : Hash256 → Option Nat} {r : Nat → Word} {m start : Memory}
   {o : OutPoint} {g : Flags} {fs : Word}
@@ -32,7 +32,7 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     (mid : Midway G 600 u start r m)
     (state : NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new (k + e) p bs txs hs₀ hs
       ms [(d, 36 * room)] n t pos txs.length m)
-    (kept : NeedKept u v b a height txs.length cap p m)
+    (kept : NeedKept u v b a txs.length cap p m)
     (list : NeedAt G.base ⟨u 4, ws, cost', start⟩ d room l m)
     (loop : NeedLoop (u 4) a z txs.length i count j m)
     (slice : NeedSlice (u 4) d room l.length m) (few : l.length + 1 < 2 ^ 24)
@@ -41,17 +41,17 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     (next : ∀ q g heap d room new,
       NeedState G S V M ⟨u 4, ws, cost', start⟩ (u 4) v b depth new k p bs txs hs₀ hs ms
         [(d, 36 * room)] n t pos txs.length heap →
-      Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
+      Midway G 600 u start q heap → NeedKept u v b a txs.length cap p heap →
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room (l ++ [o]) heap →
       NeedLoop (u 4) a z txs.length i count j heap → q 0 = d →
       q 3 = BitVec.ofNat 64 (l ++ [o]).length → q 1 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x7c8207#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c835b#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8203#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c8314#64, r, g, m, fs⟩ post := by
   have whole := state
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, other, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state
   have kept' := kept
-  obtain ⟨saved₁, saved₂, list', count', room', map', at_b⟩ := kept
+  obtain ⟨saved₁, saved₂, list', count', room', map'⟩ := kept
   have loop' := loop
   obtain ⟨most, index, place, inputs, number, cell⟩ := loop
   obtain ⟨data, len, cap'⟩ := slice
@@ -68,7 +68,7 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     omega
   by_cases more : l.length < room
   · rw [ite_eq_right (full.not.mpr (by omega))]
-    xgo_run 819
+    xgo_run 748
     refine leads_needWrite lib places ready' big (by xgo_midway) { whole with
       now := whole.now.cheaper (Nat.le_add_right _ _) } kept' list loop' more tmp ?_ ?_ ?_
       fun q g heap new => next q g heap d room new
@@ -104,8 +104,8 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     replace pools := pools.cons_stores was able (by region) made
     replace cells : Owned (reads G.p) (writes G.p) 4 _ := cells
     have same := bytes
-    have kept : NeedKept u v b a height txs.length cap p heap := by
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
+    have kept : NeedKept u v b a txs.length cap p heap := by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
     have loop : NeedLoop (u 4) a z txs.length i count j heap := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [readMemory]
     have tmp' : keyAt heap (u 4 + 18446744073709551084#64) 36 = spendKey o := by
