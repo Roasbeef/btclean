@@ -20423,6 +20423,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_reorganize
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_connectBest
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_bestCheck
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_joinWhole
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockAccept
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderPass.rule
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderRefusal.reason
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.NodeOutcome.choice

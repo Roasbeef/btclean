@@ -7,7 +7,9 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldStart
 
   Checked claims:
   * `leads_blockAccept`: the whole function. It refuses the block, or the block joins the index
-    and the best chain is the first choice again.
+    and the best chain is the first choice again. The premise `connects` says that
+    checkConnectBlock accepts all blocks of the new chain if this chain has more work than the
+    best one.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -55,6 +57,8 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
     (few : bs.length + 1 < 2 ^ 27) (few' : c.chain.length < 2 ^ 27)
     (taken : LockAt m (b + 124#64) 1#64 0xc0000000#64 0#64) (a₀ : u 10 = b) (a₁ : u 11 = x)
     (slow : BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)) &&& 1#64 = 0#64)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : ∀ j ≤ c.count + 2 * B.size,
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost) :
     Leads G.p G.lib ⟨btcdRV64BlockAcceptBase, u, m⟩ (Returned G ⟨btcdRV64BlockAcceptBase, u, m⟩
@@ -103,6 +107,6 @@ theorem leads_blockAccept (libs : BestLibs G V C b g w) (given : BestGiven G V S
     (by omega) (by omega) rfl run store' (fun r mem => grants r (List.mem_append_right _ mem))
     (fun r mem => List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ mem)))
     frame (eq ▸ spill) lock cell state parent context word word' block lends caches cells shown
-    first few few' taken a₀ a₁ slow low top rfl thread link cheap
+    first few few' taken a₀ a₁ slow low top rfl thread link connects cheap
 
 end BtcLean.Impl.ISA.RV64.Chain

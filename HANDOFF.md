@@ -18,11 +18,12 @@ The pin is btcd `45552f56` with Go 1.26.12.
 | `verifyReorganizationValidity` | `leads_verify` in `BtcdVerifyWhole.lean` |
 | `reorganizeChain` | `leads_reorganize` in `BtcdSwitchWhole.lean` |
 | `connectBestChain`, if the blocks of the chosen chain connect | `leads_connectBest` in `BtcdConnectWhole.lean` |
+| `maybeAcceptBlock`, with the same condition | `leads_blockAccept` in `BtcdBlockAccept.lean` |
 
 `Model/RunsContext.lean` and `Model/RunsHeaderChoice.lean` show that the conditions of the
-header theorems can hold. The other three have no such model on the new pin yet.
+header theorems can hold. The other theorems have no such model on the new pin yet.
 
-`leads_connectBest` has the premise `connects`: if the chain of the new block has more work than
+`leads_connectBest` and `leads_blockAccept` have the premise `connects`: if the chain of the new block has more work than
 the best one, then `checkConnectBlock` accepts all of its blocks. If it refuses one, then btcd
 now calls `resetBestHeaderIfInvalid`, which has no proof. `leads_bestCheck` in
 `BtcdConnectCheck.lean` goes up to this call for a block on top of the best chain.
@@ -30,7 +31,7 @@ now calls `resetBestHeaderIfInvalid`, which has no proof. `leads_bestCheck` in
 ## Proved on the old pin only
 
 The old pin is btcd `4024e569`. Commit `971d0d01a` is the last one with these proofs intact:
-`leads_blockAccept`, `leads_processBlock` (if no orphan waits for the
+`leads_processBlock` (if no orphan waits for the
 block), `leads_orphans`, and the models `runs_connectBest`, `runs_blockAccept` and
 `runs_processBlock`.
 
@@ -39,12 +40,11 @@ block), `leads_orphans`, and the models `runs_connectBest`, `runs_blockAccept` a
 `Unfinished.lean` imports the modules that wait for the new pin. `BtcLean.lean` does not
 import them and `Tests/AxiomAudit.lean` does not list their theorems. To see what is left, run
 `lake build BtcLean.Impl.ISA.RV64.Chain.Unfinished`. When a module builds, move its import
-back to `BtcLean.lean`. The audit lines to restore are the three models above and
-`leads_joinWhole`, `leads_blockAccept`, `leads_processBlock` and `leads_orphans`.
+back to `BtcLean.lean`. The audit lines to restore are the three models above,
+`leads_processBlock` and `leads_orphans`.
 
 | Module | What is left |
 | --- | --- |
-| `BtcdJoinNode` | `maybeAcceptBlock` on the new pin. A type mismatch at line 133. |
 | `BtcdOrphansNone`, `BtcdOrphan*` | `processOrphans` has a new loop, see below. The frame grew from `0xe0` to `0xf8` bytes. |
 | `ProcessParts`, `ProcessExit`, `BtcdProcess*` | `ProcessBlock`: new offsets, `canFastAdd` runs only with `BFFastAdd`, and the time check against a checkpoint has changed. |
 | `Model/JoinGiven` | The model needs the pointer to the chain parameters and a nil signet challenge. |
@@ -60,9 +60,8 @@ What changed in btcd:
 
 ## Next steps
 
-1. Pass the premise `connects` on from `HoldBest` through `BtcdJoinRest`, `BtcdJoinEnd`,
-   `BtcdJoinWhole` and `BtcdBlockAccept`, then through `ProcessBlock`.
-2. `BtcdJoinNode`, `processOrphans` with the new loop, and `ProcessBlock`.
+1. `ProcessBlock` with the new offsets and the premise `connects`.
+2. `processOrphans` with the new loop.
 3. Join `leads_orphans` into `leads_processBlock`, with a model.
 4. Merge `wip/project-thread-r1lk21`. It conflicts in `Model/CoinProgram`, `Model/Images`,
    `Model/Library`, `Model/Logging`, `Model/Sets` and `docs/block-validation.md`: both sides

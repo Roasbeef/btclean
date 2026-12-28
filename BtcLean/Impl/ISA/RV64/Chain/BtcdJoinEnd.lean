@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldNext
   # The return of btcd's maybeAcceptBlock for a new block
 
   Checked claims:
-  * `leads_joinEnd`: from the entry of the block in the index to the return.
+  * `leads_joinEnd`: from the entry of the block in the index to the return. The blocks must
+    connect if the new chain has more work than the best one.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -56,6 +57,8 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 144#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : joinRestCost G V C c'.count (B :: bs) c.chain ≤ e) (even : back'.toNat % 2 = 0)
     (link : u 1 = back') (top : u 2 = H.sp + 136#64) (entry : u 2 = H.entry.base)
     (thread : u 27 = G.thread) (loaded : c'.count ≤ c.count + 2 * B.size) (size : k' ≤ k + 1) :
@@ -77,7 +80,8 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
   refine (leads_joinRest (H := ⟨A, old, ms', base, H.b, H.i, H.v, H.sp⟩) libs
     (given.more more) code parts deep deep' split run slots even frame spill
     node choice' grown settled block few few' shown (more.within ownBlock) (data ▸ shown')
-    (data ▸ more.text previous) slow lock taken cheap).mono fun o back => ?_
+    (data ▸ more.text previous) slow lock taken
+    (chain ▸ connects) cheap).mono fun o back => ?_
   obtain ⟨here, top', thread', taken, s₂, t₂, W₂, c₂, q₂, run, out, clean, few₂⟩ := back
   have still := run.now.world.still
   have last := inputs.last still

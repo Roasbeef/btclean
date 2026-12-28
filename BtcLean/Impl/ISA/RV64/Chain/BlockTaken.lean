@@ -49,8 +49,8 @@ structure BlockTaken (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   block : c'.blocks x B (bs.length + 1)
   /-- The best chain stays the same, or the new block is its last one. -/
   chain : c'.chain = c.chain ∨ c'.chain = B :: bs
-  /-- The function returns an error only if it refuses a block of the new chain. -/
-  answer : q 11 = 0#64 ∨ q 11 = ruleErrorTable ∧ Refuted C (B :: bs)
+  /-- The function returns no error. -/
+  answer : q 11 = 0#64
   /-- The function has loaded at most this many blocks and coins. -/
   count : c'.count ≤ chosenCount C (c.count + 2 * B.size) (B :: bs) c.chain + B.size
   /-- The index has at most one more node. -/

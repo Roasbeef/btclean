@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinStart
 
   Checked claims:
   * `leads_joinWhole`: the function from its entry to its return, for a run whose storage is
-    known.
+    known. If the block passes the checks and its chain has more work than the best one, then the
+    blocks of this chain must connect.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -64,6 +65,8 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
     (bound : (readLE S.start (G.thread + 16#64) 8).toNat < (H.sp + 128#64).toNat)
     (top : u 2 = H.sp + 136#64) (entry : u 2 = H.entry.base) (thread : u 27 = G.thread)
     (even : (u 1).toNat % 2 = 0)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : ∀ j ≤ c.count + 2 * B.size, joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ e) :
     Leads G.p G.lib ⟨btcdRV64BlockAcceptBase, u, H.entry.mem⟩
       (Returned G ⟨btcdRV64BlockAcceptBase, u, H.entry.mem⟩ H.entry.writes H.entry.cost
@@ -151,7 +154,7 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
           parent same passes block.fresh nodes state.own maps' slots node rfl state.settled rfl
           (fun _ _ _ => Or.inl) (Or.inr ⟨rfl, rfl, tall.symm⟩) few few'
           (shown_prefix box.shown (by omega) rfl) box.own shown
-          box.msg.header.previous slow frame spill lock taken ?_ even rfl top entry
+          box.msg.header.previous slow frame spill lock taken connects ?_ even rfl top entry
           thread le le_rfl).mono fun o back =>
             back.imp fun q heap result => ⟨result.1, .inr result.2⟩
       have := cheap i le
@@ -169,7 +172,7 @@ theorem leads_joinWhole (libs : BestLibs G V C H.b g w) (given : BestGiven G V S
           (base ▸ state.nodes) state.own maps slots node rfl state.settled rfl
           (fun _ _ _ => Or.inl) (Or.inr ⟨rfl, rfl, tall.symm⟩) few few'
           (shown_prefix box.shown (by omega) rfl) box.own shown box.msg.header.previous slow
-          frame spill lock taken ?_ even rfl top entry
+          frame spill lock taken connects ?_ even rfl top entry
           thread le (Nat.le_succ _)).mono fun o back =>
             back.imp fun q heap result => ⟨result.1, .inr result.2⟩
       have := cheap i le

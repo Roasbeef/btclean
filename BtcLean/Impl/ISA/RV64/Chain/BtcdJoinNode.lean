@@ -21,8 +21,6 @@ import BtcLean.Impl.ISA.RV64.Chain.JoinSlots
 
   Checked claims:
   * `leads_joinNode`: this part of the function.
-
-  Unfinished: the proof is for the previous btcd pin.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -101,7 +99,7 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     q₁ 10 := by simp only [readMemory]
   replace run := run.scratch lib coins (m' := Btcd.RiscV.storeLE 1 heap (q₁ 10 + 112#64) 17#64)
     (q' := Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put q₂ 11 (q₁ 10)) 10 H.i) 5
-      H.b) 1 3040544#64) (by hold_side) (by hold_side) (by hold_side)
+      H.b) 1 0x2dc0e8#64) (by hold_side) (by hold_side) (by hold_side)
   have still₂ := run.now.world.still
   have kept : ∀ r ∈ ms, r ∈ H.kept := fun r mem => (grants r mem).1
   have nodes := lib.nodes_same nodes fun r mem => same_all (same_all quiet₀ quiet)
