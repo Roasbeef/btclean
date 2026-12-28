@@ -100,7 +100,8 @@ theorem leads_newList (calls : DriveCalls p lib H P M verdict)
     (both (A := fun x => H.Owned m2 x.1 x.2) usedB (used_part used2 headPart))
   have same3 : Frozen p m2 out := changes_frozen st3
     (both (A := fun x => Span p.writable x.1 x.2) own.write headOwn.write)
-  have whole : Since H [] [(r 2 - 2098160#64, 2097152), (r 2 - 752#64, 24)] (units 24) heap out := by
+  have whole : Since H [] [(r 2 - 2098160#64, 2097152), (r 2 - 752#64, 24)] (units 24) heap
+      out := by
     refine Since.less (c := 0 + units 24 + 0) (.trans (.trans (first.parts ?_) (.grant grant)
       (by simp) ?_) third (by simp) (both (A := fun x => (∃ y ∈ _, Part x y) ∨ Unused H heap x)
         (.inr fresh) (.inl ⟨_, .tail _ (.head _), .refl⟩))) (by omega)
@@ -122,7 +123,7 @@ theorem leads_newList (calls : DriveCalls p lib H P M verdict)
     (o := Btcd.RiscV.put (Btcd.RiscV.put q2 20 b) 19 (b + 24#64)) whole same (by
       simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, exists_eq_or_imp, exists_eq_left]
-      exact ⟨.inl .refl, .inr (.inr (by region))⟩)
+      exact ⟨.inl .refl, .inr (.inr (.inr (.inr (.inr (by region)))))⟩)
     (by simp [Btcd.RiscV.put_apply, top2]) (saves 18 (by decide)) (saves 21 (by decide))
     (saves 25 (by decide)) (by rw [saves 22 (by decide)]; exact before.down.1.cached)
   refine next _ out b run' saves (by simp [Btcd.RiscV.put_apply])

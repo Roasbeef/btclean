@@ -34,22 +34,25 @@ yet.
 | `DriveReports` | `leads_reportRecords`: the calls of `BlockConnected` for each record (586 to 634) |
 | `DriveWipe` | `leads_wipeRecords`: the release when the inner loop stops early (1058 to 1076) |
 | `DriveFail` | `leads_failRecords`: the release after an error of the step (2004 to 2022) |
-| `DriveRun` | what both loops keep, and `DriveRun.since` for steps inside the function |
+| `DriveRun` | what both loops keep, with `DriveRun.since` for steps inside the function and `DriveRun.call` for calls |
 | `DriveList` | `leads_newList`: the start of an inner round (350 to 388) |
+| `DriveSearch` | `leads_search`: the search for a candidate and the test for the tip (388 to 418, or out at 1054) |
 
-`lake build BtcLean.Impl.ISA.RV64.Chain.Drive.DriveReports BtcLean.Impl.ISA.RV64.Chain.Drive.DriveFail BtcLean.Impl.ISA.RV64.Chain.Drive.DriveList`
-checks all of them and passes without warnings. `lake lint`, the module audit and `Tests/AxiomAudit.lean` do not cover them yet.
+These four targets cover all of them, and `lake build` accepts them without warnings:
+`DriveReports`, `DriveFail`, `DriveList` and `DriveSearch`, each with the prefix
+`BtcLean.Impl.ISA.RV64.Chain.Drive.` in front. `lake lint`, the module audit and
+`Tests/AxiomAudit.lean` do not cover them yet.
 
 ## Next
 
 The function starts at `0x2ec29c`. Offsets are from there, in bytes.
 
-1. A lemma like `DriveRun.since` for a call that changes the state of the node, from
-   `DriveStayed` and `Grows`. The search and the step need it.
-2. The rest of an inner round, from 388: the search if S6 is zero, the test for the tip, the step,
-   `leads_reportRecords`, then `leads_dropRecords` or `leads_wipeRecords`, the `delete` of the list
-   and the comparison with the first tip. Then induction on `DriveModel.rank`, which falls in each
-   step.
+1. The step, from 418 to 542: the comparison of the two hashes if the caller has a block, the call
+   of the step, the flag for a failed block, the new tip, and the empty record at the end of the
+   list. After an error of the step, `leads_failRecords` and the `delete` at 2022.
+2. The rest of an inner round: `leads_reportRecords`, then `leads_dropRecords` or
+   `leads_wipeRecords`, the `delete` of the list and the comparison with the first tip. Then
+   induction on `DriveModel.rank`, which falls in each step.
 3. The code after the inner loop (738 to 920) with the reports, and the outer loop from 200. Its
    rank falls too, since each round that goes on has made a step.
 4. The entry (0 to 198) and the return (from 1114).

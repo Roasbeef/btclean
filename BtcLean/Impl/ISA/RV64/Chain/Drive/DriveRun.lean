@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeaderTable.TableAt
   Checked claims:
   * `DriveRun.since`: the facts stay when the program changes the scratch part of its frame, the
     stack below it, or blocks that were not in use.
+  * `DriveRun.call`: the facts stay after a call, also when the node has a new state.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -23,8 +24,8 @@ open CoreSpend (Data heapLibrary)
 open Wide
 
 variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {σ : Type} {P : DrivePlace}
-  {M : DriveModel σ} {cell verdict : Word} {s t : σ} {cs : List Word} {r q o : Nat → Word}
-  {m heap out : Memory} {S : List (Word × Nat)} {c : Nat}
+  {M : DriveModel σ} {cell verdict : Word} {s t z : σ} {r q o : Nat → Word} {m heap out : Memory}
+  {S gone extra : List (Word × Nat)} {c : Nat}
 
 /-- The stack of the function and of the functions that it calls. -/
 abbrev driveWhole (r : Nat → Word) : Word × Nat := (r 2 - 2098160#64, 2098160)
@@ -36,10 +37,11 @@ def DriveSpills (r : Nat → Word) (verdict : Word) (heap : Memory) : Prop :=
     readLE heap (r 2 - 960#64) 8 = r 2 - 905#64 ∧ readLE heap (r 2 - 952#64) 8 = r 2 - 784#64 ∧
       readLE heap (r 2 - 936#64) 8 = r 2 - 912#64
 
-/-- The ranges that a round of a loop may write: the stack below the frame and the middle part of
-the frame. -/
+/-- The ranges that a round of a loop may write: the stack below the frame, the words that the
+loops update and the middle part of the frame. -/
 def driveScratch (r : Nat → Word) : List (Word × Nat) :=
-  [(r 2 - 2098160#64, 2097152), (r 2 - 912#64, 16), (r 2 - 880#64, 760)]
+  [(r 2 - 2098160#64, 2097152), (r 2 - 992#64, 8), (r 2 - 976#64, 8), (r 2 - 944#64, 8),
+    (r 2 - 928#64, 32), (r 2 - 880#64, 760)]
 
 /-- The facts of both loops. The function was called with the registers `r` and the memory `m`
 in the state `s`. Now the registers are `q`, the memory is `heap` and the state is `t`. -/
@@ -87,7 +89,7 @@ theorem DriveRun.since (h : DriveRun p lib H P M verdict cell r m s q heap t)
     DriveRun p lib H P M verdict cell r m s o out t := by
   have small : ∀ y ∈ driveScratch r, Part y (driveWhole r) := by
     simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨by region, by region, by region⟩
+    exact ⟨by region, by region, by region, by region, by region, by region⟩
   have still (a : Word) (n : Nat) (part : Part (a, n) (driveWhole r))
       (gap : ∀ y ∈ driveScratch r, Apart y (a, n)) : Copy heap out a a n :=
     step.copy (used_part h.used part) fun x mem =>
@@ -95,10 +97,16 @@ theorem DriveRun.since (h : DriveRun p lib H P M verdict cell r m s q heap t)
       (gap y other).mono part
   have high : Copy heap out (r 2 - 120#64) (r 2 - 120#64) 120 := still _ _ (by region) (by
     simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨by region, by region, by region⟩)
-  have low : Copy heap out (r 2 - 992#64) (r 2 - 992#64) 80 := still _ _ (by region) (by
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have low : Copy heap out (r 2 - 984#64) (r 2 - 984#64) 8 := still _ _ (by region) (by
     simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨by region, by region, by region⟩)
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have mid : Copy heap out (r 2 - 968#64) (r 2 - 968#64) 24 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have order : Copy heap out (r 2 - 936#64) (r 2 - 936#64) 8 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
   obtain ⟨one, two, three, four, five⟩ := h.spills
   refine ⟨h.host.frozen same, h.act.frozen same, top.trans h.top, state.trans h.state,
     threads ▸ h.threads, list.trans h.list, cached, h.saved.copied high, ?_, h.stack,
@@ -109,6 +117,63 @@ theorem DriveRun.since (h : DriveRun p lib H P M verdict cell r m s q heap t)
     exact copy_trans (step.copy mine fun x mem =>
       have ⟨y, other, part⟩ := inside x mem
       (gap _ (.head _)).mono fun z hit => small y other z (part z hit)) (h.keeps a n own gap)
+
+/-- A call that may change the state of the node from `t` to `z`. It may return the blocks `gone`
+of the function, and it may write the further ranges `extra`. -/
+theorem DriveRun.call (h : DriveRun p lib H P M verdict cell r m s q heap t)
+    (same : Frozen p heap out) (grows : Grows H (M.parts t) (M.parts z) heap)
+    (copy : ∀ a n, H.Owned heap a n →
+      Outer ((r 2 - 2098160#64, 2097152) :: (gone ++ extra ++ M.parts t)) (a, n) →
+        Copy heap out a a n)
+    (owned : ∀ a n, H.Owned heap a n → Outer (gone ++ M.parts t) (a, n) → H.Owned out a n)
+    (inside : ∀ x ∈ extra, ∃ y ∈ driveScratch r, Part x y)
+    (new : ∀ x ∈ gone, Unused H m x ∧ Apart x (driveWhole r)) (top : o 2 = q 2)
+    (state : o 18 = q 18) (threads : o 21 = q 21) (list : o 25 = q 25)
+    (cached : o 22 = 0#64 ∨ o 22 = M.best z) :
+    DriveRun p lib H P M verdict cell r m s o out z := by
+  have small : ∀ y ∈ driveScratch r, Part y (driveWhole r) := by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩
+  have still (a : Word) (n : Nat) (part : Part (a, n) (driveWhole r))
+      (gap : ∀ y ∈ driveScratch r, Apart y (a, n)) : Copy heap out a a n := by
+    refine copy a n (used_part h.used part) (List.forall_mem_cons.mpr ⟨gap _ (.head _), ?_⟩)
+    refine List.forall_mem_append.mpr ⟨List.forall_mem_append.mpr ⟨fun x mem => ?_,
+      fun x mem => ?_⟩, fun x mem => (h.clear x mem).mono_right part⟩
+    · exact (new x mem).2.mono_right part
+    · obtain ⟨y, other, part⟩ := inside x mem
+      exact (gap y other).mono part
+  have high : Copy heap out (r 2 - 120#64) (r 2 - 120#64) 120 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have low : Copy heap out (r 2 - 984#64) (r 2 - 984#64) 8 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have mid : Copy heap out (r 2 - 968#64) (r 2 - 968#64) 24 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have order : Copy heap out (r 2 - 936#64) (r 2 - 936#64) 8 := still _ _ (by region) (by
+    simp only [driveScratch, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨by region, by region, by region, by region, by region, by region⟩)
+  have node (a : Word) (n : Nat) (own : H.Owned m a n) (gap : Outer (M.parts s) (a, n)) :
+      Outer (gone ++ M.parts t) (a, n) := List.forall_mem_append.mpr
+    ⟨fun x mem => (new x mem).1.apart own, h.grows (a, n) own gap⟩
+  obtain ⟨one, two, three, four, five⟩ := h.spills
+  refine ⟨h.host.frozen same, h.act.frozen same, top.trans h.top, state.trans h.state,
+    threads ▸ h.threads, list.trans h.list, cached, h.saved.copied high, ?_, h.stack,
+    owned _ _ h.used (List.forall_mem_append.mpr ⟨fun x mem => (new x mem).2, h.clear⟩),
+    grows _ h.used h.clear, fun a n own gap => ?_,
+    fun a n own gap => owned a n (h.owned a n own gap) (node a n own gap),
+    fun x own gap => grows x (h.owned _ _ own gap) (h.grows x own gap), h.frozen.trans same⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rv_fact
+  · have outer : Outer (M.parts s) (a, n) := fun x mem => gap x (.tail _ mem)
+    have inner := List.forall_mem_append.mp (node a n own outer)
+    have away (y : Word × Nat) (mem : y ∈ driveScratch r) : Apart y (a, n) :=
+      (gap _ (.head _)).mono (small y mem)
+    refine copy_trans (copy a n (h.owned a n own outer) (List.forall_mem_cons.mpr
+      ⟨away _ (.head _), List.forall_mem_append.mpr ⟨List.forall_mem_append.mpr
+        ⟨inner.1, fun x mem => ?_⟩, inner.2⟩⟩)) (h.keeps a n own gap)
+    obtain ⟨y, other, part⟩ := inside x mem
+    exact (away y other).mono part
 
 /-- The stack of the callees. -/
 theorem DriveRun.ready (h : DriveRun p lib H P M verdict cell r m s q heap t)
