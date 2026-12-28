@@ -55,7 +55,7 @@ def UtxoSet.disconnectTxs (view : UtxoSet) (height : Nat) (exempt : Bool)
   entries.foldr (UtxoSet.disconnectTx height exempt) (view, true)
 
 /-- Erasing a key undoes its insert before those of other keys. -/
-private theorem erase_create (view : UtxoSet) {o : OutPoint} {c : Coin}
+theorem UtxoSet.erase_create_cons (view : UtxoSet) {o : OutPoint} {c : Coin}
     {coins : List (OutPoint × Coin)} (nodup : (coins.map Prod.fst).Nodup)
     (out : o ∉ coins.map Prod.fst) (gone : o ∉ view) :
     (view.create ((o, c) :: coins)).erase o = view.create coins := by
@@ -89,12 +89,12 @@ private theorem removeOutput_create (exempt : Bool) {coins : List (OutPoint × C
     have step : UtxoSet.removeOutput exempt (view.create ((o, c) :: rest), true) (o, c) =
         (view.create rest, true) := by
       simp only [UtxoSet.removeOutput, found, decide_true, Bool.or_true, Bool.and_true,
-        erase_create view nodup out (gone o (.head _))]
+        UtxoSet.erase_create_cons view nodup out (gone o (.head _))]
     rw [List.foldl_cons, step]
     exact ih view nodup fun x mem => gone x (.tail _ mem)
 
 /-- Giving back the coins that are not in the set puts them into the set. -/
-private theorem restoreCoin_missing {coins : List (OutPoint × Coin)} :
+theorem UtxoSet.restoreCoin_missing {coins : List (OutPoint × Coin)} :
     ∀ (view : UtxoSet), (coins.map Prod.fst).Nodup → (∀ o ∈ coins.map Prod.fst, o ∉ view) →
       (∀ e ∈ coins, e.2.isSpendable = true) →
       coins.foldl UtxoSet.restoreCoin (view, true) = (view.create coins, true) := by
@@ -114,12 +114,53 @@ private theorem restoreCoin_missing {coins : List (OutPoint × Coin)} :
     · exact gone x (.tail _ mem) inside
 
 /-- The keys of the outputs that go into the set are distinct. -/
-private theorem coreOutputs_nodup (tx : Tx) (height : Nat)
+theorem Tx.coreOutputs_nodup (tx : Tx) (height : Nat)
     (small : tx.body.outputs.val.length ≤ 2 ^ 32) :
     ((tx.coreOutputs height).map Prod.fst).Nodup := by
   have all := TxBody.creates_keys_nodup tx.body small
   rw [← TxBody.creates_stamped_keys tx.body (tx.blockProvenance height)] at all
   exact all.sublist (List.filter_sublist.map _)
+
+/-- The outputs from the index `o` on that `AddCoins` puts into the set. -/
+def Tx.coreOutputsFrom (tx : Tx) (height o : Nat) : List (OutPoint × Coin) :=
+  ((tx.body.creates.drop o).map fun entry =>
+    (entry.1, (⟨entry.2, tx.blockProvenance height⟩ : Coin))).filter fun entry =>
+      entry.2.isSpendable
+
+theorem Tx.coreOutputsFrom_zero (tx : Tx) (height : Nat) :
+    tx.coreOutputsFrom height 0 = tx.coreOutputs height := rfl
+
+theorem Tx.coreOutputsFrom_of_le (tx : Tx) (height : Nat) {o : Nat}
+    (le : tx.body.outputs.val.length ≤ o) : tx.coreOutputsFrom height o = [] := by
+  have short : tx.body.creates.length ≤ o := by simpa [TxBody.creates] using le
+  simp [Tx.coreOutputsFrom, List.drop_eq_nil_of_le short]
+
+/-- The step from the index `o` to the next one. -/
+theorem Tx.coreOutputsFrom_cons (tx : Tx) (height : Nat) {o : Nat}
+    (lt : o < tx.body.outputs.val.length) :
+    tx.coreOutputsFrom height o =
+      if (⟨tx.body.outputs.val[o], tx.blockProvenance height⟩ : Coin).isSpendable then
+        (⟨tx.body.txid, UInt32.ofNat o⟩,
+          ⟨tx.body.outputs.val[o], tx.blockProvenance height⟩) :: tx.coreOutputsFrom height (o + 1)
+      else tx.coreOutputsFrom height (o + 1) := by
+  have short : o < tx.body.creates.length := by simpa [TxBody.creates] using lt
+  have here : tx.body.creates[o] = (⟨tx.body.txid, UInt32.ofNat o⟩, tx.body.outputs.val[o]) := by
+    simp [TxBody.creates]
+  unfold Tx.coreOutputsFrom
+  rw [List.drop_eq_getElem_cons short, here, List.map_cons, List.filter_cons]
+
+/-- The keys from the index `o` on are distinct. -/
+theorem Tx.coreOutputsFrom_nodup (tx : Tx) (height o : Nat)
+    (small : tx.body.outputs.val.length ≤ 2 ^ 32) :
+    ((tx.coreOutputsFrom height o).map Prod.fst).Nodup :=
+  (tx.coreOutputs_nodup height small).sublist
+    ((((List.drop_sublist o _).map _).filter _).map _)
+
+/-- A key from the index `o` on is a key of the outputs. -/
+theorem Tx.coreOutputsFrom_keys (tx : Tx) (height o : Nat) {x : OutPoint}
+    (mem : x ∈ (tx.coreOutputsFrom height o).map Prod.fst) :
+    x ∈ (tx.coreOutputs height).map Prod.fst :=
+  ((((List.drop_sublist o _).map _).filter _).map _).subset mem
 
 /-- Disconnecting a transaction after connecting it gives the old set. -/
 private theorem disconnectTx_applyCore {view : UtxoSet} {tx : Tx} {coins : List Coin}
@@ -134,7 +175,7 @@ private theorem disconnectTx_applyCore {view : UtxoSet} {tx : Tx} {coins : List 
       (UtxoSet.removeOutput (exempt && decide tx.Coinbase))
       (view.applyCore (tx.blockProvenance height) tx.body, true) =
       (view.spend tx.body.spends, true) :=
-    removeOutput_create _ _ (coreOutputs_nodup tx height small) fresh
+    removeOutput_create _ _ (Tx.coreOutputs_nodup tx height small) fresh
   unfold UtxoSet.disconnectTx
   rw [removed]
   unfold Tx.inputCoins? at found
@@ -174,7 +215,7 @@ private theorem disconnectTx_applyCore {view : UtxoSet} {tx : Tx} {coins : List 
       have same := self e.1
       rw [at_] at same
       exact (Option.filter_eq_some_iff.mp same.symm).2
-    rw [restoreCoin_missing _ order gone live]
+    rw [UtxoSet.restoreCoin_missing _ order gone live]
     refine Prod.ext (Finmap.ext_lookup fun x => ?_) rfl
     change ((view.spend tx.body.spends).create entries.reverse).lookup x = view.lookup x
     by_cases mem : x ∈ tx.body.spends
