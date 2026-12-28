@@ -69,8 +69,8 @@ read that branch first.
 2. Callees with an x86-64 theorem: `GetTransactionSigOpCost`, `CheckTxInputs`, `GetValueOut`,
    `CalculateSequenceLocks`, `SequenceLocks`, `UpdateCoins`, `SetBestBlock`. No x86-64 theorem was
    found for `GetBlockScriptFlags`, `IsBIP30Repeat`, `EvaluateSequenceLocks` and
-   `CheckInputScripts`. The precomputed transaction data is proved (`preparesData`) in `X86/Chain/Scripts` on
-   `wip/project-thread-l02pll`. Its stack is `Owned 16 (r4 - 65544, 65544)`.
+   `CheckInputScripts`. The precomputed transaction data is proved (`preparesData`) in
+   `X86/Chain/Scripts` on `wip/project-thread-l02pll`. Its stack is `Owned 16 (r4 - 65544, 65544)`.
 3. Go through the function in the order of the RV64 modules: `Early*` (before the loop),
    `StartFrame` and `RunStart` (loop entry), `Run*` (one round, up to `runLoop`), `End*` (coinbase
    amount, undo data, best block), `Reject*` (the four rejections), `UndoDispose` (the destructor).
