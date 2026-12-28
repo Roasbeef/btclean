@@ -16207,6 +16207,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdConnectAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdConnectRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdFlagsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdProcessRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdScriptAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdScriptRV64
@@ -16369,6 +16370,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdRepeatNeeded
 import BtcLean.Impl.ISA.RV64.Chain.BtcdRepeatPush
 import BtcLean.Impl.ISA.RV64.Chain.BtcdRepeatScan
 import BtcLean.Impl.ISA.RV64.Chain.BtcdRepeatWrite
+import BtcLean.Impl.ISA.RV64.Chain.BtcdScriptFlags
 import BtcLean.Impl.ISA.RV64.Chain.BtcdScriptParses
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSequenceAll
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSequenceBody

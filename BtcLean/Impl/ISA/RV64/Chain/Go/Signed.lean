@@ -2,13 +2,14 @@ import BtcLean.Consensus.Header.MedianTimePast
 import BtcLean.Impl.ISA.Symbolic.Spares
 
 /-!
-  # A slice of signed 64-bit integers
+  # Signed integers
 
-  btcd sorts block times as values of type int64.
+  btcd sorts block times as values of type int64. It keeps heights as values of type int32.
 
   Checked claims:
   * `median_sorted`: the middle element of the sorted times is the median of the
     consensus model.
+  * `signed_height`: a small height survives a store and a load as a number of 32 bits.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Go
@@ -61,5 +62,14 @@ theorem median_sorted {values : List Nat} {sorted : List Int} (some : values ≠
     omega
   rw [eq, List.getElem?_map, median, List.getElem?_eq_getElem lt]
   rfl
+
+/-- A height that the program has stored and loaded as a number of 32 bits. -/
+theorem signed_height (low : height < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 height)) =
+      BitVec.ofNat 64 height := by
+  have : BitVec.ofNat 64 height < 2147483648#64 := by
+    rw [BitVec.lt_def, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
+  bv_decide
 
 end BtcLean.Impl.ISA.RV64.Go

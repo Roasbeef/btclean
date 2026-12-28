@@ -26,18 +26,6 @@ open Wide Go
 variable {G : Program} {S : Given} {q : Nat → Word} {heap : Memory} {ctx : HeaderContext}
   {p : PowParams}
 
-/-- The version as a signed number. -/
-theorem version_signed (h : BlockHeader) :
-    (BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat))).toInt =
-      h.signedVersion := by
-  have same : BitVec.setWidth 32 (BitVec.ofNat 64 h.version.toNat) = h.version.toBitVec := by
-    apply BitVec.eq_of_toNat_eq
-    have := h.version.toNat_lt
-    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, UInt32.toNat_toBitVec]
-    omega
-  rw [same, BitVec.toInt_signExtend_of_le (by decide)]
-  rfl
-
 /-- The version is too old for the height. -/
 def OldVersion (v : HeaderVersionParams) (ctx : HeaderContext) : Prop :=
   ctx.header.signedVersion < 2 ∧ v.bip34Height ≤ ctx.height ∨

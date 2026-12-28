@@ -18,10 +18,10 @@ open BtcLean.Consensus
 /-- The parameters at `a` say how old a coinbase must be. -/
 structure MaturityAt (G : Program) (S : Given) (a : Word) : Prop where
   /-- The field can be read. -/
-  shown : Shown G.p.readable 2 (a + 120#64, 2)
+  shown : Shown G.p.readable 2 (a + 144#64, 2)
   /-- No function changes it. -/
-  own : Within S.I (a + 120#64, 2)
+  own : Within S.I (a + 144#64, 2)
   /-- The number of blocks. -/
-  value : readLE S.start (a + 120#64) 2 = BitVec.ofNat 64 coinbaseMaturity
+  value : readLE S.start (a + 144#64) 2 = BitVec.ofNat 64 coinbaseMaturity
 
 end BtcLean.Impl.ISA.RV64.Go

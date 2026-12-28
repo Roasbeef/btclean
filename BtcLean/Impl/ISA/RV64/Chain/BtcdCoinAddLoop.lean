@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinAdd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdTxCoinbase
 import BtcLean.Impl.ISA.RV64.Chain.Go.IdsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
+import BtcLean.Impl.ISA.RV64.Chain.Go.Signed
 
 /-!
   # The parts of btcd's AddTxOuts on RV64
@@ -113,15 +114,6 @@ theorem leads_addCoinbase {tx : Tx} {x v b : Word} (lib : BlockLibrary G)
     · rw [tell]
       rintro ⟨y, rfl, -⟩
       exact more (single.mpr rfl)
-
-/-- A height that the program has stored and loaded as a number of 32 bits. -/
-theorem signed_height (low : height < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 height)) =
-      BitVec.ofNat 64 height := by
-  have : BitVec.ofNat 64 height < 2147483648#64 := by
-    rw [BitVec.lt_def, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-    omega
-  bv_decide
 
 /-- What `AddTxOuts` keeps on its stack during the loop. -/
 structure AddSlots (u : Nat → Word) (body : TxBody) (base : Bool) (height : Nat) (p : Word)
