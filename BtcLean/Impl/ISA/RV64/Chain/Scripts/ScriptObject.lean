@@ -329,7 +329,8 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     rcases site.option.1 with h | h <;> rw [h]
     · exact .inl rfl
     · exact .inr rfl
-  have object : TxAt p (r 10) tx next := site.object.frozen ((run.same.trans loop.same).trans frozenAll)
+  have object : TxAt p (r 10) tx next :=
+    site.object.frozen ((run.same.trans loop.same).trans frozenAll)
   refine .done
     { pc := rfl
       ra := rfl

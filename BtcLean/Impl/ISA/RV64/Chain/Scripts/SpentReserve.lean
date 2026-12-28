@@ -197,8 +197,8 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
         ((read_copied (changes_copy stores (List.forall_mem_singleton.mpr (by region)))).trans
           check))
   have object'' := site.object.frozen keptLast
-  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', check3, framed, next, fin,
-    stores, grant, written⟩
+  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', check3, framed,
+    next, fin, stores, grant, written⟩
   · exact regs.after (by dsimp only; rv_keeps)
   · dsimp only
     rv_fact
