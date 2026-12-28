@@ -78,7 +78,7 @@ theorem leads_headerChoice (rt : Runtime G) (big : BigLibrary G) (math : BigArit
   have choice' := result.choice choice store.heads bounds.2.2.1 same
   refine ⟨N, s', T', H', after, choice'.congr state wait, ⟨_, _, result⟩, ?_, count, news, ranges⟩
   cases result with
-  | refused | known => exact fun K => (few K).trans n.le_succ
+  | refused | known | storedBest | storedSide => exact fun K => (few K).trans n.le_succ
   | best | side | failed => exact grown_length few
 
 end BtcLean.Impl.ISA.RV64.Chain

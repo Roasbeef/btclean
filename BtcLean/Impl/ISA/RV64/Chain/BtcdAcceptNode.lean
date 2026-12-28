@@ -12,13 +12,14 @@ import Std.Tactic.BVDecide
   on the header chain with the most work.
 
   Checked claims:
-  * `leads_acceptNode`: the function returns in these cases. Otherwise it goes
-    on with the node of the block or without one.
+  * `leads_acceptNode`: the function returns in these cases. A block that is
+    not in the index goes on to the checks. A block in the index that is not on
+    the header chain goes on to the comparison of the chains.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus
 open Wide Go
@@ -34,6 +35,14 @@ private theorem two_bits (s : Word) :
 
 /-- The function returns true and no error. -/
 def NodePassed (q : Nat → Word) : Prop := q 10 = 1#64 ∧ q 11 = 0#64 ∧ q 12 = 0#64
+
+/-- The block is in the index, but not on the header chain that ends with the
+block `H`. The function has skipped the checks and the database. -/
+def AcceptOff (G : Program) (S : Given) (u : Nat → Word) (m : Memory) (i v p a : Word)
+    (cost e : Nat) (T : Hash256 → List BlockHeader) (status : Hash256 → Word) (H : Hash256)
+    (h : BlockHeader) (t : State) : Prop :=
+  t.pc = 0x2dc4de#64 ∧ AcceptState G S u m i v p a cost e t.regs t.mem ∧ T h.hash ≠ [] ∧
+    status h.hash &&& 12#64 = 0#64 ∧ ¬T h.hash <:+ T H
 
 set_option maxRecDepth 65536 in
 /-- The third stretch of the function looks up the new block. -/
@@ -52,11 +61,11 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
       Refused G m (some 41) q heap → out q heap)
     (known : ∀ q heap, T h.hash ≠ [] → statusOf S f h.hash &&& 12#64 = 0#64 → T h.hash <:+ T H →
       NodePassed q → out q heap) :
-    Leads G.p G.lib ⟨0x2dc412#64, q, heap⟩
-      (AcceptPhase G S u m i v p cost e out 0x2dc456#64
-        fun a heap => a = f (hashKey h.hash) ∧
-          (T h.hash ≠ [] → statusOf S f h.hash &&& 12#64 = 0#64 ∧ ¬T h.hash <:+ T H) ∧
-          readLE heap (u 10 + 240#64) 8 = w₁ ∧ readLE heap (u 10 + 248#64) 8 = w₂) := by
+    Leads G.p G.lib ⟨0x2dc412#64, q, heap⟩ fun t =>
+      AcceptPhase G S u m i v p cost e out 0x2dc45c#64
+        (fun _ heap => T h.hash = [] ∧
+          readLE heap (u 10 + 240#64) 8 = w₁ ∧ readLE heap (u 10 + 248#64) 8 = w₂) t ∨
+      AcceptOff G S u m i v p (f (hashKey h.hash)) cost e T (statusOf S f) H h t := by
   obtain ⟨now, top, thread, ⟨back, chain, header, flags, skip, previous, parent, node⟩, free,
     free'⟩ := st
   have site' := site
@@ -71,8 +80,10 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
   have own := at_.chain h.hash
   by_cases none : T h.hash = []
   · rw [ite_eq_left (own.nil_iff.mpr none)]
-    refine .done (.inr ⟨rfl, _, ⟨?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, rfl,
-      fun some => absurd none some, ?_, ?_⟩)
+    go_run
+    rw [ite_eq_left (own.nil_iff.mpr none)]
+    refine .done (.inl (.inr ⟨rfl, readLE heap (u 2 + 18446744073709551520#64) 8,
+      ⟨?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, none, ?_, ?_⟩))
     all_goals dsimp only
     · go_state
     all_goals first
@@ -94,16 +105,16 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
   refine leads_branch (fun fine => ?_) fun wrong => ?_
   rotate_left
   · refine (leads_broken (m := m) rt jumps parts types ?_ site' ?_ ?_ ?_ ?_ ?_).mono
-      fun t back => .inl { back with
-        out := ⟨back.out.1, back.out.2.1, back.out.2.2.1, broken _ _ none wrong back.out.2.2.2⟩ }
+      fun t back => .inl (.inl { back with
+        out := ⟨back.out.1, back.out.2.1, back.out.2.2.1, broken _ _ none wrong back.out.2.2.2⟩ })
     · go_state
     all_goals first | with_reducible assumption | simp only [↓readPut, readMemory]
   go_run
   refine leads_branch (fun fine' => ?_) fun wrong => ?_
   rotate_left
   · refine (leads_descends (m := m) rt jumps parts types ?_ site' ?_ ?_ ?_ ?_ ?_).mono
-      fun t back => .inl { back with
-        out := ⟨back.out.1, back.out.2.1, back.out.2.2.1, descends _ _ none wrong back.out.2.2.2⟩ }
+      fun t back => .inl (.inl { back with
+        out := ⟨back.out.1, back.out.2.1, back.out.2.2.1, descends _ _ none wrong back.out.2.2.2⟩ })
     · go_state
     all_goals first | with_reducible assumption | simp only [↓readPut, readMemory]
   go_run
@@ -112,7 +123,7 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
   have place := at_.on_chain (H' := H) tree eq
   by_cases on : T h.hash <:+ T H
   · rw [ite_eq_left (place.mpr on)] at inside
-    refine Leads.mono ?_ fun _ => Or.inl
+    refine Leads.mono ?_ fun _ back => .inl (.inl back)
     go_run
     go_run
     go_return
@@ -120,8 +131,10 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
     all_goals simp only [readMemory]
   · rw [ite_eq_right (place.not.mpr on)] at inside
     go_run
-    refine .done (.inr ⟨rfl, _, ⟨?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, rfl,
-      fun _ => ⟨apart.mpr ⟨fine, fine'⟩, on⟩, ?_, ?_⟩)
+    rw [ite_eq_right (own.nil_iff.not.mpr none)]
+    go_run 18
+    refine .done (.inr ⟨rfl, ⟨?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩, none,
+      apart.mpr ⟨fine, fine'⟩, on⟩)
     all_goals dsimp only
     · go_state
     all_goals first

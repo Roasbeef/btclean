@@ -39,6 +39,21 @@ inductive NodeOutcome (G : Program) (P : HeaderChainParams) (m : Memory) (fast c
     (yes : NodePassed q) :
     NodeOutcome G P m fast check skip times good last T status pending H h q heap T status
       pending H
+  /-- The block is in the index, but not on the header chain, and the header
+  chain now ends with it. The function has not checked the header again and has
+  not saved the index. It returns true. -/
+  | storedBest (some : T h.hash ≠ []) (clean : status h.hash &&& 12#64 = 0#64)
+    (off : ¬T h.hash <:+ T H) (follows : Follows T H h) (yes : NodePassed q) :
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap T status
+      pending h.hash
+  /-- The block is in the index, but not on the header chain, and its chain has
+  no more work. The function has not checked the header again and has not saved
+  the index. It returns false and no error. -/
+  | storedSide (some : T h.hash ≠ []) (clean : status h.hash &&& 12#64 = 0#64)
+    (off : ¬T h.hash <:+ T H) (stays : ¬Follows T H h)
+    (no : q 10 = 0#64 ∧ q 11 = 0#64 ∧ q 12 = 0#64) :
+    NodeOutcome G P m fast check skip times good last T status pending H h q heap T status
+      pending H
   /-- The header chain now ends with the new block. The function returns true. -/
   | best (pass : HeaderPass P fast check skip times good last T status h)
     (follows : Follows (treeWith T h) H h) (yes : NodePassed q) :

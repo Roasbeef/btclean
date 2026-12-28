@@ -10,7 +10,6 @@ import BtcLean.Impl.ISA.RV64.Chain.HeadersMore
   # The new node in btcd's maybeAcceptBlockHeader
 
   Checked claims:
-  * `leads_acceptOld`: a node that is in the index stays as it is.
   * `leads_acceptGrow`: the function makes a node for the new header and adds it
     to the index. The rest of the function is a run with this node as an input.
 -/
@@ -34,7 +33,7 @@ def AcceptGrown (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given
     (rs : List (Word × Nat)) (cost : Nat) (old : List (Word × Nat)) (u : Nat → Word) (i v p : Word)
     (s : HeaderStore) (T : Hash256 → List BlockHeader) (status : Hash256 → Word) (H : Hash256)
     (h : BlockHeader) (e : Nat) (t : State) : Prop :=
-  t.pc = 0x2dc4d0#64 ∧ ∃ N s', (∀ r ∈ N, Fresh G m₀ t.mem [] r) ∧
+  t.pc = 0x2dc4cc#64 ∧ ∃ N s', (∀ r ∈ N, Fresh G m₀ t.mem [] r) ∧
     (∀ r ∈ s'.ranges, Away r N) ∧ (∀ r ∈ s'.ranges, Fresh G m₀ t.mem old r) ∧
     Extends S (S.keep t.mem N) ∧ (∀ x, G.heap.live m₀ x → G.heap.live t.mem x) ∧
     (∀ K, T K ≠ [] → statusOf (S.keep t.mem N) s'.node K = status K) ∧
@@ -49,59 +48,6 @@ def AcceptGrown (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given
       Returned G ⟨btcdRV64AcceptHeaderBase, u, m₀⟩ rs cost out t'
 
 set_option maxRecDepth 65536 in
-/-- The function keeps the node of a header that is in the index. -/
-theorem leads_acceptOld (lib : IndexLibrary G V)
-    (parts : Linked G.p AcceptPart.image m)
-    (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
-    (known : T h.hash ≠ []) (cheap : k ≤ e) :
-    Leads G.p G.lib ⟨0x2dc49c#64, q, m⟩
-      (AcceptGrown G V P S m₀ rs cost old u i v p s T (statusOf S s.node) H h k) := by
-  obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
-    node⟩, store⟩ := run
-  have rest' := rest
-  obtain ⟨link, thread', frame, spill, away, away₁, away₂, away₃, away₄, away₅⟩ := rest
-  delta acceptRanges at now pool away
-  have some : s.node (hashKey h.hash) ≠ 0#64 := (store.tree.chain h.hash).nil_iff.not.mpr known
-  have still := now.world.still
-  go_run
-  rw [ite_eq_right some]
-  go_run 52
-  have after := (now.stores (m' := Btcd.RiscV.storeLE 8 m (u 2 + 18446744073709551520#64)
-    (s.node (hashKey h.hash))) (by region)).cheaper cheap
-  have pool' := pool.stores (m' := Btcd.RiscV.storeLE 8 m (u 2 + 18446744073709551520#64)
-    (s.node (hashKey h.hash))) now.able (by region)
-  have none {r : Word × Nat} : Away r [] := fun _ mem => (nomatch mem)
-  obtain ⟨own, pool', self, finish⟩ := after.own_run (r := u) (N := [])
-    (pc := btcdRV64AcceptHeaderBase)
-    (w' := (u 2 + 18446744073709551368#64, 248) :: acceptRanges u i v s.array s.room) pool'
-    (fun _ mem => (nomatch mem)) (by delta acceptRanges; region) (by delta acceptRanges; region)
-    (fun _ _ => none) fun _ _ => none
-  have more : Extends S (S.keep _ []) := extends_keep after.world.still
-  refine .done ⟨rfl, [], s, fun _ mem => (nomatch mem), fun _ _ => none, ?_, more, after.live,
-    fun _ some => more.status store.tree some, fun _ => .inl, fun _ _ => rfl, Nat.le_succ _, ?_,
-    finish⟩
-  · refine List.forall_mem_cons.mpr ⟨(fresh _ (.head _)).last (after.held _ ?_), fun r mem =>
-      (fresh r (.tail _ mem)).last (pool'.held r mem)⟩
-    simp
-  · refine ⟨own, pool', ?_, rest', ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      (store.same lib ?_ ?_ ?_ ?_ ?_).more more⟩
-    all_goals dsimp only
-    all_goals try (first | with_reducible assumption | simp only [↓readPut, readMemory])
-    · intro r mem x hit
-      obtain ⟨one, two, three, _⟩ := self r (by
-        rcases List.mem_cons.mp mem with rfl | mem
-        · simp
-        · exact List.mem_append_right _ mem) x hit
-      exact ⟨one, two, three, fun _ => ⟨r, mem, hit⟩⟩
-    · region
-    · region
-    · region
-    · have := store.free
-      simp only [readMemory]
-    · exact List.forall_mem_cons.mpr ⟨by region, pool.same (w := [(u 2 + 18446744073709551520#64,
-        8)]) (by region) (by region)⟩
-
-set_option maxRecDepth 65536 in
 /-- The function makes a node for a header that is not in the index. -/
 theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
     (hashes : HashLibrary G) (lib : IndexLibrary G V)
@@ -110,12 +56,12 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
     (indexes : Linked G.p BtcdIndexRV64.image m) (parts : Linked G.p AcceptPart.image m)
     (types : BtcdTypes S) (globals : BtcdGlobals G S) (places : HeaderSite G S (u 10) i v)
     (head : HeaderAt G S (u 11) h)
-    (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v (s.node (hashKey h.prevBlockHash)) 0#64
+    (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v (s.node (hashKey h.prevBlockHash)) a
       s T H e q m)
     (up : T h.prevBlockHash ≠ []) (new : T h.hash = []) (heads : HeaderTree P (growTree T h))
     (low : (T h.prevBlockHash).length + 1 < 2 ^ 31)
     (cheap : 11 * G.fee + (V.total s.count + V.total s.dirty.card) ≤ e) :
-    Leads G.p G.lib ⟨0x2dc49c#64, q, m⟩
+    Leads G.p G.lib ⟨0x2dc4a2#64, q, m⟩
       (AcceptGrown G V P S m₀ rs cost old u i v (s.node (hashKey h.prevBlockHash)) s
         (growTree T h) (Function.update (statusOf S s.node) h.hash 16#64) H h
         (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
@@ -176,19 +122,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   case refine_22 =>
     clear pool nodes marks
     go_next q₃ heap ⟨lock, ms', hs', pool, news, nodes, marks, apart'⟩
-    go_run 52
-    have after := now.stores (m' := Btcd.RiscV.storeLE 8 heap
-      (u 2 + 18446744073709551520#64) (q₁ 10)) (by region)
-    replace after := after.cheaper
+    have after := now.cheaper
       (k' := e - (11 * G.fee + (V.total s.count + V.total s.dirty.card))) (by omega)
-    replace nodes := lib.nodes_same nodes fun s mem => pool.same (m' := Btcd.RiscV.storeLE 8 heap
-      (u 2 + 18446744073709551520#64) (q₁ 10)) (w := [(u 2 + 18446744073709551520#64, 8)])
-      (by region) (by region) s (List.mem_append_left _ mem)
-    replace marks := lib.marks_same marks fun s mem => pool.same (m' := Btcd.RiscV.storeLE 8 heap
-      (u 2 + 18446744073709551520#64) (q₁ 10)) (w := [(u 2 + 18446744073709551520#64, 8)])
-      (by region) (by region) s (List.mem_append_right _ mem)
-    replace pool := pool.stores (m' := Btcd.RiscV.storeLE 8 heap
-      (u 2 + 18446744073709551520#64) (q₁ 10)) now.able (by region)
     have grow : Extends _ (S.keep _ [(q₁ 10, 120), (w, 32), (d, 8 * cap)]) :=
       extends_more (rs := [(q₁ 10, 112), (w, 32), (d, 8 * cap)]) before after.world.still
         (by region) (List.forall_mem_cons.mpr ⟨by region, List.forall_mem_cons.mpr ⟨by region,
@@ -222,7 +157,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
         by_cases eq : K = h.hash
         · subst eq
           rw [Function.update_self, statusOf, Function.update_self]
-          change readLE (Btcd.RiscV.storeLE _ _ _ _) _ _ = _
+          change readLE heap _ _ = _
           simp only [readMemory]
           rfl
         · rw [Function.update_of_ne eq, statusOf, node_of_ne eq]
@@ -238,7 +173,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
           ⟨?_, ?_, more.within pointer, ?_, ?_, ?_, ?_, heads, ?_, ?_, few, array, ?_, apart',
             List.forall_mem_cons.mpr ⟨off _ (.head _), fun r mem => (news r mem).off after.first
               fun o mem => off o (.tail _ mem)⟩⟩⟩
-        all_goals try (first | with_reducible assumption | simp only [↓readPut, readMemory])
+        all_goals try (first | with_reducible assumption | simp only [readMemory])
         · intro r mem x hit
           obtain ⟨one, two, three, _⟩ := self r (by
             rcases List.mem_cons.mp mem with rfl | mem
@@ -246,7 +181,6 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
             · exact List.mem_append_right _ mem) x hit
           exact ⟨one, two, three, fun _ => ⟨r, mem, hit⟩⟩
         · rw [Function.update_self]
-        · exact lock.same (by region)
         · rwa [more.read pointer]
         · simpa only [readMemory] using marks
         · refine (Finset.forall_mem_insert _ _ _).mpr ⟨⟨h.hash, ?_, ?_⟩, fun a mem => ?_⟩
@@ -258,7 +192,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
             exact ⟨K, by rwa [growTree_of_ne ne], by rwa [node_of_ne ne]⟩
         · refine (more.tree tree).push heads' new up (grow.chain chain') (keep_within (.head _)
             |>.part (by region)) ?_
-          change readLE (Btcd.RiscV.storeLE _ _ _ _) _ _ = _
+          change readLE heap _ _ = _
           simp only [readMemory]
         · rw [node_of_ne other, growTree_of_ne other]
           exact more.viewIn (view.same (by region) (by region))

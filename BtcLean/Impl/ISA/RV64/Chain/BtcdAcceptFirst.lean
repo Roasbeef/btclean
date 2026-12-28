@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Chain.Go.OwnRun
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptChecks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptHash
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptNode
@@ -28,7 +29,7 @@ variable {G : Program} {S : Given} {V : IndexView} {u : Nat → Word} {m : Memor
   {T : Hash256 → List BlockHeader} {n cost e e' : Nat} {H : Hash256} {h : BlockHeader}
   {out : (Nat → Word) → Memory → Prop} {fast skip : Bool} {P : HeaderChainParams}
   {times : Nat → Prop} {good : Nat → Hash256 → Bool} {last : Option Nat → Prop}
-  {more more' : Word → Memory → Prop} {s : State}
+  {more more' : Word → Memory → Prop} {s : State} {post : State → Prop}
 
 /-- The results of the first part. It refuses the header, or the block is on the
 header chain that ends with the block `H`. -/
@@ -43,11 +44,13 @@ private theorem next_phase
     (path : Leads G.p G.lib s (AcceptPhase G S u m i v p cost e out at_ more))
     (next : ∀ a q heap, AcceptState G S u m i v p a cost e q heap → more a heap →
       Frozen G.p s.mem heap →
-      Leads G.p G.lib ⟨at_, q, heap⟩ (AcceptPhase G S u m i v p' cost e' out at' more')) :
-    Leads G.p G.lib s (AcceptPhase G S u m i v p' cost e' out at' more') := by
+      Leads G.p G.lib ⟨at_, q, heap⟩ post)
+    (stop : ∀ t, Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ (acceptWrites u i v) cost
+      (Stopped S i v out) t → post t) :
+    Leads G.p G.lib s post := by
   refine (path.frozen G.keep).bind fun t both => ?_
   obtain ⟨back | ⟨at_, a, st, more⟩, frozen⟩ := both
-  · exact .done (.inl back)
+  · exact .done (stop t back)
   · obtain ⟨_, q, heap⟩ := t
     subst at_
     exact next a q heap st more frozen
@@ -75,37 +78,53 @@ theorem leads_acceptFirst (rt : Runtime G) (big : BigLibrary G) (math : BigArith
     (flags : u 12 &&& 1#64 = flagWord fast) (flag' : u 13 &&& 0xff#64 = flagWord skip)
     (cheap : 63 * G.fee + 1264 ≤ cost) :
     Leads G.p G.lib ⟨btcdRV64AcceptHeaderBase, u, m⟩
-      (AcceptPhase G S u m i v (f (hashKey h.prevBlockHash)) cost
+      (fun t => AcceptPhase G S u m i v (f (hashKey h.prevBlockHash)) cost
         (cost - G.fee - 12 * G.fee - (50 * G.fee + 1264))
         (FirstResult G m (HeaderRefusal P fast (u 12 &&& 2#64 == 0#64) skip times good last T
-          (statusOf S f) h) T (statusOf S f) H h) 0x2dc49c#64 fun a _ =>
-          AcceptFrame G u i v ∧ a = f (hashKey h.hash) ∧ (T h.hash ≠ [] → ¬T h.hash <:+ T H) ∧
-            HeaderPass P fast (u 12 &&& 2#64 == 0#64) skip times good last T (statusOf S f) h) := by
+          (statusOf S f) h) T (statusOf S f) H h) 0x2dc4a2#64 (fun _ _ =>
+          AcceptFrame G u i v ∧ T h.hash = [] ∧
+            HeaderPass P fast (u 12 &&& 2#64 == 0#64) skip times good last T (statusOf S f) h) t ∨
+        AcceptFrame G u i v ∧ AcceptOff G S u m i v (f (hashKey h.prevBlockHash))
+          (f (hashKey h.hash)) cost (cost - G.fee - 12 * G.fee - (50 * G.fee + 1264)) T
+          (statusOf S f) H h t) := by
   have parts := accept_parts accept
-  refine next_phase (leads_askParent rt lib types jumps parts indexes places index atTree head ready
+  let R := FirstResult G m
+    (HeaderRefusal P fast (u 12 &&& 2#64 == 0#64) skip times good last T (statusOf S f) h)
+    T (statusOf S f) H h
+  refine next_phase (out := R)
+    (leads_askParent rt lib types jumps parts indexes places index atTree head ready
     spill (by omega) free free' word word' (fun _ _ none back => .inl ⟨_, .orphan none, back⟩)
     fun _ _ some bad back => .inl ⟨_, .parent some bad, back⟩)
-    fun a q heap st ⟨site, known, clean, word, word'⟩ frozen => ?_
+    (fun a q heap st ⟨site, known, clean, word, word'⟩ frozen => ?_)
+    fun _ back => .inl (.inl back)
   dsimp only at frozen
   rv_transport frozen
-  refine next_phase (leads_acceptHash hashes parts site head st word word' (by omega))
-    fun a q heap st ⟨hash, word, word'⟩ frozen => ?_
+  refine next_phase (out := R)
+    (leads_acceptHash hashes parts site head st word word' (by omega))
+    (fun a q heap st ⟨hash, word, word'⟩ frozen => ?_)
+    fun _ back => .inl (.inl back)
   dsimp only at frozen
   rv_transport frozen
-  refine next_phase (leads_acceptNode rt lib types jumps parts indexes views site places index
-    atTree tree view st hash word word' (by omega)
-    (fun _ _ some bad back => .inl ⟨_, .broken some bad, back⟩)
+  refine ((leads_acceptNode (out := R)
+    rt lib types jumps parts indexes views site places index atTree tree
+    view st hash word word' (by omega) (fun _ _ some bad back => .inl ⟨_, .broken some bad, back⟩)
     (fun _ _ some bad back => .inl ⟨_, .descends some bad, back⟩)
-    fun _ _ some clean on back => .inr ⟨some, clean, on, back⟩)
-    fun a q heap st ⟨own, other, word, word'⟩ frozen => ?_
-  dsimp only at frozen
-  rv_transport frozen
-  refine (leads_acceptChecks rt big math sort hashes jumps work code context points time parts types
-    logs tables globals logger site head net versions clock checks atTree tree positive bounds flags
-    flag' st known word word' (by omega) (fun _ _ c bad back => .inl ⟨c, .sanity c bad, back⟩)
-    fun _ _ c bad back => .inl ⟨c, .context c bad, back⟩).mono
-    fun t phase => phase.imp_right fun ⟨at_, a', st, same, one, two⟩ => ⟨at_, a', st, site,
-      same.trans own, fun some => (other some).2, known, clean, fun some => (other some).1, one,
-      two⟩
+    fun _ _ some clean on back => .inr ⟨some, clean, on, back⟩).frozen G.keep).bind
+      fun t ⟨phase, frozen⟩ => ?_
+  rcases phase with (back | ⟨at_, a, st, new, word, word'⟩) | ⟨at_, st, off⟩
+  · exact .done (.inl (.inl back))
+  · obtain ⟨_, q, heap⟩ := t
+    dsimp only at at_ st word word' frozen
+    subst at_
+    rv_transport frozen
+    refine (leads_acceptChecks (out := R)
+    rt big math sort hashes jumps work code context points time parts
+      types logs tables globals logger site head net versions clock checks atTree tree positive
+      bounds flags flag' st known word word' (by omega)
+      (fun _ _ c bad back => .inl ⟨c, .sanity c bad, back⟩)
+      fun _ _ c bad back => .inl ⟨c, .context c bad, back⟩).mono
+      fun t phase => .inl (phase.imp_right fun ⟨at_, a', st, _, one, two⟩ => ⟨at_, a', st, site,
+        new, known, clean, fun some => absurd new some, one, two⟩)
+  · exact .done (.inr ⟨site, at_, { st with now := st.now.cheaper (by omega) }, off⟩)
 
 end BtcLean.Impl.ISA.RV64.Chain
