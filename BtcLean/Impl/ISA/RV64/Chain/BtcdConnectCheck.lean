@@ -39,7 +39,7 @@ theorem leads_bestCheck (rt : Runtime G) (lib : IndexLibrary G V)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : C.cost (c.count + B.size) + V.total s.dirty.card + 3 * G.fee ≤ e) :
     Leads G.p G.lib ⟨0x2fc0d0#64, q, m⟩ fun x => ∃ hs cs k, k ≤ c.count + B.size ∧
-      (C.accepts (C.after c.chain) B ∧ x.pc = 0x2e116a#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
+      (C.accepts (C.after c.chain) B ∧ x.pc = 0x2e1170#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
         BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v
           { s with marks := hs, dirty := ∅, coins := cs } t l (withFlag W (u 11) 2#64)
           { c with view := some (p, B :: c.chain), inputs := none, count := k } depth

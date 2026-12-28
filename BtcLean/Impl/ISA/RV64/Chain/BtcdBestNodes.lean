@@ -44,8 +44,8 @@ theorem leads_bestNodes (rt : Runtime G) (lib : IndexLibrary G V)
     (status : ∀ i < a.length, (back S (u 11) i + 112#64, 1) ∈ s.status)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : bestNodesCost G V s.dirty.card (l.length - j) (a.length - j) ≤ e) :
-    Leads G.p G.lib ⟨0x2e15ca#64, q, m⟩ fun x => ∃ D L ds ls vs ws K hs W' base,
-      (x.pc = 0x2dfc90#64 ∧ x.regs 1 = 0x2e1654#64 ∧ x.regs 10 = u 10 ∧ x.regs 11 = D ∧
+    Leads G.p G.lib ⟨0x2e15d6#64, q, m⟩ fun x => ∃ D L ds ls vs ws K hs W' base,
+      (x.pc = 0x2dfc90#64 ∧ x.regs 1 = 0x2e1660#64 ∧ x.regs 10 = u 10 ∧ x.regs 11 = D ∧
         x.regs 12 = L) ∧
       (readLE x.mem (u 2 + 18446744073709551328#64) 8 = u 1 ∧
         readLE x.mem (u 2 + 8#64) 8 = u 10) ∧ SwitchLists G x.mem D L ds ls vs ws ∧

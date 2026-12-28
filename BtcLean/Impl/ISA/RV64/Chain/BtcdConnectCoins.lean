@@ -75,7 +75,7 @@ theorem leads_bestCoins (rt : Runtime G) (lib : IndexLibrary G V)
     (valid : f = 0#64 ∧ W (u 11) &&& 2#64 ≠ 0#64 ∨ f = 1#64)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : connectCost G V C c.count B ≤ e) :
-    Leads G.p G.lib ⟨0x2e116a#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e1170#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       (BestConnected G V C S m₀ old u i v s.status l W c B (c.count + 3 * B.size))) := by
   obtain ⟨link', thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   have mono (n : Nat) (le : n ≤ c.count + 3 * B.size) := coins.mono le

@@ -31,8 +31,8 @@ theorem leads_bestLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m
     (spill : Owned G.p.readable G.p.writable 8 (sp + 296#64, 24)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (node : readLE m (sp + 304#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2e15d6#64, q, m⟩
-      (Reached G 0x2e164a#64 sp m (switchRanges sp) (3 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e15e2#64, q, m⟩
+      (Reached G 0x2e1656#64 sp m (switchRanges sp) (3 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb340#64, 48) := logs.one.own
   have size : readLE S.start 0x4bb340#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
@@ -56,7 +56,7 @@ theorem leads_bestLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2e1620 [13, 10] with q₃ heap
+  go_meet 0x2e162c [13, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32)] 1 with v heap ⟨⟩

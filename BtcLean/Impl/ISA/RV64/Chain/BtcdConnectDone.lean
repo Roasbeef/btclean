@@ -44,7 +44,7 @@ set_option maxRecDepth 65536 in
 /-- The function returns true. -/
 private theorem leads_bestTrue (parts : Linked G.p ConnectPart.image m)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m) :
-    Leads G.p G.lib ⟨0x2e1306#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e1312#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       fun q heap => q 10 = 1#64 ∧ q 11 = 0#64 ∧
         BestAfter G V C S m₀ heap old (u 10) i v s t l W c) := by
   obtain ⟨⟨now, pool, fresh, rest, top, thread, ⟨back, chain, node, block, previous, slow⟩,
@@ -67,7 +67,7 @@ theorem leads_bestDone (rt : Runtime G) (lib : IndexLibrary G V)
     (valid : f = 0#64 ∧ W (u 11) &&& 2#64 ≠ 0#64 ∨ f = 1#64)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : V.total 0 + 3 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2e1256#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e1262#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       (BestDone G V C S m₀ old u i v s t l W c)) := by
   obtain ⟨link', thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site

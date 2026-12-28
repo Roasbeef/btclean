@@ -72,7 +72,7 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (tall : F.length + ys.length < 2 ^ 31)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : bestSwitchCost G V C T N s.dirty.card (l.length - j) (a.length - j) ≤ e) :
-    Leads G.p G.lib ⟨0x2e15ca#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e15d6#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       (BestSwitched G V C S m₀ old u i v s t l W c ys F (a.length - j) T)) := by
   unfold bestSwitchCost at cheap
   have rest := run.rest

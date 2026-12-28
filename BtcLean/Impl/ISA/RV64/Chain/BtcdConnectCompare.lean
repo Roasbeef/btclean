@@ -32,11 +32,11 @@ theorem leads_bestCompare (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     (previous : Text G S (S.data (u 12) + 4#64) h.prevBlockHash.bytes)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : 5 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2e13a4#64, q, m⟩ fun x =>
+    Leads G.p G.lib ⟨0x2e13b0#64, q, m⟩ fun x =>
       chainWork (h :: a) ≤ chainWork l ∧ Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
         (fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧
           BestAfter G V C S m₀ heap old (u 10) i v s t l W c) x ∨
-      chainWork l < chainWork (h :: a) ∧ x.pc = 0x2e15ca#64 ∧
+      chainWork l < chainWork (h :: a) ∧ x.pc = 0x2e15d6#64 ∧
         BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e x.regs x.mem := by
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site

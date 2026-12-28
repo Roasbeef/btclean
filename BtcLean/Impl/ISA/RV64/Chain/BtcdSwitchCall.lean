@@ -56,12 +56,12 @@ theorem leads_switchCall (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
       e ≤ e' + checkCost G V C T N vs.length ws.length ∧
       ((o.pc = 0x2dfcc4#64 ∧ SwitchSite G S (H.inner sp b m) g J ∧ VerifyResult J o.regs ∧
           VerifyPassed G V C S (H.inner sp b m) J (switchFrame sp J) (verifyArrays J ++ n) s t l W
-            c xs ys F (d + 408) s' c' e' o.regs o.mem ∧ readLE o.mem sp 8 = q 1 ∧
+            c xs ys F (d + 416) s' c' e' o.regs o.mem ∧ readLE o.mem sp 8 = q 1 ∧
           readLE o.mem (sp + 256#64) 8 = H.b ∧ readLE o.mem (sp + 264#64) 8 = D ∧
           readLE o.mem (sp + 272#64) 8 = L) ∨
         o.pc = q 1 ∧ o.regs 10 = ruleErrorTable ∧ o.regs 2 = H.sp ∧ o.regs 27 = G.thread ∧
           ∃ k v B q', VerifyFailed G V C S (H.inner sp b m) J (switchOpen sp) n s t l W c xs ys F
-            (d + 408) k v B s' c' e' q' o.mem) := by
+            (d + 416) k v B s' c' e' q' o.mem) := by
   unfold checkCost at cheap ⊢
   have sub : sp = H.sp - BitVec.ofNat 64 248 := by rw [at_]; bv_omega
   have top' : q 2 = sp + 248#64 := run.top.trans at_
@@ -79,7 +79,7 @@ theorem leads_switchCall (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     rw [sub, BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega
   have was := run
-  replace run := run.enter (d := d + 408) (a := [(sp + 256#64, 24)])
+  replace run := run.enter (d := d + 416) (a := [(sp + 256#64, 24)])
     (q' := Btcd.RiscV.put q 2 sp) sub (by omega) (by decide) use (List.pairwise_singleton _ _)
       leave far rfl thread
   simp only [BitVec.add_assoc, addLiterals] at bound

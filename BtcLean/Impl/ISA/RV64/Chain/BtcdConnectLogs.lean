@@ -43,8 +43,8 @@ theorem leads_connectFork (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l)) (chain' : ChainAt G S c (y :: l'))
     (node : readLE m (sp + 304#64) 8 = a) (fork : readLE m (sp + 208#64) 8 = c)
     (place : readLE m (sp + 200#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x2e13e8#64, q, m⟩
-      (Reached G 0x2e15bc#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e13f4#64, q, m⟩
+      (Reached G 0x2e15c8#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb520#64, 48) := logs.three.own
   have size : readLE S.start 0x4bb520#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
@@ -71,15 +71,15 @@ theorem leads_connectFork (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2e1432 [6, 10] with q₃ heap
+  go_meet 0x2e143e [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2e146a [6, 10] with q₅ heap
+  go_meet 0x2e1476 [6, 10] with q₅ heap
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   go_run
-  go_meet 0x2ee537 [13, 10] with q₇ heap
+  go_meet 0x2e14b2 [13, 10] with q₇ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4), (q₆ 10, 32)] 3 with v heap ⟨⟩
@@ -107,8 +107,8 @@ theorem leads_connectSide (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l)) (chain' : ChainAt G S c (y :: l'))
     (node : readLE m (sp + 304#64) 8 = a) (fork : readLE m (sp + 208#64) 8 = c)
     (place : readLE m (sp + 200#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x2e14d4#64, q, m⟩
-      (Reached G 0x2e15bc#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e14e0#64, q, m⟩
+      (Reached G 0x2e15c8#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb520#64, 48) := logs.three.own
   have size : readLE S.start 0x4bb520#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
@@ -135,15 +135,15 @@ theorem leads_connectSide (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2e151e [6, 10] with q₃ heap
+  go_meet 0x2e152a [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2e1556 [6, 10] with q₅ heap
+  go_meet 0x2e1562 [6, 10] with q₅ heap
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   go_run
-  go_meet 0x2e1592 [13, 10] with q₇ heap
+  go_meet 0x2e159e [13, 10] with q₇ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4), (q₆ 10, 32)] 3 with v heap ⟨⟩
