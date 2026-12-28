@@ -105,8 +105,9 @@ theorem verifySchnorr (cover : lib.Covers (library p encode)) (rep : Faithful en
     DisjointRead.atOffsets sp (by decide)
   refine .code path (serve cover r.room linked1.linked (k := .parse) pc top
     (by rw [ra]; decide) ?_ ?_)
-  · refine ⟨a0, ?_, ?_, ?_, ?_⟩
+  · refine ⟨a0, ?_, ?_, ?_, ?_, ?_⟩
     · rw [a1]; exact r.room.store _ _ (by decide)
+    · rw [a1]; exact r.room.load _ _ (by decide)
     · rw [a1]; exact below top object
     · rw [a2, r.keyArg]; exact ⟨r.keyArea.1, below top (clear r.keyArea).1⟩
     · rw [a1, a2, r.keyArg]; exact (clear r.keyArea).2

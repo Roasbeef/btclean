@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.CoreParsersPlaced
 /-!
   # The loaded image has the linked parsers of libsecp256k1
 
-  The image of a spend has the three parsers that VerifyScript calls, the functions that they
+  The image of a spend has the four parsers that VerifyScript calls, the functions that they
   call and their constants at their linked addresses.
 
   Checked claims:
@@ -53,6 +53,9 @@ private theorem compact_code :
 
 private theorem normalize_code :
     ecdsaSignatureNormalizeCode.bytes = SecpService.normalize.image :=
+  Array.toList_inj.mp (by decide +kernel)
+
+private theorem xonly_code : xonlyPubkeyParseCode.bytes = XOnly.Service.parse.code :=
   Array.toList_inj.mp (by decide +kernel)
 
 /-- A parser itself is in executable memory. -/
@@ -251,9 +254,35 @@ private theorem normalize_loaded (small : pk.length ≤ 10000) :
       normalize_code
   · exact called small (by simp [parserCodes]) (by decide)
 
+private theorem xonly_loaded (small : pk.length ≤ 10000) :
+    ∃ g, xonlyProgram.Loaded g (memory (thrown (cached (hashed m))) empty sig pk) ∧
+      xonlyProgram.Permitted g permissions := by
+  have texts : xonlyProgram.texts = [xonlyPubkeyParseCode, feImplSetB32ModCode, geSetXoVarCode,
+      pubkeySaveCode, feMulInnerCode, feSqrInnerCode, feSqrtCode, feImplNormalizeCode,
+      feImplNormalizeVarCode, feImplNormalizesToZeroCode] := rfl
+  refine loaded small (fun c mem => ?_) (by decide +kernel)
+  rw [texts] at mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · have base : BitVec.ofNat 64 xonlyPubkeyParseCode.base = XOnly.Service.parse.base := by
+      decide +kernel
+    rw [base, xonly_code]
+    have found := (xonlyCode (m := thrown (cached (hashed m))) (empty := empty) (sig := sig)
+      small).code .parse
+    exact ⟨found.1, found.2.2⟩
+  · exact called small (c := feImplSetB32ModCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := geSetXoVarCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := pubkeySaveCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feMulInnerCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feSqrInnerCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feSqrtCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feImplNormalizeCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feImplNormalizeVarCode) (by simp [parserCodes]) (by decide)
+  · exact called small (c := feImplNormalizesToZeroCode) (by simp [parserCodes]) (by decide)
+
 /-- The memory of the loaded caller has the code and the constants of the parsers. -/
 theorem parsers_loaded (small : pk.length ≤ 10000) :
     ParsersLoaded permissions (memory (thrown (cached (hashed m))) empty sig pk) :=
-  ⟨key_loaded small, compact_loaded small, normalize_loaded small⟩
+  ⟨key_loaded small, compact_loaded small, normalize_loaded small, xonly_loaded small⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

@@ -61,7 +61,7 @@ libsecp256k1 take the context first. -/
 def Service.needs (p : Permissions) (encode : Point → Vector UInt8 64) (s : State) :
     Service → Prop
   | .parse => s.regs 10 = coreRV64SecpContextBase ∧ Span p.writable (s.regs 11) 64 ∧
-      Below s (s.regs 11) 64 ∧ Source p s (s.regs 12) 32 ∧
+      Span p.readable (s.regs 11) 64 ∧ Below s (s.regs 11) 64 ∧ Source p s (s.regs 12) 32 ∧
       DisjointRead (s.regs 11) 64 (s.regs 12) 32
   | .verify => s.regs 10 = coreRV64SecpContextBase ∧ Source p s (s.regs 11) 64 ∧
       Source p s (s.regs 12) 32 ∧ s.regs 13 = 32 ∧ Source p s (s.regs 14) 64 ∧

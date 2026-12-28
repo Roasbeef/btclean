@@ -77,7 +77,8 @@ private noncomputable def leafCalls (copy fill : Result) : Calls := fun n =>
 private noncomputable def rootCalls (copy fill : Result) : Calls := fun n =>
   if n = 9 then feSqrt.extract.eval (leafCalls copy fill) else leafCalls copy fill n
 
-private noncomputable def keyCalls (copy fill : Result) : Calls := fun n =>
+/-- The values of all the called functions, with these two functions of the C library. -/
+noncomputable def keyCalls (copy fill : Result) : Calls := fun n =>
   if n = 28 then geSetXoVar.extract.eval (rootCalls copy fill)
   else if n = 39 then pubkeySave.extract.eval (leafCalls copy fill)
   else rootCalls copy fill n
@@ -87,69 +88,79 @@ private theorem leafField (copy fill : Result) : FieldCalls (leafCalls copy fill
     feImplNormalizeVar_normalizes _, feImplNormalizeWeak_weakens _,
     feImplNormalizesToZero_testsZero _, feImplNormalizesToZeroVar_testsZero _⟩
 
-private theorem parses {copy fill : Result} (copies : Copies copy) (fills : Fills fill) :
-    ParsesPublicKey (ecPubkeyParse.extract.eval (keyCalls copy fill)) := by
+/-- What the parsers of public keys need of the called functions. -/
+theorem keyCalls_facts {copy : Result} (copies : Copies copy) (fill : Result) :
+    FieldCalls (keyCalls copy fill) ∧ ReadsElement (keyCalls copy fill 7) ∧
+      LiftsX (keyCalls copy fill 28) ∧ WritesStorage (keyCalls copy fill 39) := by
   have field := leafField copy fill
   have root : FieldCalls (rootCalls copy fill) :=
     ⟨field.mul, field.sqr, field.normal, field.normalVar, field.weak, field.zero, field.zeroVar⟩
   have key : FieldCalls (keyCalls copy fill) :=
     ⟨field.mul, field.sqr, field.normal, field.normalVar, field.weak, field.zero, field.zeroVar⟩
   have takes : TakesRoot (rootCalls copy fill 9) := feSqrt_takesRoot field
-  exact ecPubkeyParse_parses key fills (feImplSetB32Mod_reads _) (geSetXoVar_lifts root takes)
-    (pubkeySave_writes field copies)
+  exact ⟨key, feImplSetB32Mod_reads _, geSetXoVar_lifts root takes,
+    pubkeySave_writes field copies⟩
 
-/-- The linked code serves each call of the parser. -/
-private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
-    (bytes : lib.Covers (byteLibrary p)) (fine : keyProgram.Permitted g p) :
-    Serves p lib (keyProgram.Loaded g) ecPubkeyParse.toCallee
-      (ecPubkeyParse.extract.eval (keyCalls copyWords fillWords)) := by
+private theorem parses {copy fill : Result} (copies : Copies copy) (fills : Fills fill) :
+    ParsesPublicKey (ecPubkeyParse.extract.eval (keyCalls copy fill)) :=
+  have ⟨field, reads, lifts, writes⟩ := keyCalls_facts copies fill
+  ecPubkeyParse_parses field fills reads lifts writes
+
+/-- The linked code serves each function that the parsers of public keys call. -/
+theorem callees_serve {p : Permissions} {lib : Library} {g : Nat → Word} {P : Program}
+    (text : ∀ f ∈ keyFunctions.tail, f.code ∈ P.texts)
+    (pooled : ∀ f ∈ keyFunctions.tail, ∀ e ∈ f.pools, e ∈ P.pools)
+    (bytes : lib.Covers (byteLibrary p)) :
+    ∀ c ∈ ecPubkeyParse.callees, ∀ q, P.Permitted g q → (∀ x, q.writable x → p.writable x) →
+      q.readable = p.readable →
+      Serves q lib (P.Loaded g) c (keyCalls copyWords fillWords c.number) := by
   let copy := copyWords
   let fill := fillWords
   let none : Calls := fun _ _ _ => 0
-  have leaf (f : Function) (fuel : Nat) (e : Extract) (mem : f ∈ keyFunctions)
+  have leaf (f : Function) (fuel : Nat) (e : Extract) (mem : f ∈ keyFunctions.tail)
       (ok : f.check fuel e = true) (empty : f.callees = [])
-      (q : Permissions) (permitted : keyProgram.Permitted g q) :
-      Serves q lib (keyProgram.Loaded g) f.toCallee (e.eval none) :=
-    Function.serves ok (in_text mem) (in_pools mem)
+      (q : Permissions) (permitted : P.Permitted g q) :
+      Serves q lib (P.Loaded g) f.toCallee (e.eval none) :=
+    Function.serves ok (text _ mem) (pooled _ mem)
       (fun c h => by rw [empty] at h; cases h) permitted
-  have mulMem : feMulInner ∈ keyFunctions := by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
-  have sqrMem : feSqrInner ∈ keyFunctions := by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
+  have mulMem : feMulInner ∈ keyFunctions.tail := by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]
+  have sqrMem : feSqrInner ∈ keyFunctions.tail := by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]
   have mul := leaf feMulInner _ _ mulMem feMulInner.checked rfl
   have sqr := leaf feSqrInner _ _ sqrMem feSqrInner.checked rfl
-  have mulSame : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g)
+  have mulSame : ∀ q, P.Permitted g q → Serves q lib (P.Loaded g)
       feMulInnerSame.toCallee (feMulInner.extract.eval none) := fun q permitted => by
     rw [← feMulInnerSame_extract]
     exact Function.serves feMulInnerSame.checked
-      (show feMulInnerSame.code ∈ keyProgram.texts from in_text (f := feMulInner) mulMem)
-      (show ∀ e ∈ feMulInnerSame.pools, e ∈ keyProgram.pools from in_pools (f := feMulInner) mulMem)
+      (show feMulInnerSame.code ∈ P.texts from text feMulInner mulMem)
+      (show ∀ e ∈ feMulInnerSame.pools, e ∈ P.pools from pooled feMulInner mulMem)
       (fun c h => by cases h) permitted
-  have sqrSame : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g)
+  have sqrSame : ∀ q, P.Permitted g q → Serves q lib (P.Loaded g)
       feSqrInnerSame.toCallee (feSqrInner.extract.eval none) := fun q permitted => by
     rw [← feSqrInnerSame_extract]
     exact Function.serves feSqrInnerSame.checked
-      (show feSqrInnerSame.code ∈ keyProgram.texts from in_text (f := feSqrInner) sqrMem)
-      (show ∀ e ∈ feSqrInnerSame.pools, e ∈ keyProgram.pools from in_pools (f := feSqrInner) sqrMem)
+      (show feSqrInnerSame.code ∈ P.texts from text feSqrInner sqrMem)
+      (show ∀ e ∈ feSqrInnerSame.pools, e ∈ P.pools from pooled feSqrInner sqrMem)
       (fun c h => by cases h) permitted
-  have normal := leaf feImplNormalize _ _ (by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true])
+  have normal := leaf feImplNormalize _ _ (show _ ∈ keyFunctions.tail by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
     feImplNormalize.checked rfl
-  have normalVar := leaf feImplNormalizeVar _ _ (by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true])
+  have normalVar := leaf feImplNormalizeVar _ _ (show _ ∈ keyFunctions.tail by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
     feImplNormalizeVar.checked rfl
-  have zero := leaf feImplNormalizesToZero _ _ (by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true])
+  have zero := leaf feImplNormalizesToZero _ _ (show _ ∈ keyFunctions.tail by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
     feImplNormalizesToZero.checked rfl
-  have read := leaf feImplSetB32Mod _ _ (by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true])
+  have read := leaf feImplSetB32Mod _ _ (show _ ∈ keyFunctions.tail by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
     feImplSetB32Mod.checked rfl
-  have rootMem : feSqrt ∈ keyFunctions := by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
-  have root : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g)
+  have rootMem : feSqrt ∈ keyFunctions.tail := by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]
+  have root : ∀ q, P.Permitted g q → Serves q lib (P.Loaded g)
       feSqrt.toCallee (feSqrt.extract.eval (leafCalls copy fill)) := by
     intro q permitted
-    refine Function.serves feSqrt.checked (in_text rootMem) (in_pools rootMem)
+    refine Function.serves feSqrt.checked (text _ rootMem) (pooled _ rootMem)
       (fun c h r ok _ _ => ?_) permitted
     change c ∈ [feMulInner.toCallee, feMulInnerSame.toCallee, feSqrInner.toCallee,
       feSqrInnerSame.toCallee, feImplNormalizesToZero.toCallee] at h
@@ -160,12 +171,12 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
     · exact sqr r ok
     · exact sqrSame r ok
     · exact zero r ok
-  have pointMem : geSetXoVar ∈ keyFunctions := by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
-  have point : ∀ q, keyProgram.Permitted g q → Serves q lib (keyProgram.Loaded g)
+  have pointMem : geSetXoVar ∈ keyFunctions.tail := by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]
+  have point : ∀ q, P.Permitted g q → Serves q lib (P.Loaded g)
       geSetXoVar.toCallee (geSetXoVar.extract.eval (rootCalls copy fill)) := by
     intro q permitted
-    refine Function.serves geSetXoVar.checked (in_text pointMem) (in_pools pointMem)
+    refine Function.serves geSetXoVar.checked (text _ pointMem) (pooled _ pointMem)
       (fun c h r ok _ _ => ?_) permitted
     change c ∈ [feMulInner.toCallee, feMulInnerSame.toCallee, feSqrInner.toCallee,
       feSqrInnerSame.toCallee, feSqrt.toCallee, feImplNormalizeVar.toCallee] at h
@@ -177,13 +188,13 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
     · exact sqrSame r ok
     · exact root r ok
     · exact normalVar r ok
-  have saveMem : pubkeySave ∈ keyFunctions := by
-    unfold keyFunctions; simp only [List.mem_cons, true_or, or_true]
-  have save : ∀ q, keyProgram.Permitted g q → (∀ x, q.writable x → p.writable x) →
-      q.readable = p.readable → Serves q lib (keyProgram.Loaded g)
+  have saveMem : pubkeySave ∈ keyFunctions.tail := by
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]
+  have save : ∀ q, P.Permitted g q → (∀ x, q.writable x → p.writable x) →
+      q.readable = p.readable → Serves q lib (P.Loaded g)
       pubkeySave.toCallee (pubkeySave.extract.eval (leafCalls copy fill)) := by
     intro q permitted le rd
-    refine Function.serves pubkeySave.checked (in_text saveMem) (in_pools saveMem)
+    refine Function.serves pubkeySave.checked (text _ saveMem) (pooled _ saveMem)
       (fun c h r ok less same => ?_) permitted
     change c ∈ [feImplNormalize.toCallee, feImplNormalizeVar.toCallee, copy64] at h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -191,9 +202,7 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
     · exact normal r ok
     · exact normalVar r ok
     · exact copy64_serves bytes (fun x w => le x (less x w)) (same.trans rd)
-  have topMem : ecPubkeyParse ∈ keyFunctions := List.mem_cons_self ..
-  refine Function.serves ecPubkeyParse.checked (in_text topMem) (in_pools topMem)
-    (fun c h q permitted le rd => ?_) fine
+  intro c h q permitted le rd
   change c ∈ [fill64, feImplSetB32Mod.toCallee, geSetXoVar.toCallee, pubkeySave.toCallee,
     feSqrInner.toCallee, feMulInnerSame.toCallee, feImplNormalizesToZero.toCallee] at h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -205,6 +214,16 @@ private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
   · exact sqr q permitted
   · exact mulSame q permitted
   · exact zero q permitted
+
+/-- The linked code serves each call of the parser. -/
+private theorem key_serves {p : Permissions} {lib : Library} {g : Nat → Word}
+    (bytes : lib.Covers (byteLibrary p)) (fine : keyProgram.Permitted g p) :
+    Serves p lib (keyProgram.Loaded g) ecPubkeyParse.toCallee
+      (ecPubkeyParse.extract.eval (keyCalls copyWords fillWords)) := by
+  have topMem : ecPubkeyParse ∈ keyFunctions := List.mem_cons_self ..
+  exact Function.serves ecPubkeyParse.checked (in_text topMem) (in_pools topMem)
+    (callees_serve (fun _ h => in_text (List.mem_of_mem_tail h))
+      (fun _ h => in_pools (List.mem_of_mem_tail h)) bytes) fine
 
 /-- The bytes of a key are the tag byte and the bytes after it. -/
 private theorem key_bytes (m : Memory) (k len : Word) (n : Nat) (size : len.toNat = n + 1) :

@@ -58,6 +58,7 @@ import BtcLean.Impl.ISA.RV64.CoreSecp.ScalarArithmetic
 import BtcLean.Impl.ISA.RV64.CoreSecp.Served
 import BtcLean.Impl.ISA.RV64.CoreSecp.Storage
 import BtcLean.Impl.ISA.RV64.CoreSecp.XOnlyParse
+import BtcLean.Impl.ISA.RV64.CoreSecp.XOnlyServed
 import BtcLean.Impl.ISA.RV64.Tape.Function
 import BtcLean.Impl.ISA.RV64.Tape.FunctionServes
 import BtcLean.Impl.ISA.RV64.Tape.Generate

@@ -4,10 +4,10 @@ import BtcLean.Impl.ISA.RV64.CoreParsersPlaced
 /-!
   # Core's spend proofs with the linked parsers of secp256k1 on RV64
 
-  VerifyScript parses public keys and signatures with three functions of
+  VerifyScript parses public keys and signatures with four functions of
   libsecp256k1. The linked code of these functions gives the replies of their
-  contracts, so a run needs no contract for them. Of libsecp256k1 for ECDSA
-  only the contract of the signature check remains.
+  contracts, so a run needs no contract for them. Of libsecp256k1 the contracts
+  of the signature checks and of the check of a tweaked key remain.
 
   Checked claims:
   * `Unparsed.parsed`: if a run succeeds with every library that has all
@@ -31,13 +31,22 @@ open Wide
 def parsing (s : State) : Prop :=
   s.pc ∈ [SecpService.key, .compact, .normalize].map SecpService.base
 
+/-- A call of the parser of x-only keys. -/
+def lifting (s : State) : Prop :=
+  s.pc = XOnly.Service.parse.base
+
 /-- The contract of the signature check, without the parsers. -/
 def checking (p : Permissions) : Library :=
   (secpLibrary p secpPoint secpSig).only fun s => ¬parsing s
 
+/-- The contracts of the other functions for x-only keys. -/
+def tweaking (p : Permissions) : Library :=
+  (XOnly.library p secpPoint).only fun s => ¬lifting s
+
 /-- The library with the contracts of the parsers for their calls. -/
 def withParsers (p : Permissions) (base : Library) : Library :=
-  Library.patch parsing (secpLibrary p secpPoint secpSig) base
+  Library.patch parsing (secpLibrary p secpPoint secpSig)
+    (Library.patch lifting (XOnly.library p secpPoint) base)
 
 /-- The contracts of `Assumed` without the parsers of libsecp256k1. -/
 structure Unparsed (p : Permissions) (H : Heap (Data p)) (F : Flight H) (lib : Library)
@@ -52,8 +61,8 @@ structure Unparsed (p : Permissions) (H : Heap (Data p)) (F : Flight H) (lib : L
   helpers : lib.Covers (CoreSha256.helpers p)
   /-- The signature check of libsecp256k1 for ECDSA. -/
   check : lib.Covers (checking p)
-  /-- The functions of libsecp256k1 for x-only keys. -/
-  keys : lib.Covers (XOnly.library p secpPoint)
+  /-- The signature check for x-only keys, the check of a tweaked key and `memmove`. -/
+  keys : lib.Covers (tweaking p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
   /-- The test of a guard. -/
@@ -76,7 +85,7 @@ theorem Assumed.unparsed (h : Assumed p H F lib secpPoint secpSig seat known) :
   bytes := h.bytes
   helpers := h.helpers
   check s ready := h.secp s ready.1
-  keys := h.keys
+  keys s ready := h.keys s ready.1
   compare := h.compare
   guards := h.guards
   lookup := h.lookup
@@ -85,9 +94,19 @@ theorem Assumed.unparsed (h : Assumed p H F lib secpPoint secpSig seat known) :
 /-- Contracts about other functions stay as they are. -/
 private theorem withParsers_kept {part : Library} (cover : base.Covers part)
     (away : ∀ s, part.ready s →
-      s.pc ∉ [SecpService.key, .compact, .normalize].map SecpService.base) :
+      s.pc ∉ XOnly.Service.parse.base ::
+        [SecpService.key, .compact, .normalize].map SecpService.base) :
     (withParsers p base).Covers part :=
-  Library.patch_base cover away
+  Library.patch_base (Library.patch_base cover fun s ready at_ =>
+      away s ready (List.mem_cons.mpr (.inl at_)))
+    fun s ready at_ => away s ready (List.mem_cons_of_mem _ at_)
+
+/-- A call of an x-only function is not a call of a parser of ECDSA. -/
+private theorem apart {s : State} (ready : (XOnly.library p secpPoint).ready s) : ¬parsing s := by
+  obtain ⟨k, entry, -⟩ := ready
+  unfold parsing
+  rw [entry.pc]
+  cases k <;> decide
 
 /-- The library with the contracts of the parsers has all contracts. -/
 theorem Unparsed.assumed (h : Unparsed p H F base seat known) :
@@ -103,10 +122,14 @@ theorem Unparsed.assumed (h : Unparsed p H F base seat known) :
   helpers := withParsers_kept h.helpers fun s ⟨_, k, at_, _⟩ => by
     rw [at_]
     cases k <;> decide
-  secp := Library.patch_own (fun _ => secpLibrary_replies) h.check
-  keys := withParsers_kept h.keys fun s ⟨k, entry, _⟩ => by
-    rw [entry.pc]
-    cases k <;> decide
+  secp := Library.patch_own (fun _ => secpLibrary_replies)
+    (Library.patch_base h.check fun s ready at_ => by
+      obtain ⟨⟨k, pc, -⟩, -⟩ := ready
+      rw [lifting, pc] at at_
+      revert at_
+      cases k <;> decide)
+  keys := Library.patch_base (Library.patch_own (fun _ => XOnly.library_replies) h.keys)
+    fun _ => apart
   compare := withParsers_kept h.compare fun s ready => ready.1 ▸ by decide
   guards := withParsers_kept h.guards fun s ready => ready.1 ▸ by decide
   lookup := withParsers_kept h.lookup fun s ready => CacheGet.lookups_entry ready ▸ by decide
@@ -136,6 +159,18 @@ private theorem leads_parser (bytes : base.Covers (Chain.byteLibrary p))
     rw [parsing, pc] at in_
     exact absurd in_ (by decide)
 
+/-- The linked code of the parser of x-only keys gives the reply of its contract. -/
+private theorem leads_lift (bytes : base.Covers (Chain.byteLibrary p))
+    (code : ParsersLoaded p s.mem) (ready : (XOnly.library p secpPoint).ready s)
+    (in_ : lifting s) : Leads p base s ((XOnly.library p secpPoint).reply s) := by
+  obtain ⟨k, entry, needs⟩ := ready
+  obtain rfl : k = .parse := XOnly.Service.base_inj (entry.pc.symm.trans in_)
+  obtain ⟨g, loaded, fine⟩ := code.xonly
+  refine (CoreSecp.xonly_served bytes fine loaded entry needs).mono fun t done => ⟨done.1, ?_⟩
+  intro j at_
+  obtain rfl := XOnly.Service.base_inj (entry.pc.symm.trans at_)
+  exact done.2
+
 /-- Replace the contracts of the hash functions and the parsers by the linked
 code. -/
 theorem Unparsed.parsed (h : Unparsed p H F lib seat known)
@@ -148,11 +183,15 @@ theorem Unparsed.parsed (h : Unparsed p H F lib seat known)
   have small := all.narrow
   refine Leads.implement (small.hashed prog run) all.contained fun t ready same => ?_
   obtain ⟨admitted, asked⟩ := ready
-  rcases admitted with ⟨in_, parser⟩ | ⟨out, other⟩
+  rcases admitted with ⟨in_, parser⟩ | ⟨out, rest⟩
   · exact (leads_parser h.bytes (parsers.frozen same) parser in_).mono fun u reply =>
       ⟨fun _ => reply, fun out => absurd in_ out⟩
-  · obtain ⟨u, live⟩ := all.live ⟨.inr ⟨out, other⟩, asked⟩
-    exact .call other ⟨u, live.2 out⟩ fun v reply =>
-      .done ⟨fun in_ => absurd in_ out, fun _ => reply⟩
+  rcases rest with ⟨in_, parser⟩ | ⟨away, other⟩
+  · exact (leads_lift h.bytes (parsers.frozen same) parser in_).mono fun u reply =>
+      ⟨fun in_ => absurd in_ out, fun _ => ⟨fun _ => reply, fun away => absurd in_ away⟩⟩
+  · obtain ⟨u, live⟩ := all.live ⟨.inr ⟨out, .inr ⟨away, other⟩⟩, asked⟩
+    exact .call other ⟨u, (live.2 out).2 away⟩ fun v reply =>
+      .done ⟨fun in_ => absurd in_ out,
+        fun _ => ⟨fun in_ => absurd in_ away, fun _ => reply⟩⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

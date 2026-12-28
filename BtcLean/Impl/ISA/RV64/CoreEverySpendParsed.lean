@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.CoreParsersLoaded
 /-!
   # Every spend on RV64 with the linked parsers of libsecp256k1
 
-  The caller's memory also has the three parsers of libsecp256k1 that
+  The caller's memory also has the four parsers of libsecp256k1 that
   VerifyScript calls. They run from the linked code, as the hash functions do.
   The public key and signature objects are then the ones that this code writes.
 
@@ -14,8 +14,8 @@ import BtcLean.Impl.ISA.RV64.CoreParsersLoaded
   * `served_parsed_cached`: for every spend in this memory the call returns the
     judgment of the checker and stores the code of the reference error. The
     checker may have a signature cache. The library has no contract for the
-    public key parser, the compact signature parser or the normalization of a
-    signature.
+    public key parser, the parser of x-only keys, the compact signature parser
+    or the normalization of a signature.
   * `served_parsed`: without a signature cache this is the judgment of
     `scriptCheck`.
   * `exists_parsed_cached`, `exists_parsed`: there are outside functions for

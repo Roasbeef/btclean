@@ -6334,11 +6334,11 @@ block functions and their tables with the pinned executable.
 
 The theorems about VerifyScript above assume contracts for the functions of
 libsecp256k1. These contracts are being replaced by proofs about the linked
-code against the definitions in `BtcLean/Crypto`. For three functions, the
-public key parser, the compact signature parser and the normalization of a
-signature, this is done: the spend theorems of
+code against the definitions in `BtcLean/Crypto`. For four functions, the
+public key parser, the parser of x-only keys, the compact signature parser and
+the normalization of a signature, this is done: the spend theorems of
 [CoreEverySpendParsed](RV64/CoreEverySpendParsed.lean) assume no contract for
-them. The ECDSA signature check and the functions for x-only keys still have
+them. The two signature checks and the check of a tweaked key still have
 contracts. So far there are theorems for the following functions. A function
 with calls takes the statements about the called functions as premises.
 
@@ -6368,10 +6368,11 @@ with calls takes the statements about the called functions as premises.
   [Normalize](RV64/CoreSecp/Normalize.lean). They also take a statement about
   `memcpy` as a premise.
 
-For the public key parser, the compact parser and the normalization there is
-also the statement that the spend theorems assume: the linked code returns the
-reply of the library contract, with the representations `secpPoint` and
-`secpSig` ([KeyServed](RV64/CoreSecp/KeyServed.lean),
+For these four functions there is also the statement that the spend theorems
+assume: the linked code returns the reply of the library contract, with the
+representations `secpPoint` and `secpSig`
+([KeyServed](RV64/CoreSecp/KeyServed.lean),
+[XOnlyServed](RV64/CoreSecp/XOnlyServed.lean),
 [CompactServed](RV64/CoreSecp/CompactServed.lean) and
 [NormalizeServed](RV64/CoreSecp/NormalizeServed.lean)). These statements need
 the code and constants of the functions in memory. Of the C library they need
