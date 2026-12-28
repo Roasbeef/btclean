@@ -670,6 +670,7 @@ import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsCheckWitness
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.RunsContextualCheckBlock
 import BtcLean.Impl.ISA.X86.Chain.CoreModel.TreeLive
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.ApplyTxInUndo
 import BtcLean.Impl.ISA.X86.Chain.EraseFrame
 import BtcLean.Impl.ISA.X86.Chain.EraseRoom
 import BtcLean.Impl.ISA.X86.Chain.HashPairs
@@ -1798,6 +1799,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdWitnessRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdWorkRV64
 import BtcLean.Impl.ISA.BlockImages.CoreDataAMD64
+import BtcLean.Impl.ISA.BlockImages.CoreDisconnectAMD64
 import BtcLean.Impl.ISA.BlockImages.CoreUintRV64
 import BtcLean.Impl.ISA.BlockImages.CoreHeaderRV64
 import BtcLean.Impl.ISA.BlockImages.CoreIndexRV64
