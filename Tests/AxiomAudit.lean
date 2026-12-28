@@ -20332,6 +20332,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewTip
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewFork
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewContains
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewNode
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_viewSetTip
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeLock
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_writeUnlock

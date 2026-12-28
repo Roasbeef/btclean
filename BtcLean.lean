@@ -428,6 +428,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdUnlink
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewFill
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewLoops
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewNow
+import BtcLean.Impl.ISA.X86.Chain.BtcdViewNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewRead
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewSearch
 import BtcLean.Impl.ISA.X86.Chain.BtcdViewStore
