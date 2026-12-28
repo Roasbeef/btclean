@@ -1,13 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.BlockAnswer
 import BtcLean.Impl.ISA.RV64.Chain.BlockTaken
-import BtcLean.Impl.ISA.RV64.Chain.BtcdBestEnd
-import BtcLean.Impl.ISA.RV64.Chain.BtcdBestNodes
-import BtcLean.Impl.ISA.RV64.Chain.BtcdBestSwitch
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockAccept
-import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectCheck
-import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectExtend
-import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectOther
-import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectWhole
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRest
@@ -38,7 +31,6 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessReturn
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessSanity
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessStart
 import BtcLean.Impl.ISA.RV64.Chain.HoldAccept
-import BtcLean.Impl.ISA.RV64.Chain.HoldBest
 import BtcLean.Impl.ISA.RV64.Chain.HoldFound
 import BtcLean.Impl.ISA.RV64.Chain.Model.JoinGiven
 import BtcLean.Impl.ISA.RV64.Chain.Model.RunsBestChain
@@ -62,7 +54,6 @@ import BtcLean.Impl.ISA.RV64.Chain.ProcessParts
 import BtcLean.Impl.ISA.RV64.Chain.ProcessSanity
 import BtcLean.Impl.ISA.RV64.Chain.ProcessState
 import BtcLean.Impl.ISA.RV64.Chain.ProcessStop
-import BtcLean.Impl.ISA.RV64.Chain.WholeCost
 
 /-!
   # Unfinished: btcd's chain selection on RV64

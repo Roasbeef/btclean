@@ -21,18 +21,11 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {m heap : Memo
   {W : Word → Word} {c : CoinState} {B : BtcLean.Block}
 
 /-- The function has started at the memory `m`. The best chain has the headers `l` and
-the tip `t`. The block `B` has the node in X11. -/
+the tip `t`. The block `B` has the node in X11. There is no result for a refused block. -/
 inductive BestExtended (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m : Memory)
     (old : List (Word × Nat)) (u : Nat → Word) (i v : Word) (s : BestStore) (t : Word)
     (l : List BlockHeader) (W : Word → Word) (c : CoinState) (B : BtcLean.Block)
     (q : Nat → Word) (heap : Memory) : Prop
-  /-- The function checkConnectBlock refuses the block. The best chain stays the same. -/
-  | refused (hs cs : List (Word × Nat)) (n : Nat) (unknown : W (u 11) &&& 2#64 = 0#64)
-      (refuse : ¬C.accepts (C.after c.chain) B) (no : q 10 = 0#64) (error : q 11 = ruleErrorTable)
-      (le : n ≤ c.count + 4 * B.size)
-      (after : BestAfter G V C S m heap old (u 10) i v
-        { s with marks := hs, dirty := ∅, coins := cs } t l (withFlag W (u 11) 4#64)
-        { c with view := none, inputs := none, count := n })
   /-- The block is known to be valid, or checkConnectBlock accepts it. -/
   | passed (accept : W (u 11) &&& 2#64 ≠ 0#64 ∨ C.accepts (C.after c.chain) B)
       (result : BestConnected G V C S m old u i v s.status l W c B

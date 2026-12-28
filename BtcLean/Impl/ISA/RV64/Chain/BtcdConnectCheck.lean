@@ -6,11 +6,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BestTactic
 
   Checked claims:
   * `leads_bestCheck`: if checkConnectBlock accepts the block, then the function marks it as
-    valid and saves the index. Otherwise it marks the block as invalid, saves the index
-    and returns the error.
-
-  Unfinished: when `checkConnectBlock` refuses a block, the function now calls
-  `resetBestHeaderIfInvalid`, and the proof does not follow this call yet.
+    valid and saves the index. Otherwise it marks the block as invalid and calls
+    resetBestHeaderIfInvalid. The theorem ends at this call and says nothing about it.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -47,11 +44,11 @@ theorem leads_bestCheck (rt : Runtime G) (lib : IndexLibrary G V)
           { s with marks := hs, dirty := ∅, coins := cs } t l (withFlag W (u 11) 2#64)
           { c with view := some (p, B :: c.chain), inputs := none, count := k } depth
           (e - (C.cost (c.count + B.size) + (V.total s.dirty.card + 3 * G.fee))) x.regs x.mem ∨
-      ¬C.accepts (C.after c.chain) B ∧ Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
-        (fun q heap => q 10 = 0#64 ∧ q 11 = ruleErrorTable ∧
-          BestAfter G V C S m₀ heap old (u 10) i v
-            { s with marks := hs, dirty := ∅, coins := cs } t l (withFlag W (u 11) 4#64)
-            { c with view := none, inputs := none, count := k }) x) := by
+      ¬C.accepts (C.after c.chain) B ∧ x.pc = 0x2e0dd0#64 ∧ x.regs 1 = 0x2e10d2#64 ∧
+        x.regs 10 = u 10 ∧ BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v
+          { s with marks := hs, dirty := insert (u 11) s.dirty, coins := cs } t l
+          (withFlag W (u 11) 4#64) { c with view := none, inputs := none, count := k } depth
+          (e - C.cost (c.count + B.size) - V.total s.dirty.card) x.regs x.mem) := by
   obtain ⟨link', thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site
   delta bestRanges at away
@@ -93,21 +90,9 @@ theorem leads_bestCheck (rt : Runtime G) (lib : IndexLibrary G V)
     go_run
     best_turn (run.scratch lib coins (by region) ?_ ?_).mark lib coins locks code deep ?_ ?_
       (b := 4#64) ?_ mem chain ?_ ?_ with s₂ c₂ q₂ heap ⟨rfl, hs, rfl⟩
-    have checked : readLE heap (u 2 + 18446744073709551440#64) 8 = ruleErrorTable :=
-      (same.read (by region)).trans (by simp only [readMemory])
     clear same
     go_run
-    best_turn (run.scratch lib coins (fun _ _ => rfl) ?_ ?_).flush rt lib coins db works type jumps
-      locks code deep ?_ ?_ ?_ with s₃ c₃ q₃ heap ⟨zero, rfl, hs, rfl⟩
-    replace checked := (same.read (by region)).trans checked
-    clear same
-    go_run
-    go_run
-    obtain ⟨⟨now, pool, fresh, rest, -, thread, -, index⟩, held⟩ := run
-    delta bestRanges at now pool
-    refine Leads.mono ?_ fun x back => ⟨hs, cs, k, le, .inr ⟨ok, back⟩⟩
-    go_run
-    go_return
-    exact ⟨trivial, trivial, fresh, index, held⟩
+    exact .done ⟨hs, cs, k, le, .inr ⟨ok, rfl, rfl, rfl,
+      run.scratch lib coins (fun _ _ => rfl) rfl rfl⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

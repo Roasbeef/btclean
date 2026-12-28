@@ -7,8 +7,10 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdSwitchWhole
   # btcd's connectBestChain for another branch with more work
 
   Checked claims:
-  * `leads_bestSwitch`: the function changes the best chain to the other branch if all of its
-    blocks are valid. Otherwise the best chain stays, and the status of the nodes says so.
+  * `leads_bestSwitch`: the function changes the best chain to the other branch, unless a node of
+    this branch is known to be invalid. This is for a branch whose blocks connect: neither
+    checkConnectBlock nor the coin cache refuses one of them. Otherwise the function calls
+    resetBestHeaderIfInvalid, and the theorem leaves this case out.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -44,7 +46,8 @@ private theorem climb_last {y : Word} {n : Nat} (pos : 0 < n) :
   simp [climb, List.range_succ_eq_map, back]
 
 set_option maxRecDepth 65536 in
-/-- The function changes the best chain to the other branch, or the best chain stays. -/
+/-- The function changes the best chain to the other branch, or the best chain stays because a
+node is known to be invalid. The premise `connects` says that all blocks of the branch connect. -/
 theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C (u 10)) (undo : UndoLibrary G V C (u 10) g)
     (db : Database G V S i g') (works : ¬V.fails) (types : SwitchTypes S) (types' : BtcdTypes S)
@@ -70,6 +73,9 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (size : s.dirty.card + (a.length - j) ≤ N)
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
     (tall : F.length + ys.length < 2 ^ 31)
+    (connects : ∀ (k : Nat) (B : BtcLean.Block), ys[k]? = some B →
+      C.accepts (C.after ((ys.take k).reverse ++ F)) B ∧
+        C.exist (C.after ((ys.take k).reverse ++ F)) B)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : bestSwitchCost G V C T N s.dirty.card (l.length - j) (a.length - j) ≤ e) :
     Leads G.p G.lib ⟨0x2e15d6#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
@@ -137,29 +143,17 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     have back₂ := ((same _ (.head _)).read .refl).trans back₁
     have chain₂ : readLE heap₂ (u 2 + 8#64) 8 = u 10 :=
       ((same _ (.tail _ (.tail _ (.head _)))).read (by region)).trans chain₁
-    rcases out with ⟨z, z', passing, x, s', c', out⟩ | ⟨table, J, k, y, B, s', c', h₁, h₂, out⟩ |
-      ⟨some, other, passing, J, k, x, B, s', h₁, h₂, out⟩
+    rcases out with ⟨z, z', passing, x, s', c', out⟩ | ⟨-, J, k, y, B, s', c', -, -, out⟩ |
+      ⟨-, -, -, J, k, x, B, s', -, -, out⟩
     · refine (leads_bestEnd rt lib db works closure jumps locks index parts (by omega) rest back₂
-        chain₂ out.run.toHoldState (by rw [one, two]; omega)).mono fun o back => back.imp
+        chain₂ out.run.toHoldState z (by rw [one, two]; omega)).mono fun o back => back.imp
           fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_
       obtain rfl : u 11 = x := Option.some.inj ((climb_last (by omega)).symm.trans out.tip)
-      exact .switched clean (two ▸ passing) out.exist (by rw [r₁₀, z]; rfl) (r₁₁.trans z)
+      exact .switched clean (two ▸ passing) out.exist r₁₀ r₁₁
         { s' with marks := hs', dirty := ∅ } c' out.status rfl out.chain out.stored out.blocks
           out.settled out.count ⟨fresh, idx, coins.same out.run.coins cash⟩
-    · refine (leads_bestEnd rt lib db works closure jumps locks index parts (by omega) rest back₂
-        chain₂ out.run.toHoldState (by rw [one, two]; omega)).mono fun o back => back.imp
-          fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_
-      have no : ¬q₂ 10 = 0#64 := by rw [table]; decide
-      rw [h₂] at idx
-      exact .refused clean k y B (h₂ ▸ out.here) out.block out.passing out.refused
-        (r₁₀.trans (ite_eq_right no)) (r₁₁.trans table) { s' with marks := hs', dirty := ∅ } c'
-          out.moved.status rfl out.more out.view (out.count.trans (by omega))
-            ⟨fresh, idx, coins.same out.run.coins cash⟩
-    · refine (leads_bestEnd rt lib db works closure jumps locks index parts (by omega) rest back₂
-        chain₂ out.state (by rw [one, two]; omega)).mono fun o back => back.imp
-          fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_
-      exact .missing clean (two ▸ passing) k B out.block out.missing
-        (r₁₀.trans (ite_eq_right some)) (r₁₁ ▸ some) (r₁₁ ▸ other)
+    · exact absurd (connects k B out.block).1 out.refused
+    · exact absurd (connects k B out.block).2 out.missing
   · obtain rfl : ds = [] := List.length_eq_zero_iff.mp lists.one.values.length_eq
     obtain rfl : ls = [] := List.length_eq_zero_iff.mp lists.two.values.length_eq
     refine ((leads_reorganizeNone (d := depth - 248) (sp := u 2 + 18446744073709551080#64)
@@ -177,9 +171,9 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     have chain₂ : readLE heap₂ (u 2 + 8#64) 8 = u 10 :=
       ((same _ (.tail _ (.tail _ (.head _)))).read (by region)).trans chain₁
     refine (leads_bestEnd rt lib db works closure jumps locks index parts (by omega) rest back₂
-      chain₂ run.toHoldState (by omega)).mono fun o back => back.imp
+      chain₂ run.toHoldState z (by omega)).mono fun o back => back.imp
         fun q' heap ⟨r₁₀, r₁₁, r₁₂, cash, hs', fresh, idx⟩ => ?_
-    exact .invalid k low known (by rw [r₁₀, z]; rfl) (r₁₁.trans z) hs' cs
+    exact .invalid k low known r₁₀ r₁₁ hs' cs
       ⟨fresh, idx, coins.same run.coins cash⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

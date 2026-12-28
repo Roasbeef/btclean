@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectView
 
   Checked claims:
   * `leads_bestExtend`: the function checks the block unless it is known to be valid, and
-    connects it.
+    connects it. This is for a block that checkConnectBlock accepts. For a refused block see
+    `leads_bestCheck`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -28,7 +29,8 @@ def extendCost (G : Program) (V : IndexView) (C : CoinView) (n d : Nat) (B : Btc
   4 * C.cost (n + 4 * B.size) + 80 * spendCount B + V.total d + V.total 0 + 9 * G.fee
 
 set_option maxRecDepth 65536 in
-/-- The function connects a block on top of the best chain. -/
+/-- The function connects a block on top of the best chain. The premise `yes` says that
+checkConnectBlock accepts the block. -/
 theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C (u 10)) (db : Database G V S i g) (works : ¬V.fails)
     (type : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
@@ -46,6 +48,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
     (cache : Shown G.p.readable 8 (u 10 + 184#64, 8)) (cache' : Within S.I (u 10 + 184#64, 8))
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (genesis : B.header.hash ≠ C.params.genesis.header.hash)
+    (yes : C.accepts (C.after c.chain) B)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : extendCost G V C c.count s.dirty.card B ≤ e) :
     Leads G.p G.lib ⟨0x2e0fe6#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
@@ -75,7 +78,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
     · dsimp only
       omega
     clear run known
-    rintro ⟨at_, q₃, heap⟩ ⟨⟨hs, cs, n, le, ⟨ok, here, known, run⟩ | ⟨no, back⟩⟩, frozen⟩
+    rintro ⟨at_, q₃, heap⟩ ⟨⟨hs, cs, n, le, ⟨ok, here, known, run⟩ | ⟨no, -⟩⟩, frozen⟩
     · dsimp only at here known run frozen le
       rv_transport frozen
       subst here
@@ -91,8 +94,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
         omega
       · dsimp only
         omega
-    · exact .done (back.imp fun q heap ⟨nil, error, after⟩ => .refused hs cs n valid no nil error
-        (le.trans (by dsimp only; omega)) after)
+    · exact absurd yes no
   · rw [ite_eq_right valid] at known ⊢
     refine (leads_bestCoins rt lib coins db works type type' jumps locks code coinCode parts deep
       deep' mem tip chain settled block tall cache cache' passes known (.inr rfl) run ?_).mono

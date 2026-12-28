@@ -9,13 +9,17 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectStart
   except the chain of the new block. Behind the call, the new block is not an exception.
 
   Checked claims:
-  * `leads_connectBest`: the function returns, and it keeps the rule `ChainChoice`.
+  * `leads_connectBest`: the function returns, and it keeps the rule `ChainChoice`. If the chain of
+    the new block has more work than the best one, then checkConnectBlock must accept all of its
+    blocks. If it refuses one, then the function calls resetBestHeaderIfInvalid, which is not
+    proved. `leads_bestCheck` goes up to this call for a block on top of the best chain.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open BtcLean.Consensus.Pow
 open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given}
@@ -23,7 +27,8 @@ variable {G : Program} {V : IndexView} {C : CoinView} {S : Given}
   {bs : List BtcLean.Block} {B : BtcLean.Block} {W : Word → Word}
   {c : CoinState} {depth cost : Nat} {m : Memory}
 
-/-- The function connectBestChain, from its call to its return. -/
+/-- The function connectBestChain, from its call to its return. The premise `connects` says that
+the chain of the new block connects if it has more work than the best one. -/
 theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLibrary G)
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 10)) (undo : UndoLibrary G V C (u 10) g)
     (db : Database G V S i g') (works : ¬V.fails) (types : SwitchTypes S) (types' : BtcdTypes S)
@@ -53,6 +58,8 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     (own : Within S.I (u 12, 8)) (shown' : Shown G.p.readable 1 (S.data (u 12), 1))
     (previous : Text G S (S.data (u 12) + 4#64) B.header.prevBlockHash.bytes)
     (slow : u 13 &&& 1#64 = 0#64)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ cost) :
     Leads G.p G.lib ⟨btcdRV64BestConnectBase, u, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m⟩
       (bestRanges u i v ++ s.ranges) cost fun q heap => ∃ s' t' W' c',
@@ -77,12 +84,12 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     refine (leads_bestExtend rt lib coins db works closure output types.view jumps locks index
       coinCode parts (by omega) (by omega) (known.status 0 (Nat.zero_le _)) rfl known.chain
       (by rw [eq]; rfl) top settled block (by omega) previous cache cache' first.passes
-      first.start run
+      first.start (connects (known.work_lt limit (k := 1) (by decide) (by simp)) 0 B rfl) run
       ?_).mono fun x back => back.imp fun q heap result => ?_
     · unfold chosenCost at cheap
       rw [List.headD_cons] at cheap
       omega
-    · refine result.chosen choice known settled complete ?_
+    · refine result.chosen choice known complete ?_
       unfold chosenCount
       simp only [switchCount, List.map_cons, List.sum_cons]
       omega
@@ -91,6 +98,7 @@ theorem leads_connectBest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
       output logger code jumps locks index views parts starts checks coinCode deep deep' choice
       known settled complete limit few few' (by
         rw [eq]
-        exact fun same => top (Option.some.inj same).symm) previous store cache cache' run cheap
+        exact fun same => top (Option.some.inj same).symm) previous store cache cache'
+          connects run cheap
 
 end BtcLean.Impl.ISA.RV64.Chain

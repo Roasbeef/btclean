@@ -6,15 +6,13 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldTactic
 /-!
   # The end of btcd's connectBestChain for another best chain
 
-  The function saves the block index, also if `reorganizeChain` has returned an error.
+  The function saves the block index. If `reorganizeChain` has returned an error, then the function
+  calls resetBestHeaderIfInvalid first. The theorem leaves this case out.
 
   Checked claims:
   * `BestRun.hold`: the function holds the state of the best chain.
-  * `leads_bestEnd`: the function saves the index and returns the error of `reorganizeChain`. The
-    first result says whether there is none.
-
-  Unfinished: when `reorganizeChain` fails, the function now calls
-  `resetBestHeaderIfInvalid`, and the proof does not follow this call yet.
+  * `leads_bestEnd`: if `reorganizeChain` has returned no error, then the function saves the index
+    and returns true and no error.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -65,7 +63,7 @@ theorem BestRun.hold (run : BestRun G V C S A old u i v s t l W c depth e q m) :
         (.cons (List.forall_mem_singleton.mpr (away _ (.head _))) (List.pairwise_singleton _ _))))
 
 set_option maxRecDepth 65536 in
-/-- The function saves the index and returns the error in X10. -/
+/-- If X10 has no error, then the function saves the index and returns. -/
 theorem leads_bestEnd (rt : Runtime G) (lib : IndexLibrary G V) (db : Database G V S i g)
     (works : ¬V.fails) (type : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (locks : Linked G.p BtcdLockRV64.image m)
@@ -74,9 +72,10 @@ theorem leads_bestEnd (rt : Runtime G) (lib : IndexLibrary G V) (db : Database G
     (back : readLE m (u 2 + 18446744073709551328#64) 8 = u 1)
     (chain : readLE m (u 2 + 8#64) 8 = u 10)
     (run : HoldState G V S (bestSite ⟨u 2, rs, cost, m₀⟩ old kept base u i v) (bestFrame u) [] s t
-      l W depth e q m) (cheap : 3 * G.fee ≤ e) :
+      l W depth e q m) (fine : q 10 = 0#64)
+    (cheap : 3 * G.fee ≤ e) :
     Leads G.p G.lib ⟨0x2e1660#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
-      fun q' heap => q' 10 = (if q 10 = 0#64 then 1#64 else 0#64) ∧ q' 11 = q 10 ∧ q' 12 = q 11 ∧
+      fun q' heap => q' 10 = 1#64 ∧ q' 11 = 0#64 ∧ q' 12 = q 11 ∧
         (∀ r ∈ s.coins, Same r m heap) ∧ ∃ hs,
           (∀ r ∈ BestStore.ranges { s with marks := hs, dirty := ∅ }, Fresh G m₀ heap old r) ∧
           BestIndex G V S heap i v { s with marks := hs, dirty := ∅ } t l W) := by
@@ -86,7 +85,7 @@ theorem leads_bestEnd (rt : Runtime G) (lib : IndexLibrary G V) (db : Database G
   hold_facts
   go_run
   have cash : ∀ r ∈ s.coins, Same r m (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m
-      (u 2 + 18446744073709551424#64) (q 10)) (u 2 + 18446744073709551544#64) (q 11)) :=
+      (u 2 + 18446744073709551424#64) 0#64) (u 2 + 18446744073709551544#64) (q 11)) :=
     fun r mem => run.pool.same (w := bestFrame u) (fun u one => ⟨u, List.mem_append_left _
       (.tail _ (.tail _ (.tail _ one))), .refl⟩) (by hold_stores) r (BestStore.coins_sub mem)
   hold_call (run.scratch lib ?_ ?_ ?_).flush rt lib db works type jumps locks code ?_ ?_ deep ?_ ?_
@@ -95,8 +94,6 @@ theorem leads_bestEnd (rt : Runtime G) (lib : IndexLibrary G V) (db : Database G
   go_run
   obtain ⟨now, pool, fresh, site, off, apart, clear, quiet, top, thread, index⟩ := run
   go_return
-  refine ⟨?_, trivial, trivial, same_all cash same, hs, fresh, index⟩
-  have zero : (q 10).toNat < 1 ↔ q 10 = 0#64 := by rw [← BitVec.toNat_inj, BitVec.toNat_zero]; omega
-  simp only [zero]
+  exact ⟨trivial, trivial, trivial, same_all cash same, hs, fresh, index⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

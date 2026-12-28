@@ -16253,7 +16253,10 @@ import BtcLean.Impl.ISA.RV64.Chain.BlockSettled
 import BtcLean.Impl.ISA.RV64.Chain.BlockStore
 import BtcLean.Impl.ISA.RV64.Chain.BlocksAt
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBarrierMove
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBestEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBestLog
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBestNodes
+import BtcLean.Impl.ISA.RV64.Chain.BtcdBestSwitch
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockHash
 import BtcLean.Impl.ISA.RV64.Chain.BtcdBoxHash
 import BtcLean.Impl.ISA.RV64.Chain.BtcdChecker
@@ -16266,12 +16269,16 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCoinSpend
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectAll
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectArgs
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectCall
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectCheck
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectCoins
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectDone
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEach
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectEnd
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectExtend
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectKnown
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectOther
 import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectParts
+import BtcLean.Impl.ISA.RV64.Chain.BtcdConnectWhole
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCostCheck
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCostEach
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCostMissing
@@ -16461,6 +16468,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Triples
 import BtcLean.Impl.ISA.RV64.Chain.Go.WindowAt
 import BtcLean.Impl.ISA.RV64.Chain.HoldAdd
 import BtcLean.Impl.ISA.RV64.Chain.HoldBarrier
+import BtcLean.Impl.ISA.RV64.Chain.HoldBest
 import BtcLean.Impl.ISA.RV64.Chain.HoldCalls
 import BtcLean.Impl.ISA.RV64.Chain.HoldCheck
 import BtcLean.Impl.ISA.RV64.Chain.HoldContext
@@ -16570,6 +16578,7 @@ import BtcLean.Impl.ISA.RV64.Chain.VoteCode
 import BtcLean.Impl.ISA.RV64.Chain.VoteLibs
 import BtcLean.Impl.ISA.RV64.Chain.VoteSite
 import BtcLean.Impl.ISA.RV64.Chain.VoteTables
+import BtcLean.Impl.ISA.RV64.Chain.WholeCost
 import BtcLean.Impl.ISA.X86.Chain.AttachCells
 import BtcLean.Impl.ISA.X86.Chain.AttachHead
 import BtcLean.Impl.ISA.X86.Chain.AttachSlots

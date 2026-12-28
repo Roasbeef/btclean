@@ -12,13 +12,15 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldMove
   Checked claims:
   * `HoldRun.renew`: a call that can change the best chain, the index and the coins leaves a new
     storage behind. The caller goes on with it.
-  * `HoldRun.best`: the best chain behind connectBestChain is the first choice.
+  * `HoldRun.best`: the best chain behind connectBestChain is the first choice, if the chain of the
+    new block connects.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open BtcLean.Consensus.Pow
 open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
@@ -75,7 +77,8 @@ theorem HoldRun.renew (run : HoldRun G V C S H f n s t l W c depth e q m)
     · exact two r mem x other hit
     · exact three r mem x other hit
 
-/-- `connectBestChain` compares the chain of the new block with the best chain. -/
+/-- `connectBestChain` compares the chain of the new block with the best chain. The premise
+`connects` says that the chain of the new block connects if it has more work. -/
 theorem HoldRun.best (run : HoldRun G V C S H f n s t (C.after c.chain).headers W c depth e q m)
     (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H.b H.i H.v g w)
     (code : BestCode G C m) (args : Covered [holdArgs H.sp] f)
@@ -88,6 +91,8 @@ theorem HoldRun.best (run : HoldRun G V C S H f n s t (C.after c.chain).headers 
     (few' : c.chain.length < 2 ^ 27) (shown : Shown G.p.readable 8 (x, 8))
     (own : Within S.I (x, 8)) (shown' : Shown G.p.readable 1 (S.data x, 1))
     (previous : Text G S (S.data x + 4#64) B.header.prevBlockHash.bytes)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ e)
     (next : ∀ s' t' W' c' q' heap, (BlockSettled G C S a y s s' t' W W' c c' (B :: bs) q' ∧
         c'.count ≤ chosenCount C c.count (B :: bs) c.chain ∧ (s.dirty = ∅ → s'.dirty = ∅)) →
@@ -129,12 +134,12 @@ theorem HoldRun.best (run : HoldRun G V C S H f n s t (C.after c.chain).headers 
     ready run.pool.able (top ▸ owned_prefix spill (by decide) rfl)
     (arg ▸ given.site) run.off (arg ▸ given.store)
     (arg ▸ given.cache) (arg ▸ given.cacheOwn) run.index (arg ▸ run.coins) choice known settled
-    block libs.complete libs.limit few few' shown own shown' previous slow le_rfl) cheap
+    block libs.complete libs.limit few few' shown own shown' previous slow connects le_rfl) cheap
     fun q' heap ⟨s', t', W', c', out⟩ state spares frozen => ?_
   obtain ⟨after, choice, status, stored, blocks, settled, count, answer, chain, marked,
     clean⟩ := out
   exact next s' t' W' c' q' heap ⟨⟨choice, status, stored, blocks, settled,
-    answer.imp_right fun h => h.2, chain, marked⟩, count, clean⟩
+    answer, chain, marked⟩, count, clean⟩
       (state _ _ _ _ _ (arg ▸ after)) spares frozen
 
 end BtcLean.Impl.ISA.RV64.Chain

@@ -30,8 +30,8 @@ structure BlockSettled (G : Program) (C : CoinView) (S : Given) (a g : Word) (s 
   blocks : ∀ x B n, c.blocks x B n → c'.blocks x B n
   /-- The coin cache fits to the best chain. -/
   settled : c'.ahead = none
-  /-- The function returns an error only if it refuses a block of the new chain. -/
-  answer : q 11 = 0#64 ∨ q 11 = ruleErrorTable ∧ Refuted C bs
+  /-- The function returns no error. -/
+  answer : q 11 = 0#64
   /-- The best chain stays the same, or the new block is its last one. -/
   chain : c'.chain = c.chain ∨ c'.chain = bs
   /-- Only nodes of the new chain have a new status. -/

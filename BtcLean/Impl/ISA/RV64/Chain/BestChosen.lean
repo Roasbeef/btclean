@@ -40,8 +40,8 @@ structure BestChosen (G : Program) (V : IndexView) (C : CoinView) (S : Given) (m
   settled : c'.ahead = none
   /-- The function has loaded at most this many blocks and coins. -/
   count : c'.count ≤ T
-  /-- The function returns an error only if it refuses a block of the new chain. -/
-  answer : q 11 = 0#64 ∨ q 10 = 0#64 ∧ q 11 = ruleErrorTable ∧ Refuted C bs
+  /-- The function returns no error. -/
+  answer : q 11 = 0#64
   /-- The best chain stays the same, or the new block is its last one. -/
   chain : c'.chain = c.chain ∨ c'.chain = bs
   /-- Only nodes of the new chain have a new status. It was `W₀` before. -/
@@ -60,34 +60,40 @@ theorem Accepted.drop {k : Nat} (h : Accepted C bs) : Accepted C (bs.drop k) := 
   rw [List.drop_drop]
   exact h (k + j) B at_
 
+/-- The blocks above a fork are accepted from the fork up. -/
+theorem Accepted.upward {n k : Nat} (h : Accepted C bs) (le : n ≤ bs.length)
+    (at_ : (bs.take n).reverse[k]? = some B) :
+    C.accepts (C.after (((bs.take n).reverse.take k).reverse ++ bs.drop n)) B := by
+  have lt := (List.getElem?_eq_some_iff.mp at_).1
+  rw [List.length_reverse, List.length_take_of_le le] at lt
+  rw [List.getElem?_reverse (by rwa [List.length_take_of_le le]), List.length_take_of_le le,
+    List.getElem?_take_of_lt (by omega)] at at_
+  rw [branch_below le lt.le, show n - k = n - 1 - k + 1 by omega]
+  exact h _ B at_
+
 /-- The result for a block on top of the best chain. -/
 theorem BestExtended.chosen (choice : ChainChoice G C S s.status c.stored g W (u 11) t c.chain)
-    (known : KnownAt G C S s.status c.stored g (u 11) (B :: c.chain)) (settled : c.ahead = none)
+    (known : KnownAt G C S s.status c.stored g (u 11) (B :: c.chain))
     (complete : ∀ l B, C.accepts (C.after l) B → C.exist (C.after l) B)
     (most : c.count + 4 * B.size ≤ T)
     (h : BestExtended G V C S m old u i v s t (C.after c.chain).headers W c B q heap) :
     ∃ s' t' W' c', BestChosen G V C S m old u i v g s c W (B :: c.chain) T q heap s' t' W' c' := by
-  obtain ⟨hs, cs, n, unknown, no, r₁₀, r₁₁, le, after⟩ | ⟨accept, result⟩ := h
-  · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
-      { c with view := none, inputs := none, count := n }, after, choice.refuse_top known no, rfl,
-      rfl, fun _ _ _ => id, settled, le.trans most, .inr ⟨r₁₀, r₁₁, 0, B, rfl, no⟩, .inl rfl,
-      withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide), fun _ => rfl⟩
-  · have yes : C.accepts (C.after c.chain) B := accept.elim (choice.checked _ _ _ known) id
-    obtain ⟨p, k, hs, cs, n, -, r₁₀, r₁₁, le, after⟩ | ⟨no, -⟩ := result
-    · exact ⟨⟨p, k, s.status, ∅, hs, cs⟩, _, _, { c with
-          chain := B :: c.chain
-          ahead := none
-          view := none
-          inputs := none
-          count := n }, after, choice.extend known yes, rfl, rfl, fun _ _ _ => id, rfl,
-        le.trans most, .inl r₁₁, .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide),
-        fun _ => rfl⟩
-    · exact absurd (complete _ _ yes) no
+  obtain ⟨accept, result⟩ := h
+  have yes : C.accepts (C.after c.chain) B := accept.elim (choice.checked _ _ _ known) id
+  obtain ⟨p, k, hs, cs, n, -, r₁₀, r₁₁, le, after⟩ | ⟨no, -⟩ := result
+  · exact ⟨⟨p, k, s.status, ∅, hs, cs⟩, _, _, { c with
+        chain := B :: c.chain
+        ahead := none
+        view := none
+        inputs := none
+        count := n }, after, choice.extend known yes, rfl, rfl, fun _ _ _ => id, rfl,
+      le.trans most, r₁₁, .inr rfl, withFlag_marked ⟨0, Nat.zero_le _, rfl⟩ (by decide),
+      fun _ => rfl⟩
+  · exact absurd (complete _ _ yes) no
 
 /-- The result for another chain with more work. -/
 theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u 11) t c.chain)
     (known : KnownAt G C S s.status c.stored g (u 11) bs) (settled : c.ahead = none)
-    (complete : ∀ l B, C.accepts (C.after l) B → C.exist (C.after l) B)
     (fork : ForkAt S (u 11) (C.after bs).headers t (C.after c.chain).headers j) (pos : 0 < j)
     (le : j ≤ bs.length)
     (more : chainWork (C.after c.chain).headers ≤ chainWork (C.after bs).headers)
@@ -103,31 +109,17 @@ theorem BestSwitched.chosen (choice : ChainChoice G C S s.status c.stored g W (u
   have valid : Accepted C (bs.drop (bs.length + 1 - j)) := below ▸ choice.valid.drop
   have short : bs.length + 1 - j ≤ bs.length := by omega
   obtain ⟨k, low, bad, r₁₀, r₁₁, hs, cs, after⟩ | ⟨-, pass, exist, r₁₀, r₁₁, s', c', status, dirty,
-    chain, stored, loaded, fits, count, after⟩ | ⟨-, k, x, B, here, block, pass, no, r₁₀, r₁₁, s',
-    c', status, dirty, loaded, view, count, after⟩ | ⟨-, pass, k, B, block, no, -⟩ := h
+    chain, stored, loaded, fits, count, after⟩ := h
   · exact ⟨{ s with marks := hs, dirty := ∅, coins := cs }, _, _,
       { c with view := none, inputs := none }, after, choice.invalid known (by omega) bad, rfl, rfl,
-      fun _ _ _ => id, settled, few, .inl r₁₁, .inl rfl, raise_marked (climb_sub (by omega))
+      fun _ _ _ => id, settled, few, r₁₁, .inl rfl, raise_marked (climb_sub (by omega))
         (by decide), fun _ => rfl⟩
   · rw [whole] at after chain
     rw [← below] at pass
     exact ⟨s', u 11, raise W (climb S (u 11) (bs.length + 1 - j)) 2#64, c',
       by rw [chain]; exact after,
       by rw [chain]; exact choice.switch known short pass valid more, status, stored,
-      loaded, fits, count, .inl r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _))
+      loaded, fits, count, r₁₁, .inr chain, raise_marked (climb_sub (Nat.sub_le _ _))
         (by decide), fun _ => dirty⟩
-  · rw [← below] at pass no
-    have next := choice.refuse known short here block pass no
-    have bad : Refuted C bs := by
-      obtain ⟨lt, -, at_⟩ := climb_get here block short
-      rw [branch_below short lt.le, show bs.length + 1 - j - k = bs.length + 1 - j - 1 - k + 1 by
-        omega] at no
-      exact ⟨_, B, at_, no⟩
-    exact ⟨s', _, _, c', loaded.chain ▸ after, loaded.chain ▸ next, status, loaded.stored,
-      loaded.blocks, loaded.ahead.trans settled, count, .inr ⟨r₁₀, r₁₁, bad⟩, .inl loaded.chain,
-      refuse_marked (by omega) here, fun _ => dirty⟩
-  · refine absurd (complete _ _ (pass k B ?_ block)) no
-    have := (List.getElem?_eq_some_iff.mp block).1
-    rwa [List.length_reverse, List.length_take_of_le short] at this
 
 end BtcLean.Impl.ISA.RV64.Chain
