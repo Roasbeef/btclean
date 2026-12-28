@@ -10,8 +10,8 @@ first of these blocks. It may skip a block that belongs to the view by then.
 
 Checked claims:
 
-* `Freed.copy`, `Freed.block`, `Freed.owned`: bytes and blocks apart from the blocks that it has
-  dealt with stay as they are.
+* `Freed.copy`, `Freed.kept`, `Freed.block`, `Freed.owned`: the view, and bytes and
+  blocks apart from the blocks that it has dealt with, stay as they are.
 * `Freed.skip`, `Freed.release`, `Freed.stores`: the steps of the destructor.
 -/
 
@@ -64,6 +64,12 @@ theorem Freed.copy (h : Freed H T F pre m heap) (own : H.Owned m a n)
     Copy m heap a a n := by
   obtain ⟨⟨gone, since, inside⟩, -⟩ := h
   exact since.kept own (fun g mem => off g (inside g mem).1) gap
+
+/-- So do the bytes of the view. -/
+theorem Freed.kept (h : Freed H T F pre m heap) (mem : (a, n) ∈ F) (own : H.Owned m a n)
+    (gap : ∀ q ∈ T, Apart q (a, n)) : Copy m heap a a n := by
+  obtain ⟨⟨gone, since, inside⟩, -⟩ := h
+  exact since.kept own (fun g hit => ((inside g hit).2.2 _ mem).symm) gap
 
 /-- So do the blocks. -/
 theorem Freed.block (h : Freed H T F pre m heap) (pos : 0 < n) (nonzero : a ≠ 0#64)

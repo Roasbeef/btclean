@@ -85,8 +85,9 @@ private theorem leads_leave (host : Host p lib fs) (cover : lib.Covers (heapLibr
     (order : destroyOrder b cap rows = pre ++ [(b, 24 * cap)])
     {u : Nat → Word} {f : Flags} {heap : Memory} (freed : Freed H [calleeStack r] F pre m heap)
     (u4 : u 4 = r 4 - 456#64) (u5 : u 5 = r 4 - 8#64) (u12 : u 12 = b) (df : Forward u)
-    (done : ∀ q g out, Walk V r v F₀ m₀ c F coins out → q 4 = r 4 + 8#64 → Keeps saved q r →
-      Forward q → q 0 = BitVec.setWidth 64 (BitVec.setWidth 32 (u 3)) →
+    (done : ∀ q g out, Walk V r v F₀ m₀ c F coins out → (∀ x ∈ F, Copy m out x.1 x.1 x.2) →
+      q 4 = r 4 + 8#64 → Keeps saved q r → Forward q →
+      q 0 = BitVec.setWidth 64 (BitVec.setWidth 32 (u 3)) →
       Leads p lib ⟨readLE m₀ (r 4) 8, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64DisconnectBlockBase + 1181#64, u, f, heap, fs⟩ post := by
   have ⟨guard, guardFixed, keep, _, _⟩ := host
@@ -150,7 +151,11 @@ private theorem leads_leave (host : Host p lib fs) (cover : lib.Covers (heapLibr
     have code'' := (code.frozen last.same) .disconnectBlock
     x_run code''
     x_run code''
-    exact done _ _ out last rfl (by x_fact) qdf rfl
+    refine done _ _ out last (fun x mem => ?_) rfl (by x_fact) qdf rfl
+    have small : Part (calleeStack r) (r 4 - 66072#64, 66080) := by unfold calleeStack; region
+    exact freed'.kept mem (V.taken walk.view x mem) fun q hit => by
+      obtain rfl := List.mem_singleton.mp hit
+      exact ((walk.off ground x mem).mono_right small).symm
 
 set_option maxRecDepth 65536 in
 /-- From the start of the destructor on, the function returns the answer `a` in EBX. -/
@@ -162,8 +167,9 @@ theorem leads_destroy (host : Host p lib fs) (cover : lib.Covers (heapLibrary (n
     (undo : UndoNow p H (r 4 - 392#64) b cap rows F (fun k _ => k < 0) m)
     {u : Nat → Word} {f : Flags} (u4 : u 4 = r 4 - 456#64) (u5 : u 5 = r 4 - 8#64)
     (df : Forward u) {a : BitVec 32} (u3 : u 3 = a.setWidth 64)
-    (done : ∀ q g out, Walk V r v F₀ m₀ c F coins out → q 4 = r 4 + 8#64 → Keeps saved q r →
-      Forward q → q 0 = a.setWidth 64 → Leads p lib ⟨readLE m₀ (r 4) 8, q, g, out, fs⟩ post) :
+    (done : ∀ q g out, Walk V r v F₀ m₀ c F coins out → (∀ x ∈ F, Copy m out x.1 x.1 x.2) →
+      q 4 = r 4 + 8#64 → Keeps saved q r → Forward q →
+      q 0 = a.setWidth 64 → Leads p lib ⟨readLE m₀ (r 4) 8, q, g, out, fs⟩ post) :
     Leads p lib ⟨coreAMD64DisconnectBlockBase + 1065#64, u, f, m, fs⟩ post := by
   have stack := ground.stack
   unfold disconnectStack at stack
@@ -185,7 +191,7 @@ theorem leads_destroy (host : Host p lib fs) (cover : lib.Covers (heapLibrary (n
         (by omega) ((BitVec.add_zero _).trans yes.symm)
       exact this.symm
     refine leads_leave host cover code ground walk locals was new undo order ?_ u4 u5 rfl df
-      fun q g out walk' q4 kept qdf q0 => done q g out walk' q4 kept qdf ?_
+      fun q g out walk' view q4 kept qdf q0 => done q g out walk' view q4 kept qdf ?_
     · have empty : firstRows rows rows.length = [] := by rw [none]; rfl
       rw [empty]
       exact .start
@@ -213,7 +219,7 @@ theorem leads_destroy (host : Host p lib fs) (cover : lib.Covers (heapLibrary (n
     clear head
     x_run code'' 1181
     refine leads_leave host cover code ground walk locals was new undo order freed q4 q5 rfl qdf
-      fun q' g out walk' q4 kept qdf q0 => done q' g out walk' q4 kept qdf (q0.trans ?_)
+      fun q' g out walk' view q4 kept qdf q0 => done q' g out walk' view q4 kept qdf (q0.trans ?_)
     simp only [↓readPut, narrow_wide]
 
 end BtcLean.Impl.ISA.X86.Chain
