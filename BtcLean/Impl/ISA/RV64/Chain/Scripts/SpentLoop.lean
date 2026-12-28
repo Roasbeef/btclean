@@ -47,10 +47,11 @@ theorem leads_spentStart (site : ScriptSite (lib := lib) V K r flags tx utxos co
     (now : AtReserved p lib H cell r flags coins.length mid b begin_ s) :
     Leads p lib s fun out =>
       readLE m (r 10) 8 = begin_ ∧ out.pc = coreRV64CheckInputScriptsBase + 1802#64 ∧
+        Copy mid out.mem (r 2 - 608#64) (r 2 - 608#64) 32 ∧
         SpentFill p lib H V cell r flags utxos coins F m b begin_ 0 [] F out.regs out.mem := by
   obtain ⟨pc, u, mm⟩ := s
-  obtain ⟨at_, regs, u8, u25, head, saved, low, high, limit, check, framed, zeroed, grown, stores,
-    grant, written⟩ := now
+  obtain ⟨at_, regs, u8, u25, head, saved, low, high, limit, check, framed, key, zeroed, grown,
+    stores, grant, written⟩ := now
   dsimp only at at_ regs u8 u25 head saved low high limit check framed written
   subst at_
   have stack := site.stack
@@ -99,7 +100,7 @@ theorem leads_spentStart (site : ScriptSite (lib := lib) V K r flags tx utxos co
   have more := inputs_end begin_ some (by omega)
   rv_run code 1802
   rw [ite_eq_right more]
-  refine .done ⟨start, rfl, ?_⟩
+  refine .done ⟨start, rfl, key, ?_⟩
   exact
     { regs := regs.after (by dsimp only; rv_keeps)
       u8 := by dsimp only; rv_fact
@@ -146,23 +147,25 @@ theorem leads_spentRounds (site : ScriptSite (lib := lib) V K r flags tx utxos c
     (start : readLE m (r 10) 8 = begin_) (lt : j < coins.length)
     (now : SpentFill p lib H V cell r flags utxos coins F m b begin_ j outs F' u mm) :
     Leads p lib ⟨coreRV64CheckInputScriptsBase + 1802#64, u, mm⟩ fun out =>
-      out.pc = coreRV64CheckInputScriptsBase + 1972#64 ∧ ∃ outs' F'',
-        SpentFill p lib H V cell r flags utxos coins F m b begin_ coins.length outs' F''
-          out.regs out.mem := by
+      out.pc = coreRV64CheckInputScriptsBase + 1972#64 ∧
+        Copy mm out.mem (r 2 - 608#64) (r 2 - 608#64) 32 ∧ ∃ outs' F'',
+          SpentFill p lib H V cell r flags utxos coins F m b begin_ coins.length outs' F''
+            out.regs out.mem := by
   induction left : coins.length - j generalizing j outs F' u mm with
   | zero => omega
   | succ k ih =>
     refine (leads_spentRound site access heaps few budget start lt now).bind fun out back => ?_
     obtain ⟨pc, w, heap⟩ := out
-    obtain ⟨o, F'', next, at_⟩ := back
-    dsimp only at next at_
+    obtain ⟨o, F'', next, at_, key⟩ := back
+    dsimp only at next at_ key
     by_cases done : j + 1 = coins.length
     · rw [ite_eq_left done] at at_
       rw [done] at next
-      exact .done ⟨at_, _, _, next⟩
+      exact .done ⟨at_, key, _, _, next⟩
     · rw [ite_eq_right done] at at_
       subst at_
-      exact ih (by omega) next (by omega)
+      refine (ih (by omega) next (by omega)).mono fun last ⟨end_, later, all⟩ => ?_
+      exact ⟨end_, fun o lt => (later o lt).trans (key o lt), all⟩
 
 /-- The function collects the outputs that the inputs spend. -/
 theorem leads_spentLoop (site : ScriptSite (lib := lib) V K r flags tx utxos coins F m)
@@ -173,16 +176,19 @@ theorem leads_spentLoop (site : ScriptSite (lib := lib) V K r flags tx utxos coi
     (changes : Changes [(r 2 - 4848#64, 4848)] m mid)
     (now : AtReserved p lib H cell r flags coins.length mid b begin_ s) :
     Leads p lib s fun out =>
-      out.pc = coreRV64CheckInputScriptsBase + 1972#64 ∧ ∃ outs F',
-        SpentFill p lib H V cell r flags utxos coins F m b begin_ coins.length outs F'
-          out.regs out.mem := by
-  refine (leads_spentStart site count changes now).bind fun out ⟨start, at_, first⟩ => ?_
+      out.pc = coreRV64CheckInputScriptsBase + 1972#64 ∧
+        Copy mid out.mem (r 2 - 608#64) (r 2 - 608#64) 32 ∧ ∃ outs F',
+          SpentFill p lib H V cell r flags utxos coins F m b begin_ coins.length outs F'
+            out.regs out.mem := by
+  refine (leads_spentStart site count changes now).bind fun out ⟨start, at_, key, first⟩ => ?_
   obtain ⟨pc, w, heap⟩ := out
-  dsimp only at at_ first
+  dsimp only at at_ key first
   subst at_
   have some := site.fit.some
   rw [← count] at some
-  exact leads_spentRounds site access heaps few budget start some first
+  refine (leads_spentRounds site access heaps few budget start some first).mono
+    fun last ⟨end_, later, all⟩ => ?_
+  exact ⟨end_, fun o lt => (later o lt).trans (key o lt), all⟩
 
 /-- The full vector is the list of the spent outputs. -/
 theorem SpentFill.list (site : ScriptSite (lib := lib) V K r flags tx utxos coins F m)

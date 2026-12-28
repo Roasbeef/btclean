@@ -50,8 +50,9 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
     Leads p lib ⟨coreRV64CheckInputScriptsBase + 1802#64, u, mm⟩ fun out =>
       ∃ o F'', SpentFill p lib H V cell r flags utxos coins F m b begin_ (j + 1) (outs ++ [o]) F''
           out.regs out.mem ∧
-        out.pc = if j + 1 = coins.length then coreRV64CheckInputScriptsBase + 1972#64
-          else coreRV64CheckInputScriptsBase + 1802#64 := by
+        (out.pc = if j + 1 = coins.length then coreRV64CheckInputScriptsBase + 1972#64
+          else coreRV64CheckInputScriptsBase + 1802#64) ∧
+        Copy mm out.mem (r 2 - 608#64) (r 2 - 608#64) 32 := by
   have stack := site.stack
   have count : coins.length = tx.body.inputs.val.length := by
     have found := site.found
@@ -381,7 +382,8 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
     · intro g mem
       simp only [List.nil_append, List.forall_mem_singleton]
       exact ((newBlocks g mem).2.1.apart (taken_part stackHeap t624)).symm
-  refine .done ⟨(coins[j].output.scriptPubKey.code.val, d), F'', ?_, ?_⟩
+  refine .done ⟨(coins[j].output.scriptPubKey.code.val, d), F'', ?_, ?_,
+    slotKept (r 2 - 608#64) 32 (by region) (by region)⟩
   swap
   · change (if _ then _ else _) = _
     by_cases h : j + 1 = coins.length

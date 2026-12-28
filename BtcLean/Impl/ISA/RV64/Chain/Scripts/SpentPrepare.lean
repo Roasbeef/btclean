@@ -72,7 +72,10 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
       AtFirst p lib cell r flags K.place b out ∧
         ∃ hashed, Changes [(r 2 - 752#64 - 65536#64, 65536), (r 16, 296), (r 2 - 632#64, 24)]
             mm hashed ∧ Changes [(r 2 - 712#64, 8)] hashed out.mem ∧
-          readLE out.mem (r 16 + 264#64) 8 = b ∧ readLE out.mem (r 16 + 288#64) 1 = 1#64 ∧
+          readLE out.mem (r 16 + 264#64) 8 = b ∧
+          readLE out.mem (r 16 + 272#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) ∧
+          readLE out.mem (r 16 + 280#64) 8 = b + BitVec.ofNat 64 (40 * coins.length) ∧
+          readLE out.mem (r 16 + 288#64) 1 = 1#64 ∧
             (UsesSegwit tx coins → SegwitHashes (r 16) tx.body out.mem) ∧
               (UsesTaproot tx coins →
                 TaprootHashes (r 16) tx.body (coins.map (·.output)) out.mem) := by
@@ -150,8 +153,8 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
   case gaps =>
     simp only [↓readPut, sub]
     exact gaps
-  obtain ⟨changes, e264, e272, -, e288, zeroHeader, segwit, taproot⟩ := out
-  simp only [initRanges, ↓readPut, sub] at top saved2 kept2 changes e264 e272 e288
+  obtain ⟨changes, e264, e272, e280, e288, zeroHeader, segwit, taproot⟩ := out
+  simp only [initRanges, ↓readPut, sub] at top saved2 kept2 changes e264 e272 e280 e288
   simp only [↓readPut, sub] at zeroHeader segwit taproot ⊢
   have callee : Apart (r 2 - 752#64 - 65536#64, 65536) (r 2 - 752#64, 752) := by region
   have saved' : ScriptSaved p lib cell r flags fin := by
@@ -247,7 +250,8 @@ theorem leads_spentPrepare (site : ScriptSite (lib := lib) V K r flags tx utxos 
     by dsimp only; rv_fact, by dsimp only; rv_fact, by dsimp only; rv_keeps,
     by dsimp only; rv_fact, by dsimp only; rv_fact, by dsimp only; rv_fact,
     by dsimp only; rv_fact, by dsimp only; rv_fact; rfl, ?_, mask, check, saved''⟩, fin, changes,
-    written, (field 264 8 (by decide)).trans e264, (field 288 1 (by decide)).trans e288,
+    written, (field 264 8 (by decide)).trans e264, (field 272 8 (by decide)).trans e272,
+    (field 280 8 (by decide)).trans e280, (field 288 1 (by decide)).trans e288,
     fun uses => ?_, fun uses => ?_⟩
   · dsimp only
     rw [show r 2 + 18446744073709550880#64 = r 2 - 736#64 by

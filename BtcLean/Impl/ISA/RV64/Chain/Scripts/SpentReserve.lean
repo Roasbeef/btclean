@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {V : CoinView p H
   {utxos : UtxoSet} {coins : List Coin} {F : List (Word × Nat)} {m mid : Memory}
 
 /-- The vector for the spent outputs is empty and has room for one record per input. The first
-input is at `begin_`. -/
+input is at `begin_`. The slot of the script cache key is as before. -/
 def AtReserved (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Word)
     (r : Nat → Word) (flags : Flags) (n : Nat) (mid : Memory) (b begin_ : Word) (out : State) :
     Prop :=
@@ -37,7 +37,8 @@ def AtReserved (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wor
     readLE out.mem (r 2 - 632#64) 8 = b ∧ readLE out.mem (r 2 - 624#64) 8 = b ∧
     readLE out.mem (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * n) ∧
     readLE out.mem (r 2 - 728#64) 8 = r 2 - 384#64 ∧
-    Frozen p mid out.mem ∧ ∃ zeroed grown, Changes [(r 2 - 632#64, 24)] mid zeroed ∧
+    Frozen p mid out.mem ∧ Copy mid out.mem (r 2 - 608#64) (r 2 - 608#64) 32 ∧
+    ∃ zeroed grown, Changes [(r 2 - 632#64, 24)] mid zeroed ∧
       H.Grant [(r 2 - 752#64 - 4096#64, 4096)] zeroed grown (40 * n) b ∧
         Changes [(r 2 - 632#64, 24)] grown out.mem
 
@@ -196,9 +197,13 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
       ((read_copied (outside (r 2 - 728#64) 8 (by region) (by region))).trans
         ((read_copied (changes_copy stores (List.forall_mem_singleton.mpr (by region)))).trans
           check))
+  have key3 : Copy mid last (r 2 - 608#64) (r 2 - 608#64) 32 := fun o lt =>
+    (changes_copy written (List.forall_mem_singleton.mpr (by region)) o lt).trans
+      ((outside (r 2 - 608#64) 32 (by region) (by region) o lt).trans
+        (changes_copy stores (List.forall_mem_singleton.mpr (by region)) o lt))
   have object'' := site.object.frozen keptLast
   refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', check3, framed,
-    next, fin, stores, grant, written⟩
+    key3, next, fin, stores, grant, written⟩
   · exact regs.after (by dsimp only; rv_keeps)
   · dsimp only
     rv_fact
