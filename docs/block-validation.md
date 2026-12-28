@@ -581,6 +581,7 @@ The theorems have these conditions:
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
   has to check this, and its proof is open.
+* The network has no signet challenge.
 * `leads_blockContext` takes the state of the deployments CSV and SegWit from a contract
   ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)). On RV64,
   [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) proves
@@ -688,10 +689,11 @@ of them as a condition or prove that it changes no verdict.
   height 709,632 on mainnet (finding 45 in
   [the btcd findings](../Verification/Btcd/findings.md)). Below 481,824 they lack
   WITNESS.
-* btcd checks the witness commitment and the weight only once segwit is active.
-  The rule rejects an unexpected witness at every height.
-  [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) assumes that
-  a block before this height has no witness.
+* `checkBlockContext` checks a signature of each block if the network has a signet
+  challenge. The theorems about it assume that there is none
+  ([`Unsigned`](../BtcLean/Impl/ISA/RV64/Chain/Go/Unsigned.lean)), which is so for
+  mainnet, testnet and regtest
+  ([issue #76](https://github.com/Roasbeef/btclean/issues/76)).
 * btcd reads the state of the deployments CSV and SegWit from the version bits of
   the chain. The rule has fixed heights. The theorems about `checkBlockContext` assume
   that both agree: [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean)
