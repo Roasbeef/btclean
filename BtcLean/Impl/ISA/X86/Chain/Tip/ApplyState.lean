@@ -145,11 +145,11 @@ private theorem returned (x : Word) : x - 1488#64 + 8#64 = x - 1480#64 := by bv_
 theorem apply_pushed (x : Word) : x + 18446744073709550128#64 = x - 1488#64 := by bv_decide
 
 /-- A call pushes its return address `ret` on the stack. -/
-theorem leads_applyPush
+theorem leads_applyPush {C' : TipRest H}
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
-    (state : ApplyState p lib H C K T fs r m V R ts i mode code us f W own n mid)
+    (state : ApplyState p lib H C' K T fs r m V R ts i mode code us f W own n mid)
     (low : applyLow r ∈ own) (at_ : a = r 4 + 18446744073709550128#64)
-    (next : ∀ heap, ApplyState p lib H C K T fs r m V R ts i mode code us f W own n heap →
+    (next : ∀ heap, ApplyState p lib H C' K T fs r m V R ts i mode code us f W own n heap →
       Copy mid heap (r 4 - 1480#64) (r 4 - 1480#64) 64 → readLE heap (r 4 - 1488#64) 8 = ret →
         RangesKept H own mid heap → Leads p lib ⟨pc, u, g, heap, fs⟩ post) :
     Leads p lib ⟨pc, u, g, Btcd.RiscV.storeLE 8 mid a ret, fs⟩ post := by
@@ -161,7 +161,7 @@ theorem leads_applyPush
     rw [out]
     exact changes_store (fun _ _ => rfl) (by region) (.head _) _
   have below : Part (r 4 - 1488#64, 8) (applyDeep r) := by region
-  have pushed : ApplyState p lib H C K T fs r m V R ts i mode code us f W own n heap := by
+  have pushed : ApplyState p lib H C' K T fs r m V R ts i mode code us f W own n heap := by
     have ⟨_, _, _, run⟩ := state.1
     exact state.aside (j := 0) (.changes step (List.forall_mem_singleton.mpr
         (used_part (run.run.node.owned _ (.head _)) below)))
