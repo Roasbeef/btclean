@@ -181,6 +181,32 @@ theorem trades {t : State}
           exact outside_iff.mp one.1 t at_ other
       out := h.out }
 
+/-- The state behind a call that gave the ranges `gs` away and returned nothing new. -/
+theorem gives {t : State}
+    (now : Now G.base S ⟨r 4, ws, cost, m₀⟩ sp depth w l n k m)
+    (pool : Pool G.base S ⟨r 4, ws, cost, m₀⟩ sp l (gs ++ hs) m) (far : ∀ s ∈ gs, Away s hs)
+    (back : Gave G ⟨pc', v, g₀, m', fs⟩ rs gs c out' t) (frozen : Frozen (user G.p) m' t.mem)
+    (stores : Changes w m m') (top : v 4 = sp)
+    (sub : Covered rs w) (use : Covered rs l) (inner : Covered w l) (cheap : c ≤ k)
+    (off : ∀ s ∈ gs, Off G.base s)
+    (cover : ∀ x, G.heap.live m₀ x → Outside given x → Outside (gs ++ given') x)
+    (wider : ∀ x, Outside ws' x → Outside given x → Outside ws x)
+    (link : readLE m (r 4) 8 = readLE m₀ (r 4) 8) (home : (r 4, 8) ∈ l) (clear : Away (r 4, 8) w)
+    (next : ∀ q g heap, q 4 = sp + 8#64 → Keeps savedGo q v → Forward q →
+      Now G.base S ⟨r 4, w ++ hs, k - c, heap⟩ sp depth w l [] (k - c) heap →
+      Still S.I S.start heap → Spares l rs m' heap →
+      Pool G.base S ⟨r 4, w ++ hs, k - c, heap⟩ sp l hs heap → (∀ s ∈ hs, Same s m heap) →
+      out' q heap → Frozen (user G.p) m' heap →
+      Leads G.p G.lib ⟨readLE m' sp 8, q, g, heap, fs⟩
+        (Gave G ⟨pc, r, f, heap, fs⟩ (w ++ hs) given' (k - c) out)) :
+    Leads G.p G.lib t (Gave G ⟨pc, r, f, m₀, fs⟩ ws' given cost out) := by
+  refine trades now pool far back frozen stores top sub use inner off wider link home clear ?_
+  intro q g heap pop same forward result still room
+  refine ⟨[], k - c, given', by simp, by omega, cover, ?_⟩
+  rw [List.append_nil]
+  exact fun now' spares pool' bytes frozen =>
+    next q g heap pop same forward now' still spares pool' bytes result frozen
+
 /-- A call that gives the ranges `gs` away and returns the ranges `new`, and the rest of the
 caller. -/
 theorem leads_trade (now : Now G.base S ⟨r 4, ws, cost, m₀⟩ sp depth w l n k m)
@@ -221,12 +247,8 @@ theorem leads_give (now : Now G.base S ⟨r 4, ws, cost, m₀⟩ sp depth w l n 
       out' q heap → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' sp 8, q, g, heap, fs⟩
         (Gave G ⟨pc, r, f, heap, fs⟩ (w ++ hs) given' (k - c) out)) :
-    Leads G.p G.lib ⟨pc', v, g₀, m', fs⟩ (Gave G ⟨pc, r, f, m₀, fs⟩ ws' given cost out) := by
-  refine leads_trade now pool far call stores top sub use inner off wider link home clear ?_
-  intro q g heap pop same forward result still room
-  refine ⟨[], k - c, given', by simp, by omega, cover, ?_⟩
-  rw [List.append_nil]
-  exact fun now' spares pool' bytes frozen =>
-    next q g heap pop same forward now' still spares pool' bytes result frozen
+    Leads G.p G.lib ⟨pc', v, g₀, m', fs⟩ (Gave G ⟨pc, r, f, m₀, fs⟩ ws' given cost out) :=
+  (call.frozen G.keep).bind fun _ back => gives now pool far back.1 back.2 stores top sub use
+    inner cheap off cover wider link home clear next
 
 end BtcLean.Impl.ISA.X86.BtcdDecode

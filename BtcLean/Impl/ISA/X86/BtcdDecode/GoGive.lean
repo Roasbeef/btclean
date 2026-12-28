@@ -57,6 +57,14 @@ elab "xgo_give " pool:ident left:term:max spec:term " with " q:ident heap:ident 
   let conditions ← getGoals
   let open_ ← settleGive now pool
     (conditions ++ [`stores, `top, `sub, `use, `inner, `cheap].filterMap rest.find?)
+  for goal in [`link, `home, `clear].filterMap rest.find? do
+    if ← goal.isAssigned then continue
+    setGoals [goal]
+    evalTactic (← `(tactic| try first
+      | (with_reducible assumption)
+      | (simp; done)
+      | (region; done)
+      | (x_fact; done)))
   let mut more := [`far, `off, `cover, `wider, `link, `home, `clear].filterMap rest.find?
   more ← more.filterM fun goal => return !(← goal.isAssigned)
   setGoals [next]
