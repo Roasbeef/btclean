@@ -222,6 +222,16 @@ def coreRV64TreeNext : Array (BitVec 8) := #[
     0x98, 0x6f, 0xe3, 0x0d, 0xa7, 0xfe, 0x18, 0x6d, 0x63, 0x83, 0xe7, 0x00,
     0x3e, 0x85, 0x82, 0x80]
 
+/-- Linked address of _ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base. -/
+def coreRV64TreeNextMutableBase : BitVec 64 := 0x861eee
+
+/-- Bytes of _ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base in increasing address order. -/
+def coreRV64TreeNextMutable : Array (BitVec 8) := #[
+    0x1c, 0x6d, 0x89, 0xc7, 0x3e, 0x85, 0x9c, 0x6b, 0xf5, 0xff, 0x82, 0x80,
+    0x1c, 0x65, 0x98, 0x6f, 0x63, 0x1a, 0xe5, 0x00, 0x3e, 0x85, 0x9c, 0x67,
+    0x98, 0x6f, 0xe3, 0x0d, 0xa7, 0xfe, 0x18, 0x6d, 0x63, 0x83, 0xe7, 0x00,
+    0x3e, 0x85, 0x82, 0x80]
+
 /-- Linked address of _ZN11CBlockIndex11GetAncestorEi. -/
 def coreRV64AncestorOfBase : BitVec 64 := 0x32cd48
 
@@ -485,6 +495,8 @@ inductive CoreIndexRV64 where
   | addToBlockIndex
   /-- See `coreRV64TreeNext`. -/
   | treeNext
+  /-- See `coreRV64TreeNextMutable`. -/
+  | treeNextMutable
   /-- See `coreRV64AncestorOf`. -/
   | ancestorOf
   /-- See `coreRV64AcceptBlockHeader`. -/
@@ -500,6 +512,7 @@ def CoreIndexRV64.image : CoreIndexRV64 → CodeImage
   | .entryInsert => ⟨coreRV64EntryInsertBase, coreRV64EntryInsert⟩
   | .addToBlockIndex => ⟨coreRV64AddToBlockIndexBase, coreRV64AddToBlockIndex⟩
   | .treeNext => ⟨coreRV64TreeNextBase, coreRV64TreeNext⟩
+  | .treeNextMutable => ⟨coreRV64TreeNextMutableBase, coreRV64TreeNextMutable⟩
   | .ancestorOf => ⟨coreRV64AncestorOfBase, coreRV64AncestorOf⟩
   | .acceptBlockHeader => ⟨coreRV64AcceptBlockHeaderBase, coreRV64AcceptBlockHeader⟩
 

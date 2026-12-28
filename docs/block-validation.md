@@ -91,6 +91,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `Chainstate::ActivateBestChainStep`, given the functions that it calls | Core RV64 | [`leads_activateStep`](../BtcLean/Impl/ISA/RV64/Chain/Step/ActivateStep.lean) |
 | `Chainstate::DisconnectTip`, given the functions that it calls | Core RV64 | [`leads_disconnectTip`](../BtcLean/Impl/ISA/RV64/Chain/Tip/Disconnect.lean) |
 | `Chainstate::ConnectTip`, given the functions that it calls | Core RV64 | [`leads_connectTip`](../BtcLean/Impl/ISA/RV64/Chain/Tip/ConnectTip.lean) |
+| `ChainstateManager::ReceivedBlockTransactions`, given the functions that it calls | Core RV64 | [`leads_receivedBlockTransactions`](../BtcLean/Impl/ISA/RV64/Chain/Received/ReceivedBlockTransactions.lean) |
 | `CTransaction::GetValueOut` | Core RV64 | [`leads_valueOut`](../BtcLean/Impl/ISA/RV64/Chain/ValueOut.lean) |
 | `DataStream::read` | Core RV64 | [`leads_streamRead`](../BtcLean/Impl/ISA/RV64/Parse/StreamRead.lean) |
 | `ReadCompactSize` | Core RV64 | [`leads_readCompact`](../BtcLean/Impl/ISA/RV64/Parse/ReadCompact.lean) |

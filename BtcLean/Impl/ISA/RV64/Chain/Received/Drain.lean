@@ -14,6 +14,7 @@ import BtcLean.Impl.Btcd.RiscV.Instruction
   * `drain_mem`: each block that is taken was in the queue or waited in the map.
   * `drain_queue`: each block of the queue is taken.
   * `drain_waiting`: a block that waits for a taken block is taken.
+  * `split_waiting`: the two parts of a map in the order of its keys.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -123,5 +124,38 @@ theorem drain_waiting (U : List (Word × Word)) (Q : List Word) :
     · rcases List.mem_cons.mp mem with rfl | mem
       · exact absurd rfl same
       exact .tail _ (ih e mem x (List.mem_filter.mpr ⟨wait, decide_eq_true same⟩))
+
+/-- Let the map be the pairs of a list of nodes in the order of their keys: `xs` with smaller
+keys, `ys` with the key `e` and `zs` with larger keys. Then the values of `ys` wait for `e`, and
+the map without them has the pairs of `xs` and `zs`. -/
+theorem split_waiting (key val : Word → Word) {xs ys zs : List Word}
+    (less : ∀ a ∈ xs, (key a).toNat < e.toNat) (equal : ∀ a ∈ ys, key a = e)
+    (more : ∀ a ∈ zs, e.toNat < (key a).toNat) :
+    waitingFor ((xs ++ ys ++ zs).map fun a => (key a, val a)) e = ys.map val ∧
+      without ((xs ++ ys ++ zs).map fun a => (key a, val a)) e =
+        (xs ++ zs).map fun a => (key a, val a) := by
+  have low : ∀ a ∈ xs, key a ≠ e := fun a mem same => Nat.lt_irrefl _ (same ▸ less a mem)
+  have high : ∀ a ∈ zs, key a ≠ e := fun a mem same => Nat.lt_irrefl _ (same ▸ more a mem)
+  have none (l : List Word) (all : ∀ a ∈ l, key a ≠ e) :
+      (l.filter fun a => decide (key a = e)) = [] ∧
+        (l.filter fun a => !decide (key a = e)) = l :=
+    ⟨List.filter_eq_nil_iff.mpr fun a mem => by simpa using all a mem,
+      List.filter_eq_self.mpr fun a mem => by simpa using all a mem⟩
+  have every : (ys.filter fun a => decide (key a = e)) = ys ∧
+      (ys.filter fun a => !decide (key a = e)) = [] :=
+    ⟨List.filter_eq_self.mpr fun a mem => by simpa using equal a mem,
+      List.filter_eq_nil_iff.mpr fun a mem => by simpa using equal a mem⟩
+  have first : ((fun x : Word × Word => decide (x.1 = e)) ∘ fun a => (key a, val a)) =
+      fun a => decide (key a = e) := rfl
+  have second : ((fun x : Word × Word => decide (x.1 ≠ e)) ∘ fun a => (key a, val a)) =
+      fun a => !decide (key a = e) := by
+    funext a
+    simp
+  constructor
+  · rw [waitingFor, List.filter_map, first, List.filter_append, List.filter_append,
+      (none xs low).1, every.1, (none zs high).1, List.nil_append, List.append_nil, List.map_map]
+    rfl
+  · rw [without, List.filter_map, second, List.filter_append, List.filter_append,
+      (none xs low).2, every.2, (none zs high).2, List.append_nil]
 
 end BtcLean.Impl.ISA.RV64.Chain

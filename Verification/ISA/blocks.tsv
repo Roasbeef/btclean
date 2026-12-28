@@ -48,6 +48,7 @@ CoreIndexRV64	coreRV64	EntryPlace	_ZNSt8_Rb_treeIP11CBlockIndexS1_St9_IdentityIS
 CoreIndexRV64	coreRV64	EntryInsert	_ZNSt3setIP11CBlockIndexSt4lessIS1_ESaIS1_EE6insertERKS1_	0x2fac5c	-
 CoreIndexRV64	coreRV64	AddToBlockIndex	_ZN4node12BlockManager15AddToBlockIndexERK12CBlockHeaderRP11CBlockIndex	-	-
 CoreIndexRV64	coreRV64	TreeNext	_ZSt18_Rb_tree_incrementPKSt18_Rb_tree_node_base	-	-
+CoreIndexRV64	coreRV64	TreeNextMutable	_ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base	-	-
 CoreIndexRV64	coreRV64	AncestorOf	_ZN11CBlockIndex11GetAncestorEi	-	-
 CoreIndexRV64	coreRV64	AcceptBlockHeader	_ZN17ChainstateManager17AcceptBlockHeaderERK12CBlockHeaderR20BlockValidationStatePP11CBlockIndexb	-	-
 CoreIndexRV64	coreRV64	IndexTexts	-	0x939aa8	529

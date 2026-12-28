@@ -20236,6 +20236,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_applyUnfit
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_connectTip
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.connect_connects
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_treeNextMutable
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Since.also
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.drain_waiting
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedStart
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedParent
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedBlockTransactions
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_receivedBlockTransactionsWaiting
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.makerLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.logLibrary_live
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.AcceptHeader.accept_start
