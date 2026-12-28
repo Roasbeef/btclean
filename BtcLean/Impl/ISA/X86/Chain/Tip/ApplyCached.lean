@@ -87,7 +87,8 @@ theorem leads_applyCached
   refine leads_applyBare entry state (by simp) (by x_fact) kept.forward back
     (by unfold Canonical; decide) (by omega) (fun _ _ _ ready => entry.calls.log ready)
     fun q g heap q4 saves forward copy logger state _ => ?_
-  replace kept := kept.copied (q := q) (by x_keeps) forward fun i lt => (copy i lt).trans (pushed i lt)
+  replace kept := kept.copied (q := q) (by x_keeps) forward fun i lt => (copy i lt).trans
+    (pushed i lt)
   clear copy pushed saves
   have ⟨_, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .connectTip
@@ -98,7 +99,8 @@ theorem leads_applyCached
     (by unfold Canonical; decide) (by omega) (fun _ _ _ ready =>
       entry.calls.quiet ready (by x_fact) (by x_fact) (by x_fact))
     fun q g heap q4 saves forward copy off state _ => ?_
-  replace kept := kept.copied (q := q) (by x_keeps) forward fun i lt => (copy i lt).trans (pushed i lt)
+  replace kept := kept.copied (q := q) (by x_keeps) forward fun i lt => (copy i lt).trans
+    (pushed i lt)
   clear copy pushed saves
   have ⟨_, later⟩ := state.base entry.ready.later
   have code' := (entry.act.frozen later) .connectTip
