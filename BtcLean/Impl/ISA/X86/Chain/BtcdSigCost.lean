@@ -33,8 +33,8 @@ theorem stored_flag (b : Prop) [Decidable b] :
   split <;> rfl
 
 set_option maxRecDepth 65536 in
-/-- The btcutil.Tx is at RAX, RBX says whether it is a coinbase, and the view is at RCX. The two
-flags are at RDI and RSI. -/
+/-- The btcutil.Tx is at RAX, BL says whether it is a coinbase, and the view is at RCX. The two
+flags are in DIL and SIL. -/
 theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : ConnectCode G m)
     (ready : Ready G S r m [(r 4 + 8#64, 32)] ([(r 1, 8)] ++ hs) (G.deep + 920) (sigCost G tx))
     (able : ∀ s ∈ hs, Able G.base S s) (apart : ∀ s ∈ hs, Away s [(r 4, 8), (r 1, 8)])
@@ -43,9 +43,9 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     (coins : BlockCoins G.base S V m p bs txs hs t n) (one : bs[i]? = some (r 0))
     (two : txs[i]? = some tx) (small : tx.strippedSize < 2 ^ 31)
     (many : tx.body.inputs.val.length < 2 ^ 31) (short : ShortSpends t tx)
-    (first : r 3 = if tx.Coinbase then 1#64 else 0#64)
-    (hash : r 7 = if flags.p2sh then 1#64 else 0#64)
-    (segwit : r 6 = if flags.witness then 1#64 else 0#64) :
+    (first : (r 3).setWidth 8 = if tx.Coinbase then 1#8 else 0#8)
+    (hash : (r 7).setWidth 8 = if flags.p2sh then 1#8 else 0#8)
+    (segwit : (r 6).setWidth 8 = if flags.witness then 1#8 else 0#8) :
     Leads G.p G.lib ⟨btcdAMD64ConnectSigCostBase, r, g₀, m, fs⟩
       (Returned G ⟨btcdAMD64ConnectSigCostBase, r, g₀, m, fs⟩ ([(r 4 + 8#64, 32)] ++ hs)
         (sigCost G tx) (CostResult G S V m p bs txs hs t n (t.costOf? flags tx))) := by
@@ -70,7 +70,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     Nat.add_sub_cancel_left _ _] at now
   replace coins := coins.same lib.maps bytes
   xgo_run
-  simp only [widened_flag_byte, shift_four]
+  simp only [shift_four]
   have rest : ∀ (q : Nat → Word) (g : Flags) (heap : Memory) (new hs' : List (Word × Nat))
       (k : Nat), scriptHashCost G tx ≤ k →
       CostState G S V ⟨r 4, (r 4 + 8#64, 32) :: hs, sigCost G tx, m⟩ (r 4) (r 1) 32
@@ -87,7 +87,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     exact leads_costRest lib gl box one two small many short (by omega) cheap ready' (by omega) args
       view state kept mid at0 one' two' old
   by_cases on : flags.p2sh = true
-  · rw [ite_eq_right (by rw [ite_eq_left on]; decide)]
+  · rw [ite_eq_right (by rw [hash, ite_eq_left on]; decide)]
     xgo_run
     refine leads_renew now pool .nil (fun _ _ => away_nil) (leads_hashCount (hs := hs) (n := n)
       (t := t) (p := p) (bs := bs) (txs := txs) (i := i) (tx := tx) lib gl
@@ -110,8 +110,8 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
           rw [← BitVec.ofNat_add, shift_four, CoinTable.scriptCost, ite_eq_left on, Nat.add_comm]
         all_goals simp only [readMemory]
         all_goals
-          rw [widened_flag_byte]
-          exact stored_flag _
+          simp only [first, segwit]
+          split <;> rfl
       · replace verdict := verdict.2 ok
         xgo_run
         xgo_return
@@ -124,16 +124,16 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
     case refine_1 =>
       exact (pool.less (qs := [(r 4 + 18446744073709551368#64, 8), (r 1, 8)]) (by region)).away
     case refine_4 => simp only [readMemory]
-    case refine_6 => exact widened_flag_byte _
+    case refine_6 => simp only [first]; split <;> rfl
     all_goals first | exact one | xgo_side
-  · rw [ite_eq_left (by rw [ite_eq_right on]; rfl)]
+  · rw [ite_eq_left (by rw [hash, ite_eq_right on])]
     refine rest _ _ m₁ [] hs _ (Nat.le_add_right _ _)
       ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩
       ⟨?_, ?_, ?_⟩ (by xgo_midway) ?_ (.inl on) ?_ ?_ (pool.fresh m)
     case refine_4 => simp only [↓readPut, CoinTable.scriptCost, ite_eq_right on, Nat.add_zero]
     all_goals simp only [readMemory]
     all_goals
-      rw [widened_flag_byte]
-      exact stored_flag _
+      simp only [first, segwit]
+      split <;> rfl
 
 end BtcLean.Impl.ISA.X86.Chain
