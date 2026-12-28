@@ -51,7 +51,7 @@ theorem leads_needMake {post : State → Prop} (lib : CoinRuntime G V) (gl : Coi
       NeedKept u v b a height txs.length cap p heap → NeedAt G A d txs.length [] heap →
       readLE heap (u 2 + 18446744073709551192#64) 8 = BitVec.ofNat 64 (txs.length - 1) →
       NeedRegs G (u 2) a d txs.length 0 txs.length 0 q →
-      Leads G.p G.lib ⟨0x2f8af8#64, q, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2f8af6#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨0x2f8ab6#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, -, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
@@ -74,7 +74,7 @@ theorem leads_needMake {post : State → Prop} (lib : CoinRuntime G V) (gl : Coi
   go_keep pools lib.rt.makeSlice S _ _ 36 0 txs.length 4 with q heap ⟨made, cells, -⟩
   go_run
   rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
-  go_run 0x130
+  go_run 0x12e
   rw [word_pred some_] at *
   let w : List (Word × Nat) := [(u 2 + 18446744073709551008#64, 192)]
   refine leads_name (fun last => CoinCode G.p last ∧ Changes w heap last ∧

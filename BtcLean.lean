@@ -16334,7 +16334,6 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdLoadEach
 import BtcLean.Impl.ISA.RV64.Chain.BtcdLoadList
 import BtcLean.Impl.ISA.RV64.Chain.BtcdLoadPut
 import BtcLean.Impl.ISA.RV64.Chain.BtcdMissEach
-import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedAdd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedAll
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedEach
 import BtcLean.Impl.ISA.RV64.Chain.BtcdNeedGrow
@@ -16852,6 +16851,7 @@ import BtcLean.Impl.ISA.RV64.Chain.MissKept
 import BtcLean.Impl.ISA.RV64.Chain.MissState
 import BtcLean.Impl.ISA.RV64.Chain.NeedAt
 import BtcLean.Impl.ISA.RV64.Chain.NeedLoop
+import BtcLean.Impl.ISA.RV64.Chain.NeedSlice
 import BtcLean.Impl.ISA.RV64.Chain.NeedState
 import BtcLean.Impl.ISA.RV64.Chain.ProgramBytes
 import BtcLean.Impl.ISA.RV64.Chain.RepeatBody
