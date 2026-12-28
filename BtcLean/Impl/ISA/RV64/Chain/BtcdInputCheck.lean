@@ -53,7 +53,7 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
       q 27 = G.thread → q 10 = BitVec.ofNat 64 (sum + c.output.value.toNat) →
       Leads G.p G.lib ⟨0x2fbafa#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x305600#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fbb80#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim) := by
   have missing : (coinOf (t.entry o) = none) → ∀ q, q 2 = u 2 + 18446744073709551280#64 →
       q 27 = G.thread → Leads G.p G.lib ⟨0x2fbde8#64, q, heap⟩
