@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Connect.ScriptSite
-import BtcLean.Impl.ISA.RV64.Chain.Scripts.DataReady
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.HashedData
 import BtcLean.Impl.ISA.RV64.Chain.TempScript
 
 /-!
@@ -10,7 +10,7 @@ the transaction, the index of the input, the flags and two pointers to caches.
 
 Checked claims:
 
-* `CheckSite` states what the call gets.
+* `ScriptCheckSite` states what the call gets.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -21,7 +21,7 @@ open BtcLean.Script (Flags)
 open CoreSpend (Data)
 
 /-- A call with the object at A0 for input `i` of `tx`, which spends `coin`. -/
-structure CheckSite (p : Permissions) (lib : Library) (H : Heap (Data p))
+structure ScriptCheckSite (p : Permissions) (lib : Library) (H : Heap (Data p))
     (K : ScriptCaches p H) (flags : Flags) (cell : Word) (r : Nat → Word) (tx : Tx)
     (coins : List Coin) (i : Nat) (coin : Coin) (data b d : Word)
     (outs : List (List UInt8 × Word)) (m : Memory) : Prop where
@@ -64,7 +64,7 @@ structure CheckSite (p : Permissions) (lib : Library) (H : Heap (Data p))
   /-- The program may use the data object. -/
   usable : Owned p.readable p.writable 8 (data, 296)
   /-- It is ready. -/
-  ready : DataReady p H data tx coins b outs m
+  ready : HashedData p H data tx coins b outs m
   /-- The caches are in a valid state. -/
   caches : K.holds m
   /-- The entries are right for this transaction. -/

@@ -9,7 +9,7 @@ object.
 
 Checked claims:
 
-* `DataReady` states what a script check reads from the object.
+* `HashedData` states what a script check reads from the object.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic
 open CoreSpend (Data)
 
 /-- The object at `d` has the hashes of `tx` and the outputs `coins` in a block at `b`. -/
-structure DataReady (p : Permissions) (H : Heap (Data p)) (d : Word) (tx : Tx) (coins : List Coin)
+structure HashedData (p : Permissions) (H : Heap (Data p)) (d : Word) (tx : Tx) (coins : List Coin)
     (b : Word) (outs : List (List UInt8 × Word)) (m : Memory) : Prop where
   /-- The vector of spent outputs starts at `b`. -/
   first : readLE m (d + 264#64) 8 = b
