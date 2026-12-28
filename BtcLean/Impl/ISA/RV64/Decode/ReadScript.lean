@@ -145,24 +145,6 @@ private theorem leads_scriptAlloc (rt : Runtime G) (msg : MessageLibrary G) (gl 
       exact now.credit (by dsimp only at room ⊢; omega)
     all_goals rv_fact
 
-/-- The number in front of a script gives the length. The decoder in Lean
-accepts no more bytes than there are. -/
-theorem readBytes_small {bs ts : List UInt8} {x : UInt64}
-    (found : CompactSize.decode bs = some (x, ts)) (less : ts.length ≤ 4000000) :
-    Parse.readBytes bs = if x.toNat ≤ 4000000 then Parse.takeBytes x.toNat ts else none := by
-  unfold Parse.readBytes Parse.readSize
-  rw [found]
-  by_cases small : x.toNat ≤ 4000000
-  · rw [ite_eq_left small, Option.filter_some, ite_eq_left
-      (decide_eq_true (small.trans (by decide)))]
-    rfl
-  · rw [ite_eq_right small]
-    by_cases more : x.toNat ≤ Parse.sizeLimit
-    · rw [Option.filter_some, ite_eq_left (by simpa using more)]
-      exact ite_eq_right (by dsimp only; omega)
-    · rw [Option.filter_some, ite_eq_right (by simpa using more)]
-      rfl
-
 set_option maxRecDepth 65536 in
 /-- X11 has the reader, X16 has the script buffer, X17 and X8 have the name of the
 field for the error message. -/
@@ -215,7 +197,7 @@ theorem leads_readScript (rt : Runtime G) (msg : MessageLibrary G) (lib : Decode
         split_ifs <;> simp
       rw [List.length_append]
       omega
-    rw [readBytes_small found (by omega)]
+    rw [Parse.readBytes_small found (by omega)]
     have wide : x.toNat < 2 ^ 64 := x.toBitVec.isLt
     have number : x.toBitVec = BitVec.ofNat 64 x.toNat := by
       apply BitVec.eq_of_toNat_eq

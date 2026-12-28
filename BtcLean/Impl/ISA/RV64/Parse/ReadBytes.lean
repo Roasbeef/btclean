@@ -10,6 +10,8 @@ import BtcLean.Transaction.TxIn
   * `bytes_none`: if Core refuses, the decoder of a counted list of bytes
     refuses too.
   * `bytes_some`: the bytes that Core reads are the decoded list.
+  * `readBytes_small`: with at most 4,000,000 bytes, a reader that refuses
+    longer sizes agrees with `readBytes`.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Parse
@@ -78,5 +80,23 @@ theorem bytes_takes (h : readBytes bs = some (xs, rest)) : rest.length + 1 ≤ b
     dsimp only
     rw [List.length_drop]
     omega
+
+/-- The number in front of a script gives the length. The decoder in Lean
+accepts no more bytes than there are. -/
+theorem readBytes_small {ts : List UInt8} {x : UInt64}
+    (found : CompactSize.decode bs = some (x, ts)) (less : ts.length ≤ 4000000) :
+    readBytes bs = if x.toNat ≤ 4000000 then takeBytes x.toNat ts else none := by
+  unfold readBytes readSize
+  rw [found]
+  by_cases small : x.toNat ≤ 4000000
+  · rw [ite_eq_left small, Option.filter_some, ite_eq_left
+      (decide_eq_true (small.trans (by decide)))]
+    rfl
+  · rw [ite_eq_right small]
+    by_cases more : x.toNat ≤ sizeLimit
+    · rw [Option.filter_some, ite_eq_left (by simpa using more)]
+      exact ite_eq_right (by dsimp only; omega)
+    · rw [Option.filter_some, ite_eq_right (by simpa using more)]
+      rfl
 
 end BtcLean.Impl.ISA.RV64.Parse
