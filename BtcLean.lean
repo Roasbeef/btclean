@@ -56,6 +56,7 @@ import BtcLean.Impl.ISA.RV64.CoreSecp.KeyServed
 import BtcLean.Impl.ISA.RV64.CoreSecp.Memcpy
 import BtcLean.Impl.ISA.RV64.CoreSecp.ModinvFg
 import BtcLean.Impl.ISA.RV64.CoreSecp.ModinvHelpers
+import BtcLean.Impl.ISA.RV64.CoreSecp.ModinvLoop
 import BtcLean.Impl.ISA.RV64.CoreSecp.ModinvUpdate
 import BtcLean.Impl.ISA.RV64.CoreSecp.ScalarArithmetic
 import BtcLean.Impl.ISA.RV64.CoreSecp.Served
@@ -75,7 +76,9 @@ import BtcLean.Impl.ISA.RV64.Tape.Serves
 import BtcLean.Impl.ISA.RV64.Tape.Step
 import BtcLean.Impl.ISA.RV64.Tape.View
 import BtcLean.Impl.ISA.Secp.Bytes
+import BtcLean.Impl.ISA.Secp.Batch
 import BtcLean.Impl.ISA.Secp.Divsteps
+import BtcLean.Impl.ISA.Secp.LowBits
 import BtcLean.Impl.ISA.Secp.Signed
 import BtcLean.Impl.ISA.Secp.Encoding
 import BtcLean.Impl.ISA.Secp.Field

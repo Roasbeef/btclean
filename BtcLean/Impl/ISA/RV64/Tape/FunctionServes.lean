@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.Tape.Function
   * If the check of a function succeeds, then each legal call returns the values of the
     operations. The function keeps the registers of its caller, and it writes to its results and
     its stack area alone.
+  * `reaches`: the same for a run that ends at a given address.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Tape
@@ -525,6 +526,121 @@ theorem serves {P : Program} {lib : Library} {e : Extract} {fuel : Nat}
     rw [show s.start W.place = s.start (f.place 0 r) from
       (start_near near mem).trans (Callee.start_same mem back 0)]
     exact away s mem writes
+
+/-- The values of the registers that `operands` collects. -/
+private theorem operands_values {W : World} {t : Log} {s : View} {r : Nat → Word} :
+    ∀ {gives : List Nat} {ys : List Operand}, operands s gives = some ys →
+      (∀ i, (s.reg i).Holds W t (r i)) →
+        Operand.values (t.words W.calls W.inputs) ys = some (gives.map r)
+  | [], ys, h, _ => by
+    cases h
+    rfl
+  | i :: rest, ys, h, held => by
+    unfold operands at h
+    split at h
+    · rename_i a l one two
+      cases h
+      have value := Content.operand_value one (held i)
+      have more := operands_values two held
+      rw [Operand.values, value, more]
+      rfl
+    · contradiction
+
+/-- If the check of a run to the address `stop` succeeds, then each legal state at the entry
+reaches that address. The written objects and the registers `gives` have the values of the
+operations. -/
+theorem reaches {P : Program} {lib : Library} {e : Extract} {fuel stop : Nat} {gives : List Nat}
+    (ok : f.checkTo fuel stop gives e = true) (text : f.code ∈ P.texts)
+    (pools : ∀ e ∈ f.pools, e ∈ P.pools)
+    (calls : ∀ c ∈ f.callees, ∀ q, P.Permitted g q → (∀ x, q.writable x → p.writable x) →
+      q.readable = p.readable → Serves q lib (P.Loaded g) c (C c.number))
+    (fine : P.Permitted g p) (u : State) (at_ : u.pc = BitVec.ofNat 64 f.entry)
+    (even : (reg u.regs 1).toNat % 2 = 0) (loaded : P.Loaded g u.mem)
+    (equal : f.Same (reg u.regs))
+    (laid : Layout (f.place (reg u.regs 1) (reg u.regs)) p f.shapes) :
+    Wide.Leads p lib u fun v => v.pc = BitVec.ofNat 64 stop ∧ Wide.Frozen p u.mem v.mem ∧
+      (∀ i ∈ f.kept, reg v.regs i = reg u.regs i) ∧
+      ∀ j x, (gathered (·.written) (reg u.regs) v.mem f.objects ++
+          gives.map (reg v.regs))[j]? = some x → x = e.eval C (f.args (reg u.regs) u.mem) j := by
+  unfold checkTo at ok
+  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true,
+    Bool.and_eq_true] at ok
+  obtain ⟨⟨⟨⟨⟨pos, there⟩, short⟩, tables⟩, near⟩, ok⟩ := ok
+  have short (o : Object) (mem : o ∈ f.objects) : o.tail ≤ 8 :=
+    Nat.ble_eq.mp (List.all_eq_true.mp short o mem)
+  split at ok
+  case h_2 => contradiction
+  rename_i t s outs done
+  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at ok
+  obtain ⟨⟨⟨ended, ops⟩, last⟩, kept⟩ := ok
+  have ops := of_decide_eq_true ops
+  have last := of_decide_eq_true last
+  unfold runTo at done
+  obtain ⟨⟨t1, s1⟩, ran, done⟩ := Result.of_bind done
+  obtain ⟨⟨t2, xs⟩, taken, done⟩ := Result.of_bind done
+  dsimp only at taken done
+  let r := reg u.regs
+  let back := r 1
+  let W := world f C g back r u.mem
+  let q := p.limit (own f W.place)
+  have fineq : P.Permitted g q := fine.fewer (fun _ => id) (fun _ => Iff.rfl) fun _ => And.left
+  have fits : f.plan.Fits W q lib (P.Loaded g) := {
+    layout := layout fine pools tables near laid
+    loaded := fun m loaded => Program.text loaded fineq text
+    kept := fun m heap loaded same => loaded.frozen fineq same
+    null := fine.1.1
+    even := even
+    serves := fun c mem => calls c mem q fineq (fun _ => And.left) rfl }
+  have begin_ : f.start.Arrives W (first f) f.plan.shapes u := {
+    pc := by
+      change _ = spot W f.entry
+      rw [at_]
+      unfold spot
+      split
+      · rename_i zero
+        rw [zero] at pos
+        contradiction
+      · rename_i n eq
+        rw [eq]
+    regs := fun i => start_view rfl equal rfl near
+    slots := start_slots loaded tables near pools short }
+  obtain ⟨grown, lead⟩ := advance_leads fits ran
+  refine ((lead u first_sound begin_ loaded).mono fun v ⟨stop_, same⟩ => ?_).unlimited
+  have sound : t1.Sound W.inputs := grown.sound first_sound
+  have more : t1.Grows t2 := grabAll_grows taken
+  have parts : Parts W f.plan.shapes (f.place back r) (f.results.map Callee.shape)
+      ((List.range f.objects.length).map fun k => ⟨k + 1, 0⟩) := by
+    rw [results, List.map_map]
+    exact places (os := f.objects) (front := [f.stack]) (after := f.pools.map Pool.shape)
+      fun o mem => start_near near (.tail _ (List.mem_map_of_mem mem))
+  have clean : neat f.results ((List.range f.objects.length).map fun k => ⟨k + 1, 0⟩) = true := by
+    refine neat_zero fun o mem => ?_
+    obtain ⟨o', mem', rfl⟩ := List.mem_map.mp mem
+    exact short o' mem'
+  have memory := grabAll_holds (r := r) sound stop_.slots parts clean taken
+  rw [results_words] at memory
+  split at done
+  case h_2 => contradiction
+  rename_i ys collected
+  cases done
+  have values := values_append memory
+    (operands_values (r := reg v.regs) collected fun i => (stop_.regs i).later more.extends)
+  have arrived : v.pc = BitVec.ofNat 64 stop := by
+    rw [stop_.pc, Nat.eq_of_beq_eq_true ended]
+    cases stop with
+    | zero => exact absurd there (by decide)
+    | succ n => rfl
+  refine ⟨arrived, fun x no => same x fun both => no both.1, fun i mem => ?_, fun j x at_ => ?_⟩
+  · have fine_ := List.all_eq_true.mp kept i mem
+    rw [Bool.and_eq_true] at fine_
+    have eq := Content.eq_of_beq fine_.1
+    have old := start_regs (f := f) (C := C) (m := u.mem) (i := i) (g := g) rfl rfl near equal
+      (Nat.blt_eq.mp fine_.2)
+    exact content_unique (by rw [eq] at fine_; exact fine_.1) (eq ▸ stop_.regs i)
+      (old.later grown.extends)
+  · obtain ⟨a, one, two⟩ := values_get values at_
+    rw [Extract.eval, ← last, ← ops, one]
+    exact (congrArg (·.getD 0) (show a.value _ = some x from two)).symm
 
 end Function
 

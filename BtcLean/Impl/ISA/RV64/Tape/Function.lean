@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.Tape.Extract
 
   The kernel runs a function from its first instruction to its return. The run starts with a
   description of any legal call. A successful run gives a list of operations for the results.
+  A run can also end at a given address, such as the branch at the end of a loop.
 
   Checked claims:
   * The function returns the values of these operations, it keeps the registers that belong to
@@ -122,6 +123,32 @@ def check (f : Function) (fuel : Nat) (e : Extract) : Bool :=
   !f.entry.beq 0 && f.objects.all (fun o => Nat.ble o.tail 8) &&
       f.pools.all Pool.fine && Callee.near f.toCallee && match f.run fuel with
   | .ok (t, s, outs) => s.pc.beq 0 && decide (t.ops = e.ops) && decide (outs = e.outs) &&
+      f.kept.all fun i => (s.reg i).beq (startReg f.toCallee i) && Nat.blt i 32
+  | _ => false
+
+/-- The contents of some registers as operands. -/
+def operands (s : View) : List Nat → Option (List Operand)
+  | [] => some []
+  | i :: rest => match (s.reg i).operand, operands s rest with
+    | some a, some l => some (a :: l)
+    | _, _ => none
+
+/-- Run from the entry to the address `stop`. The results are the words of the written objects and
+then the contents of the registers `gives`. -/
+def runTo (f : Function) (fuel stop : Nat) (gives : List Nat) :
+    Result (Log × View × List Operand) :=
+  (advance f.plan fuel stop ⟨[], readWords f.objects + f.scalars.length⟩ f.start).bind fun (t, s) =>
+  (grabAll t s.slots f.results ((List.range f.objects.length).map fun k => ⟨k + 1, 0⟩)).bind
+    fun (t, xs) => match operands s gives with
+      | some ys => .ok (t, s, xs ++ ys)
+      | none => .fail 61
+
+/-- The run to `stop` gives the operations and the results, and some registers have their old
+contents. -/
+def checkTo (f : Function) (fuel stop : Nat) (gives : List Nat) (e : Extract) : Bool :=
+  !f.entry.beq 0 && !stop.beq 0 && f.objects.all (fun o => Nat.ble o.tail 8) &&
+      f.pools.all Pool.fine && Callee.near f.toCallee && match f.runTo fuel stop gives with
+  | .ok (t, s, outs) => s.pc.beq stop && decide (t.ops = e.ops) && decide (outs = e.outs) &&
       f.kept.all fun i => (s.reg i).beq (startReg f.toCallee i) && Nat.blt i 32
   | _ => false
 

@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.Tape.Merge
 
   Checked claims:
   * A successful symbolic run describes the machine run.
+  * `branch_leads`: a single branch after such a run, such as the end of a loop.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Tape
@@ -402,23 +403,37 @@ theorem Leads.trans {t1 : Log} {s1 : View} (fits : G.Fits W p lib code)
       fun _ ⟨last, same'⟩ => ⟨last, same.trans same'⟩⟩
 
 /-- The machine executes the instruction at the program counter. -/
-private theorem fetched {op : Instruction} {width : Nat} (fits : G.Fits W p lib code)
-    (held : s.Holds W t G.shapes u) (loaded : code u.mem) (even : s.pc % 2 = 0)
-    (dec : G.code.fetch s.pc = some (op, width)) (allowed : Allowed p u.regs op) :
-    Wide.Step p u (execute op width u) := by
+theorem code_step {c : CodeNumeral} {op : Instruction} {width : Nat} (loaded : c.Loaded p u.mem)
+    (at_ : u.pc = BitVec.ofNat 64 pc) (even : pc % 2 = 0) (dec : c.fetch pc = some (op, width))
+    (allowed : Allowed p u.regs op) : Wide.Step p u (execute op width u) := by
   have align : u.pc.toNat % 2 = 0 := by
-    rw [held.pc, BitVec.toNat_ofNat]
+    rw [at_, BitVec.toNat_ofNat]
     omega
-  have loaded := fits.loaded _ loaded
-  have size : G.code.bytes.size = G.code.size := by simp [CodeNumeral.bytes]
+  have size : c.bytes.size = c.size := by simp [CodeNumeral.bytes]
   have span := loaded.executable
   rw [size] at span
   obtain ⟨fetched, low, high⟩ := CodeNumeral.fetch_holds loaded.mapped dec u.regs
-  rw [← held.pc] at fetched
-  have part := span.field (s.pc - G.code.base) width (by omega)
-  rw [← BitVec.ofNat_add, show G.code.base + (s.pc - G.code.base) = s.pc by omega,
-    ← held.pc] at part
+  rw [← at_] at fetched
+  have part := span.field (pc - c.base) width (by omega)
+  rw [← BitVec.ofNat_add, show c.base + (pc - c.base) = pc by omega, ← at_] at part
   exact .inl ⟨align, op, width, fetched, part, allowed, rfl⟩
+
+/-- A branch of the code goes one of its two ways. -/
+theorem branch_leads {c : CodeNumeral} {op : Instruction} {width : Nat} {e : Recipe} {sense : Bool}
+    (loaded : c.Loaded p u.mem) (at_ : u.pc = BitVec.ofNat 64 pc) (even : pc % 2 = 0)
+    (dec : c.fetch pc = some (op, width)) (cond : branch op = some (e, sense, v)) :
+    Wide.Leads p lib u (· = ⟨if (e.value (Btcd.RiscV.reg u.regs) == 0) = sense then
+      u.pc + BitVec.ofNat 64 width else u.pc + v, u.regs, u.mem⟩) := by
+  obtain ⟨allowed, run⟩ := branch_execute (p := p) (u := u) (width := width) cond
+  have step := code_step loaded at_ even dec allowed
+  rw [run] at step
+  exact .step step (.done rfl)
+
+private theorem fetched {op : Instruction} {width : Nat} (fits : G.Fits W p lib code)
+    (held : s.Holds W t G.shapes u) (loaded : code u.mem) (even : s.pc % 2 = 0)
+    (dec : G.code.fetch s.pc = some (op, width)) (allowed : Allowed p u.regs op) :
+    Wide.Step p u (execute op width u) :=
+  code_step (fits.loaded _ loaded) held.pc even dec allowed
 
 private theorem fetchedExtra {op : Wide.Extra} {width : Nat} (fits : G.Fits W p lib code)
     (held : s.Holds W t G.shapes u) (loaded : code u.mem) (even : s.pc % 2 = 0)

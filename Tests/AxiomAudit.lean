@@ -20221,6 +20221,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.gcd
 #assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.bound
 #assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.kept
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Batch.start
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Batch.cancel
+#assert_axioms BtcLean.Impl.ISA.Secp.zeros_bounded
+#assert_axioms BtcLean.Impl.ISA.RV64.Tape.Function.reaches
+#assert_axioms BtcLean.Impl.ISA.RV64.Tape.branch_leads
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.divsteps_step
 #assert_axioms BtcLean.Impl.ISA.Secp.wide_mul
 #assert_axioms BtcLean.Impl.ISA.Secp.wide_shift
 #assert_axioms BtcLean.Impl.ISA.Secp.cancel62

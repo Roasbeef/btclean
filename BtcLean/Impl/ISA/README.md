@@ -6420,13 +6420,22 @@ those of the pinned RV64 executable.
      limbs.
    * Open: the conversion back from 62-bit limbs has no function of its own. It
      is part of the code of `secp256k1_ecdsa_sig_verify`.
-   * Open: `modinv64_var` has loops that depend on the data: the division
-     steps, the outer loop and the test for `g = 0`. A function of the checker
-     runs from its entry to its return. `advance_leads` of
-     [Run](RV64/Tape/Run.lean) holds for a run between any two addresses, so
-     one way is to check the segment from a loop head to the branch at its end
-     on symbolic words, and to prove the loop by induction over the measure of
-     `Divsteps`. A call of `__ctzdi2` needs a contract or its own proof.
+   * Done: one turn of the inner loop, the division steps
+     ([ModinvLoop](RV64/CoreSecp/ModinvLoop.lean), `divsteps_step`), with the
+     invariant of [Batch](Secp/Batch.lean) and the word lemmas of
+     [LowBits](Secp/LowBits.lean). The count of zeros from `__ctzdi2` is an
+     assumption, `CountsZeros`, and its stub at `0x61000` is assumed to keep
+     the saved registers and the return address.
+   * Open: the whole inner loop. `divsteps` is a segment from the loop head
+     `0x6a9c0a` to the branch at `0x6a9c7c`. `Function.reaches` runs it,
+     `branch_leads` takes the branch, and induction on the number of steps left
+     closes the loop, which leaves at `0x6a9c80`.
+   * Open: the code before the inner loop (it starts a batch, `Batch.start`),
+     the outer loop, the test for `g = 0`, the shorter length of `f` and `g`,
+     and the end of the function. `Function.reaches` of
+     [FunctionServes](RV64/Tape/FunctionServes.lean) holds for a run from the
+     entry to any address. A segment that starts inside a function is a
+     `Function` with that address as its entry, as `divsteps` is.
    * The invariants of the loop are `u f₀ + v g₀ = f 2^(62 - i)` and
      `q f₀ + r g₀ = g 2^(62 - i)` within a batch of steps, and `d x ≡ f` and
      `e x ≡ g` modulo the modulus between batches. At `g = 0` the gcd gives
