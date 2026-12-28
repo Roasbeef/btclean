@@ -20886,6 +20886,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_viewNode
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_btcdScriptFlags
 #assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkLoop
+#assert_axioms BtcLean.Impl.ISA.X86.Chain.leads_checkSetup
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_cacheLibraries
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceGet
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceDelete

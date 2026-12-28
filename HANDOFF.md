@@ -18,12 +18,13 @@ the library records and site conditions that its statement lists.
 | `blockScriptFlags` | `leads_btcdScriptFlags` |
 | `NodeByHeight` | `leads_viewNode` |
 | `canFastAdd` | `leads_btcdCanFastAdd` |
-| the loop over the transactions in `checkConnectBlock` | `leads_checkLoop` |
+| the setup and the loop over the transactions in `checkConnectBlock` | `leads_checkSetup`, `leads_checkLoop` |
 
 ## Half done: `checkConnectBlock` on x86-64
 
-The loop over the transactions is proved, from `0x7ccb60` to its exit at `0x7ccd6b`
-(`BtcdCheckConnectLoop.lean`). There is no statement or proof of the whole function yet, and no
+The setup and the loop over the transactions are proved, from `0x7cc9f2` to the loop exit at
+`0x7ccd6b` (`BtcdCheckConnectSetup.lean`, `BtcdCheckConnectLoop.lean`). There is no statement or proof of
+the whole function yet, and no
 unfinished Lean file.
 
 The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 232`).
@@ -45,12 +46,10 @@ The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 2
 
 ## Next
 
-1. The part before the loop, from `0x7cc9f2`: `blockScriptFlags` and `Transactions`, which
-   establish `CheckConnectState`, `CheckConnectKept` and `CheckConnectRegs`.
-2. The part behind the loop: the subsidy check, `canFastAdd`, the sequence locks,
+1. The part behind the loop: the subsidy check, `canFastAdd`, the sequence locks,
    `checkBlockScripts` and the copy of the node hash. The result can be `Verdict` on RAX,
    because every rule error returns the RuleError table.
-3. Compose the front part (hash checks, BIP30, `fetchInputUtxos`).
+2. Compose the setup with the loop, and then the front part (hash checks, BIP30, `fetchInputUtxos`).
 
 The RV64 version of the same work is on `origin/wip/project-thread-rx6vlg`.
 
