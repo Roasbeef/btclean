@@ -60,7 +60,7 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
     (slot : ∀ s ∈ ds, Apart s (r 4, 8)) {tx : Tx}
     {rest : List Tx} (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) (null : ¬S.I 0#64)
     (chain : CtxAt G S nodeTable (r 1) (h' :: l)) (flags : r 7 &&& 1#64 = flagWord fast)
-    (net : NetworkAt G.base S (r 0) P.pow)
+    (net : NetworkAt G.base S (r 0) P.pow) (unsigned : Unsigned G S (r 0))
     (versions : VersionsAt S (readLE S.start (r 0 + 48#64) 8) P.version)
     (checks : Checkpoints G S (r 0) w₁ w₂ good last) (word : readLE m (r 0 + 240#64) 8 = w₁)
     (word' : readLE m (r 0 + 248#64) 8 = w₂) (some : 0 < P.pow.powLimit)
@@ -73,8 +73,8 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
           (contextStatesCost G D b.txs.val)
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
-              (good (l.length + 1) b.header.hash) last) fast
-            (BodyContext b (l.length + 1)
+              (good (l.length + 1) b.header.hash) last)
+            (ContextRules fast b (l.length + 1)
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G.base m hs bs b.txs.val new heap) (q 0) ∧
@@ -117,18 +117,36 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
     have bit := (flag_bit (r 7)).trans (by rw [flags])
     cases fast with
     | true =>
-      rw [ite_eq_left (bit.mpr rfl)]
-      xgo_run
-      xgo_return
-      exact ⟨.skip verdict rfl (by xtx_fact), Stock.answers (by xcontext_stock)⟩
+      rw [ite_eq_right (by rw [bit.mpr rfl]; decide)]
+      xgo_run 619
+      have pay : witnessCost G b.txs.val + (3 * G.fee + D.cost) + 0 ≤
+          3 * G.fee + 176 + D.cost + (contextRestCost G D b.txs.val + 0) := by
+        rw [contextRestCost]
+        omega
+      refine Leads.mono (leads_contextWitness (f := f) (e := 0) (old := ds) (more := []) libs state'
+        room box rfl at_bs size txs base null net unsigned
+        (BlockContextState.cheaper
+          (e := 3 * G.fee + 176 + D.cost + (contextRestCost G D b.txs.val + 0)) ?_ pay) ?_)
+        fun s back => ?_
+      · refine ⟨?_, stock, ⟨work, header, context, points, time_, code, witness, merkle, sizes⟩,
+          ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only [contextCall, SanityCall.A]
+        · go_state
+        · xgo_midway
+        all_goals xtx_fact
+      · xtx_fact
+      refine back.imp fun q heap out => ?_
+      obtain ⟨verdict', caches, answers⟩ := out
+      by_cases ok : WitnessPart b (l.length + 1) segwit
+      · exact ⟨.pass verdict ok (caches ok) (verdict'.1 ok), answers⟩
+      · exact ⟨.fail verdict ok (verdict'.2 ok), answers⟩
     | false =>
-      rw [ite_eq_right (bit.not.mpr (by decide))]
+      rw [ite_eq_left (Bool.eq_false_iff.mpr (bit.not.mpr (by decide)))]
       have rules := (ruleCode_eq_none_iff.mp fine).2
       have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
         not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
       refine Leads.mono (leads_contextTime (f := f) (e := 0) (p := P.pow) (v := P.version)
         (more := []) (D := D) (old := ds) libs state state' room box rfl at_bs size txs base
-        null net versions new
+        null net unsigned versions new
         blocks.1 ?_) fun s back => ?_
       · refine ⟨?_, stock, ⟨work, header, context, points, time_, code, witness, merkle, sizes⟩,
           ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only [contextCall, SanityCall.A]
@@ -140,7 +158,7 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
       by_cases ok : BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
           P.version.bip34Height segwit
-      · exact ⟨.pass verdict rfl ok (caches ok) (verdict'.1 ok), answers⟩
-      · exact ⟨.fail verdict rfl ok (verdict'.2 ok), answers⟩
+      · exact ⟨.pass verdict ok (caches ok) (verdict'.1 ok), answers⟩
+      · exact ⟨.fail verdict ok (verdict'.2 ok), answers⟩
 
 end BtcLean.Impl.ISA.X86.Chain

@@ -54,8 +54,8 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
         (ContextRefused G D old c) s → post s)
     (good : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
       ∀ q g heap, BlockContextState G S D old c more e q heap → q 0 = c.u 0 →
-      Leads G.p G.lib ⟨0x7cb91a#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7cb8b8#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7cb92b#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7cb8ce#64, r, g, m, fs⟩ post := by
   have cheap := st.cheaper (e' := e) (by omega)
   context_open room st
   have shown₁ : Shown (reads G.p) 8 _ := box.msg.header.shown
@@ -79,7 +79,7 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   rw [version_same, value]
   by_cases low_ : b.header.signedVersion < 2
   · rw [ite_eq_left low_]
-    xgo_run 602
+    xgo_run 619
     exact good (fun at_ => absurd (new at_) (not_le.mpr low_)) _ _ _ (by xcontext_state)
       (by xtx_fact)
   rw [ite_eq_right low_]
@@ -106,7 +106,7 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   xgo_run
   by_cases fits : coinbaseHeightPrefix height <+: first.input.scriptSig.code.val
   · rw [verdict.1 fits, ite_eq_left rfl]
-    xgo_run 602
+    xgo_run 619
     exact good fits _ _ _ (by xcontext_state) (by xtx_fact)
   rw [ite_eq_right (by rw [verdict.2 fits]; decide)]
   xgo_run

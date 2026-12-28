@@ -1167,6 +1167,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendTest
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpentPush
 import BtcLean.Impl.ISA.RV64.Chain.BtcdContextBare
+import BtcLean.Impl.ISA.X86.Chain.BtcdContextBare
 import BtcLean.Impl.ISA.RV64.Chain.BtcdFirstSanity
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListLoop
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListStep
@@ -1298,6 +1299,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.SliceView
 import BtcLean.Impl.ISA.RV64.Chain.Go.Stack
 import BtcLean.Impl.ISA.RV64.Chain.Go.Tactic
 import BtcLean.Impl.ISA.RV64.Chain.Go.Unsigned
+import BtcLean.Impl.ISA.X86.Chain.Go.Unsigned
 import BtcLean.Impl.ISA.RV64.Chain.Go.World
 import BtcLean.Impl.ISA.RV64.Chain.Model.Arena
 import BtcLean.Impl.ISA.RV64.Chain.Model.BigLibrary

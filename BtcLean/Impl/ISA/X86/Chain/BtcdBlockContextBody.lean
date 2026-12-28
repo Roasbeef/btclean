@@ -44,14 +44,15 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
       c.bs[i]? = some (S.data (S.data (c.u 3 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
     (base : tx.Coinbase) (null : ¬S.I 0#64) (net : NetworkAt G.base S (c.u 0) p)
+    (unsigned : Unsigned G S (c.u 0))
     (versions : VersionsAt S (readLE S.start (c.u 0 + 48#64) 8) v)
     (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
     (list : ChainAt G.base S (c.u 1) (h' :: l)) {time : Nat} (soon : time < 2 ^ 62)
     {more : List (Word × Nat)} {r : Nat → Word} {g : Flags} {m : Memory}
     (st : BlockContextState G S D old c more (contextRestCost G D c.txs + e) r m)
     (at6 : r 6 = 0#64)
-    (at7 : r 7 = BitVec.ofNat 64 (time + epoch)) :
-    Leads G.p G.lib ⟨0x7cb78e#64, r, g, m, fs⟩
+    (at2 : r 2 = BitVec.ofNat 64 (time + epoch)) :
+    Leads G.p G.lib ⟨0x7cb797#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (ContextBodyVerdict G D old c
           (BodyContext b (l.length + 1) time v.bip34Height segwit))) := by
@@ -62,7 +63,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   have low := list.1.low
   xgo_run
   xgo_stock leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
-  xgo_run 320
+  xgo_run 339
   have next : BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 l.length) + 1#32) =
       BitVec.ofNat 64 (l.length + 1) := by
     apply BitVec.eq_of_toNat_eq
@@ -107,7 +108,8 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     (st.cheaper (by rw [contextRestCost]; omega)) level at1
     (fun no s back => back.imp fun q heap table => fail (fun all => no (whole.mp all).2.1) table)
     fun height q g heap st at0 => ?_
-  refine (leads_contextWitness libs state room box same at_bs size txs base null st at0).mono
+  refine (leads_contextWitness libs state room box same at_bs size txs base null net unsigned
+    st at0).mono
     fun s back => back.imp fun q heap ⟨verdict, new⟩ => ?_
   have rest : BodyContext b (l.length + 1) time v.bip34Height segwit ↔
       WitnessPart b (l.length + 1) segwit :=
@@ -125,13 +127,14 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
       c.bs[i]? = some (S.data (S.data (c.u 3 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
     (base : tx.Coinbase) (null : ¬S.I 0#64) (net : NetworkAt G.base S (c.u 0) p)
+    (unsigned : Unsigned G S (c.u 0))
     (versions : VersionsAt S (readLE S.start (c.u 0 + 48#64) 8) v)
     (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
     (list : ChainAt G.base S (c.u 1) (h' :: l)) {more : List (Word × Nat)} {r : Nat → Word}
     {g : Flags} {m : Memory}
     (st : BlockContextState G S D old c more
       (3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + e)) r m) :
-    Leads G.p G.lib ⟨0x7cb73a#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7cb745#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (ContextBodyVerdict G D old c (BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
@@ -140,7 +143,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
       {r : Nat → Word} {g : Flags} {m : Memory}
       (st : BlockContextState G S D old c more (contextRestCost G D c.txs + e) r m) :=
     leads_contextBody (p := p) (v := v) (f := f) (fs := fs) (g := g) libs state' room box same
-      at_bs size txs base null net versions new list soon st
+      at_bs size txs base null net unsigned versions new list soon st
   context_open room st
   have shown : Shown (reads G.p) 8 _ := box.msg.header.shown
   have own := box.msg.header.own
@@ -158,7 +161,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
     have middle : medianTimePast (h' :: l) < 2 ^ 32 := by
       obtain ⟨x, -, eq⟩ := medianTimePast_mem (previous := h' :: l) (by simp)
       exact eq ▸ x.time.toNat_lt
-    xgo_run 206
+    xgo_run 215
     exact body (by omega) (e := e) (more := more) (by xcontext_state) (by xtx_fact) (by xtx_fact)
   · rw [ite_eq_right (active.not.mpr on), ite_eq_right on]
     have := b.header.time.toNat_lt

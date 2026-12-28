@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdTxHashCached
   Checked claims:
   * `contextError_final`: the error for a transaction that is not final is a RuleError.
   * `contextError_weight`: so is the error for a block that is too heavy.
+  * `contextError_bare`: so is the error for witness data before segwit.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -39,7 +40,7 @@ set_option maxRecDepth 65536 in
 /-- The block is too heavy. -/
 theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
     (st : BlockContextState G S D old c more (3 * G.fee + e) q heap) :
-    ContextError G D old c f 0x7cb975#64 q g heap fs := by
+    ContextError G D old c f 0x7cb996#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
@@ -71,13 +72,35 @@ theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRo
   exact ⟨by xtx_fact, Stock.answers (by xcontext_stock)⟩
 
 set_option maxRecDepth 65536 in
+/-- A transaction has witness data before segwit. -/
+theorem contextError_bare (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
+    (st : BlockContextState G S D old c more (3 * G.fee + e) q heap) :
+    ContextError G D old c f 0x7cbac9#64 q g heap fs := by
+  have rt := libs.witness.rt
+  have gl := libs.witness.gl
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  context_open room st
+  clear room
+  obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
+  dsimp only [SanityCall.A] at *
+  unfold ContextError
+  dsimp only
+  xgo_run
+  xgo_stock rt.convT _ _ _ _ _ 24 8 with v heap ⟨new, _, _⟩
+  replace stock := gain _ new.unseen
+  xgo_run
+  xgo_return
+  exact ⟨by xtx_fact, Stock.answers (by xcontext_stock)⟩
+
+set_option maxRecDepth 65536 in
 /-- A transaction is not final. The frame has its address. -/
 theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
     (st : BlockContextState G S D old c more (idCost G tx + 2 * G.fee + e) q heap) {i : Nat}
     (at_b : c.bs[i]? = some b) (one : c.txs[i]? = some tx) (box : BoxAt G.base S b tx)
     (small : tx.strippedSize < 2 ^ 31)
     (slot : readLE heap (c.u 4 + 18446744073709551512#64) 8 = b) :
-    ContextError G D old c f 0x7cb831#64 q g heap fs := by
+    ContextError G D old c f 0x7cb849#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
