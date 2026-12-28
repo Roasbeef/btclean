@@ -70,7 +70,8 @@ theorem ReceivedSite.kept (h : ReceivedSite p lib H f g S K V X m)
       (map : ∀ x ∈ X, Apart x (a, n)) (lock : Apart (mainLock, 40) (a, n))
       (tips : ∀ q ∈ setParts (K.state + 160#64) V.tips.list, Apart q (a, n)) :
       Copy m heap a a n := by
-    refine fun _ lt => step.keeps.byte own (fun q mem => Apart.reads (a := q.1) (n := q.2) (r := (a, n)) ?_) lt
+    refine fun _ lt => step.keeps.byte own (fun q mem =>
+      Apart.reads (a := q.1) (n := q.2) (r := (a, n)) ?_) lt
     rcases List.mem_append.mp mem with mem | mem
     · exact (freed q mem).apart own map
     rcases writes q mem with part | mem | rfl | mem

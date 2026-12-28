@@ -189,7 +189,8 @@ theorem leads_receivedStart (cover : TipCover p lib H) (host : Host p lib cell m
         rw [base]
         bv_omega
       rw [this]
-      exact name) u9 u21 u25 fun v fin D key' c kind changed found step frozen front back saved => ?_
+      exact name) u9 u21 u25
+    fun v fin D key' c kind changed found step frozen front back saved => ?_
   rw [← parts] at step
   have stepParts : ∀ q ∈ (u 2 - 4160#64, 4320) :: setParts (K.manager + 128#64) V.changed.list,
       Part q (r 2 - 4672#64, 4672) ∨ q ∈ setParts (K.manager + 128#64) V.changed.list := by
@@ -210,9 +211,10 @@ theorem leads_receivedStart (cover : TipCover p lib H) (host : Host p lib cell m
         (decide ((seg.setWidth 32).toInt ≤ ((K.tree.height e).setWidth 32).toInt)) (V.status e))
       changed := D, changedKey := key' } fin := by
     refine here2.step (T := V.tips) (D := D) (key := key')
-      (best := V.worst) step (fun q mem => ?_) (by simp) (here2.tips.since step fun q mem r inside =>
-        ?_) (.refl _) ?_
-      (by rw [manager, BitVec.add_assoc]; exact changed) (fun y mem => ?_) (fun a mem => ?_) ?_ here2.worstAt
+      (best := V.worst) step (fun q mem => ?_) (by simp)
+      (here2.tips.since step fun q mem r inside => ?_) (.refl _) ?_
+      (by rw [manager, BitVec.add_assoc]; exact changed) (fun y mem => ?_) (fun a mem => ?_) ?_
+      here2.worstAt
     · rcases stepParts q mem with part | inside
       · exact ⟨_, .head _, part⟩
       · refine ⟨q, ?_, .refl⟩
