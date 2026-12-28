@@ -49,7 +49,7 @@ theorem leads_receivedFields {T prev : Word → Word}
     (segOff' : Apart (e, 152) (par + 136#64, 4))
     (height : readLE m (e + 24#64) 4 = x) (status : readLE m (e + 88#64) 4 = st)
     (next : ∀ (u : Nat → Word) (heap : Memory),
-      Changes [(r 2 - 400#64, 400), (e, 152)] m heap →
+      Changes [(r 2 - 400#64, 400), (e + 28#64, 12), (e + 72#64, 4), (e + 88#64, 4)] m heap →
       readLE heap (e + 72#64) 4 = (((end_ - begin_).sshiftRight 4).setWidth 32).setWidth 64 →
       readLE heap (e + 28#64) 4 = readLE m pos 4 →
       readLE heap (e + 32#64) 4 = readLE m (pos + 4#64) 4 → readLE heap (e + 36#64) 4 = 0#64 →
@@ -187,15 +187,12 @@ theorem leads_receivedFields {T prev : Word → Word}
       ((slot 344 56 (by decide) rfl).trans s21) ((slot 336 64 (by decide) rfl).trans s22)
       ((slot 328 72 (by decide) rfl).trans s23) ((slot 320 80 (by decide) rfl).trans s24)
       ((slot 312 88 (by decide) rfl).trans s25) ((slot 304 96 (by decide) rfl).trans s26)
-    refine (changes_parts (qs := [(r 2 - 400#64, 400), (e, 152)]) stores ?_).trans
-      (changes_parts later ?_)
-    · exact List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_self, Part.refl⟩,
-        List.forall_mem_singleton.mpr ⟨(e, 152), List.mem_cons_of_mem _ List.mem_cons_self,
-          .at_ (s := (e, 152)) 72#64 4 (Nat.le_of_ble_eq_true rfl)⟩⟩
-    · exact List.forall_mem_cons.mpr
-        ⟨⟨(e, 152), List.mem_cons_of_mem _ List.mem_cons_self, part28⟩,
-          List.forall_mem_singleton.mpr
-            ⟨(e, 152), List.mem_cons_of_mem _ List.mem_cons_self, part88⟩⟩
+    refine (changes_parts (qs := [(r 2 - 400#64, 400), (e + 28#64, 12), (e + 72#64, 4),
+      (e + 88#64, 4)]) stores ?_).trans (changes_parts later ?_)
+    · exact List.forall_mem_cons.mpr ⟨⟨_, .head _, .refl⟩,
+        List.forall_mem_singleton.mpr ⟨_, .tail _ (.tail _ (.head _)), .refl⟩⟩
+    · exact List.forall_mem_cons.mpr ⟨⟨_, .tail _ (.head _), .refl⟩,
+        List.forall_mem_singleton.mpr ⟨_, .tail _ (.tail _ (.tail _ (.head _))), .refl⟩⟩
   have level : receivedStatus (decide ((seg.setWidth 32).toInt ≤ (x.setWidth 32).toInt)) st =
       let y := st ||| if decide ((seg.setWidth 32).toInt ≤ (x.setWidth 32).toInt)
         then 136#64 else 8#64

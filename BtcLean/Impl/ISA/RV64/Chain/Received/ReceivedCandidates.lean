@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Tips.ChainCode
   Checked claims:
   * `leads_receivedCandidates`: the loop offers the block to the one `Chainstate` of the node as a
     candidate for the best chain.
+  * `WithTip.parts`: a new candidate adds at most one range, and that range was not in use.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -22,7 +23,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)} {S : Word × Nat}
   {post : State → Prop} {c : Nat}
 
 /-- A new candidate adds at most one range, and that range was not in use. -/
-private theorem candidate_parts (h : WithTip H V x m W) :
+theorem WithTip.parts (h : WithTip H V x m W) :
     ∀ r ∈ selectionParts S K W, r ∈ selectionParts S K V ∨ Unused H m r := by
   obtain ⟨T, key, rfl, ⟨_, rfl, rfl⟩ | ⟨_, _, a, perm, new⟩⟩ := h
   · exact fun _ mem => .inl mem
@@ -161,7 +162,7 @@ theorem leads_receivedCandidates (calls : ReceivedCalls p lib H K c) (cover : Ti
     rcases answer with ⟨_, rfl⟩ | ⟨_, more⟩
     · exact old
     intro r mem
-    rcases candidate_parts more r mem with mem | unused
+    rcases WithTip.parts more r mem with mem | unused
     · exact old r mem
     · exact (unused.apart vector').symm
   have after : SelectionAt p H (u 2 - 4272#64, 4672) K W fin := by
