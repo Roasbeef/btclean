@@ -10,7 +10,6 @@ import BtcLean.Impl.ISA.RV64.Chain.VoteInput
   the contract from the code of `deploymentState`.
 
   Checked claims:
-  * `VotePlace.Known.length_le`: a known chain has at most as many blocks as the index.
   * `deploymentStates`: the code of `deploymentState` meets the contract
     `DeploymentStates`.
 -/
@@ -30,56 +29,6 @@ def deploymentView (G : Program) (W : StateView) (N : VotePlace) : DeploymentVie
   cost := G.fee + periodCost G W (N.size / N.period) N.size
   deep := G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96 + 200 + 72
 
-/-- The index has at most `N.size` blocks. -/
-def VotePlace.Small (N : VotePlace) : Prop :=
-  ∃ K : Finset (List (BitVec 8)), (∀ H, N.T H ≠ [] → hashKey H ∈ K) ∧ K.card ≤ N.size
-
-/-- The blocks of a known chain have different hashes. -/
-private theorem known_nodup (known : N.Known l) : (l.map fun x => hashKey x.hash).Nodup := by
-  induction l with
-  | nil => exact .nil
-  | cons x l ih =>
-    refine List.nodup_cons.mpr ⟨fun mem => ?_, ih fun s y r eq => known (x :: s) y r (by
-      rw [eq, List.cons_append])⟩
-    obtain ⟨y, mem, eq⟩ := List.mem_map.mp mem
-    obtain ⟨s, r, rfl⟩ := List.append_of_mem mem
-    have one := known [] x _ rfl
-    have two := known (x :: s) y r rfl
-    rw [hashKey_injective eq, one] at two
-    have := congrArg List.length two
-    simp only [List.length_cons, List.length_append] at this
-    omega
-
-/-- A known chain has at most as many blocks as the index. -/
-theorem VotePlace.Known.length_le (known : N.Known l) (small : N.Small) : l.length ≤ N.size := by
-  obtain ⟨K, full, card⟩ := small
-  have sub : (l.map fun x => hashKey x.hash).toFinset ⊆ K := fun b mem => by
-    obtain ⟨x, one, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp mem)
-    obtain ⟨u, r, eq⟩ := List.append_of_mem one
-    exact full _ (by rw [known u x r eq]; exact List.cons_ne_nil _ _)
-  have := Finset.card_le_card sub
-  rw [List.toFinset_card_of_nodup (known_nodup known), List.length_map] at this
-  omega
-
-/-- A map has at most as many states as the index has blocks. -/
-private theorem states_card {F : SoftFork} {period threshold : Nat} {m : Memory} {p : Word}
-    {ms : List (Word × Nat)} {c : Finmap fun _ : List (BitVec 8) => Nat}
-    (states : StatesAt G W N.T F period threshold m p ms c) (small : N.Small) :
-    c.keys.card ≤ N.size := by
-  obtain ⟨K, full, card⟩ := small
-  refine (Finset.card_le_card fun b mem => ?_).trans card
-  obtain ⟨s, look⟩ := Finmap.mem_iff.mp (Finmap.mem_keys.mp mem)
-  obtain ⟨H, rfl, some, -⟩ := states.valid b s look
-  exact full H some
-
-/-- Fewer periods and fewer states cost less. -/
-private theorem periodCost_le (mono : Monotone W.total) {x x' y y' : Nat} (one : x ≤ x')
-    (two : y ≤ y') : periodCost G W x y ≤ periodCost G W x' y' := by
-  have total := mono two
-  have total' := mono (Nat.add_le_add two one)
-  unfold periodCost
-  gcongr
-
 /-- The low byte of the number of a state. -/
 private theorem low_state (s : ThresholdState) :
     BitVec.ofNat 64 (stateCode s) &&& 255#64 = 3#64 ↔ s = .active := by
@@ -91,7 +40,7 @@ theorem deploymentStates (libs : PeriodLibs G S V W t o g g') (code : VoteInput 
     (forks : DeploymentsAt G S b a N.F N.p) (two : 2 ≤ N.period)
     (few : N.size / N.period < 2 ^ 24) (small : N.Small) :
     DeploymentStates G S (deploymentView G W N) b N.Known N.Active where
-  same := fun ⟨ms, maps⟩ same => ⟨ms, maps.same libs.states same⟩
+  same := fun ⟨ms, maps⟩ same => ⟨ms, maps.same libs.states.same same⟩
   state := by
     intro r m ds l at_ chain known lt ⟨ms, maps⟩ ready able spill
     subst at_
@@ -139,7 +88,7 @@ theorem deploymentStates (libs : PeriodLibs G S V W t o g g') (code : VoteInput 
           (away lt' ne mem).2⟩
         exact (List.mem_append.mp one).elim (fun one => (away lt' ne mem).1 q one x hit other)
           fun one => (away lt' ne mem).2 q one x hit other
-    obtain ⟨ds', maps'⟩ := maps.renew libs.states lt free ⟨c', states'⟩ others
+    obtain ⟨ds', maps'⟩ := maps.renew libs.states.same lt free ⟨c', states'⟩ others
       (far (ready.shown _ lock) (maps.clear _ lt))
     have stays {s : Word × Nat} (mem : s ∈ ds) : Fresh G m u.mem ds s := fun x hit =>
       ⟨(able s mem x hit).1, (able s mem x hit).2.1, back.live x (ready.shown s mem x hit).live,

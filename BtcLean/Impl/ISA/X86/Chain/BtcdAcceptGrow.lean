@@ -111,7 +111,7 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
         8)]) (by region) (by region)⟩
 
 /-- The new node is the last block of a chain. -/
-private theorem leads_initNew (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
+theorem leads_initNew (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic G)
     (hashes : HashLibrary G)
     (work : Linked G.p BtcdWorkAMD64.image m) (code : Linked G.p BtcdHeaderAMD64.image m)
     (types : BtcdTypes S) (globals : BtcdGlobals G S)

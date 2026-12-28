@@ -1,13 +1,11 @@
-import BtcLean.Impl.ISA.X86.Chain.BlockContextOutcome
-import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextBody
-import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextEntry
+import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextStates
 
 /-!
-  # btcd's checkBlockContext on x86-64
+  # btcd's checkBlockContext on x86-64, given the states of the soft forks
 
-  The function gets a block, the last block of the chain and flags. It checks the header,
-  the lock times, the height in the coinbase, the witness commitment and the weight. The
-  answers about two deployments are an assumption, see `Deployment`.
+  This is the theorem for a program whose `deploymentState` changes nothing in the memory, see
+  `Deployment`. The function of btcd keeps the states in maps. `leads_contextStates` is the
+  theorem about it.
 
   Checked claims:
   * `leads_blockContext`: the function returns an answer that `BlockContextOutcome` allows. The
@@ -18,8 +16,9 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextEntry
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Caches Given NetworkAt NewCaches VersionsAt boxCells flagWord)
-open BtcLean.Impl.ISA.RV64.Chain (ContextVerdict ruleCode ruleCode_eq_none_iff)
+open BtcLean.Impl.ISA.RV64.Go
+  (Caches Given NetworkAt NewCaches VersionsAt boxCells flagWord)
+open BtcLean.Impl.ISA.RV64.Chain (ContextVerdict)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide Go BlockRules
@@ -29,17 +28,14 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Wo
   {P : HeaderChainParams} {fast : Bool} {h' : BlockHeader} {l : List BlockHeader}
   {good : Nat → Hash256 → Bool} {last : Option Nat → Prop} {f : Flags} {fs : Word}
 
+/-- This pays for the last parts of the function. -/
+def contextBodyCost (G : Program) (txs : List Tx) : Nat :=
+  11 * G.fee + 34 + (witnessCost G txs + 4 * G.fee)
+
 /-- This pays for the check of a block with these transactions. -/
 def contextCost (G : Program) (txs : List Tx) : Nat :=
   50 * G.fee + 1264 + (4 * G.fee + 176 + (contextBodyCost G txs + 0))
 
-/-- The code tests bit 0 of the flags with BT. -/
-private theorem flag_bit (x : Word) :
-    (BitVec.setWidth 32 x).getLsbD 0 = true ↔ x &&& 1#64 = 1#64 := by
-  rw [show 1#64 = BitVec.twoPow 64 0 from rfl, BitVec.and_twoPow, BitVec.getLsbD_setWidth]
-  cases x.getLsbD 0 <;> decide
-
-set_option maxRecDepth 65536 in
 /-- checkBlockContext gets the chain, a block, the last block of the chain and the flags. The
 first transaction is a coinbase. Bit 0 of the flags skips most of the rules. No input lies at
 the address zero. -/
@@ -72,67 +68,20 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G.base m hs bs b.txs.val new heap) (q 0)) := by
-  refine leads_contextEntry code ready args box caches
-    fun room q g heap st same same' slot regs => ?_
-  rw [← same] at word
-  rw [← same'] at word'
-  clear same same' ready caches code args
-  obtain ⟨at0, at3, at1, at7, at6, at8, at9⟩ := regs
-  have blocks := chain
-  context_open room st
-  dsimp only at *
-  have paid : contextCost G b.txs.val = 50 * G.fee + 1264 + (4 * G.fee + 176 +
-      (contextBodyCost G b.txs.val + 0)) := rfl
-  xgo_run
-  xgo_boxes leads_headerContext (P := P) (fast := fast) (skip := false) (h := b.header) (h' := h')
-    (l := l) (good := good) (last := last) (w₁ := w₁) (w₂ := w₂) (t := t) (o := o) (j := j)
-    libs.witness.rt libs.big libs.math libs.witness.sort libs.hashes work header context
-    points time_ libs.witness.types libs.logs libs.tables libs.globals logger
-    with q heap ⟨e, verdict, result⟩
-  · exact box.msg.header
-  have type := result.type
-  cases e with
-  | some code =>
-    rw [ite_eq_right (by cases ·)] at type
-    xgo_run
-    xgo_return
-    exact .header code verdict (by xtx_fact)
-  | none =>
-    rw [ite_eq_left rfl] at type
-    xgo_run
-    have fine : ruleCode P fast (.onTop (h' :: l) b.header) = none := by
-      generalize eq : (none : Option Nat) = e at verdict
-      cases verdict with
-      | rule c bad => cases eq
-      | skip fine no => exact fine
-      | mismatch => cases eq
-      | fork c fine => exact fine.trans eq
-    have bit := (flag_bit (r 7)).trans (by rw [flags])
-    cases fast with
-    | true =>
-      rw [ite_eq_left (bit.mpr rfl)]
-      xgo_run
-      xgo_return
-      exact .skip verdict rfl (by xtx_fact)
-    | false =>
-      rw [ite_eq_right (bit.not.mpr (by decide))]
-      have rules := (ruleCode_eq_none_iff.mp fine).2
-      have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
-        not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
-      refine Leads.mono (leads_contextTime (f := f) (e := 0) (p := P.pow) (v := P.version)
-        (more := []) libs state state' room box rfl at_bs size txs base null net versions new
-        blocks.1 ?_) fun s back => ?_
-      · refine ⟨?_, boxes, ⟨work, header, context, points, time_, code, witness, merkle, sizes⟩,
-          ?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only [contextCall, SanityCall.A]
-        · go_state
-        · xgo_midway
-        all_goals xtx_fact
-      refine back.imp fun q heap out => ?_
-      obtain ⟨verdict', caches⟩ := out
-      by_cases ok : BodyContext b (l.length + 1)
-          (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
-          P.version.bip34Height segwit
-      · exact .pass verdict rfl ok (caches ok) (verdict'.1 ok)
-      · exact .fail verdict rfl ok (verdict'.2 ok)
+  have total : contextCost G b.txs.val = contextStatesCost G (noAnswers G) b.txs.val := by
+    rw [contextCost, contextBodyCost, contextStatesCost, contextRestCost]
+    change _ = 50 * G.fee + 1264 + (3 * G.fee + 176 + G.fee + (11 * G.fee + 34 +
+      (witnessCost G b.txs.val + (3 * G.fee + G.fee)) + 0))
+    omega
+  have depth : G.deep + 832 + 216 = max (noAnswers G).deep (G.deep + 832) + 216 :=
+    congrArg (· + 216) (max_eq_right (Nat.le_add_right G.deep 832)).symm
+  rw [total] at ready ⊢
+  rw [depth, ← List.append_nil hs] at ready
+  have call := leads_contextStates (f := f) (fs := fs) libs code logger state.on state'.on ready
+    args box at_bs size caches rfl (fun _ mem => (nomatch mem)) (fun _ mem => (nomatch mem))
+    (fun _ mem => (nomatch mem)) txs base null chain flags net versions checks word word' some
+    bounds valid fixed
+  rw [List.append_nil] at call
+  exact call.mono fun s back => { back with out := back.out.1 }
 
 end BtcLean.Impl.ISA.X86.Chain

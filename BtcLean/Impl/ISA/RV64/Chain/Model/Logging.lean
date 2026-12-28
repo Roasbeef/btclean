@@ -6,11 +6,11 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Runtime
   # A logger in the simple program
 
   The logger of the binary is an object of the package `btclog`. The simple
-  library has functions at the addresses of its methods `Debugf` and `Infof` that
+  library has functions for its methods `Debugf`, `Infof` and `Tracef` that
   print nothing.
 
   Checked claims:
-  * `logger` and `infoLogger`: the memory has this logger, and it meets the
+  * `logger`, `infoLogger` and `traceLogger`: the memory has this logger, and it meets the
     contracts.
 -/
 
@@ -54,5 +54,11 @@ theorem infoLogger (at_ : serve 0x2bda40#64 = silent) (small : bytes.size ≤ 0x
     InfoLogger (program serve) (given (parts bytes)) 0xa87720#64 0x5f0840#64 logObject
       0x2bda40#64 :=
   logMethod_at at_ small (by decide) (infoMethod_loaded small) (by decide) (by decide)
+
+/-- And the method `Tracef`. -/
+theorem traceLogger (at_ : serve traceFunction = silent) (small : bytes.size ≤ 0x100000) :
+    LogMethod (program serve) (given (parts bytes)) 0xa87720#64 112#64 0x5f0840#64 logObject
+      traceFunction :=
+  logMethod_at at_ small (by decide) (traceMethod_loaded small) (by decide) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model
