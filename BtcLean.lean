@@ -623,6 +623,7 @@ import BtcLean.Impl.ISA.X86.Chain.ReorgSlots
 import BtcLean.Impl.ISA.X86.Chain.ReorgState
 import BtcLean.Impl.ISA.X86.Chain.ReorgWalk
 import BtcLean.Impl.ISA.X86.Chain.ScriptSize
+import BtcLean.Impl.ISA.X86.Chain.ScriptStates
 import BtcLean.Impl.ISA.X86.Chain.Sealed
 import BtcLean.Impl.ISA.X86.Chain.SealedRun
 import BtcLean.Impl.ISA.X86.Chain.SecondsWord

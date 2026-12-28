@@ -25,8 +25,7 @@ the library records and site conditions that its statement lists.
 
 The setup, the loop over the transactions and the subsidy check are proved, from `0x7cc9f2` to the
 call of `canFastAdd` at `0x7cce28` (`BtcdCheckConnectSetup.lean`, `BtcdCheckConnectLoop.lean`,
-`BtcdCheckConnectAmount.lean`). There is no statement or proof of the whole function yet, and no
-unfinished Lean file.
+`BtcdCheckConnectAmount.lean`). There is no statement or proof of the whole function yet.
 
 The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 232`).
 
@@ -45,26 +44,41 @@ The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 2
   bytes `-190` and `-191`, fast add `-189`.
 - Chain parameters are at `chain+48`. `SubsidyReductionInterval` is four bytes at offset 148.
 
+### The unfinished file
+
+`BtcdCheckConnectScripts.lean` covers `0x7cd060` to the return. `BtcLean.lean` does not import it.
+It elaborates with `sorry`.
+
+- `leads_checkCopy` (from `0x7cd08e`, the copy of the node hash and the return) is complete.
+- `leads_checkScripts`: the path without the call of `checkBlockScripts` is done. In the other
+  path `leads_renew` is applied to the call. The goals `ready_pool` leaves open, the other side
+  goals of `leads_renew` and the run behind the call are `sorry`.
+
 ## Next
 
-1. The part behind the subsidy check: `canFastAdd`, the sequence locks,
-   `checkBlockScripts` and the copy of the node hash. The result can be `Verdict` on RAX,
-   because every rule error returns the RuleError table.
+1. Finish `BtcdCheckConnectScripts.lean`, then prove the part from `0x7cce28` to `0x7cd060`:
+   `canFastAdd` (`leads_btcdCanFastAdd`), the bit 4 test of the flags, `CalcPastMedianTime`
+   (`leads_medianTime`) and the loop over `calcSequenceLock` (`leads_calcLock`). The result can
+   be `Verdict` on RAX, because every rule error returns the RuleError table.
 2. Compose the setup with the loop, and then the front part (hash checks, BIP30, `fetchInputUtxos`).
 
-The RV64 version of the same work is on `origin/wip/project-thread-rx6vlg`.
+The RV64 version of the same work is on `origin/wip/project-thread-rx6vlg`. At `a7c3169c3` that
+branch's session reports that `leads_joinBody` (`BtcdJoinBody.lean`) covers `blockScriptFlags` to
+the return, with the skipped scripts stated as `FastAddable`. That was not checked from here.
 
 ## Assumed
 
 - The library records: runtime, tokenizer, maps, hashes, messages, errors, sort, deployment
   states, index and block functions. Each field stands for a proof of machine code that does not
   exist yet.
-- `checkBlockScripts` (`0x7bcc80`) has no proof. `checkConnectBlock` needs an assumption for it
-  on x86-64, like `RV64/Chain/ScriptStates.lean`.
+- `checkBlockScripts` (`0x7bcc80`) has no proof. `X86/Chain/ScriptStates.lean` states the
+  assumption about it (`ScriptStates`). No proof uses it yet except the unfinished file.
 
 ## Open and not checked
 
-- A full `lake build` has not been run on this branch.
+- A full `lake build` has not been run on this branch, and `lake lint` and
+  `Tests/AxiomAudit.lean` have not been run either. Expect `lake build` to fail on the modules
+  listed below.
 - The merge of `rx6vlg` at `222159b8b` took a tree in the middle of a redo: the RV64 join
   modules from the loop on do not build here. Later commits there fix them.
 - Other modules were failing before that merge: `X86/Chain/BtcdContextErrors`,
