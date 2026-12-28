@@ -1070,6 +1070,8 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyKept
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyState
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyStream
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyDrop
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyPrint
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyWrite
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyOpen
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyCount
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyCached

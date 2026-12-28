@@ -342,7 +342,8 @@ theorem leads_applyDrop
     (text : StringAt (user p) H (r 4 - 1224#64) lr rbs mid)
     (enough : n + 3 * c ≤ applyRoom c z)
     (next : ∀ q g' heap es, FailRegs r t q → q 12 = 14#64 → q 13 = 12675033#64 →
-      q 14 = r 4 - 1256#64 → readLE heap (r 4 - 1424#64) 8 = r 4 - 1224#64 →
+      q 14 = r 4 - 1256#64 → readLE heap (r 4 - 1440#64) 8 = r 4 - 1176#64 →
+        readLE heap (r 4 - 1424#64) 8 = r 4 - 1224#64 →
         StringAt (user p) H (r 4 - 1192#64) cn es heap →
           StringAt (user p) H (r 4 - 1256#64) ln nbs heap →
             StringAt (user p) H (r 4 - 1224#64) lr rbs heap →
@@ -794,6 +795,7 @@ theorem leads_applyDrop
       readLE three_ a 8 = readLE out4 a 8 := read_copied (changes_copy change (gap _ apart))
   replace spilled := (same _ (show Apart (r 4 - 1432#64, 8) (r 4 - 1424#64, 8) by region)).trans
     spilled
+  replace sso := (same _ (show Apart (r 4 - 1432#64, 8) (r 4 - 1440#64, 8) by region)).trans sso
   clear same gap since change ownCopy ownText ownName ownReason ownLow
   refine leads_applyPush entry third (by simp) rfl fun out5 ready5 pushed5 back5 used5 => ?_
   replace string : StringAt (user p) H (r 4 - 1160#64) cn cs out5 :=
@@ -813,6 +815,11 @@ theorem leads_applyDrop
     refine (read_copied (fun i lt => ?_)).trans spilled
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact pushed5 (56 + i) (by omega)
+  replace sso : readLE out5 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    refine (read_copied (fun i lt => ?_)).trans sso
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact pushed5 (40 + i) (by omega)
   have textOwned : Owned (reads p) (writes p) 8 (r 4 - 1192#64, 32) := by region
   have copyOwned : Owned (reads p) (writes p) 8 (r 4 - 1160#64, 32) := by region
   refine leads_applyCall (X := applyText r :: applyCopy r :: cs) (rest := moveRest r nbs rbs)
@@ -840,6 +847,11 @@ theorem leads_applyDrop
     refine (read_copied (fun i lt => ?_)).trans spilled
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact copy4 (56 + i) (by omega)
+  replace sso : readLE out6 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    refine (read_copied (fun i lt => ?_)).trans sso
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact copy4 (40 + i) (by omega)
   replace moved := moved.perm (as := ds ++ (es ++ failOwn r nbs rbs))
     (by
       dsimp only [moveRest]
@@ -863,8 +875,14 @@ theorem leads_applyDrop
     refine (read_copied (fun i lt => ?_)).trans spilled
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact low (56 + i) (show 56 + i < 64 by omega)
+  replace sso : readLE out7 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
+    rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
+    have low := still5.copies (applyLow r) (own _ (by simp [failOwn, failRest]))
+    refine (read_copied (fun i lt => ?_)).trans sso
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact low (40 + i) (show 40 + i < 64 by omega)
   refine next _ _ out7 es ⟨q54, by x_fact, by x_fact, by x_fact, forward5⟩ (by x_fact)
-    (by x_fact) (by x_fact) spilled message name text ?_
+    (by x_fact) (by x_fact) sso spilled message name text ?_
   rw [show n + 3 * c = n + c + c + c by omega]
   exact last
 
