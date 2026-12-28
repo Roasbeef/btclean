@@ -13,6 +13,7 @@ Checked claims:
 
 * `scriptCost_mono`: the cost of the checks grows with their number.
 * `ScriptLoop` states what holds after `i` checks.
+* `ScriptLoop.keeps`: the facts survive code that keeps the registers of the loop.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -73,5 +74,23 @@ structure ScriptLoop (p : Permissions) (lib : Library) (H : Heap (Data p))
   caches : K.holds mm
   /-- The first `i` inputs pass. -/
   good : ∀ j < i, scriptCheck flags coins j tx = true
+
+/-- The facts survive code that keeps the registers of the loop. -/
+theorem ScriptLoop.keeps {p : Permissions} {lib : Library} {H : Heap (Data p)}
+    {K : ScriptCaches p H} {cell b : Word} {r u w : Nat → Word} {flags : Flags} {tx : Tx}
+    {coins : List Coin} {cost : Nat → Nat} {entry mm : Memory} {i : Nat}
+    (h : ScriptLoop p lib H K cell r flags tx coins b cost entry i u mm)
+    (same : Keeps [2, 3, 4, 18, 19, 20, 22, 23, 25, 26] w u) :
+    ScriptLoop p lib H K cell r flags tx coins b cost entry i w mm :=
+  { h with
+    u2 := (same 2 (by decide)).trans h.u2
+    u18 := (same 18 (by decide)).trans h.u18
+    u19 := (same 19 (by decide)).trans h.u19
+    u20 := (same 20 (by decide)).trans h.u20
+    u22 := (same 22 (by decide)).trans h.u22
+    u23 := (same 23 (by decide)).trans h.u23
+    u25 := (same 25 (by decide)).trans h.u25
+    u26 := (same 26 (by decide)).trans h.u26
+    kept := fun k mem => (same k (by revert mem; revert k; decide)).trans (h.kept k mem) }
 
 end BtcLean.Impl.ISA.RV64.Chain

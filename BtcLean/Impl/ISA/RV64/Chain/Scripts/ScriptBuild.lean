@@ -207,7 +207,7 @@ theorem leads_scriptBuild (site : ScriptSite (lib := lib) V K r flags tx utxos c
       (by rw [hn]; exact since.owned (taken_part stackMm (by
         have : Part (r 2 - 376#64, 28) (scriptStack r) := by region
         exact Part.trans (.head short) this)))
-      (by rw [hn]; exact source) (by rw [show b + BitVec.ofNat 64 (40 * i + 8) = _ from rfl]; exact spelled)
+      (by rw [hn]; exact source) spelled
       (by
         rw [hn]
         have : Part (r 2 - 376#64, 28) (scriptStack r) := by region
@@ -448,7 +448,7 @@ theorem leads_scriptBuild (site : ScriptSite (lib := lib) V K r flags tx utxos c
       (by
         rw [hn]
         have owned8 := grant_owned grant
-        refine .inr ⟨long, ptrLast, ⟨⟨Nat.mod_one _, owned8.read⟩, owned8.write⟩, ?_, fresh⟩
+        refine .inr ⟨long, ptrLast, ⟨⟨Nat.mod_one _, owned8.read⟩, owned8.write⟩, ?_, fresh, grant.nonzero⟩
         have same4 := (Heap.same (H := H) written (List.forall_mem_singleton.mpr
           (taken_part stackFin
             (show Part (r 2 - 376#64, 32) (r 2 - 1048576#64, 1048592) by region)))).2.1

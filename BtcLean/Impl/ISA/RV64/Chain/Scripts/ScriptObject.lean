@@ -52,7 +52,7 @@ has a new block. -/
 def Copied (p : Permissions) (H : Heap (Data p)) (r : Nat → Word) (mm heap : Memory) (d : Word)
     (n : Nat) : Prop :=
   n ≤ 28 ∧ d = r 2 - 376#64 ∨ 28 < n ∧ readLE heap (r 2 - 376#64) 8 = d ∧
-    Owned p.readable p.writable 1 (d, n) ∧ H.block heap d n ∧ Unused H mm (d, n)
+    Owned p.readable p.writable 1 (d, n) ∧ H.block heap d n ∧ Unused H mm (d, n) ∧ d ≠ 0#64
 
 /-- The state at the call of the check of input `i`. -/
 structure ScriptCall (p : Permissions) (lib : Library) (H : Heap (Data p)) (K : ScriptCaches p H)
@@ -129,7 +129,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
   have away (o k : Nat) (fit : o + k ≤ 80) (other : o + k ≤ 8 ∨ 36 ≤ o) :
       Apart (d, coin.output.scriptPubKey.code.val.length)
         (r 2 - 384#64 + BitVec.ofNat 64 o, k) := by
-    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh⟩
+    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh, -⟩
     · rw [show r 2 - 376#64 = r 2 - 384#64 + BitVec.ofNat 64 8 by
         rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]
       rcases other with low | high
@@ -181,14 +181,14 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
   have frame (x : Word) (k : Nat) (upper : Part (x, k) (r 2 - 736#64, 352)) :
       Copy mid heap x x k := by
     refine copyHeap ?_
-    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh⟩
+    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh, -⟩
     · exact (show Apart (r 2 - 376#64, 28) (r 2 - 736#64, 352) by region).mono
         (.head le) |>.mono_right upper
     · exact fresh.apart (taken_part stackMm (upper.trans (by region)))
   have high (x : Word) (k : Nat) (upper : Part (x, k) (r 2 - 120#64, 120)) :
       Copy mid heap x x k := by
     refine copyHeap ?_
-    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh⟩
+    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh, -⟩
     · exact (show Apart (r 2 - 376#64, 28) (r 2 - 120#64, 120) by region).mono
         (.head le) |>.mono_right upper
     · exact fresh.apart (taken_part stackMm (upper.trans (by region)))
@@ -214,7 +214,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     exact size
   have upToHeap : Since H [] [scriptStack r] (1 + 0) mm heap := by
     refine since.trans toHeap (by simp) (List.forall_mem_singleton.mpr ?_)
-    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh⟩
+    rcases copied with ⟨le, rfl⟩ | ⟨-, -, -, -, fresh, -⟩
     · exact .inl ⟨_, .head _, (show Part (r 2 - 376#64, 28) (scriptStack r) by region) |>
         Part.trans (.head le)⟩
     · exact .inr fresh
@@ -294,9 +294,9 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     all.copy (loop.since.owned (run.taken k (.tail _ (.tail _ mem))))
       (List.forall_mem_singleton.mpr (site.gaps k mem).1.symm)
   have copiedNext : Copied p H r mm next d coin.output.scriptPubKey.code.val.length := by
-    rcases copied with low | ⟨long, ptr, own, block, fresh⟩
+    rcases copied with low | ⟨long, ptr, own, block, fresh, nonzero⟩
     · exact .inl low
-    · refine .inr ⟨long, ?_, own, ?_, fresh⟩
+    · refine .inr ⟨long, ?_, own, ?_, fresh, nonzero⟩
       · have keep : Copy mid next (r 2 - 376#64) (r 2 - 376#64) 8 := fun j lt =>
           (kept' (r 2 - 376#64) 8 (by region) j lt).trans
             (copyHeap (fresh.apart (taken_part stackMm
@@ -319,7 +319,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
           exact sizeNext
         place := by
           rw [at8]
-          rcases copiedNext with low | ⟨long, ptr, own, block, -⟩
+          rcases copiedNext with low | ⟨long, ptr, own, block, -, -⟩
           · exact .inl low
           · exact .inr ⟨long, ptr, own, block⟩
         wrap := wrap
