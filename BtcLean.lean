@@ -676,6 +676,7 @@ import BtcLean.Impl.ISA.X86.Chain.Disconnect.Ground
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Inputs
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Locals
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.NextOutput
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.NullTest
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.OutState
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Output
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Outputs
@@ -685,6 +686,8 @@ import BtcLean.Impl.ISA.X86.Chain.Disconnect.SetBestBlock
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.SpendOutput
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.SpendableTest
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.Stores
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.TxHead
+import BtcLean.Impl.ISA.X86.Chain.Disconnect.TxLoop
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.UndoData
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.UndoNow
 import BtcLean.Impl.ISA.X86.Chain.Disconnect.UndoRow

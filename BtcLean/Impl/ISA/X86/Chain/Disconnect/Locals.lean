@@ -7,6 +7,7 @@ Checked claims:
 
 * `Locals.copied`: the words of the frame that the loops keep survive a step that leaves them
   alone.
+* `Locals.kept`: it is enough that the step leaves these words alone.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain
@@ -43,6 +44,16 @@ theorem Locals.copied (h : Locals r fs block index v m₀ m)
     (low : Copy m heap (r 4 - 456#64) (r 4 - 456#64) 56)
     (high : Copy m heap (r 4 - 64#64) (r 4 - 64#64) 72) : Locals r fs block index v m₀ heap := by
   obtain ⟨undo, blockAt, indexAt, view, canary, ⟨s3, s12, s13, s14, s15, s5⟩, link⟩ := h
+  exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
+    ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact⟩
+
+/-- The words survive a step that writes only the counters of the loops between them. -/
+theorem Locals.kept (h : Locals r fs block index v m₀ m)
+    (undo : Copy m heap (r 4 - 456#64) (r 4 - 456#64) 8)
+    (pointers : Copy m heap (r 4 - 440#64) (r 4 - 440#64) 16)
+    (view : Copy m heap (r 4 - 408#64) (r 4 - 408#64) 8)
+    (high : Copy m heap (r 4 - 64#64) (r 4 - 64#64) 72) : Locals r fs block index v m₀ heap := by
+  obtain ⟨was, blockAt, indexAt, viewAt, canary, ⟨s3, s12, s13, s14, s15, s5⟩, link⟩ := h
   exact ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact,
     ⟨by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact, by rv_fact⟩, by rv_fact⟩
 
