@@ -42,7 +42,7 @@ inductive Printable (G : Program) (m : Memory) (l : List (Word × Nat)) (p : Wor
   | text (d : Word) (n : Nat) (shown : Shown G.p.readable 8 (p, 16)) (ptr : readLE m p 8 = d)
     (size : readLE m (p + 8#64) 8 = BitVec.ofNat 64 n) (small : n ≤ 4096)
     (bytes : Shown G.p.readable 1 (d, n)) (use : Covered [(p, 16), (d, n)] l) :
-    Printable G m l p 0x4a19c0#64
+    Printable G m l p 0x4b2160#64
   /-- A time in UTC or in the local time zone. -/
   | time (shown : Shown G.p.readable 8 (p, 24)) (zone : readLE m (p + 16#64) 8 = 0#64 ∨
       readLE m (p + 16#64) 8 = 0xa89c60#64) (use : Covered [(p, 24)] l) :

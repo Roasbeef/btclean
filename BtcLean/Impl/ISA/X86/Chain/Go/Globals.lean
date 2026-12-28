@@ -27,9 +27,9 @@ structure Globals (G : Program) (S : Given) : Prop where
   /-- It can be read. -/
   numbersShown : Shown (reads G.p) 8 (0xb04068#64, 2048)
   /-- The limits in the messages. -/
-  limits : Within S.I (0xaf8000#64, 1024)
+  limits : Within S.I (0xb062c8#64, 1024)
   /-- They can be read. -/
-  limitsShown : Shown (reads G.p) 8 (0xaf8000#64, 1024)
+  limitsShown : Shown (reads G.p) 8 (0xb062c8#64, 1024)
   /-- The variable `zeroHash`. -/
   zeroHash : Text G.base S 0xfeb2e0#64 (List.replicate 32 0)
 

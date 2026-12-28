@@ -164,14 +164,14 @@ def codes : List CodeImage :=
             (witness.map BtcdWitnessRV64.image ++ choice))))))))))
 
 /-- The variable `time.Local`. -/
-def zone : Word × Array (BitVec 8) := (0xa5d018, Pinned.words [localZone])
+def zone : Word × Array (BitVec 8) := (0xa6d018, Pinned.words [localZone])
 
 /-- The variable `zeroHash`. -/
-def zeroHash : Word × Array (BitVec 8) := (0xa9bf00#64, (List.replicate 32 0#8).toArray)
+def zeroHash : Word × Array (BitVec 8) := (0xaac120#64, (List.replicate 32 0#8).toArray)
 
 /-- The variables for the integers 1 and 2 ^ 256 of the package `workmath`. -/
 def bigVars : Word × Array (BitVec 8) :=
-  (0xa77098#64, Pinned.words [0x0e000000#64, 0x0e000028#64])
+  (0xa87250#64, Pinned.words [0x0e000000#64, 0x0e000028#64])
 
 /-- The bytes of these integers. -/
 def bigBoth : List (BitVec 8) := bigBytes 0x0e000000 1 ++ bigBytes 0x0e000028 (2 ^ 256)
@@ -183,35 +183,35 @@ def bigVals : Word × Array (BitVec 8) := (0x0e000000#64, bigBoth.toArray)
 abbrev logObject : Word := 0x0e000400#64
 
 /-- The variable `log` of the package `blockchain`. -/
-def logVar : Word × Array (BitVec 8) := (0xa77560#64, Pinned.words [0x5de560#64, logObject])
+def logVar : Word × Array (BitVec 8) := (0xa87720#64, Pinned.words [0x5f0840#64, logObject])
 
 /-- The entry for `Debugf` in the table of the methods of a logger. -/
-def logMethod : Word × Array (BitVec 8) := (0x5de590#64, Pinned.words [0x2bb4a0#64])
+def logMethod : Word × Array (BitVec 8) := (0x5f0870#64, Pinned.words [0x2bd950#64])
 
 /-- The entry for `Infof` in this table. -/
-def infoMethod : Word × Array (BitVec 8) := (0x5de5b0#64, Pinned.words [0x2bb590#64])
+def infoMethod : Word × Array (BitVec 8) := (0x5f0890#64, Pinned.words [0x2bda40#64])
 
 /-- The entry for `Tracef` in this table. It has the address of `Debugf`, which also prints
 nothing. -/
 def traceMethod : Word × Array (BitVec 8) := (0x5de5d0#64, Pinned.words [0x2bb4a0#64])
 
 /-- The entry for `Update` in the table of the methods of a database. -/
-def updateMethod : Word × Array (BitVec 8) := (0x5db8b8#64, Pinned.words [0x345d00#64])
+def updateMethod : Word × Array (BitVec 8) := (0x5edb98#64, Pinned.words [0x34bfc0#64])
 
 /-- The entry for `View` in this table. -/
-def viewMethod : Word × Array (BitVec 8) := (0x5db8c0#64, Pinned.words [0x345bf0#64])
+def viewMethod : Word × Array (BitVec 8) := (0x5edba0#64, Pinned.words [0x34beb0#64])
 
 /-- The variable that points to the opcode table of the package `txscript`. -/
-def opcodeVar : Word × Array (BitVec 8) := (0xa76e88#64, Pinned.words [0xa74aa0#64])
+def opcodeVar : Word × Array (BitVec 8) := (0xa87048#64, Pinned.words [0xa84c60#64])
 
 /-- The bytes of this table. -/
 def opcodeTable : Word × Array (BitVec 8) :=
-  (0xa74aa0#64, ((List.range 8192).map fun k =>
+  (0xa84c60#64, ((List.range 8192).map fun k =>
     (btcdRV64Opcodes[k / 32]! >>> (8 * (k % 32))).truncate 8).toArray)
 
 /-- The variable `WitnessMagicBytes` of the package `blockchain`. -/
 def magicVar : Word × Array (BitVec 8) :=
-  (0xa61a90#64, Pinned.words [0xa10e8c#64, 6#64, 6#64])
+  (0xa71ac0#64, Pinned.words [0xa10e8c#64, 6#64, 6#64])
 
 /-- The bytes of this variable. -/
 def magicText : Word × Array (BitVec 8) :=
@@ -555,13 +555,13 @@ theorem globals_loaded (small : bytes.size ≤ 0x100000) :
   zone := Pinned.read_words (l := [localZone])
     (constant (t := zone) small (item (i := 9) rfl)).mapped (i := 0) (by decide)
   one := ⟨_, _, _, _, ⟨by decide, by decide, fun _ _ => trivial⟩,
-    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa77098#64) 0
+    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa87250#64) 0
       (piece := Pinned.words [0x0e000000#64]) (by decide +kernel) (by decide +kernel)).own,
     Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64])
       (constant (t := bigVars) small (item (i := 20) rfl)).mapped (i := 0) (by decide),
     (ints small).left.big (by decide) (by decide)⟩
   most := ⟨_, _, _, _, ⟨by decide, by decide, fun _ _ => trivial⟩,
-    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa77098#64) 8
+    ((constant (t := bigVars) small (item (i := 20) rfl)).part (a := 0xa87250#64) 8
       (piece := Pinned.words [0x0e000028#64]) (by decide +kernel) (by decide +kernel)).own,
     Pinned.read_words (l := [0x0e000000#64, 0x0e000028#64])
       (constant (t := bigVars) small (item (i := 20) rfl)).mapped (i := 1) (by decide),
@@ -622,7 +622,7 @@ theorem opcodes_loaded (small : bytes.size ≤ 0x100000) :
     OpcodeRecords (program serve) (given (parts bytes)) where
   slot_shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   slot_own := (constant (t := opcodeVar) small (item (i := 29) rfl)).own
-  slot := Pinned.read_words (l := [0xa74aa0#64])
+  slot := Pinned.read_words (l := [0xa84c60#64])
     (constant (t := opcodeVar) small (item (i := 29) rfl)).mapped (i := 0) (by decide)
   shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   own := by

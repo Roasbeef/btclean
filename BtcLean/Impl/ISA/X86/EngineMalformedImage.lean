@@ -33,9 +33,9 @@ private theorem fields (op : UInt8) (off : Word) (field : off = 8 ∨ off = 16) 
     UserSpan permissions.readable (record btcdAMD64OpcodesBase op + off) 8 := by
   have bound := op.toNat_lt
   have low : op.toBitVec.toNat = op.toNat := rfl
-  have atRecord : (record btcdAMD64OpcodesBase op).toNat = 0xfaeb20 + op.toNat * 32 := by
+  have atRecord : (record btcdAMD64OpcodesBase op).toNat = 0xfc3ce0 + op.toNat * 32 := by
     simp only [record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_setWidth, low]
-    change (0xfaeb20 + (op.toNat % 2 ^ 64 * 32) % 2 ^ 64) % 2 ^ 64 = _
+    change (0xfc3ce0 + (op.toNat % 2 ^ 64 * 32) % 2 ^ 64) % 2 ^ 64 = _
     omega
   apply readable
   rcases field with rfl | rfl <;>

@@ -72,13 +72,13 @@ theorem blockError_size (rt : Runtime G) (gl : Globals G S) (room : SanityRoom G
   have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
   have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   clear boxes
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1200)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -97,13 +97,13 @@ theorem blockError_count (rt : Runtime G) (gl : Globals G S) (room : SanityRoom 
   have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
   have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   clear boxes
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1200)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -144,13 +144,13 @@ theorem blockError_sigOps (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
   have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
   have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   clear boxes
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1200)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run

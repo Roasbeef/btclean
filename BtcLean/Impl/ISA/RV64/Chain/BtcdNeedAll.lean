@@ -62,8 +62,8 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
   have fresh : ∀ s ∈ hs, Fresh G m m hs s := pool.fresh m
   have shown := block.shown
   have rows := block.txs
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.gl.limitsShown
   have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.gl.limits.read 136 8 0x8080808080808080 (by decide)
   have enough : G.fee ≤ needAllCost G V M B.txs.val n := by

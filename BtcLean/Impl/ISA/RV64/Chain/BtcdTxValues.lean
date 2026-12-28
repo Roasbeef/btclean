@@ -37,8 +37,8 @@ theorem leads_txValues {post : Btcd.RiscV.State → Prop} (gl : Globals G S)
     (good : t + (xs.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney →
       ∀ q, Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2f9904#64, q, m⟩ post) :
     Leads G.p G.lib ⟨0x2f9716#64, r, m⟩ post := by
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have limits : Within S.I (0x5e2ae8#64, 1200) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1200) := gl.limitsShown
   have max : readLE S.start 0x5e2b40#64 8 = 2100000000000000#64 :=
     gl.limits.read 88 8 2100000000000000 (by decide)
   have money : Consensus.maxMoney = 2100000000000000 := by decide

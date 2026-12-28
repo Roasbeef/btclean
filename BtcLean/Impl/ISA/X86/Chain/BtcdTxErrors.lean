@@ -87,14 +87,14 @@ theorem txError_size (rt : Runtime G) (gl : Globals G S)
   dsimp only at now mid ⊢
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   replace now := now.input limits
   xgo_resume 584
   xgo_run
   xgo_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -132,14 +132,14 @@ theorem txError_value (rt : Runtime G) (gl : Globals G S)
   dsimp only at now mid ⊢
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   replace now := now.input limits
   xgo_resume 584
   xgo_run
   xgo_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -156,12 +156,12 @@ theorem txError_overflow (rt : Runtime G) (gl : Globals G S)
   dsimp only at now mid ⊢
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   replace now := now.input limits
   xgo_resume 584
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(0xaf8000#64, 1024)] 1 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(0xb062c8#64, 1024)] 1 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -178,14 +178,14 @@ theorem txError_sum (rt : Runtime G) (gl : Globals G S)
   dsimp only at now mid ⊢
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   replace now := now.input limits
   xgo_resume 584
   xgo_run
   xgo_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(u 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run

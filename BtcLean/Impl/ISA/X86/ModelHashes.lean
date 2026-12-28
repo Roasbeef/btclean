@@ -173,8 +173,8 @@ private theorem move_loaded : Wide.Loaded hashShared (GoMoveAMD64.image .memmove
   image_loaded l same (by decide +kernel)
 
 /-- The bytes about the processor are zero. -/
-private theorem cpu_loaded (lt : j < 4) : m (0xfd59bf + word j) = 0 := by
-  have := part_loaded l same (s := .image 0xfd59bf #[0, 0, 0, 0]) (j := j) (by simp [fields])
+private theorem cpu_loaded (lt : j < 4) : m (0xfeabbf + word j) = 0 := by
+  have := part_loaded l same (s := .image 0xfeabbf #[0, 0, 0, 0]) (j := j) (by simp [fields])
     (by unfold Low; decide) (by decide) (by decide) lt
   refine this.trans ?_
   interval_cases j <;> rfl
@@ -220,7 +220,7 @@ theorem hash_program : HashProgram hashShared tls thread m where
     noSHA := byte_zero (cpu_loaded l same (j := 3) (by decide))
     fips := low_shown (by unfold Low; decide) (by decide)
     fipsFixed := kept_low (by unfold Low; decide)
-    noFips := byte_zero (part_loaded l same (s := .image 0xfd59c6 #[0]) (j := 0)
+    noFips := byte_zero (part_loaded l same (s := .image 0xfeabc6 #[0]) (j := 0)
       (by simp [fields]) (by unfold Low; decide) (by decide) (by decide) (by decide)) }
   slot := low_shown (by unfold Low; decide) (by decide)
   slotFixed := kept_low (by unfold Low; decide)
