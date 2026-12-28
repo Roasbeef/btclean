@@ -374,11 +374,13 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptChoice
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptFirst
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptGrow
+import BtcLean.Impl.ISA.X86.Chain.BtcdInitNew
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptHash
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptHeader
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptLogs
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptParent
+import BtcLean.Impl.ISA.X86.Chain.BtcdFindNode
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptRest
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptSide
 import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptTip

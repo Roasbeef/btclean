@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.TreeAt
 import BtcLean.Impl.ISA.RV64.Chain.VoteSite
-import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptGrow
-import BtcLean.Impl.ISA.X86.Chain.BtcdAcceptParent
+import BtcLean.Impl.ISA.X86.Chain.BtcdFindNode
+import BtcLean.Impl.ISA.X86.Chain.BtcdInitNew
 import BtcLean.Impl.ISA.X86.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.X86.Chain.VoteCode
 import BtcLean.Impl.ISA.X86.Chain.VoteLibs

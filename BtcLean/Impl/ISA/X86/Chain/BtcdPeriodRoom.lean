@@ -37,8 +37,8 @@ private theorem leads_periodGrow (libs : PeriodLibs G S V W t o j')
     Leads G.p G.lib ⟨0x7bff67#64, q, g, heap, fs⟩ (PeriodRoom G S W J v j ms c r m fs k) := by
   subst full
   xperiod_open facts libs run
-  have type : Within S.I (0xa72000#64, 48) := libs.pointer.own
-  have width : readLE S.start 0xa72000#64 8 = 8#64 := libs.pointer.read 0 8 8 (by decide)
+  have type : Within S.I (0xa7f520#64, 48) := libs.pointer.own
+  have width : readLE S.start 0xa7f520#64 8 = 8#64 := libs.pointer.read 0 8 8 (by decide)
   have was := pool
   have able := now.able
   xgo_run
