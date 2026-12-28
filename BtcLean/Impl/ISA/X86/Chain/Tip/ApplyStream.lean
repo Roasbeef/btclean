@@ -62,6 +62,7 @@ theorem leads_applyStream
     (next : ∀ q g' heap cn cs sbs, FailRegs r t q → q 12 = 14#64 → q 13 = 12675033#64 →
       q 14 = r 4 - 1256#64 → readLE heap (r 4 - 1448#64) 8 = r 4 - 1160#64 →
         readLE heap (r 4 - 1440#64) 8 = r 4 - 1176#64 →
+          readLE heap (r 4 - 1424#64) 8 = r 4 - 1224#64 →
           StringAt (user p) H (r 4 - 1160#64) cn cs heap →
             StreamAt (user p) H lang (r 4 - 904#64) sbs heap →
               StringAt (user p) H (r 4 - 1192#64) 0 [] heap →
@@ -478,12 +479,16 @@ theorem leads_applyStream
   replace sso : readLE out5 (r 4 - 1440#64) 8 = r 4 - 1176#64 := by
     rw [show r 4 - 1440#64 = r 4 - 1480#64 + BitVec.ofNat 64 40 by bv_decide] at sso ⊢
     exact (carry 40 (by omega)).trans sso
+  replace spilled : readLE out5 (r 4 - 1424#64) 8 = r 4 - 1224#64 := by
+    rw [show r 4 - 1424#64 = r 4 - 1480#64 + BitVec.ofNat 64 56 by bv_decide] at spilled ⊢
+    exact (carry 56 (by omega)).trans spilled
   replace copied : readLE out5 (r 4 - 1448#64) 8 = r 4 - 1160#64 := by
     rw [show r 4 - 1448#64 = r 4 - 1480#64 + BitVec.ofNat 64 32 by bv_decide] at copied ⊢
     exact (carry 32 (by omega)).trans copied
   clear carry copy5
   refine next q5 g5 out5 cn cs sbs' ⟨q54, by x_fact, by x_fact, by x_fact, forward5⟩
-    (by x_fact) (by x_fact) (by x_fact) copied sso string stream empty name text ?_
+    (by x_fact) (by x_fact) (by x_fact) copied sso spilled string stream empty name
+    text ?_
   rw [show n + 3 * c = n + c + c + c by omega]
   exact wrote.perm (by fail_perm)
 
