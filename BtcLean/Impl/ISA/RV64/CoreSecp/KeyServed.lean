@@ -153,7 +153,7 @@ theorem callees_serve {p : Permissions} {lib : Library} {g : Nat → Word} {P : 
     unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
     feImplNormalizesToZero.checked rfl
   have read := leaf feImplSetB32Mod _ _ (show _ ∈ keyFunctions.tail by
-    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true])
+    unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or])
     feImplSetB32Mod.checked rfl
   have rootMem : feSqrt ∈ keyFunctions.tail := by
     unfold keyFunctions; simp only [List.tail_cons, List.mem_cons, true_or, or_true]

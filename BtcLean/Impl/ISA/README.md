@@ -6397,3 +6397,47 @@ The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).
 [reflected.go](../../../Verification/ISA/reflected.go) compares the bytes of
 the functions with the pinned executable.
+
+### Work that remains for the signature checks
+
+`CheckSig` needs the ECDSA check `secp256k1_ecdsa_verify`. The calls below are
+those of the pinned RV64 executable.
+
+1. The modular inverse of the signature's `s`, modulo the group order:
+   `secp256k1_modinv64_var`, with the callees `update_de_62`,
+   `update_fg_62_var`, `normalize_62` and `__ctzdi2` of libgcc, and the
+   conversions `scalar_to_signed62` and back.
+   * Done: the division steps stop and keep the gcd and the bounds
+     ([Divsteps](Secp/Divsteps.lean)), and both rows of `update_de_62`
+     ([ModinvUpdate](RV64/CoreSecp/ModinvUpdate.lean)).
+   * Open: `normalize_62` and the conversions have no loops. They need the same
+     kind of proof as `update_de_62`. [Signed](Secp/Signed.lean) has the lemmas
+     for the 128-bit sums.
+   * Open: `modinv64_var` and `update_fg_62_var` have loops that depend on the
+     data. The checker of [Tape](Tape/) runs code without loops only. One way
+     is to check one segment from a loop head to the next on symbolic words,
+     and to prove the loop by induction over the measure of `Divsteps`. A call
+     of `__ctzdi2` needs a contract or its own proof.
+   * The invariants of the loop are `u f₀ + v g₀ = f 2^(62 - i)` and
+     `q f₀ + r g₀ = g 2^(62 - i)` within a batch of steps, and `d x ≡ f` and
+     `e x ≡ g` modulo the modulus between batches. At `g = 0` the gcd gives
+     `f = ±1`.
+2. The product `u₁ G + u₂ Q`: `secp256k1_ecmult` with the Strauss method, its
+   table of odd multiples, `wnaf`, `split_lambda` and `table_set_globalz`. The
+   executable has tables of multiples of `G`. They must be proved to be those
+   multiples. No proof of this kind exists here yet, so this is the part with
+   the most risk.
+3. The final comparison, the public key load and the join: a statement that the
+   linked code returns the reply of the library contract, as in
+   [KeyServed](RV64/CoreSecp/KeyServed.lean), and then the removal of the ECDSA
+   contract from `Unparsed`.
+
+The definitions that the code must meet are in `BtcLean/Crypto`, with the group
+law of mathlib and the primality of the field prime. After the ECDSA check, the
+Schnorr check and the check of a tweaked key use most of the same functions.
+Then the same work is left for x86-64 and for btcd, whose libraries are
+different code.
+
+To add a function without loops to the checker, give its `Function` record
+(entry, objects with their sizes, frame, joins) and call `read_function`. Then
+`tape_cone` gives the equations of the words that a proof needs.
