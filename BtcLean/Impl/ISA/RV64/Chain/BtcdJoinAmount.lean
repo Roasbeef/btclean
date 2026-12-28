@@ -135,7 +135,7 @@ theorem leads_joinAmount (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have kept' := kept
   have away' := away
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain_, node, block, view_, none, best, hash, map⟩ := kept
   obtain ⟨node_, up, skip, work⟩ := id chain
   have own_ := node_.own

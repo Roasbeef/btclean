@@ -36,7 +36,7 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : Si
     Leads G.p G.lib ⟨0x2fc35c#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -89,7 +89,7 @@ theorem joinError_fees (lib : CoinRuntime G V) (gl : CoinInputs G S)
     Leads G.p G.lib ⟨0x2fc318#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -121,7 +121,7 @@ theorem joinError_amount (lib : CoinRuntime G V) (gl : CoinInputs G S)
     Leads G.p G.lib ⟨0x2fc48a#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -176,7 +176,7 @@ theorem joinError_locks (lib : CoinRuntime G V) (gl : CoinInputs G S)
     Leads G.p G.lib ⟨0x2fc57a#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *

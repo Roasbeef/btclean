@@ -16313,6 +16313,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinAmount
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinErrors
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinInputs
+import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinLocks
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRefuse
 import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinRest

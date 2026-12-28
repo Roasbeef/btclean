@@ -99,7 +99,8 @@ theorem leads_joinSetup (lib : CoinRuntime G V)
   have away := site.away
   have box := site.box
   obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-    flagsCode⟩, now, pool, dpool, others, far, off, coins, holds, same, fresh, dfresh⟩ := state
+    flagsCode, indexes, views⟩, now, pool, dpool, others, far, off, coins, holds, same,
+    fresh, dfresh⟩ := state
   obtain ⟨back, chain_, node, block, view_, none, best, hash, map⟩ := kept
   delta joinWrites joinHolds at *
   obtain ⟨clear, clear', clear'', -⟩ := away
@@ -136,15 +137,17 @@ theorem leads_joinSetup (lib : CoinRuntime G V)
     have old : RuleState G S V D ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new
         (k - 3 * D.cost - 0) p bs b.txs.val hs₀ ds₀ hs ds' ks t n m₁ heap₂ :=
       ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-        flagsCode⟩, now, pool, dpool, others, far, off, coins, holds, same, fresh, dfresh⟩
+        flagsCode, indexes, views⟩, now, pool, dpool, others, far, off, coins, holds, same,
+        fresh, dfresh⟩
     go_run 0x1d4
     simp only [flag_p2sh, flag_witness] at jumps reads sigs scripts merkle sizes sanity code
-    simp only [flag_p2sh, flag_witness] at connect header flagsCode ⊢
+    simp only [flag_p2sh, flag_witness] at connect header flagsCode indexes views ⊢
     refine leads_name (fun mid => Changes (joinWrites (u 2) (u 13)) heap₂ mid ∧
       JoinCode G.p mid ∧ JoinKept u p mid ∧ JoinSetup u (S.data (u 12 + 72#64))
         b.txs.val.length (blockFlags P (ScriptHashOn b.header) active b.header l) mid)
       ⟨by delta joinWrites; region, ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩,
-        connect⟩, header⟩, flagsCode⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+        connect⟩, header⟩, flagsCode, indexes, views⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+        ⟨?_, ?_, ?_, ?_, ?_⟩⟩
         fun last' ⟨stores, code', kept', setup'⟩ => ?_
     case refine_15 =>
       refine done _ last' hs ds' (old.stores lib.maps states stores code') kept' setup'

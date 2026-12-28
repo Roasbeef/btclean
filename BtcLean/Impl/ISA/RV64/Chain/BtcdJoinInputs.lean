@@ -86,7 +86,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : S
     obtain rfl : j = txs.length := by omega
     have state' := state
     obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-      flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+      flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
     obtain ⟨top, thread, at8, at9, at7, at6, at10, at11, at13, at14⟩ := regs
     have still := now.world.still
     rw [List.drop_length] at done cheap
@@ -98,7 +98,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : S
     intro j sum fees k n q heap new hs t eq fits paid cheap short state kept setup regs bad done
     have lt : j < txs.length := by omega
     obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-      flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
+      flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh⟩ := state
     obtain ⟨back, chain_, node, block, view_, none, best, hash, map⟩ := kept
     obtain ⟨data, size, word, hashes, witness⟩ := setup
     obtain ⟨top, thread, at8, at9, at7, at6, at10, at11, at13, at14⟩ := regs
@@ -174,7 +174,7 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : S
         have state : JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new
             (k - sigCost G tx) p bs txs hs₀ hs' ks t n m₁ last :=
           ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-            flagsCode⟩, now, pool, others, far, coins, same, fresh₂⟩
+            flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh₂⟩
         have over (large : 80000 < sum + c) (q : Nat → Word)
             (top : q 2 = u 2 + 18446744073709551384#64) (thread : q 27 = G.thread) :
             Leads G.p G.lib ⟨0x2fc35c#64, q, last⟩
@@ -233,7 +233,8 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : S
           · rw [ite_eq_left (sum_wraps paid least (by omega))]
             refine joinError_fees lib gl (by omega) (by omega) frame away' link thread'
               ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-                flagsCode⟩, now, pool, others, far, coins, same, fresh₂⟩ kept'' ?_ ?_
+                flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh₂⟩
+              kept'' ?_ ?_
               fun q last error => bad q last error fun ⟨_, _, _, _, _, _, fits, _⟩ => small' fits
             all_goals simp only [↓readPut]
           rw [ite_eq_right (by
@@ -272,7 +273,8 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : S
               (by omega) (by omega) small' (by omega)
               (fun tx' mem' => (short tx' mem').connect small step)
               ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
-                flagsCode⟩, now, pool, others, far, coins, same, fresh₂⟩ kept''' setup'''
+                flagsCode, indexes, views⟩, now, pool, others, far, coins, same, fresh₂⟩
+              kept''' setup'''
               ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
               (fun q last error no => bad q last error fun
                 ⟨t'', fees'', c₂, cost₂, le₂, pays₂, fits₂, y, at_y, joins⟩ => no ?_)
