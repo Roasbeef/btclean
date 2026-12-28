@@ -142,7 +142,7 @@ theorem suppliedMain {sig pk : List UInt8} {items : List (List UInt8)}
       (witnessCall flags sig pk items) table Core.Legacy.transaction cacheAt ctx flags where
   spend := spend
   entry := entry
-  entryRead := access (by omega) (by omega)
+  entryRead := access (by omega) (by omega) (by omega)
   entryOwn := held.owned (by omega)
   entryAway := apart (.inr (by omega)) (by omega)
   timelocks := timelocks

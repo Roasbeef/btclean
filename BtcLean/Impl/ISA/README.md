@@ -6332,12 +6332,15 @@ block functions and their tables with the pinned executable.
 
 ## Core's secp256k1 functions on RV64 (work in progress)
 
-The theorems about VerifyScript above still assume contracts for the functions
-of libsecp256k1. These contracts are being replaced by proofs about the linked
-code against the definitions in `BtcLean/Crypto`. So far there are theorems for
-the following functions. A function with calls takes the statements about the
-called functions as premises. These theorems are not yet joined into one
-statement about the linked code, and no contract has been removed.
+The theorems about VerifyScript above assume contracts for the functions of
+libsecp256k1. These contracts are being replaced by proofs about the linked
+code against the definitions in `BtcLean/Crypto`. For three functions, the
+public key parser, the compact signature parser and the normalization of a
+signature, this is done: the spend theorems of
+[CoreEverySpendParsed](RV64/CoreEverySpendParsed.lean) assume no contract for
+them. The ECDSA signature check and the functions for x-only keys still have
+contracts. So far there are theorems for the following functions. A function
+with calls takes the statements about the called functions as premises.
 
 * Conversions between bytes, field elements and scalars:
   [Bytes](RV64/CoreSecp/Bytes.lean).
@@ -6376,8 +6379,18 @@ only the contract of `memcpy` and `memset` that the spend theorems already
 assume ([CLibraryServed](RV64/CoreSecp/CLibraryServed.lean)). The contracts of
 the parsers ask a little more of a call than before: the result object can be
 read, and for a public key 65 bytes can be read at the key, whatever its
-length. The spend theorems prove this for their calls. They do not use the
-linked code of the parsers yet.
+length. The spend theorems prove this for their calls.
+
+`served_parsed` and `exists_parsed` in
+[CoreEverySpendParsed](RV64/CoreEverySpendParsed.lean) are the spend theorems
+with this linked code and the linked hash functions. The image of the caller has
+the code and the constants of the parsers
+([CoreParsersLoaded](RV64/CoreParsersLoaded.lean)), so no premise about memory
+remains. The contracts that are left are in `Unparsed`
+([CoreParsedRun](RV64/CoreParsedRun.lean)). The objects are the little-endian
+words that the linked code writes, and `faithful_linked` proves that equal
+objects mean equal values. To fit the tables of the linked code, the caller's
+memory has no readable byte at address 0.
 
 The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).

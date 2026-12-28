@@ -155,8 +155,8 @@ theorem answers (held : Reserved H (memory m empty sig pk)) (small : pk.length �
   cases bit with
   | false =>
     refine ⟨0, ?_, readable (by decide), held.owned (by decide), apart (.inr (by decide))
-      (by decide), readable (by decide), held.owned (by decide), apart (.inl (by decide))
-      (by decide)⟩
+      (by decide), ⟨by decide, fun _ lt => absurd lt (Nat.not_lt_zero _)⟩, held.owned (by decide),
+      apart (.inl (by decide)) (by decide)⟩
     exact {
       first := field (j := imageIndex coreRV64FalseVector) small rfl (by decide)
       last := field (j := imageIndex (coreRV64FalseVector + 8)) small rfl (by decide)
@@ -187,7 +187,7 @@ theorem number {v : Word} {j : Nat} (held : Reserved H (memory m empty sig pk))
     (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.field a v))
     (place : 0x282d4 ≤ a.toNat ∧ a.toNat + 8 ≤ 0x1000000) (even : a.toNat % 8 = 0) :
     StaticWord permissions H stack (memory m empty sig pk) a 8 v :=
-  ⟨field small listed (by omega), access even place.2, held.owned (by omega),
+  ⟨field small listed (by omega), access even place.2 (by omega), held.owned (by omega),
     apart (.inr place.1) (by omega)⟩
 
 /-- The functions, the tables and the numbers behind the arithmetic opcodes. -/

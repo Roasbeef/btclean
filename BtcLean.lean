@@ -12732,6 +12732,11 @@ import BtcLean.Impl.ISA.RV64.CoreContained
 import BtcLean.Impl.ISA.RV64.CoreEverySpendHashed
 import BtcLean.Impl.ISA.RV64.CoreHashLoaded
 import BtcLean.Impl.ISA.RV64.CoreHashedRun
+import BtcLean.Impl.ISA.RV64.CoreParsersPlaced
+import BtcLean.Impl.ISA.RV64.CoreParsersLoaded
+import BtcLean.Impl.ISA.RV64.CoreParserCodes
+import BtcLean.Impl.ISA.RV64.CoreParsedRun
+import BtcLean.Impl.ISA.RV64.CoreEverySpendParsed
 import BtcLean.Impl.ISA.RV64.HashesBehind
 import BtcLean.Impl.ISA.X86.HashesBehind
 import BtcLean.Impl.ISA.RV64.CoreRipemd160.Run

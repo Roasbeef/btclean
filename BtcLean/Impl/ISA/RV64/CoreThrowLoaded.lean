@@ -90,7 +90,7 @@ private theorem part_constant (small : pk.length ≤ 10000)
     Constant permissions H stack (memory (thrown m) empty sig pk) a image := by
   have place := throwPlace _ listed
   change 0x60000 ≤ a.toNat ∧ a.toNat + image.size ≤ 0x1000000 at place
-  exact ⟨part small listed, readable (by omega), held.owned (by omega),
+  exact ⟨part small listed, readable (by omega) (by omega), held.owned (by omega),
     apart (.inr (by omega)) (by omega)⟩
 
 /-- An exception finds its code and its tables in this memory. -/

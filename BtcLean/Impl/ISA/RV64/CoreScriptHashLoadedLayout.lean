@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.CacheTableCode
 import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
+import BtcLean.Impl.ISA.RV64.CoreParserCodes
 import BtcLean.Impl.ISA.RV64.CoreRipemd160.TransformCode
 import BtcLean.Impl.ISA.RV64.CoreSecpService
 import BtcLean.Impl.ISA.RV64.CoreSha1.TransformCode
@@ -105,8 +106,8 @@ def permissions : Permissions where
   executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧
     ((∃ c ∈ codes ++ (throwCodes ++ cacheCodes),
       c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size) ∨
-      ∃ c ∈ blockCodes, c.base ≤ x.toNat ∧ x.toNat < c.base + c.size)
-  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨
+      ∃ c ∈ blockCodes ++ parserCodes, c.base ≤ x.toNat ∧ x.toNat < c.base + c.size)
+  readable x := 0 < x.toNat ∧ x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨
     0x20000000000 ≤ x.toNat ∧ x.toNat < 0x700000000000
   writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨
     0x20000000000 ≤ x.toNat ∧ x.toNat < 0x700000000000

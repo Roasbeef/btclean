@@ -171,11 +171,12 @@ theorem tapSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.t
       exact BitVec.setWidth_ofNat_of_le (by decide) _
     data := h.cache
     present := (by decide : cacheAt ≠ 0)
-    entry := foreign (a := methodsOf seen + 8#64) held (readable (by omega)) (by omega)
+    entry := foreign (a := methodsOf seen + 8#64) held (readable (by omega) (by omega)) (by omega)
       (by omega)
     entryEven := (by omega : (methodsOf seen + 8#64).toNat % 8 = 0)
     method := (methodsAt small).2
-    verifyEntry := foreign (a := methodsOf seen + 56#64) held (readable (by omega)) (by omega)
+    verifyEntry := foreign (a := methodsOf seen + 56#64) held (readable (by omega) (by omega))
+      (by omega)
       (by omega)
     verifyEven := (by omega : (methodsOf seen + 56#64).toNat % 8 = 0)
     kind := schnorrClass small held sha answers fun _ => revealedCache small

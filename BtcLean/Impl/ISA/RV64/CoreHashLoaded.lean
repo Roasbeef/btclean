@@ -44,8 +44,31 @@ def padTables : List Word := [0x9b1810, 0x9b1850, padTable]
 def hashParts : List Segment := blockCodes.map codeSegment ++
   padTables.map (.image · padBytes) ++ [.field transformSlot 6691628]
 
-/-- The caller's memory with these parts. -/
-def hashed (m : Memory) : Memory := Segment.loadWith m hashParts
+/-- The functions that the parsers of libsecp256k1 call, and their constants. -/
+def parsedParts : List Segment :=
+  parserCodes.map codeSegment ++ parserWords.map fun w => .field w.1 w.2
+
+/-- The caller's memory with these parts and with the parts of the parsers. -/
+def hashed (m : Memory) : Memory :=
+  Segment.loadWith (Segment.loadWith m parsedParts) hashParts
+
+/-- The parts of the parsers do not overlap. -/
+private theorem parsedOrdered : Segment.ordered 0 parsedParts = true := by decide +kernel
+
+/-- Their addresses. -/
+private def parsedRanges : List (Nat × Nat) :=
+  parsedParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
+
+private theorem parsedFree : Free parsedRanges := by decide +kernel
+
+/-- The other parts are elsewhere. -/
+private theorem parsedAlone :
+    throwParts.all (misses parsedRanges) = true ∧ cachingParts.all (misses parsedRanges) = true ∧
+      hashParts.all (misses parsedRanges) = true := by decide +kernel
+
+/-- The parts of the parsers lie in the low part of the memory. -/
+private theorem parsedPlace : ∀ s ∈ parsedParts,
+    0x60000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x1000000 := by decide +kernel
 
 /-- The parts do not overlap. -/
 private theorem hashOrdered : Segment.ordered 0 hashParts = true := by decide +kernel
@@ -66,11 +89,15 @@ private theorem hashPlace : ∀ s ∈ hashParts,
     0x60000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x1000000 := by decide +kernel
 
 /-- The stack, the script objects and the transaction stay as they are. -/
-theorem hashed_kept (away : x.toNat < 0x60000 ∨ 0x1000000 ≤ x.toNat) : hashed m x = m x :=
-  Segment.outsideWith fun s listed => by
-    have := hashPlace s listed
+theorem hashed_kept (away : x.toNat < 0x60000 ∨ 0x1000000 ≤ x.toNat) : hashed m x = m x := by
+  have outside {ls : List Segment} (place : ∀ s ∈ ls,
+      0x60000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x1000000) :
+      ∀ s ∈ ls, s.size ≤ (x - s.start).toNat := fun s listed => by
+    have := place s listed
     rw [BitVec.toNat_sub]
     omega
+  exact (Segment.outsideWith (outside hashPlace)).trans
+    (Segment.outsideWith (outside parsedPlace))
 
 /-- Each part is in memory after the loader has run. -/
 private theorem part (small : pk.length ≤ 10000) {s : Segment} (listed : s ∈ hashParts) {j : Nat}
@@ -103,6 +130,28 @@ private theorem word_part (small : pk.length ≤ 10000) (listed : Segment.field 
     byte 7 (by decide)]
   bv_decide
 
+/-- Each part of the parsers is in memory after the loader has run. -/
+theorem parsed_byte (small : pk.length ≤ 10000) {s : Segment} (listed : s ∈ parsedParts) {j : Nat}
+    (lt : j < s.size) :
+    memory (thrown (cached (hashed m))) empty sig pk (s.start + word j) = s.byte j := by
+  have place := parsedPlace _ listed
+  have at_ : (s.start + word j).toNat = s.start.toNat + j := by
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  have range := List.mem_map_of_mem (f := fun s : Segment =>
+    (s.start.toNat, s.start.toNat + s.size)) listed
+  have away {ls : List Segment} (all : ls.all (misses parsedRanges) = true) {t : Segment}
+      (other : t ∈ ls) : t.size ≤ (s.start + word j - t.start).toNat := by
+    have := of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp all t other) _ range)
+    dsimp only at this
+    rw [BitVec.toNat_sub, at_]
+    omega
+  exact (free_of parsedFree small range (at_ ▸ Nat.le_add_right _ _)
+    (at_ ▸ Nat.add_lt_add_left lt _)).trans ((Segment.outsideWith fun t => away parsedAlone.1).trans
+      ((Segment.outsideWith fun t => away parsedAlone.2.1).trans
+        ((Segment.outsideWith fun t => away parsedAlone.2.2).trans
+          (Segment.installedWith parsedOrdered listed j lt))))
+
 /-- A linked block function is in executable memory. -/
 theorem block_loaded (small : pk.length ≤ 10000) {c : Reflect.CodeNumeral} (listed : c ∈ blockCodes)
     (place : 0x60000 ≤ c.base ∧ c.base + c.size ≤ 0x1000000) :
@@ -120,7 +169,7 @@ theorem block_loaded (small : pk.length ≤ 10000) {c : Reflect.CodeNumeral} (li
     rfl
   · rw [size]
     exact interval (by omega) fun x lo hi =>
-      ⟨by omega, by omega, .inr ⟨c, listed, by omega, by omega⟩⟩
+      ⟨by omega, by omega, .inr ⟨c, List.mem_append_left _ listed, by omega, by omega⟩⟩
 
 /-- A table of the padding has its bytes. -/
 private theorem table_bytes (small : pk.length ≤ 10000) (listed : a ∈ padTables) :
