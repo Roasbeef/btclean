@@ -55,13 +55,13 @@ theorem leads_callConnect (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep + 816 ≤ depth) (sub : Covered [(sp + 8#64, 32)] w)
     (use : Covered [(sp + 8#64, 32)] l) (inner : Covered w l) (own : Covered [(v, 8)] l)
     (own' : Covered [(sp, 8)] l)
-    (cheap : connectCost G V tx n ≤ k)
+    (cheap : connectTxCost G V tx n ≤ k)
     (args : Owned (reads G.p) (writes G.p) 8 (sp + 8#64, 32))
     (view : Shown (reads G.p) 8 (v, 8)) (map : readLE m' v 8 = p)
     (beside : Away (sp + 8#64, 32) [(v, 8)])
     (next : ∀ q g' heap, q 4 = r 4 + 8#64 → Keeps savedGo q r → Forward q →
       Now G.base S A sp depth w l new k m' →
-      Now G.base S A sp depth w l new (k - connectCost G V tx n) heap →
+      Now G.base S A sp depth w l new (k - connectTxCost G V tx n) heap →
       Still S.I S.start heap → Spares l [(sp + 8#64, 32)] m' heap →
       ConnectedCall G S V A sp l hs zs ks m p bs txs h (n + tx.body.outputs.val.length) c e
         (t.connectTx? height tx) q heap → Frozen (user G.p) m' heap →
@@ -75,7 +75,7 @@ theorem leads_callConnect (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have wide : Covered [(r 4, 8), (r 0, 8)] l := List.forall_mem_cons.mpr ⟨own' _ (.head _), own⟩
   have ready := ready_pool now pool stores link high clear forward low_zero high_zero rfl
     thread sub use own deep cheap ⟨by simpa using beside, trivial⟩
-  refine leads_renew (rs := [(r 4 + 8#64, 32)]) (cost := connectCost G V tx n) (out := fun q heap =>
+  refine leads_renew (rs := [(r 4 + 8#64, 32)]) (cost := connectTxCost G V tx n) (out := fun q heap =>
     ConnectResult G S V m' p bs txs hs zs (r 7) (n + tx.body.outputs.val.length) c e
       (t.connectTx? height tx) q heap ∧ ∀ s ∈ zs, Fresh G.base m' heap zs s) now pool other off
     ((leads_coinConnect lib gl code ready pool.able (pool.less wide).away far args

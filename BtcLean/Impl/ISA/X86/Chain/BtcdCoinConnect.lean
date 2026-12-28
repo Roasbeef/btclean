@@ -36,7 +36,7 @@ def ConnectResult (G : Program) (S : Given) (V : CoinMapView) (m : Memory) (p : 
     | some (a, b) => q 0 = 0#64 ∧ q 3 = 0#64 ∧ t' = a ∧ l' = l ++ b
 
 /-- A transaction takes at most this much from the heap. The view has at most `n` keys. -/
-def connectCost (G : Program) (V : CoinMapView) (tx : Tx) (n : Nat) : Nat :=
+def connectTxCost (G : Program) (V : CoinMapView) (tx : Tx) (n : Nat) : Nat :=
   3 * G.fee + (idCost G tx + addCost G V tx.body.outputs.val.length n)
 
 set_option maxRecDepth 65536 in
@@ -44,7 +44,7 @@ set_option maxRecDepth 65536 in
 of spent coins or is nil. -/
 theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : CoinCode G m)
     (ready : Ready G S r m [(r 4 + 8#64, 32)] ([(r 0, 8)] ++ (hs ++ zs)) (G.deep + 816)
-      (connectCost G V tx n))
+      (connectTxCost G V tx n))
     (able : ∀ s ∈ hs ++ zs, Able G.base S s)
     (apart : ∀ s ∈ hs ++ zs, Away s [(r 4, 8), (r 0, 8)])
     (far : ∀ s ∈ hs, Away s zs) (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 32))
@@ -57,7 +57,7 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
     (at_ : r 1 = BitVec.ofNat 64 height) (low : height < 2 ^ 31) :
     Leads G.p G.lib ⟨btcdAMD64CoinConnectBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64CoinConnectBase, r, g, m, fs⟩ ([(r 4 + 8#64, 32)] ++ (hs ++ zs))
-        (connectCost G V tx n) (ConnectResult G S V m p bs txs hs zs (r 7)
+        (connectTxCost G V tx n) (ConnectResult G S V m p bs txs hs zs (r 7)
           (n + tx.body.outputs.val.length) l e (t.connectTx? height tx))) := by
   have pool := ready.pool able apart (n := 184) (by omega) rfl
   have ready' := ready.known

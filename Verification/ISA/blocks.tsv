@@ -865,3 +865,14 @@ BtcdConnectAMD64	btcdAMD64	ConnectBlock	github.com/btcsuite/btcd/blockchain.(*Bl
 BtcdConnectAMD64	btcdAMD64	ConnectSigCost	github.com/btcsuite/btcd/blockchain.GetSigOpCost	-	-
 BtcdConnectAMD64	btcdAMD64	ConnectP2SH	github.com/btcsuite/btcd/blockchain.CountP2SHSigOps	-	-
 BtcdConnectAMD64	btcdAMD64	SequenceLockType	-	0xa3d480	48
+BtcdCacheAMD64	btcdAMD64	CacheGet	github.com/btcsuite/btcd/blockchain.(*mapSlice).get	-	-
+BtcdCacheAMD64	btcdAMD64	CacheGetUnlock	github.com/btcsuite/btcd/blockchain.(*mapSlice).get.deferwrap1	-	-
+BtcdCacheAMD64	btcdAMD64	CacheDelete	github.com/btcsuite/btcd/blockchain.(*mapSlice).delete	-	-
+BtcdCacheAMD64	btcdAMD64	CacheDeleteUnlock	github.com/btcsuite/btcd/blockchain.(*mapSlice).delete.deferwrap1	-	-
+BtcdCacheAMD64	btcdAMD64	CacheAdd	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxOut	-	-
+BtcdCacheAMD64	btcdAMD64	CacheAddAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxOuts	-	-
+BtcdCacheAMD64	btcdAMD64	CacheSpend	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxIn	-	-
+BtcdCacheAMD64	btcdAMD64	CacheSpendAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).addTxIns	-	-
+BtcdCacheAMD64	btcdAMD64	CacheConnect	github.com/btcsuite/btcd/blockchain.(*utxoCache).connectTransaction	-	-
+BtcdCacheAMD64	btcdAMD64	CacheConnectAll	github.com/btcsuite/btcd/blockchain.(*utxoCache).connectTransactions	-	-
+BtcdCacheAMD64	btcdAMD64	CacheCountSpent	github.com/btcsuite/btcd/blockchain.countSpentOutputs	-	-
