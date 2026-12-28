@@ -169,7 +169,7 @@ theorem leads_txOpen (lib : ReaderLibrary G S pool) (args : TxArgs G r)
         rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> region)
     refine Leads.mono (next m _ (txRanges r ++ [(s.array, 8 * s.room)] ++ chunkRanges s.chunks)
       cost cost _ _ _ _ ⟨fun _ live _ => live, le_rfl, fun q mem x hit => ⟨q, ?_, hit⟩,
-        ⟨now, own, frame, buffer', ?_, ?_⟩, rfl, ?_, rfl, ?_, ?_, ?_, ?_⟩)
+        ⟨now, own, frame, ready.link, buffer', ?_, ?_⟩, rfl, ?_, rfl, ?_, ?_, ?_, ?_⟩)
       fun _ h => (h.gave (arenaRanges s)).narrow fun x one two => outside_iff.mpr fun q mem => ?_
     · rw [List.append_assoc] at mem
       exact (List.mem_append.mp mem).elim (fun mem => List.mem_append_left _ (.tail _ mem))
@@ -288,7 +288,7 @@ theorem leads_txOpen (lib : ReaderLibrary G S pool) (args : TxArgs G r)
       refine Leads.mono (next heap _ ((txFrame r :: txRanges r) ++ [(s.array, 8 * s.room)] ++
         c.ranges) (cost - 6 * G.fee) (cost - 6 * G.fee) _ _ _ _
         ⟨fun x use off => ?_, ?_, fun q mem x hit => ⟨q, ?_, hit⟩,
-          ⟨?_, own, frame, buffer', ?_, ?_⟩, rfl, ?_, back, ?_, ?_, ?_, ?_⟩)
+          ⟨?_, own, frame, back ▸ ready.link, buffer', ?_, ?_⟩, rfl, ?_, back, ?_, ?_, ?_, ?_⟩)
         fun _ h => h.gave []
       · refine live x ((keep _ (by region)).2 x use) (outside_iff.mpr fun q mem =>
           outside_iff.mp off q (.tail _ (sub q mem)))

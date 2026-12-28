@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.BtcdDecode.TxFrame
 
 namespace BtcLean.Impl.ISA.X86.BtcdDecode
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.Go (Activation Given Now)
 open BtcLean.Impl.ISA.RV64.Decode (Arena ArenaOwn BufferAt climb)
 open BtcLean.Impl.ISA.X86.Go Wide
@@ -31,6 +31,8 @@ structure TxState (G : Program) (S : Given) (r : Nat → Word) (A : Activation) 
     (r 11) s
   /-- The arguments. -/
   frame : TxFrame G r f heap
+  /-- The function can return. -/
+  link : Canonical (readLE A.mem (r 4) 8)
   /-- The reader. -/
   buffer : BufferAt G.base S heap (r 1) bs
   /-- All scripts have room. -/
