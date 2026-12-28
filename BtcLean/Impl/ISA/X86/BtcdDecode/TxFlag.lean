@@ -8,9 +8,6 @@ import BtcLean.Impl.ISA.X86.BtcdDecode.TxVersion
   If the number of inputs is zero, the function reads the flag and then the number of
   inputs. It returns an error if the flag is not one.
 
-  UNFINISHED: `txError_flag` has a `sorry`. `leads_txFlag` is proved except that it
-  uses `txError_flag`. No build target imports this module.
-
   Checked claims: `leads_txFlag` runs the function up to the number of inputs.
 -/
 
@@ -56,26 +53,53 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   have small : Within S.I (0xb14de0#64, 2048) := tables.small.constant.own
   have small' : Shown (reads G.p) 8 (0xb14de0#64, 2048) := tables.small.shown
   have barrier := rt.flag
-  -- UNFINISHED. This is the error path at offset 442 (0x76b33a to 0x76b3fc). It calls
-  -- `fmt.Sprintf` and `runtime.newobject`, passes a write barrier that meets at 0x76b3e6 and
-  -- returns. `rv64` proves the same path in `RV64.Decode.txError_flag`. `xgo_keep` with
-  -- `sprintfFlag` runs into the recursion limit here, so give its conditions by hand.
-  -- The attempt so far (the last line hits the limit):
-  --   xgo_resume 488
-  --   go_hold small
-  --   replace held := held.input small
-  --   xgo_run
-  --   generalize hb : readLE _ fl 1 = b
-  --   have few : b.toNat < 256 := by
-  --     rw [← hb, readLE_toNat _ _ (by decide)]; exact number_lt _ fl 1
-  --   obtain ⟨c, eq, small₂⟩ : ∃ c, b <<< 3 = BitVec.ofNat 64 c ∧ c < 2041 :=
-  --     ⟨8 * b.toNat, by bv_omega, by omega⟩
-  --   rw [eq]
-  --   have shown₂ : Shown (reads G.p) 1 (0xb14de0#64 + BitVec.ofNat 64 c, 1) :=
-  --     RV64.Chain.shown_slice (k := 1) small' (by omega)
-  --   generalize 0xb14de0#64 + BitVec.ofNat 64 c = p at shown₂ ⊢
-  --   xgo_keep held site.lib.lib.sprintfFlag _ _ _ _ _ p with q heap₂ ⟨short, text, _⟩
-  sorry
+  replace now := linked
+  xgo_resume 488
+  go_hold small
+  replace held := held.input small
+  xgo_run
+  generalize hb : readLE _ fl 1 = b at code ⊢
+  have few : b.toNat < 256 := by
+    rw [← hb, readLE_toNat _ _ (by decide)]; exact number_lt _ fl 1
+  obtain ⟨c, eq, small₂⟩ : ∃ c, b <<< 3 = BitVec.ofNat 64 c ∧ c < 2041 :=
+    ⟨8 * b.toNat, by bv_omega, by omega⟩
+  rw [eq] at code ⊢
+  have shown₂ : Shown (reads G.p) 1 (0xb14de0#64 + BitVec.ofNat 64 c, 1) :=
+    RV64.Chain.shown_slice (k := 1) small' (by omega)
+  have part : Part (0xb14de0#64 + BitVec.ofNat 64 c, 1) (0xb14de0#64, 2048) :=
+    RV64.Chain.part_slice (by omega)
+  have inp : Within S.I (0xb14de0#64 + BitVec.ofNat 64 c, 1) := small.part part
+  generalize 0xb14de0#64 + BitVec.ofNat 64 c = p at shown₂ inp part code ⊢
+  have before := held
+  xgo_keep held site.lib.lib.sprintfFlag _ _ _ _ _ p with q heap₂ ⟨short, text, _⟩
+  · exact List.forall_mem_cons.mpr ⟨⟨_, .tail _ (.tail _ (.head _)), by region⟩,
+      List.forall_mem_cons.mpr ⟨⟨_, .head _, part⟩, fun _ h => (nomatch h)⟩⟩
+  replace own := own.keep (held.less fun t mem => ⟨t, .tail _ (.tail _ mem), Part.refl⟩) bytes
+    (by region)
+  replace held := held.cons_stores before linked.able (by region) text
+  xgo_run
+  have before₂ := held
+  xgo_keep held rt.newObject _ _ _ _ _ 32 8 with v heap₃ ⟨new, obj, _⟩
+  replace own := own.keep (held.less fun t mem => ⟨t, .tail _ (.tail _ (.tail _ mem)), Part.refl⟩)
+    bytes (by region)
+  replace held := held.cons_stores before₂ now.able (by region) new
+  xgo_run
+  xgo_meet_keep held 0x76b3e6 [0 ↦ v 0, 1 ↦ q 0] with w heap₄
+  replace own := own.keep
+    (held.less fun t mem => ⟨t, .tail _ (.tail _ (.tail _ (.tail _ mem))), Part.refl⟩)
+    bytes (by region)
+  xgo_run
+  xgo_return
+  have after := now.stores (m' := storeLE 8 heap₄ (v 0 + 16#64) (q 0)) (by region)
+  have changes : Changes [(v 0, 32)] heap₄ (storeLE 8 heap₄ (v 0 + 16#64) (q 0)) := by region
+  have able : ∀ a ∈ [(v 0, 32)], RV64.Go.Able G.base S a := fun a mem =>
+    now.able a (by rw [List.mem_singleton.mp mem]; exact List.mem_cons_self ..)
+  have same₄ := held.same (w := [(v 0, 32)]) (by region) changes
+  have last := held.stores able changes
+  have final := own.keep
+    (last.less fun t mem => ⟨t, .tail _ (.tail _ (.tail _ (.tail _ mem))), Part.refl⟩)
+    same₄ (by region)
+  exact fail _ _ s _ (by simp only [readPut]; decide) (site.made final after)
 
 set_option maxRecDepth 65536 in
 /-- The function makes room for the flag. If the first count is zero, it reads the flag

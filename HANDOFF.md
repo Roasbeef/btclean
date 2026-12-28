@@ -16,28 +16,22 @@ These three are imported, documented and audited. Each has a model that meets th
 On btcd x86-64 (`X86/BtcdDecode/`) these are proved: the byte buffer, the full read, the error
 comparison, `ReadVarIntBuf`, the outpoint, the block header, the script memory functions,
 `readScriptBuf`, `readTxInBuf`, `readTxOutBuf`, and the transaction reader up to the number of
-inputs (`leads_txOpen`, `leads_txVersion`).
+inputs, with and without the witness flag (`leads_txOpen`, `leads_txVersion`, `leads_txFlag`).
+No proof on the branch has a `sorry`.
 
 **None of `X86/BtcdDecode/` is imported in `BtcLean.lean` yet.** It also has no README and no
 entries in `Tests/AxiomAudit.lean`. Module audit, lint and a build of all modules together have
 not run for it. Each module was built on its own.
 
-## Half done
-
-`X86/BtcdDecode/TxFlag.lean` has one `sorry`, in `txError_flag` (the bad witness flag error).
-`leads_txFlag` is otherwise proved. A comment at the `sorry` has the attempt so far. Follow
-`scriptError_large` in `ScriptErrors.lean` (`sprintf`, `newobject`, barrier join, return).
-
 ## Next
 
-1. Finish `txError_flag`.
-2. The rest of the transaction reader, following `RV64/Decode/`: the input loop, the output count
+1. The rest of the transaction reader, following `RV64/Decode/`: the input loop, the output count
    and loop, the witness stacks and items, the superfluous witness check, the lock time, the loops
    that copy the scripts, then `TxBody` and `TxDecode`.
-3. `BlockDecode` with its deferred return of the buffer, `ValidBlock`, and the model example.
-4. Imports, README, axiom audit, rows in `docs/block-validation.md`, module audit, lint, full
+2. `BlockDecode` with its deferred return of the buffer, `ValidBlock`, and the model example.
+3. Imports, README, axiom audit, rows in `docs/block-validation.md`, module audit, lint, full
    build, `lake test`.
-5. Move the btcd addresses (both processors) to the new btcd pin. Do not edit them by hand. The re-pin branch
+4. Move the btcd addresses (both processors) to the new btcd pin. Do not edit them by hand. The re-pin branch
    `wip/project-thread-ef8yb3` translates this branch with `scripts/branch.sh`.
 
 The disassembly offsets used so far, from the start of `MsgTx.btcDecode` at `0x76b180`: 197 is
