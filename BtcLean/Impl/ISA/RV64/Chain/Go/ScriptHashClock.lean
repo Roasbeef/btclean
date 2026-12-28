@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BlockRules.JoinRules
 import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 
 /-!
@@ -15,14 +16,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Keep
 namespace BtcLean.Impl.ISA.RV64.Go
 
 open BtcLean.Impl.Btcd.RiscV (Word readLE)
-open BtcLean.Impl.ISA.Symbolic
+open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockRules
 open BtcLean.Consensus
-
-/-- The first time at which the rules of BIP16 count, in seconds since 1970. -/
-def scriptHashTime : Nat := 1333238400
-
-/-- The rules of BIP16 count for the block. -/
-abbrev ScriptHashOn (h : BlockHeader) : Prop := scriptHashTime ≤ h.time.toNat
 
 /-- The global variable `Bip16Activation` has this time. -/
 structure ScriptHashClock (G : Program) (S : Given) : Prop where
