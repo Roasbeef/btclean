@@ -79,22 +79,22 @@ theorem leads_readTxOut (rt : Runtime G) (msg : MessageLibrary G) (lib : DecodeL
     · rw [List.length_drop]
       omega
     have was := prior.stores
-      (m' := (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64)) (by region)
-    have slot : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64) (r 4 + 32#64) 8 = r 6 := by
+      (m' := (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64)) (by region)
+    have slot : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64) (r 4 + 32#64) 8 = r 6 := by
       x_fact
-    have back : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64) (r 4) 8 = readLE m (r 4) 8 := by
+    have back : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64) (r 4) 8 = readLE m (r 4) 8 := by
       x_fact
-    have saved : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64) (r 4 + 18446744073709551608#64) 8 = r 5 := by
+    have saved : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64) (r 4 + 18446744073709551608#64) 8 = r 5 := by
       x_fact
-    have stored : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64) (r 6) 8 = readLE heap (r 8) 8 := by
+    have stored : readLE (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64) (r 6) 8 = readLE heap (r 8) 8 := by
       x_fact
-    generalize (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8)) (r 4 + 18446744073709551528#64)
-        7789872#64) = heap₀ at *
+    generalize (storeLE 8 (storeLE 8 heap (r 6) (readLE heap (r 8) 8))
+        (r 4 + 18446744073709551528#64) 7789872#64) = heap₀ at *
     have field : readLE heap₂ (r 6) 8 = readLE heap (r 8) 8 := by x_fact
     obtain ⟨t, p, n, step, fresh, same⟩ := got₂.step
     have hold := step.hold fresh was now (ks := [(r 4 + 18446744073709551528#64, 88),

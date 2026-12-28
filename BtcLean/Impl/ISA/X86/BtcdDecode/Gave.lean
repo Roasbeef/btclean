@@ -47,6 +47,13 @@ structure Gave (G : Program) (s : State) (rs gs : List (Word × Nat)) (cost : Na
 variable {G : Program} {s t : State} {rs gs : List (Word × Nat)} {cost : Nat}
   {out out' : (Nat → Word) → Memory → Prop}
 
+/-- The result can also say what happened to the heap. -/
+theorem Gave.told (h : Gave G s rs gs cost out t) :
+    Gave G s rs gs cost (fun q heap => out q heap ∧
+      G.heap.room s.mem ≤ G.heap.room heap + cost ∧
+      ∀ x, G.heap.live s.mem x → Outside gs x → G.heap.live heap x) t :=
+  { h with out := ⟨h.out, h.room, h.live⟩ }
+
 /-- A weaker result. -/
 theorem Gave.imp (h : Gave G s rs gs cost out t) (next : ∀ q heap, out q heap → out' q heap) :
     Gave G s rs gs cost out' t :=

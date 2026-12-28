@@ -82,7 +82,7 @@ private theorem leads_putFound (pools : ScriptPools G pool) (gl : PoolGlobals G 
     x_transport frozen
     simp only [readMemory]
     xgo_run
-    rw [ite_eq_left (by bv_decide : BitVec.setWidth 8 (q 0) = 0#8)]
+    rw [ite_eq_left (by bv_decide -enums : BitVec.setWidth 8 (q 0) = 0#8)]
     xgo_run
     have at' := chunk.same (heap := heap') fun x hit => (bytes _ (.head _) x hit)
     rw [← List.append_nil c.ranges] at pool'
@@ -104,7 +104,7 @@ private theorem leads_putFound (pools : ScriptPools G pool) (gl : PoolGlobals G 
     x_transport frozen
     simp only [readMemory]
     xgo_run
-    rw [ite_eq_right (by bv_decide : BitVec.setWidth 8 (q 0) ≠ 0#8)]
+    rw [ite_eq_right (by bv_decide -enums : BitVec.setWidth 8 (q 0) ≠ 0#8)]
     xgo_run
     refine Leads.mono ?_ fun _ h => Returned.gave h []
     xgo_return

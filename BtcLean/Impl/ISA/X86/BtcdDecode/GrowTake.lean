@@ -126,7 +126,7 @@ theorem leads_growTake (rt : Runtime G) (msg : MessageLibrary G) (tables : Decod
       spill ?_ ?_
     all_goals x_fact
   · rw [ite_eq_right none]
-    have some : q 0 &&& 255#64 ≠ 0#64 := fun h => none (by bv_decide)
+    have some : q 0 &&& 255#64 ≠ 0#64 := fun h => none (by bv_decide -enums)
     obtain ⟨c, ⟨chunk, box, data, five⟩, at_⟩ := got some
     have was := prior.stores (m' := storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 heap
       (r 4 + 8#64) a) (r 4 + 18446744073709551592#64) (pool i))
