@@ -63,15 +63,16 @@ branches contain the pin switch, so merge the switch first.
 | Branch | Tip | btcd pin | `HANDOFF.md` | What it holds |
 | --- | --- | --- | --- | --- |
 | `wip/project-thread-3gtg43` | `e188e4c01` | old | no | Core RV64: InvalidChainFound. Passes its own checks; merges without text conflicts; combined tree not built. |
-| `wip/project-thread-7kki5w` | `022e5fb73` | old | yes | Core x86-64: DisconnectTip and ConnectTip stages; btcd x86-64 header work. |
-| `wip/project-thread-bb2339` | `1cedd33b0` | new | no | btcd RV64: connectBestChain, moved to the new pin. |
-| `wip/project-thread-ef8yb3` | `d140ebc22` | new | no | **The btcd pin switch** (45552f56, Go 1.26.12). Base of all new-pin branches. |
-| `wip/project-thread-gk1mvi` | `e7e399556` | old | no | Linked secp256k1 code: parsers are merged; the modular inverse is further on here. |
+| `wip/project-thread-7kki5w` | `cd10c8e29` | old | yes | Core x86-64: DisconnectTip and ConnectTip stages; btcd x86-64 header work. |
+| `wip/project-thread-bb2339` | `1a15f9cee` | new | no | btcd RV64: connectBestChain, moved to the new pin. |
+| `wip/project-thread-ef8yb3` | `acdade03b` | new | yes | **The btcd pin switch** (45552f56, Go 1.26.12). Base of all new-pin branches. |
+| `wip/project-thread-gk1mvi` | `1cd33d76a` | old | yes | Linked secp256k1 code: parsers are merged; the modular inverse is further on here. |
 | `wip/project-thread-gnyzzs` | `70b9e9b62` | old | yes | btcd x86-64: the transaction and block reader. |
-| `wip/project-thread-hyi53f` | `ca2b1915c` | new | yes | btcd x86-64: block connection (`checkConnectBlock` half done). |
+| `wip/project-thread-hyi53f` | `55c7e60cb` | new | yes | btcd x86-64: block connection (`checkConnectBlock` half done). |
+| `wip/project-thread-l02pll` | `883a79f96` | old | yes | Core x86-64: the Init proof (`preparesData`). Contains part of `xp9lxd`; new modules build and lint, merged tree not built, not in the audits. |
 | `wip/project-thread-nfyirm` | `129b4bcd0` | old | yes | Core RV64: block connection (`ConnectBlock`). |
-| `wip/project-thread-r1lk21` | `21a9fcc07` | new | yes | btcd x86-64: soft fork and header proofs, moved to the new pin. Merge up to `4f0dbba1a`; newer work is unfinished. |
-| `wip/project-thread-rx6vlg` | `44ff9d40c` | new | no | btcd RV64: block connection and the transaction loop, on the new pin. |
+| `wip/project-thread-r1lk21` | `851988d22` | new | yes | btcd x86-64: soft fork and header proofs, moved to the new pin. Merge up to `4f0dbba1a`; newer work is unfinished. |
+| `wip/project-thread-rx6vlg` | `d1d6b7202` | new | yes | btcd RV64: block connection and the transaction loop, on the new pin. |
 | `wip/project-thread-xp9lxd` | `84b82c800` | old | yes | Core x86-64: block connection (`DisconnectBlock` half done). |
 <!-- /branches -->
 
