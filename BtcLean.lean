@@ -16884,6 +16884,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessBlock
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessBody
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessOrphan
 import BtcLean.Impl.ISA.RV64.Chain.BtcdProcessStart
+import BtcLean.Impl.ISA.RV64.Chain.CheckGiven
+import BtcLean.Impl.ISA.RV64.Chain.CheckState
 import BtcLean.Impl.ISA.RV64.Chain.FastSite
 import BtcLean.Impl.ISA.RV64.Chain.ProcessAccept
 import BtcLean.Impl.ISA.RV64.Chain.ProcessAnswer

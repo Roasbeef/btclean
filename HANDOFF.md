@@ -41,16 +41,44 @@ The function accepts a block exactly if `JoinAccepts` holds. It skips the script
 checkpoint is above it. The function writes the two mutex words that `canFastAdd` locks. They are
 part of the ranges that are the same behind the call, if both locks are free before it.
 
-Facts for the start of the function, with `x` the stack pointer of the caller:
+## Half done: the start of checkConnectBlock
+
+The start is 0x2fc0d0 to 0x2fc1a8. Its callees are proved on the new binary:
+`bip0030CheckNeeded` (0x2f9440, `leads_repeatNeeded`), `checkBIP0030` (0x2fb700,
+`leads_repeatAll`) and `fetchInputUtxos` (`leads_fetchInputs`). What is left is to join them.
+
+| File | State | Contents |
+|---|---|---|
+| `CheckGiven.lean` | builds | all inputs of the function, and `CheckGiven.extend`: they stay inputs when a load adds new ones |
+| `CheckState.lean` | builds | `CheckState` between two checks, and `CheckKept` and `CheckView` for the results |
+| `BtcdCheckFetch.lean` | UNFINISHED, has a `sorry`, does not build, not imported | `leads_checkFetch`, 0x2fc196 to the return |
+
+The statement of `leads_checkFetch` is a draft and nothing has checked that it is provable. The
+steps that are left:
+
+1. In `leads_checkFetch`, the case `rest` after the call. `simp only [↓readPut, cached] at result`
+   makes no progress there and has to go or change. The next step restarts the run at the memory
+   behind the load with `Now.own_run_more`, and its use here has not been checked. Then apply
+   `leads_joinBody` with the inputs `S.keep last N` and the ranges
+   `ks := fastLocks S (u 10) ++ cs'`, and carry the facts back to the old start with
+   `Returned.live`, `Returned.kept` and `Fresh.living`. `BtcdRepeatLoad.lean` is the pattern.
+2. A step for 0x2fc172 to 0x2fc196 with BIP30. `leads_repeatAll` may load coins too, so it needs
+   the same restart.
+3. The entry, 0x2fc0d0 to 0x2fc172, with two calls of `memequal`. The plan is to assume that the
+   block is not the genesis block and that the view has the hash of the parent, as the contract
+   `CoinLibrary.check` does. Then the two error returns at 0x2fc24e and 0x2fc20c are not reached.
+
+Facts for these steps, with `x` the stack pointer of the caller:
 
 - The frame has 232 bytes, so the stack pointer is `x - 232` (`18446744073709551384`).
-- `JoinState`, `JoinKept`, `JoinSetup`, `JoinClock`, `RuleState`, `JoinCode` and
-  `BtcdConnectArgs` are up to date.
+- `CheckGiven` assumes that no function changes the height in the btcutil.Block and the pointer to
+  the cache.
+- `JoinDone` also says now that the function may write the coins it returns (`Able`).
 
 ## Next
 
-1. Prove the start of `checkConnectBlock`, 0x2fc0d0 to 0x2fc1a8: the genesis check, the
-   comparison with the best hash, the BIP30 check and the call of `fetchInputUtxos`.
+1. Finish the start of `checkConnectBlock` as above, and add the theorem for the whole function to
+   `Tests/AxiomAudit.lean`.
 2. Prove `utxoCache.fetchEntries` (0x2f4c78, closure 0x2f51b8) and `mapSlice.put` (0x2f4488,
    deferred call 0x2f4698).
 3. Prove `connectBlock` (0x2def70, closures 0x2df3b8, 0x2df308 and 0x2df2c0, deferred call
@@ -75,6 +103,9 @@ Facts for the start of the function, with `x` the stack pointer of the caller:
 
 - `ContextParts.lean` fails at lines 116 and 118 on the new pin, so nothing that imports it
   builds. It belongs to the move to the new pin, not to this part.
+- `AcceptParts.lean` (line 151), `BtcdNextTarget.lean` (lines 141 and 256) and
+  `BtcdTestNetDifficulty.lean` (lines 141, 176 and 183) fail on the new pin too. They came up as
+  imports of `GivenMore.lean`, and this part does not use them.
 - There was no full build of `BtcLean.lean` on this branch after the move. Of the 1986 modules
   under `RV64/Chain` that it imports, 1179 had no build output here, so other failures are
   possible.

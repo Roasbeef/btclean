@@ -26,7 +26,7 @@ variable {G : Program} {S : Go.Given} {V : CoinMapView} {D : DeploymentView} {u 
   {claim : (Nat → Word) → Memory → Prop} {t : CoinTable} {q : Nat → Word}
 
 /-- The function returns no error. The view has the coins behind the block and the hash of the
-block. The ranges `ks` are as they were in the memory `m`. -/
+block. The ranges `ks` are as they were in the memory `m`. The function may write the coins. -/
 def JoinDone (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentView) (start : Memory)
     (v p : Word) (bs : List Word) (txs : List Tx) (hs₀ ds₀ ks : List (Word × Nat)) (t : CoinTable)
     (hash : Hash256) (m : Memory) (q : Nat → Word) (last : Memory) : Prop :=
@@ -34,7 +34,8 @@ def JoinDone (G : Program) (S : Given) (V : CoinMapView) (D : DeploymentView) (s
     (∀ s ∈ ks, Same s m last) ∧ (∀ s ∈ ks, Fresh G start last ks s) ∧ ∃ hs ds n,
       BlockCoins G S V last p bs txs hs t n ∧ D.holds last ds ∧
       (∀ s ∈ hs, Away s ([(v, 40)] ++ ks)) ∧ (∀ s ∈ ds, Away s ([(v, 40)] ++ hs ++ ks)) ∧
-      (∀ s ∈ hs, Fresh G start last hs₀ s) ∧ ∀ s ∈ ds, Fresh G start last ds₀ s
+      (∀ s ∈ hs, Fresh G start last hs₀ s) ∧ (∀ s ∈ ds, Fresh G start last ds₀ s) ∧
+      ∀ s ∈ hs, Able G S s
 
 /-- The function owns nothing in the view but the coins. -/
 theorem view_away {A : Activation} {x v : Word} {rs : List (Word × Nat)} {m : Memory}
@@ -92,7 +93,7 @@ theorem leads_joinLast (lib : CoinRuntime G V) (states : DeploymentStates G S D 
   refine done _ _ ⟨by simp only [↓readPut], view, key, same, others.fresh start, hs, ds, n, coins,
     holds, fun s mem x one => (List.mem_append.mp one).elim (view_away pool s mem x) (far s mem x),
     fun s mem x one => ?_, fun s mem => (fresh s mem).last (pool.held s mem),
-    fun s mem => (dfresh s mem).last (dpool.held s mem)⟩
+    fun s mem => (dfresh s mem).last (dpool.held s mem), pool.able⟩
   rw [List.append_assoc] at one
   exact (List.mem_append.mp one).elim (view_away dpool s mem x) (off s mem x)
 
