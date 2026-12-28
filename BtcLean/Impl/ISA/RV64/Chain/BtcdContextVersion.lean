@@ -54,9 +54,9 @@ theorem leads_versionRule {post : State → Prop} {a : Word} {v : HeaderVersionP
     (slot : readLE heap (q 2 + 320#64) 8 = a)
     (level : q 5 = BitVec.ofNat 64 ctx.height) (low : ctx.height < 2 ^ 31)
     (pass : ∀ u : Nat → Word, u 2 = q 2 → u 27 = q 27 → ¬OldVersion v ctx →
-      Leads G.p G.lib ⟨0x2faee8#64, u, heap⟩ post)
+      Leads G.p G.lib ⟨0x2faeea#64, u, heap⟩ post)
     (fail : ∀ u : Nat → Word, u 2 = q 2 → u 27 = q 27 → u 6 = a → OldVersion v ctx →
-      Leads G.p G.lib ⟨0x2fae90#64, u, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2fae92#64, u, heap⟩ post) :
     Leads G.p G.lib ⟨0x2fae58#64, q, heap⟩ post := by
   have shown₁ := head.shown
   have own₁ := head.own
@@ -73,7 +73,7 @@ theorem leads_versionRule {post : State → Prop} {a : Word} {v : HeaderVersionP
       u 5 = BitVec.ofNat 64 ctx.height →
       ¬(ctx.header.signedVersion < 2 ∧ v.bip34Height ≤ ctx.height) →
       ¬(ctx.header.signedVersion < 3 ∧ v.bip66Height ≤ ctx.height) →
-      Leads G.p G.lib ⟨0x2fae7e#64, u, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fae80#64, u, heap⟩ post := by
     intro u top thread one table number level first second
     go_run
     refine leads_branch (fun new => ?_) fun old => ?_

@@ -35,14 +35,14 @@ theorem versionBytes_length (v : HeaderVersionParams) : (versionBytes v).length 
 
 /-- The parameters of a network at `a`. -/
 def paramsBytes (a : Nat) (p : PowParams) (v : HeaderVersionParams) : List (BitVec 8) :=
-  le 80 0 ++ (le 8 (a + 168) ++ (le 4 p.powLimitCompact.toNat ++ (le 1 p.noRetargeting.toNat ++
+  le 104 0 ++ (le 8 (a + 192) ++ (le 4 p.powLimitCompact.toNat ++ (le 1 p.noRetargeting.toNat ++
     (le 1 p.enforceBip94.toNat ++ (versionBytes v ++ (le 8 (p.targetTimespan * 1000000000) ++
       (le 16 0 ++ (le 1 p.allowMinDifficultyBlocks.toNat ++ (le 7 0 ++
-        (le 8 (p.targetSpacing * 2 * 1000000000) ++ bigBytes (a + 168) p.powLimit))))))))))
+        (le 8 (p.targetSpacing * 2 * 1000000000) ++ bigBytes (a + 192) p.powLimit))))))))))
 
 /-- Their size. -/
 theorem paramsBytes_length (a : Nat) (p : PowParams) (v : HeaderVersionParams) :
-    (paramsBytes a p v).length = 200 + 8 * digits p.powLimit := by
+    (paramsBytes a p v).length = 224 + 8 * digits p.powLimit := by
   simp only [paramsBytes, bigBytes, versionBytes_length, List.length_append, le_length,
     sliceBytes_length]
   omega
@@ -62,7 +62,7 @@ def networkBytes (a : Nat) (p : PowParams) : List (BitVec 8) :=
 
 /-- Its size. -/
 theorem networkBytes_length (a : Nat) (p : PowParams) :
-    (networkBytes a p).length = 328 + 8 * digits p.powLimit := by
+    (networkBytes a p).length = 352 + 8 * digits p.powLimit := by
   rw [networkBytes, List.length_append, objectBytes_length, paramsBytes_length]
   omega
 
