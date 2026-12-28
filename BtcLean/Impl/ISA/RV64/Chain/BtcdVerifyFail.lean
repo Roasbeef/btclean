@@ -39,7 +39,7 @@ theorem leads_failFirst (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (run : HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (here : J.ws[k]? = some v) (known : (v + 112#64, 1) ∈ s.status)
     (chain : ChainAt G S v (h :: a)) (cheap : V.total s.dirty.card ≤ e) :
-    Leads G.p G.lib ⟨0x2e0a24#64, q, m⟩ fun o => o.pc = 0x2e0afa#64 ∧
+    Leads G.p G.lib ⟨0x2e0a6e#64, q, m⟩ fun o => o.pc = 0x2e0b3c#64 ∧
       o.regs 5 = cursor J.ls (k + 1) ∧ FailSlots H.sp H.b J.back (q 11) o.mem ∧ ∃ hs,
         HoldRun G V C S H (verifyFrame H.sp J) n { s with marks := hs, dirty := insert v s.dirty } t
           l (withFlag W v 4#64) c depth (e - V.total s.dirty.card) o.regs o.mem := by
@@ -79,7 +79,7 @@ theorem leads_failStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (head : q 5 = cursor J.ls k) (here : J.ws[k]? = some v) (known : (v + 112#64, 1) ∈ s.status)
     (chain : ChainAt G S v (h :: a)) (cheap : V.total s.dirty.card ≤ e) :
-    Leads G.p G.lib ⟨0x2e0afa#64, q, m⟩ fun o => o.pc = 0x2e0afa#64 ∧
+    Leads G.p G.lib ⟨0x2e0b3c#64, q, m⟩ fun o => o.pc = 0x2e0b3c#64 ∧
       o.regs 5 = cursor J.ls (k + 1) ∧ FailSlots H.sp H.b J.back x o.mem ∧ ∃ hs,
         HoldRun G V C S H (verifyFrame H.sp J) n { s with marks := hs, dirty := insert v s.dirty } t
           l (withFlag W v 8#64) c depth (e - V.total s.dirty.card) o.regs o.mem := by
@@ -105,7 +105,7 @@ theorem leads_failStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
   go_run
   rw [ite_eq_right lists.some.2]
   rcases next with ⟨link, stop⟩ | ⟨link, other⟩
-  · go_run 32
+  · go_run 30
     refine .done ⟨rfl, stop.symm, ⟨?_, ?_, ?_, ?_⟩, hs, run.scratch lib coins ?_ ?_ ?_⟩
     all_goals hold_side
   · go_run
@@ -118,8 +118,8 @@ theorem leads_failLast (parts : Linked G.p VerifyPart.image m) (site : VerifySit
     (slots : FailSlots H.sp H.b J.back x m)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m) (head : q 5 = 0#64)
     (even : J.back.toNat % 2 = 0) :
-    Leads G.p G.lib ⟨0x2e0afa#64, q, m⟩ fun o => o.pc = J.back ∧ o.mem = m ∧
-      o.regs 2 = H.sp + 408#64 ∧ o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧
+    Leads G.p G.lib ⟨0x2e0b3c#64, q, m⟩ fun o => o.pc = J.back ∧ o.mem = m ∧
+      o.regs 2 = H.sp + 416#64 ∧ o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧
         o.regs 18 = x := by
   obtain ⟨back, chain', table, error⟩ := slots
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,

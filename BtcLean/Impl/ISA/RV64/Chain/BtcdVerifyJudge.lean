@@ -41,7 +41,7 @@ theorem leads_verifyNext (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (cells : AttachCells H.sp (cursor J.ls k) v x w m)
     (run : HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (here : J.ws[k]? = some v) :
-    Leads G.p G.lib ⟨0x2e0a0c#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
+    Leads G.p G.lib ⟨0x2e0a1e#64, q, m⟩ fun o => o.pc = 0x2e08ae#64 ∧
       AttachHead J (k + 1) o.regs ∧ o.mem = m ∧
         HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e o.regs m := by
   obtain ⟨back, chain, down, up, view, room, three⟩ := slots
@@ -86,7 +86,7 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     (loaded : c.blocks w B (a.length + 1)) (settled : c.ahead = none)
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 ≠ 0#64)
     (exist : C.exist (C.after a) B) (fits : c.count + 2 * B.size ≤ T) (cheap : 2 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
+    Leads G.p G.lib ⟨0x2e09c6#64, q, m⟩ fun o => o.pc = 0x2e08ae#64 ∧
       AttachHead J (k + 1) o.regs ∧ ∃ cs j, j ≤ c.count + 2 * B.size ∧
         HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W
           { c with view := some (p, B :: a), inputs := none, count := j } depth (e - 2 * C.cost T)
@@ -110,7 +110,7 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
   hold_call (run.scratch lib coins ?_ ?_ ?_).redo (B := B) (p := p) (vs := a) (T := T) lib coins
     undo code deep ?_ ?_ ?_ ?_ settled ?_ view rfl block.passes exist ?_ ?_ ?_
     with [cs', j', q₂, heap] ⟨le', ok'⟩
-  go_run 190
+  go_run 226
   refine ((leads_verifyNext (p := p) (w := w) lib coins parts site
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_⟩
     (run.scratch lib coins ?_ ?_ ?_) here).mono ?_)
@@ -142,7 +142,7 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 = 0#64)
     (yes : C.accepts (C.after a) B) (fits : c.count + B.size ≤ T)
     (cheap : C.cost T + V.total s.dirty.card ≤ e) :
-    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
+    Leads G.p G.lib ⟨0x2e09c6#64, q, m⟩ fun o => o.pc = 0x2e08ae#64 ∧
       AttachHead J (k + 1) o.regs ∧ ∃ cs hs j, j ≤ c.count + B.size ∧
         HoldRun G V C S H (verifyFrame H.sp J) n
           { s with coins := cs, marks := hs, dirty := insert v s.dirty } t l (withFlag W v 2#64)
@@ -168,7 +168,7 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).mark (b := 2#64) lib coins locks states ?_ ?_ deep ?_
     ?_ ?_ known block.node ?_ ?_ with [hs, W', q₂, heap] rfl
-  go_run 190
+  go_run 226
   refine ((leads_verifyNext (p := p) (w := w) lib coins parts site
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ⟨?_, ?_, ?_⟩ ⟨?_, ?_, ?_, ?_⟩
     (run.scratch lib coins ?_ ?_ ?_) here).mono ?_)
@@ -193,7 +193,7 @@ theorem leads_verifyRefuse (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
     (loaded : c.blocks w B (a.length + 1)) (settled : c.ahead = none)
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 = 0#64)
     (no : ¬C.accepts (C.after a) B) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e0a24#64 ∧
+    Leads G.p G.lib ⟨0x2e09c6#64, q, m⟩ fun o => o.pc = 0x2e0a6e#64 ∧
       o.regs 10 = ruleErrorTable ∧ ∃ cs j, j ≤ c.count + B.size ∧
         HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n { s with coins := cs } t l W
           { c with view := none, inputs := none, count := j } depth (e - C.cost T) o.regs o.mem ∧

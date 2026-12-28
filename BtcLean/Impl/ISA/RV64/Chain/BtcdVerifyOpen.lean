@@ -32,10 +32,10 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (coins : CoinLibrary G V C H.b) (types : SwitchTypes S)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (parts : Linked G.p VerifyPart.image m) (states : Linked G.p BtcdIndexRV64.image m)
-    (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 408#64)
-    (split : d + 408 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 416#64, 24)] f)
-    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 416#64, 24)])
-    (spill : Owned G.p.readable G.p.writable 8 (sp + 416#64, 24))
+    (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 416#64)
+    (split : d + 416 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 424#64, 24)] f)
+    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 424#64, 24)])
+    (spill : Owned G.p.readable G.p.writable 8 (sp + 424#64, 24))
     (a₀ : q 10 = H.b) (a₁ : q 11 = D) (a₂ : q 12 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept)
@@ -43,7 +43,7 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (store : StoreSite G S H.b g) (cache : Shown G.p.readable 8 (H.b + 184#64, 8))
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (cheap : openCost G vs.length ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧ ∃ one two three cs p,
+    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e0468#64 ∧ ∃ one two three cs p,
       VerifySite G S (H.inner sp b m) g ⟨D, L, ds, ls, vs, ws, one, two, three, q 1⟩ ∧
       DetachHead ⟨D, L, ds, ls, vs, ws, one, two, three, q 1⟩ 0 o.regs ∧
       HoldRun G V C S (H.inner sp b m)
@@ -55,10 +55,10 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
   unfold openCost at cheap ⊢
   have few := plan.few
   have few' := plan.few'
-  have sub : sp = H.sp - BitVec.ofNat 64 408 := by rw [at_]; bv_omega
-  have frame := Stack.owned run.now.stack (n := 408) (by omega) (by decide)
+  have sub : sp = H.sp - BitVec.ofNat 64 416 := by rw [at_]; bv_omega
+  have frame := Stack.owned run.now.stack (n := 416) (by omega) (by decide)
   rw [← sub] at frame
-  have high : sp.toNat + 408 ≤ G.top := by
+  have high : sp.toNat + 416 ≤ G.top := by
     have low := run.now.stack.low
     have top := run.now.stack.high
     rw [sub, BitVec.toNat_sub, BitVec.toNat_ofNat]

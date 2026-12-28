@@ -18,6 +18,6 @@ structure AttachSlots (sp : Word) (J : VerifyPlace) (k : Nat) (heap : Memory) : 
   /-- The number of blocks. -/
   size : readLE heap (sp + 144#64) 8 = BitVec.ofNat 64 k
   /-- The array of blocks. -/
-  three : readLE heap (sp + 224#64) 8 = J.three
+  three : readLE heap (sp + 232#64) 8 = J.three
 
 end BtcLean.Impl.ISA.RV64.Chain

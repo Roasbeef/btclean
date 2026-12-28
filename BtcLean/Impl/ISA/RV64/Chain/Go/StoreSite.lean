@@ -28,5 +28,15 @@ structure StoreSite (G : Program) (S : Given) (b f : Word) : Prop where
   method : readLE S.start (readLE S.start (b + 32#64) 8 + 56#64) 8 = f
   /-- It is even. -/
   even : f.toNat % 2 = 0
+  /-- The pointer to the parameters of the chain can be read. -/
+  params : Shown G.p.readable 8 (b + 48#64, 8)
+  /-- No function changes it. -/
+  params' : Within S.I (b + 48#64, 8)
+  /-- The pointer to the signet challenge can be read. -/
+  challenge : Shown G.p.readable 8 (readLE S.start (b + 48#64) 8 + 80#64, 8)
+  /-- No function changes it. -/
+  challenge' : Within S.I (readLE S.start (b + 48#64) 8 + 80#64, 8)
+  /-- The chain is not a signet: the challenge is nil. -/
+  plain : readLE S.start (readLE S.start (b + 48#64) 8 + 80#64) 8 = 0#64
 
 end BtcLean.Impl.ISA.RV64.Go

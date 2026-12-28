@@ -32,30 +32,30 @@ set_option maxRecDepth 65536 in
 theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p VerifyPart.image m)
-    (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 408#64)
-    (split : d + 408 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 416#64, 24)] f)
-    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 416#64, 24)])
-    (spill : Owned G.p.readable G.p.writable 8 (sp + 416#64, 24))
+    (run : HoldRun G V C S H f n s t l W c depth e q m) (at_ : H.sp = sp + 416#64)
+    (split : d + 416 ≤ depth) (deep : G.deep + 512 ≤ d) (use : Covered [(sp + 424#64, 24)] f)
+    (leave : Covered b f) (far : ∀ r ∈ b, Away r [(sp + 424#64, 24)])
+    (spill : Owned G.p.readable G.p.writable 8 (sp + 424#64, 24))
     (a₀ : q 10 = H.b) (a₁ : q 11 = D) (a₂ : q 12 = L)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept) (few : vs.length < 2 ^ 64)
     (first : vs.head? = some v₀) (tip : ChainAt G S v₀ l) :
-    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e0292#64 ∧ o.regs 5 = D ∧
-      HoldRun G V C S (H.inner sp b m) [(sp, 408), (sp + 416#64, 24)] n s t l W c d e o.regs
+    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e028c#64 ∧ o.regs 5 = D ∧
+      HoldRun G V C S (H.inner sp b m) [(sp, 416), (sp + 424#64, 24)] n s t l W c d e o.regs
         o.mem ∧
       StartSlots sp (q 1) H.b D L t o.mem := by
-  have sub : sp = H.sp - BitVec.ofNat 64 408 := by rw [at_]; bv_omega
-  have top' : q 2 = sp + 408#64 := run.top.trans at_
-  have bound := Stack.bound_below run.now.stack (n := 280) (e := 18446744073709551336) rfl
+  have sub : sp = H.sp - BitVec.ofNat 64 416 := by rw [at_]; bv_omega
+  have top' : q 2 = sp + 416#64 := run.top.trans at_
+  have bound := Stack.bound_below run.now.stack (n := 288) (e := 18446744073709551328) rfl
     (by omega)
   rw [at_] at bound
   have guard := run.now.world.guard
   have guard_in := run.now.world.guard_in
   have thread := run.thread
-  have frame := Stack.owned run.now.stack (n := 408) (by omega) (by decide)
+  have frame := Stack.owned run.now.stack (n := 416) (by omega) (by decide)
   rw [← sub] at frame
   obtain ⟨shown₃, input₃, place₃, place₄, -, -⟩ := id run.site
-  have run := run.enter (d := d) (a := [(sp + 416#64, 24)]) (q' := Btcd.RiscV.put q 2 sp) sub
+  have run := run.enter (d := d) (a := [(sp + 424#64, 24)]) (q' := Btcd.RiscV.put q 2 sp) sub
     split (by decide) use (List.pairwise_singleton _ _) leave far rfl thread
   simp only [BitVec.add_assoc, addLiterals] at bound
   have shownD := lists.shown _ (.head _)
@@ -101,17 +101,17 @@ set_option maxRecDepth 65536 in
 theorem leads_verifyFork (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p VerifyPart.image m) (deep : G.deep + 512 ≤ depth)
-    (run : HoldRun G V C S H [(H.sp, 408), (H.sp + 416#64, 24)] n s t l W c depth e q m)
+    (run : HoldRun G V C S H [(H.sp, 416), (H.sp + 424#64, 24)] n s t l W c depth e q m)
     (slots : StartSlots H.sp back H.b D L t m)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 408))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 416#64, 24))
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 416))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 424#64, 24))
     (lists : SwitchLists G H.base D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ H.kept) (few : vs.length < 2 ^ 64)
     (few' : ws.length < 2 ^ 64) (head : q 5 = D)
     (last : vs.getLast? = some v₁) (low : ChainAt G S v₁ (h₁ :: y :: r))
     (up : ws.head? = some w₀) (high : ChainAt G S w₀ (h₂ :: y :: r)) :
-    Leads G.p G.lib ⟨0x2e0292#64, q, m⟩ fun o => o.pc = 0x2e0366#64 ∧ o.regs 5 = D ∧
-      HoldRun G V C S H [(H.sp, 408), (H.sp + 416#64, 24)] n s t l W c depth e o.regs o.mem ∧
+    Leads G.p G.lib ⟨0x2e028c#64, q, m⟩ fun o => o.pc = 0x2e035e#64 ∧ o.regs 5 = D ∧
+      HoldRun G V C S H [(H.sp, 416), (H.sp + 424#64, 24)] n s t l W c depth e o.regs o.mem ∧
       StartSlots H.sp back H.b D L t o.mem := by
   obtain ⟨back, chain, down, up', place⟩ := slots
   have shownD := lists.shown _ (.head _)

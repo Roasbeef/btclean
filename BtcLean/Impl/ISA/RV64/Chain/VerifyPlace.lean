@@ -37,7 +37,7 @@ structure VerifyPlace where
 
 /-- The frame, the spill area and the arrays. -/
 abbrev verifyFrame (sp : Word) (J : VerifyPlace) : List (Word × Nat) :=
-  [(sp, 408), (sp + 416#64, 24), (J.one, 8 * J.vs.length), (J.two, 24 * J.vs.length),
+  [(sp, 416), (sp + 424#64, 24), (J.one, 8 * J.vs.length), (J.two, 24 * J.vs.length),
     (J.three, 8 * J.ws.length)]
 
 end BtcLean.Impl.ISA.RV64.Chain

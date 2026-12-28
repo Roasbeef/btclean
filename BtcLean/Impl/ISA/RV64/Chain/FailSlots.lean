@@ -15,7 +15,7 @@ structure FailSlots (sp b back y : Word) (m : Memory) : Prop where
   /-- The return address. -/
   back : readLE m sp 8 = back
   /-- The BlockChain. -/
-  chain : readLE m (sp + 416#64) 8 = b
+  chain : readLE m (sp + 424#64) 8 = b
   /-- The table of the error. -/
   table : readLE m (sp + 104#64) 8 = ruleErrorTable
   /-- The error. -/

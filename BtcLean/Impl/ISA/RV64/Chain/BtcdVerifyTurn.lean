@@ -31,7 +31,7 @@ theorem leads_verifyTurn (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (site : VerifySite G S H g J) (slots : VerifySlots H.sp H.b p J m)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (some : J.ws ≠ []) (head : DetachHead J J.vs.length q) :
-    Leads G.p G.lib ⟨0x2e0470#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧ AttachHead J 0 o.regs ∧
+    Leads G.p G.lib ⟨0x2e0468#64, q, m⟩ fun o => o.pc = 0x2e08ae#64 ∧ AttachHead J 0 o.regs ∧
       HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e o.regs o.mem ∧
         VerifySlots H.sp H.b p J o.mem ∧ DetachSlots H.sp J J.vs.length o.mem ∧
         Same (J.one, 8 * J.vs.length) m o.mem ∧ Same (J.two, 24 * J.vs.length) m o.mem := by

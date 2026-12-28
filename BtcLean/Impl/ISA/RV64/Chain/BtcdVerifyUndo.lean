@@ -40,7 +40,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (own₄ : Owned G.p.readable G.p.writable 8 (x, 8))
     (own₅ : Owned G.p.readable G.p.writable 8 (z, 16))
     (own₆ : Owned G.p.readable G.p.writable 8 (u, 24))
-    (place₆ : readLE m (H.sp + 376#64) 8 = u) (data : readLE m u 8 = a)
+    (place₆ : readLE m (H.sp + 384#64) 8 = u) (data : readLE m u 8 = a)
     (size : readLE m (u + 8#64) 8 = b)
     (run : HoldRun G V C S H ((u, 24) :: (z, 16) :: (x, 8) :: verifyFrame H.sp J) n s t l W c depth
       e q m)
@@ -48,7 +48,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (settled : c.ahead = none) (view : c.view = some (p, B :: vs)) (inputs : c.inputs = some B)
     (passes : BlockPasses C.pow C.params (C.after vs) B)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2e063e#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧ DetachHead J (k + 1) o.regs ∧
+    Leads G.p G.lib ⟨0x2e0636#64, q, m⟩ fun o => o.pc = 0x2e0468#64 ∧ DetachHead J (k + 1) o.regs ∧
       ∃ cs j, j ≤ c.count + B.size ∧ HoldRun G V C S H (verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with view := some (p, vs), inputs := none, count := j }
           depth (e - C.cost T) o.regs o.mem ∧ VerifySlots H.sp H.b p J o.mem ∧
@@ -67,9 +67,9 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   have flag := rt.flag
   hold_facts
   have far₁ : Away (J.one, 8 * J.vs.length) [(J.two, 24 * J.vs.length), (u, 24), (z, 16),
-    (x, 8), (H.sp, 408), (H.sp + 416#64, 24)] := by region
+    (x, 8), (H.sp, 416), (H.sp + 424#64, 24)] := by region
   have far₂ : Away (J.two, 24 * J.vs.length) [(J.one, 8 * J.vs.length), (u, 24), (z, 16),
-    (x, 8), (H.sp, 408), (H.sp + 416#64, 24)] := by region
+    (x, 8), (H.sp, 416), (H.sp + 424#64, 24)] := by region
   have part₁ := word_part J.one lt
   have part₂ := triple_part J.two lt
   have item₁ := word_owned own₁ lt
@@ -85,11 +85,11 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   have slot₂ : 24#64 * (BitVec.ofNat 64 k + 1#64) + (18446744073709551592#64 + J.two) = d₂ := by
     bv_omega
   have away₁ : Away (d₁, 8) [(J.two, 24 * J.vs.length), (d₂, 24), (u, 24), (z, 16), (x, 8),
-      (H.sp, 408), (H.sp + 416#64, 24)] :=
+      (H.sp, 416), (H.sp + 424#64, 24)] :=
     away_cons ((far₁ _ (.head _)).mono part₁) (away_cons (((far₁ _ (.head _)).mono
       part₁).mono_right part₂) fun r mem => (far₁ r (.tail _ mem)).mono part₁)
   have away₂ : Away (d₂, 24) [(J.one, 8 * J.vs.length), (d₁, 8), (u, 24), (z, 16), (x, 8),
-      (H.sp, 408), (H.sp + 416#64, 24)] :=
+      (H.sp, 416), (H.sp + 424#64, 24)] :=
     away_cons ((far₂ _ (.head _)).mono part₂) (away_cons (((far₂ _ (.head _)).mono
       part₂).mono_right part₁) fun r mem => (far₂ r (.tail _ mem)).mono part₂)
   have bare : Skirts S.I [(d₁, 8), (d₂, 24)] :=
@@ -104,7 +104,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   rw [ite_eq_right small]
   go_run
   rw [slot₁, more]
-  hold_meet 0x2eaa28 [6, 8, 9, 10, 11, 17] with q₁ heap
+  hold_meet 0x2e0688 [6, 8, 9, 10, 11, 17] with q₁ heap
   go_run 92
   refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧ readLE h d₁ 8 = w)
     ⟨.store (.of_same (by region)) .refl (.head _) _, by simp only [readMemory]⟩ fun kept₁ => ?_
@@ -118,7 +118,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       readLE h (d₂ + 8#64) 8 = b)
     ⟨.store (.store (.of_same (by region)) (by region) (.head _) _) (by region) (.head _) _,
       by simp only [readMemory]⟩ fun kept₂ => ?_
-  hold_meet 0x2de238 [9 ↦ x, 17 ↦ d₂, 18 ↦ u, 21 ↦ a] with q₂ heap
+  hold_meet 0x2e0708 [9 ↦ x, 17 ↦ d₂, 18 ↦ u, 21 ↦ a] with q₂ heap
   go_run 214
   have same₂ := kept₂.1.same (heap := heap) (by region)
   have last₂ : readLE heap (d₂ + 8#64) 8 = b := by
@@ -138,7 +138,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_ ?_
     with [cs, j, q₃, heap] ⟨le, ok⟩
   go_run
-  hold_meet 0x2e0754 [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
+  hold_meet 0x2e074c [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here
   rw [at_] at element

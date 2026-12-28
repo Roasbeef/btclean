@@ -28,7 +28,7 @@ abbrev noPlace (D L back : Word) : VerifyPlace := ⟨D, L, [], [], [], [], 0#64,
 set_option maxRecDepth 65536 in
 /-- For two empty lists the function returns empty slices and no error. -/
 theorem leads_verifyEmpty (code : Linked G.p VerifyPart.image m)
-    (ready : Ready G S r m [(r 2 + 8#64, 24)] [(D, 48), (L, 48)] (G.deep + 408) 0)
+    (ready : Ready G S r m [(r 2 + 8#64, 24)] [(D, 48), (L, 48)] (G.deep + 416) 0)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24)) (one : r 11 = D) (two : r 12 = L)
     (lists : SwitchLists G m D L [] [] [] []) :
     Leads G.p G.lib ⟨0x2e0188#64, r, m⟩ (Returned G ⟨0x2e0188#64, r, m⟩ [(r 2 + 8#64, 24)] 0
@@ -38,7 +38,7 @@ theorem leads_verifyEmpty (code : Linked G.p VerifyPart.image m)
   have size₁ : readLE m (D + 40#64) 8 = 0#64 := lists.one.size
   have size₂ : readLE m (L + 40#64) 8 = 0#64 := lists.two.size
   subst one two
-  go_start 408
+  go_start 416
   go_run
   go_return
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

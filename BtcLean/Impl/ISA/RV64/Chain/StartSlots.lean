@@ -13,11 +13,11 @@ structure StartSlots (sp back b D L t : Word) (m : Memory) : Prop where
   /-- The return address. -/
   back : readLE m sp 8 = back
   /-- The BlockChain. -/
-  chain : readLE m (sp + 416#64) 8 = b
+  chain : readLE m (sp + 424#64) 8 = b
   /-- The list of the blocks to detach. -/
-  down : readLE m (sp + 424#64) 8 = D
+  down : readLE m (sp + 432#64) 8 = D
   /-- The list of the blocks to attach. -/
-  up : readLE m (sp + 432#64) 8 = L
+  up : readLE m (sp + 440#64) 8 = L
   /-- The tip. -/
   tip : readLE m (sp + 168#64) 8 = t
 

@@ -30,15 +30,15 @@ set_option maxRecDepth 65536 in
 theorem leads_verifyRoom (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (types : SwitchTypes S) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p VerifyPart.image m) (deep : G.deep + 512 ≤ depth)
-    (run : HoldRun G V C S H [(H.sp, 408), (H.sp + 416#64, 24)] n s t l W c depth e q m)
+    (run : HoldRun G V C S H [(H.sp, 416), (H.sp + 424#64, 24)] n s t l W c depth e q m)
     (slots : StartSlots H.sp back H.b D L t m)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 408))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 416#64, 24))
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 416))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 424#64, 24))
     (lists : SwitchLists G H.base D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ H.kept) (few : 24 * vs.length ≤ 2 ^ 32)
     (few' : 8 * ws.length ≤ 2 ^ 32) (head : q 5 = D)
     (cheap : 3 * G.fee + 64 * vs.length + 16 * ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2e0366#64, q, m⟩ fun o => o.pc = 0x2e03ac#64 ∧ ∃ one two three,
+    Leads G.p G.lib ⟨0x2e035e#64, q, m⟩ fun o => o.pc = 0x2e03a4#64 ∧ ∃ one two three,
       HoldRun G V C S H (verifyFrame H.sp ⟨D, L, ds, ls, vs, ws, one, two, three, back⟩)
         ((three, 8 * ws.length) :: (two, 24 * vs.length) :: (one, 8 * vs.length) :: n) s t l W c
           depth (e - (3 * G.fee + 64 * vs.length + 16 * ws.length)) o.regs o.mem ∧
@@ -80,7 +80,7 @@ theorem leads_verifyRoom (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (fun r mem => ⟨r, mem, .refl⟩) ?_).perm ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
     own₁, own₂, own₃⟩
   all_goals hold_side
-  exact (List.perm_append_comm (l₁ := [(H.sp, 408), (H.sp + 416#64, 24)])).trans
+  exact (List.perm_append_comm (l₁ := [(H.sp, 416), (H.sp + 424#64, 24)])).trans
     ((List.reverse_perm [(q₃ 10, 8 * ws.length), (q₂ 10, 24 * vs.length),
       (q₁ 10, 8 * vs.length)]).append_right _)
 

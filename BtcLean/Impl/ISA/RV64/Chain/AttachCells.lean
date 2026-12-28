@@ -14,9 +14,9 @@ structure AttachCells (sp y v x w : Word) (heap : Memory) : Prop where
   /-- The element. -/
   element : readLE heap (sp + 184#64) 8 = y
   /-- The node. -/
-  node : readLE heap (sp + 352#64) 8 = v
+  node : readLE heap (sp + 360#64) 8 = v
   /-- The pointer to the block. -/
-  block : readLE heap (sp + 392#64) 8 = x
+  block : readLE heap (sp + 400#64) 8 = x
   /-- The block. -/
   pointer : readLE heap x 8 = w
 

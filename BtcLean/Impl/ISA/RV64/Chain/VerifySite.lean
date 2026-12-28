@@ -27,11 +27,11 @@ structure VerifySite (G : Program) (S : Given) (H : HoldSite) (g : Word) (J : Ve
   /-- The pointers to the index and to the view can be read. -/
   index : Shown G.p.readable 8 (H.b + 160#64, 16)
   /-- The frame is on the stack. -/
-  high : H.sp.toNat + 408 ≤ G.top
+  high : H.sp.toNat + 416 ≤ G.top
   /-- The frame. -/
-  frame : Owned G.p.readable G.p.writable 8 (H.sp, 408)
+  frame : Owned G.p.readable G.p.writable 8 (H.sp, 416)
   /-- The spill area. -/
-  spill : Owned G.p.readable G.p.writable 8 (H.sp + 416#64, 24)
+  spill : Owned G.p.readable G.p.writable 8 (H.sp + 424#64, 24)
   /-- The array of blocks to detach. -/
   one : Owned G.p.readable G.p.writable 8 (J.one, 8 * J.vs.length)
   /-- The array of slices of spent coins. -/

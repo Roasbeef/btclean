@@ -39,7 +39,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
     (run : HoldRun G V C S H ((z, 16) :: (x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (loaded : c.blocks w B i) (member : B ∈ c.chain)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2e05a0#64, q, m⟩ fun o => o.pc = 0x2e063e#64 ∧ ∃ u a b cs j,
+    Leads G.p G.lib ⟨0x2e0598#64, q, m⟩ fun o => o.pc = 0x2e0636#64 ∧ ∃ u a b cs j,
       j ≤ c.count + B.size ∧
         HoldRun G V C S H ((u, 24) :: (z, 16) :: (x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with
@@ -47,7 +47,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
           count := j } depth (e - (C.cost T + 2 * G.fee)) o.regs o.mem ∧
         VerifySlots H.sp H.b p J o.mem ∧ DetachSlots H.sp J k o.mem ∧
         DetachCells H.sp y v x z w o.mem ∧ Owned G.p.readable G.p.writable 8 (u, 24) ∧
-        readLE o.mem (H.sp + 376#64) 8 = u ∧ readLE o.mem u 8 = a ∧
+        readLE o.mem (H.sp + 384#64) 8 = u ∧ readLE o.mem u 8 = a ∧
         readLE o.mem (u + 8#64) 8 = b ∧
         Same (J.one, 8 * J.vs.length) m o.mem ∧ Same (J.two, 24 * J.vs.length) m o.mem := by
   obtain ⟨back, chain, down, up, place, room, three⟩ := slots
@@ -69,7 +69,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   hold_call (run.scratch lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 32 8
     ?_ ?_ (by decide) rfl rfl ?_ ?_ with [q₂, heap] ⟨own₇, zeros₂⟩
   go_run
-  hold_meet 0x2e05f2 [5 ↦ q₁ 10, 6 ↦ z, 7 ↦ x, 10] with q₃ heap
+  hold_meet 0x2e05ea [5 ↦ q₁ 10, 6 ↦ z, 7 ↦ x, 10] with q₃ heap
   go_run
   rw [even_target _ even]
   hold_call (run.scratch lib coins ?_ ?_ ?_).spent (x := x) (y := q₁ 10) (z := z) (B := B)
@@ -81,7 +81,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   obtain ⟨b, second⟩ : ∃ b, readLE heap (q₁ 10 + 8#64) 8 = b := ⟨_, rfl⟩
   simp only [first, second] at run
   go_run
-  hold_meet 0x2e0636 [5 ↦ z, 10 ↦ 0#64, 11] with q₅ heap
+  hold_meet 0x2e062e [5 ↦ z, 10 ↦ 0#64, 11] with q₅ heap
   go_run 158
   refine .done ⟨rfl, q₁ 10, a, b, cs, j, ?_, (run.scratch lib coins ?_ ?_ ?_).less
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ mem), .refl⟩) ?_,

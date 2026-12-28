@@ -14,11 +14,11 @@ structure DetachCells (sp y v x z w : Word) (heap : Memory) : Prop where
   /-- The element of the list. -/
   element : readLE heap (sp + 192#64) 8 = y
   /-- The node. -/
-  node : readLE heap (sp + 352#64) 8 = v
+  node : readLE heap (sp + 360#64) 8 = v
   /-- The pointer to the block. -/
-  block : readLE heap (sp + 400#64) 8 = x
+  block : readLE heap (sp + 408#64) 8 = x
   /-- The error. -/
-  error : readLE heap (sp + 384#64) 8 = z
+  error : readLE heap (sp + 392#64) 8 = z
   /-- The block. -/
   pointer : readLE heap x 8 = w
 

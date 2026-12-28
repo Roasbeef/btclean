@@ -18,10 +18,10 @@ structure RoomSlots (sp : Word) (J : VerifyPlace) (m : Memory) : Prop where
   /-- The room for blocks to attach. -/
   room₃ : readLE m (sp + 80#64) 8 = BitVec.ofNat 64 J.ws.length
   /-- The array of blocks to detach. -/
-  one : readLE m (sp + 336#64) 8 = J.one
+  one : readLE m (sp + 344#64) 8 = J.one
   /-- The array of slices of coins. -/
-  two : readLE m (sp + 328#64) 8 = J.two
+  two : readLE m (sp + 336#64) 8 = J.two
   /-- The array of blocks to attach. -/
-  three : readLE m (sp + 320#64) 8 = J.three
+  three : readLE m (sp + 328#64) 8 = J.three
 
 end BtcLean.Impl.ISA.RV64.Chain
