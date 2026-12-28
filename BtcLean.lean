@@ -15728,3 +15728,4 @@ import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.Frame
 import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.Scan
 import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.Entry
 import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.Compute
+import BtcLean.Impl.ISA.X86.Chain.Scripts.Init.Function

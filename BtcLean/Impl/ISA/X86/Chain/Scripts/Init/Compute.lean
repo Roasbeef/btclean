@@ -308,7 +308,7 @@ theorem leads_spent (h : InitFrame p lib H fs r b tx coins outs m) (df : Forward
     (outputs := by exact (h.across (changes_spent (by region))).outputs)
     (off := by
       intro g mem
-      simp only [↓readPut, readKnown, subLiteral]
+      simp only [↓readPut, subLiteral]
       exact (h.apart.2.1 g mem).mono (by region))
     with q2 m2 c2 ⟨-, t2⟩
   have d1 : Spells (r 7 + 96#64) (shaAmounts (coins.map (·.output))) m2 := by
