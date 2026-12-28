@@ -20618,6 +20618,16 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_hashed_cached
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_hashed_cached
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.ParsersLoaded.frozen
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Assumed.unparsed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Unparsed.assumed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Unparsed.parsed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.parsers_loaded
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.faithful_linked
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_parsed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_parsed
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_parsed_cached
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_parsed_cached
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.sha_program
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.hash_program
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_hashed
@@ -20978,6 +20988,12 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.key_served
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.copy64_serves
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.fill64_serves
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.xonly_served
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.callees_serve
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.terminates
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.gcd
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.bound
+#assert_axioms BtcLean.Impl.ISA.Secp.Divsteps.Step.kept
 #assert_axioms BtcLean.Impl.ISA.Secp.argument_secpSig
 #assert_axioms BtcLean.Impl.ISA.Secp.publicKey_parseSec1
 

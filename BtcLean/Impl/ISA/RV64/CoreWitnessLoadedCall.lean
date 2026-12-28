@@ -127,7 +127,7 @@ theorem suppliedSpending (small : pk.length ≤ 10000) (limits : Spend.TxLimits 
       index := h.index
       amount := by rwa [h.value]
       cache := h.cache
-      entryRead := access (by omega) (by omega)
+      entryRead := access (by omega) (by omega) (by omega)
       entryOwn := held.owned (by omega)
       entryAway := apart (.inr (by omega)) (by omega) }
     transaction := transaction limits keep held

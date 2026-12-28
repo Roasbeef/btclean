@@ -46,13 +46,14 @@ theorem apart (side : a.toNat + n ≤ 0x17470 ∨ 0x282d4 ≤ a.toNat) (fit : a.
   .of_reads (separate (by decide) fit side.symm)
 
 /-- The low part of the memory can be read. -/
-theorem readable (fit : a.toNat + n ≤ 0x1000000) : Span permissions.readable a n :=
-  interval (by omega) fun _ _ hi => .inl (hi.trans_le fit)
+theorem readable (fit : a.toNat + n ≤ 0x1000000)
+    (pos : 0 < a.toNat := by decide +kernel) : Span permissions.readable a n :=
+  interval (by omega) fun _ lo hi => .inl ⟨pos.trans_le lo, hi.trans_le fit⟩
 
 /-- An aligned word of it can be read. -/
-theorem access (even : a.toNat % n = 0) (fit : a.toNat + n ≤ 0x1000000) :
-    DataAccess permissions.readable a n :=
-  ⟨even, readable fit⟩
+theorem access (even : a.toNat % n = 0) (fit : a.toNat + n ≤ 0x1000000)
+    (pos : 0 < a.toNat := by decide +kernel) : DataAccess permissions.readable a n :=
+  ⟨even, readable fit pos⟩
 
 /-- A listed function can be executed. -/
 theorem executable (listed : (a, code) ∈ codes)

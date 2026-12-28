@@ -127,7 +127,8 @@ theorem static (held : Reserved H (memory m empty sig pk)) (small : pk.length �
     (place : 0x282d4 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x1000000) (even : a.toNat % n = 0)
     (size : n ≤ code.size) (value : readLE (fun x => code[x.toNat]!) 0 n = v) (few : n ≤ 8) :
     StaticWord permissions H stack (memory m empty sig pk) a n v :=
-  ⟨constant small listed (by omega) size value few, access even (by omega), held.owned (by omega),
+  ⟨constant small listed (by omega) size value few, access even (by omega) (by omega),
+      held.owned (by omega),
     apart (.inr place.1) (by omega)⟩
 
 /-- What stays fixed during the call. -/
@@ -149,7 +150,7 @@ theorem fixed (cover : lib.Covers (heapLibrary H))
     guard := held.owned (a := 0x6028) (by decide)
     away := apart (a := 0x6028) (.inl (by decide)) (by decide)
     last := by
-      change ¬((18446744073709551615#64).toNat < 0x1000000 ∨ _)
+      change ¬((0 < (18446744073709551615#64).toNat ∧ _) ∨ _)
       decide }
   linked := interpreter small
   frame := ⟨(by decide : (0x28000 : Word).toNat % 16 = 0), ranges_stack (flags := flags)
