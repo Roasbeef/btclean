@@ -84,7 +84,7 @@ theorem ApplyState.stored
     (inside : ∀ q ∈ S, RV64.Span (writes p) q.1 q.2 ∧ ∃ s ∈ own, Part q s) :
     ApplyState p lib H C K T fs r m V R ts i mode code us f W own n heap :=
   h.aside (j := 0) (.changes step fun q mem =>
-      have ⟨_, s, own, part⟩ := inside q mem
+      have ⟨_, _, own, part⟩ := inside q mem
       used_part (h.owned own) part)
     (changes_frozen (p := user p) step fun q mem => (inside q mem).1)
     fun q mem => .inr (inside q mem).2
