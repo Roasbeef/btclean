@@ -1,5 +1,7 @@
 # Handoff: block validation in Core's RV64 binary
 
+The work is paused at this checkpoint (2026-12-28).
+
 Branch `wip/project-thread-3gtg43`. Core v28.0, `bitcoind` for RV64.
 
 ## Proved
@@ -21,7 +23,8 @@ The merging thread was told that `e188e4c01` is ready. `git merge-tree` showed n
 ## Half done: `ActivateBestChain`
 
 The files are in `BtcLean/Impl/ISA/RV64/Chain/Drive`. `BtcLean.lean` does not import them, so
-`lake build` does not check them. They have no `sorry`. The theorem for the function does not exist
+`lake build` does not check them. The Lean files have no
+`sorry`. The theorem for the function does not exist
 yet.
 
 | File | State |
@@ -37,9 +40,10 @@ yet.
 | `DriveRun` | what both loops keep, with `DriveRun.since` for steps inside the function and `DriveRun.call` for calls |
 | `DriveList` | `leads_newList`: the start of an inner round (350 to 388) |
 | `DriveSearch` | `leads_search`: the search for a candidate and the test for the tip (388 to 418, or out at 1054) |
+| `DriveHashes` | facts for the comparison of the two hashes. The theorem (418 to 480) is unfinished and stands in `DriveHashes.unfinished.txt` |
 
-These four targets cover all of them, and `lake build` accepts them without warnings:
-`DriveReports`, `DriveFail`, `DriveList` and `DriveSearch`, each with the prefix
+These five targets cover all of them, and `lake build` accepts them without warnings:
+`DriveReports`, `DriveFail`, `DriveList`, `DriveSearch` and `DriveHashes`, each with the prefix
 `BtcLean.Impl.ISA.RV64.Chain.Drive.` in front. `lake lint`, the module audit and
 `Tests/AxiomAudit.lean` do not cover them yet.
 
@@ -47,8 +51,8 @@ These four targets cover all of them, and `lake build` accepts them without warn
 
 The function starts at `0x2ec29c`. Offsets are from there, in bytes.
 
-1. The step, from 418 to 542: the comparison of the two hashes if the caller has a block, the call
-   of the step, the flag for a failed block, the new tip, and the empty record at the end of the
+1. The step, from 418 to 542: first finish `leads_hashes` in `DriveHashes.unfinished.txt`, which
+   says at its top what is left. Then the call of the step, the flag for a failed block, the new tip, and the empty record at the end of the
    list. After an error of the step, `leads_failRecords` and the `delete` at 2022.
 2. The rest of an inner round: `leads_reportRecords`, then `leads_dropRecords` or
    `leads_wipeRecords`, the `delete` of the list and the comparison with the first tip. Then

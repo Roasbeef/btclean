@@ -1,0 +1,113 @@
+UNFINISHED. This is not part of the build and Lean does not accept it yet.
+
+It is the theorem that belongs at the end of DriveHashes.lean (offsets 418 to 480). To go on, paste
+it before the last line of that file. State on 2026-12-28:
+
+* The path without a block of the caller is complete.
+* The path with a block goes through the call of GetHash. Two errors are left there:
+  - the argument `(.inl (by region))` for the word at `r 2 - 992`. It should be the right case,
+    `.inr` with the first entry of `hashWords r`;
+  - `simpa ... using used_part h2.run.used part4` reaches the recursion limit. It should become a
+    `simp only` with `Btcd.RiscV.put_apply` and then `exact`, up to the form of the address.
+* The `sorry` stands at the call of memcpy (396640) for the hash of the candidate. Use
+  `leads_copy` with 32 bytes from `hash` to `r 2 - 600`, then `DriveHashed.since`. Four
+  comparisons of words follow, and each of them ends in `next` at offset 480.
+
+set_option maxRecDepth 65536 in
+/-- The program compares the hash of the block of the caller with that of the candidate in S6. -/
+theorem leads_hashes (calls : DriveCalls p lib H P M verdict)
+    (run : DriveRun p lib H P M verdict cell r m s q heap t) (held : M.holds t [] heap)
+    (here : q 22 = M.best t) (live : M.best t ≠ 0#64) (first_ : q 26 = r 2 - 632#64)
+    (second_ : q 27 = r 2 - 600#64) (given : Shown p.readable 8 (r 12, 16))
+    (away : Apart (driveWhole r) (r 12, 16))
+    (next : ∀ o out, DriveHashed p lib H P M verdict cell r m s q heap t o out →
+      Leads p lib ⟨coreRV64ActivateBestBase + 480#64, o, out⟩ goal) :
+    Leads p lib ⟨coreRV64ActivateBestBase + 418#64, q, heap⟩ goal := by
+  have before : PLift (DriveRun p lib H P M verdict cell r m s q heap t ∧ M.holds t [] heap) :=
+    ⟨run, held⟩
+  have code' := run.act .activateBest
+  have top := run.top
+  have stack := run.stack
+  have list := run.list
+  obtain ⟨atGiven, atVerdict, atFlag, atNull, atOrder⟩ := run.spills
+  rv_run code' 430
+  refine leads_pause (known := fun e => readLE e (r 2 - 905#64) 1 = 0#64 ∧
+    Changes [(r 2 - 905#64, 1), (r 2 - 784#64, 16)] heap e) ⟨by rv_fact; decide, by region⟩ ?_
+  intro m1 known
+  obtain ⟨zero, st1⟩ := known
+  have part1 : Part (r 2 - 905#64, 1) (driveWhole r) := by region
+  have part2 : Part (r 2 - 784#64, 16) (driveWhole r) := by region
+  have first : Since H [] [(r 2 - 905#64, 1), (r 2 - 784#64, 16)] 0 heap m1 := .changes st1
+    (List.forall_mem_cons.mpr ⟨used_part before.down.1.used part1,
+      List.forall_mem_singleton.mpr (used_part before.down.1.used part2)⟩)
+  have same1 : Frozen p heap m1 := changes_frozen st1 (List.forall_mem_cons.mpr
+    ⟨(by region : Owned p.readable p.writable 1 (r 2 - 905#64, 1)).write,
+      List.forall_mem_singleton.mpr
+        (by region : Owned p.readable p.writable 8 (r 2 - 784#64, 16)).write⟩)
+  have start (o : Nat → Word) (top : o 2 = q 2) (regs : Keeps saved o q) :
+      DriveHashed p lib H P M verdict cell r m s q heap t o m1 := by
+    refine ⟨before.down.1.since first same1 (List.forall_mem_cons.mpr
+        ⟨⟨(r 2 - 928#64, 32), by simp [driveScratch], by region⟩, List.forall_mem_singleton.mpr
+          ⟨(r 2 - 880#64, 760), by simp [driveScratch], by region⟩⟩) top (regs 18 (by decide))
+        (regs 21 (by decide)) (regs 25 (by decide))
+        (by rw [regs 22 (by decide)]; exact before.down.1.cached), regs, ?_, zero,
+      fun a n own gap low words => first.copy own (List.forall_mem_cons.mpr
+        ⟨words _ (by simp [hashWords]), List.forall_mem_singleton.mpr
+          (words _ (by simp [hashWords]))⟩), fun a n own gap => first.owned own⟩
+    refine calls.settles before.down.2 first.keeps same1 ?_
+    simp only [List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+      forall_const, and_true]
+    exact ⟨fun y mem => (before.down.1.clear y mem).mono_right part1,
+      fun y mem => (before.down.1.clear y mem).mono_right part2⟩
+  have code1 := (before.down.1.act.frozen same1) .activateBest
+  rv_run code1
+  refine leads_branch (fun none => ?_) fun some_ => ?_
+  · rv_run code1 480
+    exact next _ _ (start _ (by simp [Btcd.RiscV.put_apply]) (by rv_keeps))
+  · rv_run code1
+    refine leads_pause (known := fun e => readLE e (r 2 - 905#64) 1 = 0#64 ∧
+      Changes [(r 2 - 992#64, 8)] m1 e) ⟨by rv_fact, by region⟩ ?_
+    intro m2 known
+    obtain ⟨zero2, st2⟩ := known
+    have h1 := start q rfl fun _ _ => rfl
+    have part3 : Part (r 2 - 992#64, 8) (driveWhole r) := by region
+    have second : Since H [] [(r 2 - 992#64, 8)] 0 m1 m2 := .changes st2
+      (List.forall_mem_singleton.mpr (used_part h1.run.used part3))
+    have same2 : Frozen p m1 m2 := changes_frozen st2 (List.forall_mem_singleton.mpr
+      (by region : Owned p.readable p.writable 8 (r 2 - 992#64, 8)).write)
+    have h2 := h1.since calls second same2 (k := q) (List.forall_mem_singleton.mpr
+      (.inl (by region))) zero2 rfl fun _ _ => rfl
+    have part4 : Part (r 2 - 632#64, 32) (driveWhole r) := by region
+    have low (o : Nat → Word) (top : o 2 = q 2) :
+        o 2 - 2097152#64 = r 2 - 2098160#64 := by
+      rw [top, before.down.1.top]
+      bv_omega
+    refine drive_call before.down.1.host.keep (calls.hashes
+      (h2.run.ready (by simp [Btcd.RiscV.put_apply])) h2.holds ?_ ?_)
+      (by simp [Btcd.RiscV.put_apply])
+      fun q3 m3 z top3 saves3 same3 grows3 copy3 owned3 out => ?_
+    · simpa [Btcd.RiscV.put_apply] using used_part h2.run.used part4
+    · simp only [Btcd.RiscV.put_apply, Nat.reduceEqDiff, reduceIte]
+      region
+    obtain ⟨rfl, held3⟩ := out
+    rw [low _ (by simp [Btcd.RiscV.put_apply])] at copy3
+    simp only [Btcd.RiscV.put_apply, Nat.reduceEqDiff, reduceIte] at top3 copy3 ⊢
+    have saves : Keeps saved q3 q := fun n mem => by
+      have other : n ≠ 1 ∧ n ≠ 10 ∧ n ≠ 11 ∧ n ≠ 15 := by
+        simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at mem
+        omega
+      rw [saves3 n mem]
+      simp [Btcd.RiscV.put_apply, other]
+    have h3 := h2.wrote same3 (by region) held3 copy3 owned3 top3 saves
+    have code3 := h3.run.act .activateBest
+    obtain ⟨⟨shown, _⟩, hash, atHash, some_hash, ⟨hashShown, hashHeld⟩⟩ :=
+      (calls.reads held3).named live
+    have cand : q3 22 = M.best z := (saves 22 (by decide)).trans here
+    have eq27 : q3 27 = r 2 - 600#64 := (saves 27 (by decide)).trans second_
+    have eq26 : q3 26 = r 2 - 632#64 := (saves 26 (by decide)).trans first_
+    rv_run code3
+    refine leads_branch (fun no => absurd no some_hash) fun _ => ?_
+    rv_run code3
+    trace_state
+    sorry
+
