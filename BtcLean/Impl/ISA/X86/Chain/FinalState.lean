@@ -11,14 +11,15 @@ import BtcLean.Impl.ISA.X86.Chain.BlockContextState
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given epoch)
+open BtcLean.Impl.ISA.RV64.Go (DeploymentView Given epoch)
 open Wide Go
 
 /-- The loop looks at transaction `i` next. The list of the transactions is at `a`. -/
-structure FinalState (G : Program) (S : Given) (c : SanityCall) (more : List (Word × Nat))
-    (e : Nat) (a : Word) (height time i : Nat) (q : Nat → Word) (heap : Memory) : Prop where
+structure FinalState (G : Program) (S : Given) (D : DeploymentView) (old : List (Word × Nat))
+    (c : SanityCall) (more : List (Word × Nat)) (e : Nat) (a : Word) (height time i : Nat) (q : Nat → Word)
+    (heap : Memory) : Prop where
   /-- The state of the function. -/
-  st : BlockContextState G S c more e q heap
+  st : BlockContextState G S D old c more e q heap
   /-- The list. -/
   list : readLE heap (c.u 4 + 18446744073709551528#64) 8 = a
   /-- Its length. -/

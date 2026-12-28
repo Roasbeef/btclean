@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.X86.Chain.BlockContextLibs
 import BtcLean.Impl.ISA.X86.Chain.BlockContextState
+import BtcLean.Impl.ISA.X86.Chain.BtcdBlockContextErrors
 import BtcLean.Impl.ISA.X86.Chain.BtcdBlockTransactions
 import BtcLean.Impl.ISA.X86.Chain.BtcdContextVersion
 import BtcLean.Impl.ISA.X86.Chain.BtcdSerializedHeight
-import BtcLean.Impl.ISA.X86.Chain.Go.BoxTactic
 
 /-!
   # The height of the coinbase in btcd's checkBlockContext on x86-64
@@ -17,13 +17,15 @@ import BtcLean.Impl.ISA.X86.Chain.Go.BoxTactic
 namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Given NetworkAt VersionsAt count_lt count_ne_zero)
+open BtcLean.Impl.ISA.RV64.Go
+  (DeploymentView Given NetworkAt VersionsAt count_lt count_ne_zero)
 open BtcLean.Impl.ISA.RV64.Chain (coinbase_slots)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open BtcLean.Consensus BtcLean.Consensus.Pow
 open Wide Go BlockRules
 
-variable {G : Program} {S : Given} {c : SanityCall} {e height : Nat} {b : BtcLean.Block}
+variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat)}
+  {c : SanityCall} {e height : Nat} {b : BtcLean.Block}
   {p : PowParams} {v : HeaderVersionParams} {f : Flags} {fs : Word}
 
 /-- The code compares the version as a number of 32 bits. -/
@@ -44,14 +46,14 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
     (new : v.bip34Height ≤ height → 2 ≤ b.header.signedVersion) {tx : Tx} {rest : List Tx}
     (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) {more : List (Word × Nat)}
     {r : Nat → Word} {g : Flags} {m : Memory}
-    (st : BlockContextState G S c more (11 * G.fee + 34 + e) r m)
+    (st : BlockContextState G S D old c more (11 * G.fee + 34 + e) r m)
     (level : readLE m (c.u 4 + 18446744073709551464#64) 4 = BitVec.ofNat 64 height)
     (at1 : r 1 = BitVec.ofNat 64 height)
     (bad : ¬(v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
       ∀ s, Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
-        (fun q _ => q 0 = ruleErrorTable) s → post s)
+        (ContextRefused G D old c) s → post s)
     (good : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
-      ∀ q g heap, BlockContextState G S c more e q heap → q 0 = c.u 0 →
+      ∀ q g heap, BlockContextState G S D old c more e q heap → q 0 = c.u 0 →
       Leads G.p G.lib ⟨0x7c43ba#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨0x7c4358#64, r, g, m, fs⟩ post := by
   have cheap := st.cheaper (e' := e) (by omega)
@@ -75,12 +77,12 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   replace shown0 : Shown (reads G.p) 8 _ := shown0
   xgo_run
   rw [version_same, value]
-  by_cases old : b.header.signedVersion < 2
-  · rw [ite_eq_left old]
+  by_cases low_ : b.header.signedVersion < 2
+  · rw [ite_eq_left low_]
     xgo_run 602
-    exact good (fun at_ => absurd (new at_) (not_le.mpr old)) _ _ _ (by xcontext_state)
+    exact good (fun at_ => absurd (new at_) (not_le.mpr low_)) _ _ _ (by xcontext_state)
       (by xtx_fact)
-  rw [ite_eq_right old]
+  rw [ite_eq_right low_]
   xgo_run
   simp only [narrow_ofNat, toInt_small32 small, toInt_small32 low]
   by_cases early : (height : Int) < v.bip34Height
@@ -90,11 +92,11 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   rw [ite_eq_right early]
   replace early := Int.ofNat_lt.not.mp early
   xgo_run
-  xgo_boxes leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
+  xgo_stock leads_blockTransactions (b := b) with q heap ⟨list, count, cap, _⟩
   xgo_run
   rw [ite_eq_right (count_ne_zero box.count.small (by simp [txs]))]
   xgo_run
-  xgo_boxes leads_serializedHeight (tx := tx) (h := height) libs.height code _ _ _ input low
+  xgo_stock leads_serializedHeight (tx := tx) (h := height) libs.height code _ _ _ input low
     with u heap verdict
   · rw [narrow_ofNat, wide_small (by omega)]
   have same : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) ↔
@@ -109,10 +111,10 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
   rw [ite_eq_right (by rw [verdict.2 fits]; decide)]
   xgo_run
   refine Leads.mono ?_ (bad fits)
-  clear boxes room bad good
+  clear room bad good
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
   dsimp only [SanityCall.A] at *
   xgo_return
-  exact verdict.2 fits
+  exact ⟨verdict.2 fits, Stock.answers (by xcontext_stock)⟩
 
 end BtcLean.Impl.ISA.X86.Chain

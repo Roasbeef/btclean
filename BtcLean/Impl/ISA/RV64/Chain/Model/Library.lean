@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.Saving
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sets
 import BtcLean.Impl.ISA.RV64.Chain.Model.SliceCopy
 import BtcLean.Impl.ISA.RV64.Chain.Model.Sorting
+import BtcLean.Impl.ISA.RV64.Chain.Model.StateMaps
 import BtcLean.Impl.ISA.RV64.Chain.Model.TokenLibrary
 
 /-!
@@ -23,6 +24,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Model.TokenLibrary
   * `exists_library`: one program meets the contracts of the runtime, of
     `math/big`, of the hash functions, of the small functions, of the sets,
     of the block index and of the functions that sort at the same time.
+  * `simple_stateLibrary` and `simple_bulkBarrier`: it meets the contracts of the maps with
+    soft fork states and of the write barrier for a whole object, too.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain.Model
@@ -30,9 +33,15 @@ namespace BtcLean.Impl.ISA.RV64.Chain.Model
 open BtcLean.Impl.Btcd.RiscV (Word State)
 open Go
 
-/-- `mapassign` serves the map of the block index and the sets. The type of the map
+/-- `mapaccess2` serves the sets and the maps with soft fork states. The type of the map
 says which one it is. -/
-noncomputable def assign (s : State) : State := if s.regs 10 = nodesType then addIn s else addKey s
+noncomputable def access2 (s : State) : State :=
+  if s.regs 10 = statesType then findState s else findKey s
+
+/-- `mapassign` serves the map of the block index, too. -/
+noncomputable def assign (s : State) : State :=
+  if s.regs 10 = nodesType then addIn s else
+    if s.regs 10 = statesType then addState s else addKey s
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
@@ -43,12 +52,13 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x116f30#64, bytes), (0x118240#64, rsh),
     (0x1164c0#64, add), (0x1169e0#64, div), (0x1167e0#64, mul), (0x299510#64, doubleHash),
     (0x2e8a80#64, adjustedTime), (0x12570#64, equal), (0x7c9d8#64, random),
-    (0x1d390#64, findKey), (0x1d610#64, assign), (0x7a180#64, boxSlice),
+    (0x1d390#64, access2), (0x1d610#64, assign), (0x7a180#64, boxSlice),
     (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
     (0x2993a8#64, sliceHash), (0x7e128#64, grow), (0x81b50#64, barrier), (0x67e68#64, print),
     (0x1d118#64, findIn), (0x1ea78#64, markIn), (0x7a688#64, smallMap), (0x2a218#64, startIn),
     (0x2a260#64, nextIn), (0x7aa98#64, copySlice), (0x2bb590#64, silent), (0x345d00#64, nothing),
-    (0x13ebd0#64, digest), (0x81b70#64, barrier), (deploymentBase, deployed)]
+    (0x13ebd0#64, digest), (0x81b70#64, barrier), (deploymentBase, deployed),
+    (0x2a870#64, silent), (traceFunction, silent)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id
@@ -77,7 +87,16 @@ theorem simple_blockLibrary : BlockLibrary simple := blockLibrary rfl rfl
 
 /-- It meets the contracts for sets. -/
 theorem simple_setLibrary : SetLibrary simple sets :=
-  setLibrary rfl fun _ other => ite_eq_right other
+  setLibrary (fun _ other => ite_eq_right other) fun _ node states =>
+    (ite_eq_right node).trans (ite_eq_right states)
+
+/-- It meets the contracts for the maps with soft fork states. -/
+theorem simple_stateLibrary : StateLibrary simple states :=
+  stateLibrary (fun _ type => ite_eq_left type) fun _ type =>
+    (ite_eq_right (type ▸ by decide)).trans (ite_eq_left type)
+
+/-- It meets the contract of the write barrier for a whole object. -/
+theorem simple_bulkBarrier : BulkBarrier simple := bulkBarrier rfl
 
 /-- It meets the contracts for the block index. -/
 theorem simple_indexLibrary : IndexLibrary simple indexMaps :=

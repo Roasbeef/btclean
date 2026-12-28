@@ -45,7 +45,8 @@ theorem coined_box : BoxLibrary (coinServe D) :=
   ⟨runtime rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, bigLibrary rfl rfl rfl,
     bigArithmetic rfl rfl rfl rfl rfl, hashLibrary rfl, messageLibrary rfl rfl rfl,
     digestLibrary rfl, clock rfl, blockLibrary rfl rfl,
-    setLibrary rfl fun _ other => ite_eq_right other, sortLibrary rfl rfl, tokenLibrary rfl rfl,
+    setLibrary (fun _ other => ite_eq_right other) fun _ node states =>
+      (ite_eq_right node).trans (ite_eq_right states), sortLibrary rfl rfl, tokenLibrary rfl rfl,
     rfl⟩
 
 /-- It meets the contracts for saving a block. -/
