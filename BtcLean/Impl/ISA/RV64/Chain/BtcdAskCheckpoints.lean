@@ -52,7 +52,7 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
     (apart : Apart (r 15 + 240#64, 16) (r 2 + 18446744073709551304#64, 312))
     (word : readLE heap (r 15 + 240#64) 8 = w₁) (word' : readLE heap (r 15 + 248#64) 8 = w₂)
     (fine : ruleCode P fast ctx = none) :
-    Leads G.p G.lib ⟨0x2faee8#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2faeea#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => ∃ e, ContextVerdict P fast skip ctx (good ctx.height h.hash) last e ∧
           RuleVerdict G m heap q e) := by
