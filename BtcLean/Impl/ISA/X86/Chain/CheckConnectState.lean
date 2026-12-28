@@ -18,11 +18,12 @@ open Wide Go BlockRules
 the arguments, the hash in the view at `v`, and the locks of the block index at `i` and of the
 best chain at `c`. -/
 abbrev checkConnectWrites (x v i c : Word) : List (Word × Nat) :=
-  [(x + 18446744073709551384#64, 232), (x + 8#64, 40), (v + 8#64, 32), (i, 4), (c, 4)]
+  [(x + 18446744073709551376#64, 240), (x + 8#64, 40), (v + 8#64, 32), (i, 4), (c, 4)]
 
 /-- What it relies on. -/
 abbrev checkConnectHolds (x v i c : Word) : List (Word × Nat) :=
-  checkConnectWrites x v i c ++ [(x, 8), (v, 8)]
+  [(x + 18446744073709551376#64, 240), (x + 8#64, 40), (v + 8#64, 32), (i, 4), (c, 4), (x, 8),
+    (v, 8)]
 
 /-- The state of the loop over the transactions. The ranges `ks` stay as they were in the memory
 `m`. -/
@@ -33,12 +34,12 @@ structure CheckConnectState (G : Program) (S : Given) (V : CoinMapView) (A : Act
   /-- The code. -/
   code : CheckConnectCode G heap
   /-- The run goes on. -/
-  now : Now G.base S A (x + 18446744073709551384#64) depth (checkConnectWrites x v i c)
+  now : Now G.base S A (x + 18446744073709551376#64) depth (checkConnectWrites x v i c)
     (checkConnectHolds x v i c) new k heap
   /-- The function owns the coins, the ids and the slice. -/
-  pool : Pool G.base S A (x + 18446744073709551384#64) (checkConnectHolds x v i c) (hs ++ zs) heap
+  pool : Pool G.base S A (x + 18446744073709551376#64) (checkConnectHolds x v i c) (hs ++ zs) heap
   /-- It owns the other ranges. -/
-  other : Pool G.base S A (x + 18446744073709551384#64) (checkConnectHolds x v i c) ks heap
+  other : Pool G.base S A (x + 18446744073709551376#64) (checkConnectHolds x v i c) ks heap
   /-- These ranges are separate. -/
   off : ∀ s ∈ hs ++ zs, Away s ks
   /-- The coins are not in the slice. -/
