@@ -373,6 +373,11 @@ valid chain with the most work.
 | M4, chain selection | `ValidChain`, `Preferred` |
 | M5, parsing | the block codec |
 
+A node also takes blocks out of its chain again.
+[`UtxoSet.disconnectTxs`](../BtcLean/Consensus/DisconnectBlock.lean) is what Core's
+`DisconnectBlock` does to the coin set. `disconnectTxs_applyTxsCore` states that it gives the
+old set after a block that was valid.
+
 `signet` holds on every other network without a check. The first version of each
 theorem assumes that the parameters are those of mainnet.
 

@@ -10173,6 +10173,7 @@ import BtcLean.Consensus.ConnectBlock
 import BtcLean.Consensus.ConnectContext
 import BtcLean.Consensus.TxConnects
 import BtcLean.Consensus.ConnectSteps
+import BtcLean.Consensus.DisconnectBlock
 import BtcLean.Consensus.BlockFreshOutpoints
 import BtcLean.Consensus.ValidChain
 import BtcLean.Consensus.BlockChainWorkBound
