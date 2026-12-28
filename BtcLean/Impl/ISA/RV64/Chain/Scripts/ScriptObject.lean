@@ -77,6 +77,8 @@ structure ScriptCall (p : Permissions) (lib : Library) (H : Heap (Data p)) (K : 
   mask : readLE out.mem (r 2 - 712#64) 8 = 0x0fffffffffffffff#64
   /-- The address of the object. -/
   check : readLE out.mem (r 2 - 728#64) 8 = r 2 - 384#64
+  /-- The key of the transaction. -/
+  key : Copy mm out.mem (r 2 - 608#64) (r 2 - 608#64) 32
   /-- The frame. -/
   saved : ScriptSaved p lib cell r flags out.mem
   /-- The read-only memory. -/
@@ -95,6 +97,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     (saved : ScriptSaved p lib cell r flags mid)
     (mask : readLE mid (r 2 - 712#64) 8 = 0x0fffffffffffffff#64)
     (check : readLE mid (r 2 - 728#64) 8 = r 2 - 384#64)
+    (key : Copy mm mid (r 2 - 608#64) (r 2 - 608#64) 32)
     (value : readLE mid (r 2 - 384#64) 8 = coin.output.value.toBitVec)
     (size : readLE mid (r 2 - 348#64) 4 = BitVec.ofNat 64
       (if coin.output.scriptPubKey.code.val.length ≤ 28 then
@@ -219,9 +222,11 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
         Part.trans (.head le)⟩
     · exact .inr fresh
   have framed : Frozen p mm heap := same.trans frozenHeap
+  have keyHeap : Copy mm heap (r 2 - 608#64) (r 2 - 608#64) 32 := fun o lt =>
+    (frame (r 2 - 608#64) 32 (by region) o lt).trans (key o lt)
   have before := fun _ : Unit => (And.intro framed (And.intro upToHeap (And.intro savedHeap
     (And.intro maskHeap (And.intro checkHeap (And.intro valueHeap
-      (And.intro sizeHeap spells)))))))
+      (And.intro sizeHeap (And.intro keyHeap spells))))))))
   have codeHeap := savedHeap.code .checkInputScripts
   have u19 := loop.u19
   have u22 := loop.u22
@@ -252,7 +257,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     span_at (x := r 2) (At.sub rfl) (At.sub rfl) rfl stack.write
   have frozenNext : Frozen p heap next :=
     changes_frozen (p := p) stores (List.forall_mem_singleton.mpr header)
-  obtain ⟨framedH, upToH, savedH, maskH, checkH, valueH, sizeH, spellsH⟩ := before ()
+  obtain ⟨framedH, upToH, savedH, maskH, checkH, valueH, sizeH, keyH, spellsH⟩ := before ()
   have storedSince : Since H [] [(r 2 - 344#64, 40)] 0 heap next :=
     Since.changes stores (List.forall_mem_singleton.mpr
       (taken_part (upToH.owned stackMm) (show Part (r 2 - 344#64, 40)
@@ -272,6 +277,8 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
     (read_copied (kept' (r 2 - 712#64) 8 (by region))).trans maskH
   have checkNext : readLE next (r 2 - 728#64) 8 = r 2 - 384#64 :=
     (read_copied (kept' (r 2 - 728#64) 8 (by region))).trans checkH
+  have keyNext : Copy mm next (r 2 - 608#64) (r 2 - 608#64) 32 := fun o lt =>
+    (kept' (r 2 - 608#64) 32 (by region) o lt).trans (keyH o lt)
   have valueNext : readLE next (r 2 - 384#64) 8 = coin.output.value.toBitVec :=
     (read_copied (kept' (r 2 - 384#64) 8 (by region))).trans valueH
   have sizeNext := (read_copied (kept' (r 2 - 348#64) 4 (by region))).trans sizeH
@@ -345,6 +352,7 @@ theorem leads_scriptObject (site : ScriptSite (lib := lib) V K r flags tx utxos 
       copied := copiedNext
       mask := maskNext
       check := checkNext
+      key := keyNext
       saved := savedNext
       same := frozenAll
       since := all }

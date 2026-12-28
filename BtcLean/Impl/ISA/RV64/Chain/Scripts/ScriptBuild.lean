@@ -197,6 +197,7 @@ theorem leads_scriptBuild (site : ScriptSite (lib := lib) V K r flags tx utxos c
       since (framedMid.trans frozenNext) savedNext
       ((read_copied (both (r 2 - 712#64) 8 (by region) (by region))).trans loop.mask)
       ((read_copied (both (r 2 - 728#64) 8 (by region) (by region))).trans loop.check)
+      (both (r 2 - 608#64) 32 (by region) (by region))
       ((read_copied (keptNext (r 2 - 384#64) 8 (by region))).trans amountAt)
       (by rw [hn, hk]; exact sizeNext)
       (by rw [hn]; exact .inl ⟨short, rfl⟩) (few _ (List.getElem_mem lt))
@@ -443,6 +444,7 @@ theorem leads_scriptBuild (site : ScriptSite (lib := lib) V K r flags tx utxos c
       (List.getElem?_eq_getElem lt) since ((framedFin ()).trans frozenLast) savedLast
       ((read_copied (whole (r 2 - 712#64) 8 (by region) (by region))).trans loop.mask)
       ((read_copied (whole (r 2 - 728#64) 8 (by region) (by region))).trans loop.check)
+      (whole (r 2 - 608#64) 32 (by region) (by region))
       vectorLast
       (by rw [hn, hk]; exact sizeLast)
       (by

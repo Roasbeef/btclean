@@ -275,6 +275,9 @@ theorem leads_scriptRound (site : ScriptSite (lib := lib) V K r flags tx utxos c
         kept := fun k mem => (reg k (by revert mem; revert k; decide)).trans (loop.kept k mem)
         mask := maskFin
         check := checkFin
+        key := fun o lt =>
+          (slot (r 2 - 608#64) 32 (by region) (by region) o lt).trans
+            ((call.key o lt).trans (loop.key o lt))
         saved := savedFin
         same := framed
         since := upToFin
@@ -352,6 +355,7 @@ theorem leads_scriptRound (site : ScriptSite (lib := lib) V K r flags tx utxos c
         { next.keeps regsFree with
           mask := (read_copied (slotFree (r 2 - 712#64) 8 (by region))).trans maskFin
           check := (read_copied (slotFree (r 2 - 728#64) 8 (by region))).trans checkFin
+          key := fun o lt => (slotFree (r 2 - 608#64) 32 (by region) o lt).trans (next.key o lt)
           saved := savedFree
           same := framed
           since := upToFree

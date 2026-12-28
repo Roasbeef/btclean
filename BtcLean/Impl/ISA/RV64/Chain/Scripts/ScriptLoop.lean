@@ -64,6 +64,8 @@ structure ScriptLoop (p : Permissions) (lib : Library) (H : Heap (Data p))
   mask : readLE mm (r 2 - 712#64) 8 = 0x0fffffffffffffff#64
   /-- The address of the object for a script check. -/
   check : readLE mm (r 2 - 728#64) 8 = r 2 - 384#64
+  /-- The key of the transaction. -/
+  key : Copy entry mm (r 2 - 608#64) (r 2 - 608#64) 32
   /-- The frame. -/
   saved : ScriptSaved p lib cell r flags mm
   /-- The read-only memory. -/
