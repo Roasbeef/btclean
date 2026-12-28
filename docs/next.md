@@ -27,7 +27,7 @@ has one row for each proved function, with its theorem.
 | --- | --- | --- |
 | Core RV64 | Difficulty and work, header checks and acceptance, `CheckBlock` and contextual checks, chain selection, the coin cache, `ActivateBestChainStep`, `DisconnectTip`, `ConnectTip`, `ReceivedBlockTransactions`, block parsing, the transaction loop of `ConnectBlock` | All of `ConnectBlock`, `ActivateBestChain` |
 | Core x86-64 | Difficulty and work, header checks and acceptance, `CheckBlock` and contextual checks, chain selection, `ActivateBestChainStep` | Coin cache, `ConnectTip`, `DisconnectTip`, `ConnectBlock`, parsing |
-| btcd RV64 | Header checks and header choice, block sanity and context, soft fork states, block parsing | Block connection is partly merged; the rest is on branches |
+| btcd RV64 | Header checks and header choice, block sanity and context, soft fork states, block parsing | Block connection is partly merged (`ConnectTip` and the coin cache work are in); the rest is on branches |
 | btcd x86-64 | Header checks and header choice, block sanity and context, soft fork states (given `thresholdStateTransition`) | Block connection, parsing |
 
 "Given the functions that it calls" in the table of block-validation.md means
@@ -70,7 +70,7 @@ branches contain the pin switch, so merge the switch first.
 | `wip/project-thread-gnyzzs` | `70b9e9b62` | old | yes | btcd x86-64: the transaction and block reader. |
 | `wip/project-thread-hyi53f` | `ca2b1915c` | new | yes | btcd x86-64: block connection (`checkConnectBlock` half done). |
 | `wip/project-thread-nfyirm` | `129b4bcd0` | old | yes | Core RV64: block connection (`ConnectBlock`). |
-| `wip/project-thread-r1lk21` | `21a9fcc07` | new | yes | btcd x86-64: soft fork and header proofs, moved to the new pin. |
+| `wip/project-thread-r1lk21` | `21a9fcc07` | new | yes | btcd x86-64: soft fork and header proofs, moved to the new pin. Merge up to `4f0dbba1a`; newer work is unfinished. |
 | `wip/project-thread-rx6vlg` | `44ff9d40c` | new | no | btcd RV64: block connection and the transaction loop, on the new pin. |
 | `wip/project-thread-xp9lxd` | `84b82c800` | old | yes | Core x86-64: block connection (`DisconnectBlock` half done). |
 <!-- /branches -->
