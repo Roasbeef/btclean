@@ -65,7 +65,7 @@ with its return. -/
 theorem leads_receivedEnd (calls : ReceivedCalls p lib H K c) (host : Host p lib cell m)
     (code : ChainCode p m) (stack : Owned p.readable p.writable 16 (u 2 - 4160#64, 4560))
     (taken : H.Owned m (u 2 - 4160#64) 4560) (queue : DequeAt p H (u 2 + 184#64) s q m)
-    (far : ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart (u 2 - 4160#64, 4560) r)
+    (far : ∀ r ∈ (dequeParts (u 2 + 184#64) s).tail, Apart (u 2 - 4160#64, 4560) r)
     (u18 : u 18 = s.slot (s.offset + q.length)) (u23 : u 23 = u 2 + 184#64)
     (done : q = [] → ∀ (v : Nat → Word) (fin : Memory),
       Since H (dequeParts (u 2 + 184#64) s).tail [(u 2 - 4096#64, 4096)] 0 m fin →
@@ -91,10 +91,11 @@ theorem leads_receivedEnd (calls : ReceivedCalls p lib H K c) (host : Host p lib
   · have none : q = [] := queue.finished.mp empty
     have callee : Owned p.readable p.writable 16 (u 2 - 4096#64, 4096) := by region
     have low : Part (u 2 - 4096#64, 4096) (u 2 - 4160#64, 4560) := by region
+    have header : Apart (u 2 - 4096#64, 4096) (u 2 + 184#64, 80) := by region
     rv_run code'
     refine leads_handed (calls.clears (d := u 2 + 184#64)
         ⟨by change (2938552#64 : Word).toNat % 2 = 0; decide, callee, used_part taken low⟩
-        queue (fun r mem => (far r mem).mono low) (by rv_fact))
+        queue (deque_apart far low header) (by rv_fact))
       keep fun w heap w2 saves _ out same => ?_
     change Leads p lib ⟨2938552#64, w, heap⟩ post
     change Since H (dequeParts (u 2 + 184#64) s).tail [(u 2 - 4096#64, 4096)] 0 m heap at out

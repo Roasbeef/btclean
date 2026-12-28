@@ -34,7 +34,7 @@ variable {p : Permissions} {lib : Library} {H : Heap (Data p)}
 private theorem child_push (calls : ReceivedCalls p lib H K c) (host : Host p lib cell m)
     (code : ChainCode p m) (stack : Owned p.readable p.writable 16 (u 2 - 4160#64, 4560))
     (taken : H.Owned m (u 2 - 4160#64) 4560) (queue : DequeAt p H (u 2 + 184#64) s q m)
-    (far : ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart (u 2 - 4160#64, 4560) r)
+    (far : ∀ r ∈ (dequeParts (u 2 + 184#64) s).tail, Apart (u 2 - 4160#64, 4560) r)
     (node : Owned p.readable p.writable 8 (n, 48)) (clear : Apart (u 2 - 4160#64, 4560) (n, 48))
     (value : readLE m (n + 40#64) 8 = y) (room : ∃ k, H.room m (k + c))
     (short : q.length < 2 ^ 24) (small : s.size < 2 ^ 26) (u9 : u 9 = n)
@@ -95,10 +95,11 @@ private theorem child_push (calls : ReceivedCalls p lib H K c) (host : Host p li
     have valueSlice : Part (n + 40#64, 8) (n, 48) :=
       .at_ (s := (n, 48)) 40#64 8 (Nat.le_of_ble_eq_true rfl)
     have shown : Shown p.readable 8 (n + 40#64, 8) := by region
+    have header : Apart (u 2 - 4096#64, 4096) (u 2 + 184#64, 80) := by region
     rv_run code'
     refine leads_handed (calls.pushes (d := u 2 + 184#64) (a := n + 40#64)
         ⟨by change (2938428#64 : Word).toNat % 2 = 0; decide, callee, used_part taken low⟩
-        queue (fun r mem => (far r mem).mono low) (by rv_fact) (by rv_fact) shown
+        queue (deque_apart far low header) (by rv_fact) (by rv_fact) shown
         ((clear.mono low).mono_right valueSlice) value tail short small room)
       keep fun w heap w2 saves _ out same => ?_
     change Leads p lib ⟨2938428#64, w, heap⟩ post
@@ -317,7 +318,7 @@ private theorem child_step (calls : ReceivedCalls p lib H K c) (cover : TipCover
     (live : chainman + 2600#64 ≠ 0#64) (host : Host p lib cell m) (code : ChainCode p m)
     (stack : Owned p.readable p.writable 16 (u 2 - 4160#64, 4560))
     (taken : H.Owned m (u 2 - 4160#64) 4560) (queue : DequeAt p H (u 2 + 184#64) s q m)
-    (far : ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart (u 2 - 4160#64, 4560) r)
+    (far : ∀ r ∈ (dequeParts (u 2 + 184#64) s).tail, Apart (u 2 - 4160#64, 4560) r)
     (set : PairsAt p H (chainman + 2600#64) t key val m)
     (gap : ∀ r ∈ pairParts (chainman + 2600#64) t.list, Apart (u 2 - 4160#64, 4560) r)
     (cross : ∀ a ∈ pairParts (chainman + 2600#64) t.list,
@@ -373,9 +374,9 @@ private theorem child_step (calls : ReceivedCalls p lib H K c) (cover : TipCover
     have header : Copy m fin (chainman + 2600#64) (chainman + 2600#64) 40 := fun _ lt =>
       step.keeps.byte set.taken (fun a inside => (away a inside _ (.head _)).reads) lt
     exact (read_copied (copy_slice (o := 32) (k := 8) header (by decide))).trans number
-  have far1 : ∀ r ∈ dequeParts (u 2 + 184#64) s1, Apart (u 2 - 4160#64, 4560) r := by
+  have far1 : ∀ r ∈ (dequeParts (u 2 + 184#64) s1).tail, Apart (u 2 - 4160#64, 4560) r := by
     intro r inside
-    rcases parts r inside with old | new
+    rcases queue1.tail_from parts r inside with old | new
     · exact far r old
     · exact (Unused.apart new taken).symm
   have cross1 : ∀ a ∈ pairParts (chainman + 2600#64) t.list,
@@ -390,7 +391,7 @@ private theorem child_step (calls : ReceivedCalls p lib H K c) (cover : TipCover
     (by rw [v2]; exact stack)
     (by rw [v2]; exact fun i lt => step.used _ (taken i lt) (outside_iff.mpr fun g inside hit => by
       obtain rfl := returned g inside
-      exact far _ (.tail _ (.head _)) _ (hits_offset lt) hit))
+      exact far _ (.head _) _ (hits_offset lt) hit))
     set1 (by rw [v2]; exact gap) live order number1 ((kept 9 (by decide)).trans u9)
     ((kept 19 (by decide)).trans u19) ((kept 20 (by decide)).trans u20)
     fun w heap t1 order1 set2 number2 step2 frozen2 kept2 => ?_
@@ -408,7 +409,7 @@ private theorem child_step (calls : ReceivedCalls p lib H K c) (cover : TipCover
     · obtain rfl := List.mem_singleton.mp inside
       exact cross1 _ (pair_part mem) b within
     rcases List.mem_cons.mp inside with rfl | inside
-    · exact (far1 b within).mono low
+    · exact deque_apart far1 low (by region) b within
     · exact cross1 a inside b within
   have total : Since H (gone ++ [(n, 48)]) ((u 2 - 4096#64, 4096) ::
       (dequeParts (u 2 + 184#64) s ++ pairParts (chainman + 2600#64) t.list)) c m heap := by
@@ -441,7 +442,7 @@ private theorem child_loop (calls : ReceivedCalls p lib H K c) (cover : TipCover
     Host p lib cell m → ChainCode p m →
     Owned p.readable p.writable 16 (u 2 - 4160#64, 4560) → H.Owned m (u 2 - 4160#64) 4560 →
     DequeAt p H (u 2 + 184#64) s q m →
-    (∀ r ∈ dequeParts (u 2 + 184#64) s, Apart (u 2 - 4160#64, 4560) r) →
+    (∀ r ∈ (dequeParts (u 2 + 184#64) s).tail, Apart (u 2 - 4160#64, 4560) r) →
     PairsAt p H (chainman + 2600#64) t key val m →
     (∀ r ∈ pairParts (chainman + 2600#64) t.list, Apart (u 2 - 4160#64, 4560) r) →
     (∀ a ∈ pairParts (chainman + 2600#64) t.list,
@@ -531,9 +532,9 @@ private theorem child_loop (calls : ReceivedCalls p lib H K c) (cover : TipCover
         have := queue.count
         exact ⟨by change 0 < 8 * s.size; omega, .head _⟩
       · exact ⟨Nat.le_of_ble_eq_true rfl, .tail _ (.head _)⟩
-    have far1 : ∀ r ∈ dequeParts (u 2 + 184#64) s1, Apart (u 2 - 4160#64, 4560) r := by
+    have far1 : ∀ r ∈ (dequeParts (u 2 + 184#64) s1).tail, Apart (u 2 - 4160#64, 4560) r := by
       intro r inside
-      rcases parts r inside with old | new
+      rcases queue1.tail_from parts r inside with old | new
       · exact far r old
       · exact (Unused.apart new taken).symm
     have cross1 : ∀ a ∈ pairParts (chainman + 2600#64) t1.list,
@@ -545,7 +546,7 @@ private theorem child_loop (calls : ReceivedCalls p lib H K c) (cover : TipCover
     have taken1 : H.Owned fin (u 2 - 4160#64) 4560 := fun i lt =>
       step.used _ (taken i lt) (outside_iff.mpr fun g inside hit => by
         rcases returned g inside with rfl | rfl
-        · exact far _ (.tail _ (.head _)) _ (hits_offset lt) hit
+        · exact far _ (.head _) _ (hits_offset lt) hit
         · exact gap _ (pair_part (by simp [order0])) _ (hits_offset lt) hit)
     have short1 : (q ++ [val n]).length + more'.length + 1 < 2 ^ 24 := by
       rw [List.length_append, List.length_singleton]
@@ -623,7 +624,7 @@ theorem leads_receivedChildren (calls : ReceivedCalls p lib H K c) (cover : TipC
     (live : chainman + 2600#64 ≠ 0#64) (host : Host p lib cell m) (code : ChainCode p m)
     (stack : Owned p.readable p.writable 16 (u 2 - 4160#64, 4560))
     (taken : H.Owned m (u 2 - 4160#64) 4560) (queue : DequeAt p H (u 2 + 184#64) s q m)
-    (far : ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart (u 2 - 4160#64, 4560) r)
+    (far : ∀ r ∈ (dequeParts (u 2 + 184#64) s).tail, Apart (u 2 - 4160#64, 4560) r)
     (set : PairsAt p H (chainman + 2600#64) t key val m)
     (gap : ∀ r ∈ pairParts (chainman + 2600#64) t.list, Apart (u 2 - 4160#64, 4560) r)
     (cross : ∀ a ∈ pairParts (chainman + 2600#64) t.list,
@@ -679,7 +680,7 @@ theorem leads_receivedChildren (calls : ReceivedCalls p lib H K c) (cover : TipC
   have away' : ∀ a ∈ [(u 2 - 4096#64, 4096)],
       ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart a r := fun a inside r within => by
     obtain rfl := List.mem_singleton.mp inside
-    exact (far r within).mono low
+    exact deque_apart far low (by region) r within
   have set1 := set.since found (by simp) (by simpa using away)
   have queue1 := queue.since found (by simp) (by simpa using away')
   have number1 : readLE heap (chainman + 2600#64 + 32#64) 8 = cnt := by
@@ -706,7 +707,7 @@ theorem leads_receivedChildren (calls : ReceivedCalls p lib H K c) (cover : TipC
   have frameAway' : ∀ a ∈ [(u 2 + 128#64, 16)],
       ∀ r ∈ dequeParts (u 2 + 184#64) s, Apart a r := fun a inside r within => by
     obtain rfl := List.mem_singleton.mp inside
-    exact (far r within).mono mine
+    exact deque_apart far mine (by region) r within
   have set2 := set1.since stored (by simp) (by simpa using frameAway)
   have queue2 := queue1.since stored (by simp) (by simpa using frameAway')
   have number2 : readLE fin (chainman + 2600#64 + 32#64) 8 = cnt := by
@@ -764,7 +765,7 @@ theorem leads_receivedChildren (calls : ReceivedCalls p lib H K c) (cover : TipC
         (by change Owned p.readable p.writable 16 (w 2 - 4160#64, 4560); rw [w2]; exact stack)
         (by change H.Owned fin (w 2 - 4160#64) 4560; rw [w2]; exact stored.owned taken1)
         (by change DequeAt p H (w 2 + 184#64) s q fin; rw [w2]; exact queue2)
-        (by change ∀ r ∈ dequeParts (w 2 + 184#64) s, Apart (w 2 - 4160#64, 4560) r
+        (by change ∀ r ∈ (dequeParts (w 2 + 184#64) s).tail, Apart (w 2 - 4160#64, 4560) r
             rw [w2]; exact far)
         set2
         (by change ∀ r ∈ pairParts (chainman + 2600#64) t.list, Apart (w 2 - 4160#64, 4560) r

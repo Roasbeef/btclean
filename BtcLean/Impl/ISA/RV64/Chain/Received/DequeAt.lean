@@ -16,6 +16,9 @@ import BtcLean.Impl.ISA.RV64.Chain.Slices
   * `DequeAt.pushed`: a new element behind the last one, in a chunk that has room for one more.
   * `DequeAt.popped`: without its first element, which is not the last one of its chunk.
   * `DequeAt.stepped`: without its first element, which is the last one of its chunk.
+  * `DequeAt.finished`: the two slots are the same exactly if no element is left.
+  * `DequeAt.tail_from`, `deque_apart`: facts about the table and the chunks give facts about
+    all parts of the deque.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -536,5 +539,27 @@ theorem DequeAt.stepped {c c' : Word} {rest : List Word} {S : List (Word × Nat)
       (((object _ (still _ mem)).mono field).mono_right (slot_part _))).trans ?_
     have := h.items (k + 1) x at_
     rwa [show s.offset + (k + 1) = 64 + k by omega] at this
+
+/-- The table and the chunks of a later deque were parts of the earlier one, apart from its
+object, or they have the property `P`. -/
+theorem DequeAt.tail_from {s' : DequeShape} {P : Word × Nat → Prop} (h : DequeAt p H d s' xs m)
+    (parts : ∀ r ∈ dequeParts d s', r ∈ dequeParts d s ∨ P r) :
+    ∀ r ∈ (dequeParts d s').tail, r ∈ (dequeParts d s).tail ∨ P r := by
+  intro r mem
+  refine (parts r (List.mem_of_mem_tail mem)).imp_left fun old => ?_
+  rcases List.mem_cons.mp old with rfl | old
+  · have hit : Hits (d, 80) d := by simp [Hits]
+    exact absurd hit ((List.pairwise_cons.mp h.apart).1 _ mem d hit)
+  · exact old
+
+/-- A part of a range that is clear of the table and the chunks is clear of all parts of the
+deque, if it is clear of the object. -/
+theorem deque_apart {W Q : Word × Nat}
+    (far : ∀ r ∈ (dequeParts d s).tail, Apart W r) (part : Part Q W) (object : Apart Q (d, 80)) :
+    ∀ r ∈ dequeParts d s, Apart Q r := by
+  intro r mem
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact object
+  · exact (far r mem).mono part
 
 end BtcLean.Impl.ISA.RV64.Chain
