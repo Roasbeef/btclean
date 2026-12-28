@@ -197,6 +197,22 @@ private theorem slots_apart (h : DequeAt p H d s xs m) {i j : Nat} (lt : i < j)
     rw [DequeShape.slot, DequeShape.slot, same]
     exact (slice_apart (by omega) (by omega)).symm
 
+/-- The place behind the last element is the first place exactly for a queue without elements. -/
+theorem DequeAt.finished (h : DequeAt p H d s xs m) :
+    s.slot (s.offset + xs.length) = s.slot s.offset ↔ xs = [] := by
+  constructor
+  · intro same
+    cases xs with
+    | nil => rfl
+    | cons x rest =>
+      have count := h.count
+      have gap := slots_apart h (i := s.offset) (j := s.offset + (x :: rest).length) (by simp)
+        (by omega)
+      rw [same] at gap
+      exact (gap _ (hits_offset (i := 0) (by decide)) (hits_offset (i := 0) (by decide))).elim
+  · rintro rfl
+    rfl
+
 /-- The table has at least one entry. -/
 private theorem table_some (h : DequeAt p H d s xs m) : 0 < 8 * s.size := by
   have : 0 < s.chunks.length := by rw [h.count]; exact Nat.succ_pos _
