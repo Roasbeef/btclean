@@ -21,6 +21,8 @@ import BtcLean.Impl.ISA.RV64.Chain.JoinSlots
 
   Checked claims:
   * `leads_joinNode`: this part of the function.
+
+  Unfinished: the proof is for the previous btcd pin.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

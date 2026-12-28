@@ -26,7 +26,7 @@ open BtcLean.Consensus
 open Go Wide
 
 /-- The offset of the BlockChain among the inputs. -/
-def chainOffset (p : PowParams) : Nat := 584 + 8 * digits p.powLimit
+def chainOffset (p : PowParams) : Nat := 608 + 8 * digits p.powLimit
 
 /-- The genesis block, a new header, the parameters of the network and a BlockChain
 whose clock shows `now`. -/
@@ -39,7 +39,7 @@ def choiceBytes (P : HeaderChainParams) (h : BlockHeader) (now : Nat) : List (Bi
 variable {S : Given} {P : HeaderChainParams} {h : BlockHeader} {now : Nat}
 
 /-- It is small. -/
-theorem chainOffset_le {p : PowParams} (limit : p.powLimit ≤ 2 ^ 256) : chainOffset p ≤ 624 := by
+theorem chainOffset_le {p : PowParams} (limit : p.powLimit ≤ 2 ^ 256) : chainOffset p ≤ 648 := by
   have words : Nat.size p.powLimit ≤ 257 := (Nat.size_le_size limit).trans_eq Nat.size_pow
   rw [chainOffset, digits]
   omega
@@ -70,7 +70,7 @@ theorem Holds.choice (at_ : Holds S 0x0f001000 (choiceBytes P h now)) (usable : 
   have object := at_.right.right
   rw [size] at head
   simp only [List.length_append, size, headerBytes_length, paramsBytes_length] at params object
-  have eq : 0x0f001000 + (256 + 128) + (200 + 8 * digits P.pow.powLimit) =
+  have eq : 0x0f001000 + (256 + 128) + (224 + 8 * digits P.pow.powLimit) =
       0x0f001000 + chainOffset P.pow := by
     rw [chainOffset]
     omega

@@ -147,10 +147,10 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `BlockChain.getReorganizeNodes` | btcd RV64 | [`leads_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdNodes.lean) |
 | `BlockChain.maybeAcceptBlockHeader` | btcd RV64 | [`leads_acceptHeader`](../BtcLean/Impl/ISA/RV64/Chain/BtcdAcceptHeader.lean) |
 | The header chain of btcd is a valid one with the most work | btcd RV64 | [`leads_headerChoice`](../BtcLean/Impl/ISA/RV64/Chain/BtcdHeaderChoice.lean) |
-| `BlockChain.connectBestChain` | btcd RV64 | [`leads_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/BtcdConnectWhole.lean) |
-| `BlockChain.maybeAcceptBlock` | btcd RV64 | [`leads_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockAccept.lean) |
-| `BlockChain.ProcessBlock`, if no orphan waits for the block | btcd RV64 | [`leads_processBlock`](../BtcLean/Impl/ISA/RV64/Chain/BtcdProcessBlock.lean) |
-| `BlockChain.processOrphans` | btcd RV64 | [`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean) |
+| `BlockChain.connectBestChain`, not yet on the new pin | btcd RV64 | [`leads_connectBest`](../BtcLean/Impl/ISA/RV64/Chain/BtcdConnectWhole.lean) |
+| `BlockChain.maybeAcceptBlock`, not yet on the new pin | btcd RV64 | [`leads_blockAccept`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockAccept.lean) |
+| `BlockChain.ProcessBlock`, if no orphan waits for the block, not yet on the new pin | btcd RV64 | [`leads_processBlock`](../BtcLean/Impl/ISA/RV64/Chain/BtcdProcessBlock.lean) |
+| `BlockChain.processOrphans`, not yet on the new pin | btcd RV64 | [`leads_orphans`](../BtcLean/Impl/ISA/RV64/Chain/BtcdOrphans.lean) |
 | `MsgTx.SerializeSize` | btcd RV64 | [`leads_txSize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSize.lean) |
 | `GetBlockWeight` | btcd RV64 | [`leads_blockWeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockWeight.lean) |
 | `CheckTransactionSanity` | btcd RV64 | [`leads_txSanity`](../BtcLean/Impl/ISA/RV64/Chain/BtcdTxSanity.lean) |
@@ -643,8 +643,16 @@ to be invalid, it marks the blocks above that one and returns two empty lists. T
 [`runs_reorganizeNodes`](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsNodes.lean) has a memory
 with two such chains.
 
-`connectBestChain`, `maybeAcceptBlock` and `ProcessBlock` are proved as whole
-functions on RV64. All three keep one rule: the best chain is the first choice
+`connectBestChain`, `maybeAcceptBlock` and `ProcessBlock` were proved as whole
+functions on RV64 for the previous btcd pin. **On the pin 45552f56 these proofs, and the
+one of `processOrphans`, don't build yet and are not part of the library**
+([`Unfinished`](../BtcLean/Impl/ISA/RV64/Chain/Unfinished.lean),
+[`HANDOFF.md`](../HANDOFF.md)). `verifyReorganizationValidity`
+([`leads_verify`](../BtcLean/Impl/ISA/RV64/Chain/BtcdVerifyWhole.lean)) and `reorganizeChain`
+([`leads_reorganize`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSwitchWhole.lean)) are proved on the
+new pin, for a chain without a signet challenge.
+
+The proofs of the three whole functions keep one rule: the best chain is the first choice
 among the known chains that btcd has not refused. If `checkConnectBlock` decides
 the consensus rules, then this chain is a preferred valid chain
 ([`ChainChoice.preferred`](../BtcLean/Impl/ISA/RV64/Chain/PreferredChoice.lean)). The theorems have these

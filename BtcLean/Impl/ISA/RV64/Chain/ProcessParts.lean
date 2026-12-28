@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Part
 
   Checked claims:
   * `process_parts`: the parts are loaded with the function.
+
+  Unfinished: the offsets are those of the previous btcd pin, and `ProcessBlock` has changed.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

@@ -20419,6 +20419,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptGrow
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptRest
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_acceptHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_verify
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_reorganize
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderPass.rule
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.HeaderRefusal.reason
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.NodeOutcome.choice
@@ -20873,7 +20875,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_checkInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_calcLock
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_costCheck
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_joinWhole
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_cacheConnectAll
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_countSpent
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_sliceGet
@@ -20882,14 +20883,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.exists_cacheLibraries
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceGet
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_sliceDelete
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_connectBest
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_connectBest
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.accepted_iff
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.ChainChoice.preferred
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_blockAccept
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_blockAccept
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_processBlock
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.Model.runs_processBlock
-#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_orphans
 
 end Tests.AxiomAudit

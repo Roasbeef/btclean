@@ -33,7 +33,7 @@ def contextBytes (l : List BlockHeader) (h : BlockHeader) (P : HeaderChainParams
 
 /-- The offset of the BlockChain. -/
 def objectOffset (l : List BlockHeader) (p : PowParams) : Nat :=
-  256 * l.length + 328 + 8 * digits p.powLimit
+  256 * l.length + 352 + 8 * digits p.powLimit
 
 /-- The number of the bytes. -/
 theorem contextBytes_length (few : l.length ≤ 4000) :
@@ -76,7 +76,7 @@ theorem Holds.context (at_ : Holds S 0x0f001000 (contextBytes (h' :: l) h P))
   simp only [List.length_append, chainBytes_length few', headerBytes_length, paramsBytes_length,
     List.length_cons] at params object
   rw [tip, ite_eq_right (by cases ·), List.length_cons, Nat.add_sub_cancel] at chain
-  have eq : 0x0f001000 + (256 * (l.length + 1) + 128) + (200 + 8 * digits P.pow.powLimit) =
+  have eq : 0x0f001000 + (256 * (l.length + 1) + 128) + (224 + 8 * digits P.pow.powLimit) =
       0x0f001000 + objectOffset (h' :: l) P.pow := by
     rw [objectOffset, List.length_cons]
     omega

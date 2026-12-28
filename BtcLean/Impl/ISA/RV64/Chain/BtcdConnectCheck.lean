@@ -8,6 +8,9 @@ import BtcLean.Impl.ISA.RV64.Chain.BestTactic
   * `leads_bestCheck`: if checkConnectBlock accepts the block, then the function marks it as
     valid and saves the index. Otherwise it marks the block as invalid, saves the index
     and returns the error.
+
+  Unfinished: when `checkConnectBlock` refuses a block, the function now calls
+  `resetBestHeaderIfInvalid`, and the proof does not follow this call yet.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

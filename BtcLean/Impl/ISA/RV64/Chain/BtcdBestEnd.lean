@@ -12,6 +12,9 @@ import BtcLean.Impl.ISA.RV64.Chain.HoldTactic
   * `BestRun.hold`: the function holds the state of the best chain.
   * `leads_bestEnd`: the function saves the index and returns the error of `reorganizeChain`. The
     first result says whether there is none.
+
+  Unfinished: when `reorganizeChain` fails, the function now calls
+  `resetBestHeaderIfInvalid`, and the proof does not follow this call yet.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

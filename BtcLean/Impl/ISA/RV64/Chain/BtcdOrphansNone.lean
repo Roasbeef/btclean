@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.Chain.OrphanLibrary
 
   Checked claims:
   * `leads_orphansNone`: if no orphan waits for the block, then the function does nothing.
+
+  Unfinished: the proof is for the previous btcd pin, and `processOrphans` has changed.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain

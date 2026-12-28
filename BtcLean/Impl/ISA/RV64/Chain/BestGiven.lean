@@ -84,13 +84,19 @@ theorem BestGiven.more (h : BestGiven G V S b i v g w) (e : Extends S S') :
   store := by
     have table : readLE S'.start (b + 32#64) 8 = readLE S.start (b + 32#64) 8 :=
       e.read (h.store.own.part (by region))
+    have params := e.read h.store.params'
     exact {
       shown := h.store.shown
       own := e.within h.store.own
       shown' := by rw [table]; exact h.store.shown'
       own' := by rw [table]; exact e.within h.store.own'
       method := by rw [table, e.read h.store.own']; exact h.store.method
-      even := h.store.even }
+      even := h.store.even
+      params := h.store.params
+      params' := e.within h.store.params'
+      challenge := by rw [params]; exact h.store.challenge
+      challenge' := by rw [params]; exact e.within h.store.challenge'
+      plain := by rw [params, e.read h.store.challenge']; exact h.store.plain }
   save := by
     have table : readLE S'.start (b + 32#64) 8 = readLE S.start (b + 32#64) 8 :=
       e.read (h.save.own.part (by region))
