@@ -32,7 +32,7 @@ theorem word_of_words {read : Word → Prop} {a : Word} {n o : Nat} (h : Shown r
   omega
 
 /-- The walk ends behind the last record. -/
-private theorem last_record {x : TipBlock} {xs : List TipBlock}
+theorem last_record {x : TipBlock} {xs : List TipBlock}
     (count : i + (x :: xs).length = n) (small : 24 * n < 2 ^ 32)
     (same : b + BitVec.ofNat 64 (24 * n) = b + (BitVec.ofNat 64 (24 * i) + 24#64)) : xs = [] := by
   refine List.length_eq_zero_iff.mp ?_
