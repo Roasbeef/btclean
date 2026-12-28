@@ -6408,11 +6408,14 @@ those of the pinned RV64 executable.
    `update_fg_62_var`, `normalize_62` and `__ctzdi2` of libgcc, and the
    conversions `scalar_to_signed62` and back.
    * Done: the division steps stop and keep the gcd and the bounds
-     ([Divsteps](Secp/Divsteps.lean)), and both rows of `update_de_62`
-     ([ModinvUpdate](RV64/CoreSecp/ModinvUpdate.lean)).
-   * Open: `normalize_62` and the conversions have no loops. They need the same
-     kind of proof as `update_de_62`. [Signed](Secp/Signed.lean) has the lemmas
-     for the 128-bit sums.
+     ([Divsteps](Secp/Divsteps.lean)), both rows of `update_de_62`
+     ([ModinvUpdate](RV64/CoreSecp/ModinvUpdate.lean)), `normalize_62` and
+     `scalar_to_signed62`
+     ([ModinvHelpers](RV64/CoreSecp/ModinvHelpers.lean)).
+     [Signed](Secp/Signed.lean) has the lemmas for the 128-bit sums and the
+     limbs.
+   * Open: the conversion back from 62-bit limbs has no function of its own. It
+     is part of the code of `secp256k1_ecdsa_sig_verify`.
    * Open: `modinv64_var` and `update_fg_62_var` have loops that depend on the
      data. The checker of [Tape](Tape/) runs code without loops only. One way
      is to check one segment from a loop head to the next on symbolic words,

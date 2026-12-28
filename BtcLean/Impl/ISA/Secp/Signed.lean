@@ -217,6 +217,37 @@ theorem toInt_add_small {a b : Word} (low : -(2 ^ 63) ≤ a.toInt + b.toInt)
     (high : a.toInt + b.toInt < 2 ^ 63) : (a + b).toInt = a.toInt + b.toInt := by
   rw [BitVec.toInt_add, Int.bmod_eq_of_le] <;> omega
 
+/-- The low 62 bits of a word with sign. -/
+theorem low62 (x : Word) : (x &&& 4611686018427387903#64).toInt = x.toInt % 2 ^ 62 := by
+  rw [(toInt_low62 x).1, BitVec.toInt_eq_toNat_cond]
+  split <;> omega
+
+/-- The bits of a word with sign from the bit 62 up. -/
+theorem high62 (x : Word) :
+    (BitVec.sshiftRight' x (62#64 &&& 63#64)).toInt = x.toInt / 2 ^ 62 := by
+  change (x.sshiftRight 62).toInt = _
+  rw [BitVec.toInt_sshiftRight, Int.shiftRight_eq_div_pow]
+  rfl
+
+/-- The negation of a word under the sign of another word as a mask. -/
+theorem sign_negate (x y : Word) (small : -(2 ^ 63) < x.toInt) :
+    ((x ^^^ BitVec.sshiftRight' y (63#64 &&& 63#64)) -
+      BitVec.sshiftRight' y (63#64 &&& 63#64)).toInt =
+      if y.toInt < 0 then -x.toInt else x.toInt := by
+  have mask : (x ^^^ BitVec.sshiftRight' y (63#64 &&& 63#64)) -
+      BitVec.sshiftRight' y (63#64 &&& 63#64) = bif y.slt 0#64 then -x else x := by
+    change (x ^^^ y.sshiftRight 63) - y.sshiftRight 63 = _
+    bv_decide
+  have sign : y.slt 0#64 = decide (y.toInt < 0) := rfl
+  rw [mask, sign]
+  by_cases h : y.toInt < 0
+  · rw [ite_eq_left h, decide_eq_true h]
+    change (-x).toInt = _
+    have := BitVec.toInt_lt (x := x)
+    rw [BitVec.toInt_neg, Int.bmod_eq_of_le] <;> omega
+  · rw [ite_eq_right h, decide_eq_false h]
+    rfl
+
 /-- The multiple of the modulus that makes the low 62 bits zero. -/
 theorem cancel62 {inv lo base prod sum part md : Word} {V m : Int} (one : prod = inv * lo)
     (two : sum = prod + base) (three : part = sum &&& 4611686018427387903#64)
@@ -318,6 +349,14 @@ theorem limbs62 {a0 a1 a2 a3 a4 b0 b1 b2 b3 b4 m0 m1 m2 m3 m4 c0 c1 c2 c3 r0 r1 
     (four : c3 + a4 + b4 + m4 = 2 ^ 62 * r4 + r3) :
     value62 r0 r1 r2 r3 r4 * 2 ^ 62 =
       value62 a0 a1 a2 a3 a4 + value62 b0 b1 b2 b3 b4 + value62 m0 m1 m2 m3 m4 := by
+  unfold value62
+  omega
+
+/-- Five limbs after their carries have the same value. -/
+theorem carried {c0 c1 c2 c3 c4 d0 d1 d2 d3 d4 k0 k1 k2 k3 : Int} (h0 : c0 = d0 + 2 ^ 62 * k0)
+    (h1 : c1 + k0 = d1 + 2 ^ 62 * k1) (h2 : c2 + k1 = d2 + 2 ^ 62 * k2)
+    (h3 : c3 + k2 = d3 + 2 ^ 62 * k3) (h4 : d4 = c4 + k3) :
+    value62 d0 d1 d2 d3 d4 = value62 c0 c1 c2 c3 c4 := by
   unfold value62
   omega
 

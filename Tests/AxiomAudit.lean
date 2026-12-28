@@ -20227,6 +20227,8 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.Secp.limbs62
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateDe62_first
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateDe62_second
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.normalize62_normalizes
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.toSigned62_value
 #assert_axioms BtcLean.Impl.ISA.Secp.argument_secpSig
 #assert_axioms BtcLean.Impl.ISA.Secp.publicKey_parseSec1
 
