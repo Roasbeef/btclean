@@ -39,7 +39,7 @@ theorem leads_wrongBits (rt : Runtime G)
     (now : Now G.base S ⟨r 4, [(r 4 + 8#64, 56), (r 8 + 240#64, 16)], cost, m⟩
       (r 4 + 18446744073709551296#64) (G.deep + 496) [(r 4 + 18446744073709551296#64, 320)]
       [(r 4 + 18446744073709551296#64, 320), (r 4, 8)] [] (4 * G.fee) heap) :
-    Leads G.p G.lib ⟨0x7cb349#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cb361#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 8)) := by
@@ -82,7 +82,7 @@ theorem leads_oldTime (rt : Runtime G)
     (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 56))
     (at_ : readLE heap (r 4 + 8#64) 8 = r 0)
     (zone' : readLE heap (r 4 + 18446744073709551592#64) 8 = localZone) :
-    Leads G.p G.lib ⟨0x7cb24e#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cb263#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 5)) := by
@@ -136,7 +136,7 @@ theorem leads_oldVersion (rt : Runtime G)
       (r 4 + 18446744073709551296#64) (G.deep + 496) [(r 4 + 18446744073709551296#64, 320)]
       [(r 4 + 18446744073709551296#64, 320), (r 4, 8)] [] (3 * G.fee) heap)
     (at_ : q 2 = r 0) :
-    Leads G.p G.lib ⟨0x7caf1c#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7caf2c#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 3)) := by
@@ -173,7 +173,7 @@ theorem leads_badCheckpoint (rt : Runtime G)
     (now : Now G.base S ⟨r 4, [(r 4 + 8#64, 56), (r 8 + 240#64, 16)], cost, m⟩
       (r 4 + 18446744073709551296#64) (G.deep + 496) [(r 4 + 18446744073709551296#64, 320)]
       [(r 4 + 18446744073709551296#64, 320), (r 4, 8)] [] (3 * G.fee) heap) :
-    Leads G.p G.lib ⟨0x7cb1a8#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cb1bd#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 11)) := by
@@ -210,7 +210,7 @@ theorem leads_oldFork (rt : Runtime G)
       [(r 4 + 18446744073709551296#64, 320), (r 4, 8)] [] (4 * G.fee) heap)
     (slot : readLE heap (r 4 + 18446744073709551440#64) 8 = nodeTable)
     (slot' : readLE heap (r 4 + 18446744073709551472#64) 8 = o) :
-    Leads G.p G.lib ⟨0x7cb0c1#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cb0d6#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 12)) := by

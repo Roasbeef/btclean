@@ -33,7 +33,7 @@ theorem passes_of_answers
     (sanity : SanityVerdict pow.powLimit b.header true times error)
     (one : Verdict (error = none ∧ BodyChecked b) first) (nil : first = 0#64)
     (two : BlockContextOutcome (ContextVerdict (headerParams pow params) false false
-      (.onTop s.headers b.header) good last) false (BodyContext b s.height
+      (.onTop s.headers b.header) good last) (BodyContext b s.height
         (lockTimeCutoff params s.height s.headers b.header) params.bip34Height
         params.scriptFlags.segwitHeight) kept second) (nil' : second = 0#64) :
     BlockPasses pow params s b := by
@@ -52,9 +52,8 @@ theorem passes_of_answers
     ruleCode_eq_none_iff_rules.mpr (contextVerdict_iff.mp h).1
   cases two with
   | header code bad eq => exact absurd (nil'.symm.trans eq) table
-  | skip fine quick nil => cases quick
-  | pass ok slow holds new nil => exact ⟨work, fine.2, known ok, holds⟩
-  | fail ok slow breaks eq => exact absurd (nil'.symm.trans eq) table
+  | pass ok holds new nil => exact ⟨work, fine.2, known ok, holds⟩
+  | fail ok breaks eq => exact absurd (nil'.symm.trans eq) table
 
 /-- A block that passes gets the answer nil twice, if it does not come from the future and
 there are no checkpoints. -/
@@ -62,7 +61,7 @@ theorem answers_of_passes (h : BlockPasses pow params s b)
     (sanity : SanityVerdict pow.powLimit b.header true times error)
     (one : Verdict (error = none ∧ BodyChecked b) first)
     (two : BlockContextOutcome (ContextVerdict (headerParams pow params) false false
-      (.onTop s.headers b.header) true (· = none)) false (BodyContext b s.height
+      (.onTop s.headers b.header) true (· = none)) (BodyContext b s.height
         (lockTimeCutoff params s.height s.headers b.header) params.bip34Height
         params.scriptFlags.segwitHeight) kept second)
     (soon : ∀ now, times now → futureTimeRule.Holds (now, b.header)) :
@@ -81,8 +80,7 @@ theorem answers_of_passes (h : BlockPasses pow params s b)
       | skip _ _ => cases same
       | mismatch _ _ bad => cases bad
       | fork c _ _ _ reached => subst reached; simp at same
-    | skip fine quick nil => exact nil
-    | pass fine slow holds new nil => exact nil
-    | fail fine slow breaks eq => exact absurd h.context breaks
+    | pass fine holds new nil => exact nil
+    | fail fine breaks eq => exact absurd h.context breaks
 
 end BtcLean.Impl.ISA.X86.Chain

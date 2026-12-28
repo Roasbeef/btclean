@@ -173,6 +173,8 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `ExtractCoinbaseHeight` | btcd RV64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdCoinbaseHeight.lean) |
 | `CheckSerializedHeight` | btcd RV64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/RV64/Chain/BtcdSerializedHeight.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd RV64 | [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean) |
+| `deploymentState`, `thresholdState`, `thresholdStateTransition` | btcd RV64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/RV64/Chain/BtcdDeploymentState.lean) |
+| `checkBlockContext` with the votes about CSV and SegWit | btcd RV64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd RV64 | [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) |
 | `readBlockHeaderBuf` | btcd RV64 | [`leads_readHeader`](../BtcLean/Impl/ISA/RV64/Decode/ReadHeader.lean) |
 | `ReadVarIntBuf` | btcd RV64 | [`leads_readVarInt`](../BtcLean/Impl/ISA/RV64/Decode/ReadVarInt.lean) |
@@ -420,7 +422,14 @@ state the same as on RV64.
 | `compareScript` | btcd x86-64 | [`leads_compareScript`](../BtcLean/Impl/ISA/X86/Chain/BtcdCompareScript.lean) |
 | `ExtractCoinbaseHeight` | btcd x86-64 | [`leads_coinbaseHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdCoinbaseHeight.lean) |
 | `CheckSerializedHeight` | btcd x86-64 | [`leads_serializedHeight`](../BtcLean/Impl/ISA/X86/Chain/BtcdSerializedHeight.lean) |
+| `blockNode.Header` | btcd x86-64 | [`leads_nodeHeader`](../BtcLean/Impl/ISA/X86/Chain/BtcdNodeHeader.lean) |
+| `PastMedianTime` | btcd x86-64 | [`leads_pastMedian`](../BtcLean/Impl/ISA/X86/Chain/BtcdPastMedian.lean) |
+| The start of a soft fork, `HasStarted` | btcd x86-64 | [`leads_checkerStarted`](../BtcLean/Impl/ISA/X86/Chain/BtcdVoteAsk.lean) |
+| `ForceActive`, `MinerConfirmationWindow` of a soft fork | btcd x86-64 | [`leads_pointerForced`](../BtcLean/Impl/ISA/X86/Chain/BtcdForced.lean) |
 | `checkBlockContext`, given `deploymentState` | btcd x86-64 | [`leads_blockContext`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContext.lean) |
+| `thresholdState`, given `thresholdStateTransition` | btcd x86-64 | [`leads_thresholdState`](../BtcLean/Impl/ISA/X86/Chain/BtcdThresholdState.lean) |
+| `deploymentState`, given `thresholdStateTransition` | btcd x86-64 | [`leads_deploymentState`](../BtcLean/Impl/ISA/X86/Chain/BtcdDeploymentState.lean) |
+| `checkBlockContext` with the votes about CSV and SegWit, given `thresholdStateTransition` | btcd x86-64 | [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) |
 | `checkBlockSanity` and `checkBlockContext` decide the structure of a block | btcd x86-64 | [`passes_of_answers`](../BtcLean/Impl/ISA/X86/Chain/BlockPasses.lean) |
 
 ## The rule
@@ -576,8 +585,25 @@ The theorems have these conditions:
   conditions only matter for the direction from the rules to the code.
 * The header names the last block of the chain as its parent. `maybeAcceptBlock`
   looks the parent up in the block index.
-* The state of the deployments CSV and SegWit is a contract
-  ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)).
+* `leads_blockContext` takes the state of the deployments CSV and SegWit from a contract
+  ([`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean)). On RV64,
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) proves
+  the same answer from the code of `deploymentState`, which counts the votes in the block
+  index and remembers its answers. It assumes that the votes give the activation heights of
+  CSV and SegWit, and that the runtime's maps meet
+  [`StateLibrary`](../BtcLean/Impl/ISA/RV64/Chain/Go/StateLibrary.lean).
+  On x86-64,
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/X86/Chain/BtcdBlockContextVotes.lean) proves the
+  same from the code of `deploymentState` and `thresholdState`. It assumes what
+  `thresholdStateTransition` returns
+  ([`ThresholdStep`](../BtcLean/Impl/ISA/X86/Chain/ThresholdStep.lean)), that the runtime's
+  maps meet [`StateLibrary`](../BtcLean/Impl/ISA/X86/Chain/Go/StateLibrary.lean), and the
+  contracts for the logger and for slices. Simple functions meet the assumption
+  ([`thresholdStep_serves`](../BtcLean/Impl/ISA/X86/Chain/Model/ThresholdStep.lean)) and the
+  contract for the maps
+  ([`stateLibrary`](../BtcLean/Impl/ISA/X86/Chain/Model/StateMaps.lean)). A proof that all
+  conditions of `leads_contextVotes` hold in one memory is open
+  ([issue #72](https://github.com/Roasbeef/btclean/issues/72)).
 
 These theorems show that the conditions of each function can hold at once:
 
@@ -588,7 +614,12 @@ These theorems show that the conditions of each function can hold at once:
 * `runs_checkWitness` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsCheckWitness.lean)
   and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsCheckWitness.lean),
 * `runs_blockContext` for [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsBlockContext.lean)
-  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockContext.lean).
+  and [x86-64](../BtcLean/Impl/ISA/X86/Chain/Model/RunsBlockContext.lean),
+* `runs_deploymentStates` for
+  [RV64](../BtcLean/Impl/ISA/RV64/Chain/Model/RunsVotes.lean). It runs `deploymentState` on a
+  chain with one block, for any six soft forks. The run for `leads_contextVotes`, which has the
+  block and the soft forks in one memory, is open
+  ([issue #72](https://github.com/Roasbeef/btclean/issues/72)).
 
 ### Connecting a block (M3)
 
@@ -703,9 +734,13 @@ of them as a condition or prove that it changes no verdict.
   [`blockPasses_iff`](../BtcLean/Impl/ISA/RV64/Chain/BlockPasses.lean) assumes that
   a block before this height has no witness.
 * btcd reads the state of the deployments CSV and SegWit from the version bits of
-  the chain. The rule has fixed heights. `deploymentState` is a contract,
-  [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), which says that
-  both agree.
+  the chain. The rule has fixed heights. The theorems about `checkBlockContext` assume
+  that both agree: [`leads_blockContext`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContext.lean)
+  by the contract [`Deployment`](../BtcLean/Impl/ISA/RV64/Chain/Go/Deployment.lean), and
+  [`leads_contextVotes`](../BtcLean/Impl/ISA/RV64/Chain/BtcdBlockContextVotes.lean) by two
+  premises about the states that
+  [`SoftFork.state`](../BtcLean/Impl/ISA/BlockRules/SoftFork.lean) finds in the votes. The
+  theorem of the same name for x86-64 has the same two premises.
 * The pinned btcd can accept a block in which a transaction spends an output of a
   later transaction (finding 47 in
   [the btcd findings](../Verification/Btcd/findings.md)). The theorem about the
@@ -828,6 +863,11 @@ that the code relies on, even one that no caller would break: which ranges are
 apart, how long a slice may be, and whether a result is new. `Ready` has the
 conditions that all functions share. `Unseen` describes a result that is either
 new or in a constant table, such as the one of `convT64`.
+
+A contract can also be too weak. On x86-64 the contract of `wbMove` lets it
+write above its return address, where btcd keeps a block header during the call.
+[`QuietMove`](../BtcLean/Impl/ISA/X86/Chain/Go/QuietMove.lean) states that it
+writes nothing there, as its code in the binary shows.
 
 ### The contracts can hold together
 

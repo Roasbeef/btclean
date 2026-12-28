@@ -120,7 +120,7 @@ private theorem leads_limit (rt : Runtime G) (big : BigLibrary G) (math : BigAri
   have shown₃ : Shown (reads G.p) _ _ := table.shown
   have own₃ := table.own
   obtain ⟨d₁, len₁, cap₁, limit⟩ := table.limit
-  generalize ptr₁ : readLE S.start (q + 80#64) 8 = c at limit
+  generalize ptr₁ : readLE S.start (q + 104#64) 8 = c at limit
   have shown₄ : Shown (reads G.p) _ _ := limit.shown
   have own₄ := limit.own
   have words₄ : Shown (reads G.p) _ _ := limit.words

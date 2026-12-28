@@ -36,23 +36,25 @@ theorem loaded_word {n : Nat} (small : n < 2 ^ 32) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- One turn of the loop. The node in X7 has the header `z`. X5 has the number `x` of blocks
-before, and X6 the number `c` of their votes. -/
+/-- One turn of the loop. The node in X11 has the header `z`. X6 has the number `x` of blocks
+before, and X7 the number `c` of their votes. -/
 private theorem leads_stepVote {x c : Nat} {z : BlockHeader} {rest : List BlockHeader}
     {q : Nat → Word} {heap : Memory} (libs : StepLibs G S V t o g g')
     (call : StepCall G S V T f n F d b i period threshold h y l r m)
     (ready : Ready G S r m [(r 2 + 8#64, 40), (i + 40#64, 4)] [(r 13, 16)]
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96) (36 * G.fee + 352))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
-    (at_ : x < period) (few : c ≤ x) (nodes : ChainAt G S (q 7) (z :: rest))
-    (run : StepRun G S d b i r q m heap k) (at5 : q 5 = BitVec.ofNat 64 x)
-    (at6 : q 6 = BitVec.ofNat 64 c)
+    (at_ : x < period) (few : c ≤ x) (nodes : ChainAt G S (q 11) (z :: rest))
+    (run : StepRun G S d b i r q m heap k) (at6 : q 6 = BitVec.ofNat 64 x)
+    (at7 : q 7 = BitVec.ofNat 64 c) (at12 : q 12 = 0x5ef650#64) (at13 : q 13 = r 13)
+    (at14 : q 14 = BitVec.ofNat 64 period)
     (size : readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period) :
-    Leads G.p G.lib ⟨0x2f18ec#64, q, heap⟩ fun t => t.pc = 0x2f18ec#64 ∧
-      StepRun G S d b i r t.regs m t.mem k ∧ t.regs 5 = BitVec.ofNat 64 (x + 1) ∧
-      t.regs 6 = BitVec.ofNat 64
+    Leads G.p G.lib ⟨0x2f1850#64, q, heap⟩ fun t => t.pc = 0x2f1850#64 ∧
+      StepRun G S d b i r t.regs m t.mem k ∧ t.regs 6 = BitVec.ofNat 64 (x + 1) ∧
+      t.regs 7 = BitVec.ofNat 64
         (c + if (F.checker period threshold).condition z = true then 1 else 0) ∧
-      t.regs 7 = readLE S.start (q 7) 8 ∧
+      t.regs 11 = readLE S.start (q 11) 8 ∧ t.regs 12 = 0x5ef650#64 ∧ t.regs 13 = r 13 ∧
+      t.regs 14 = BitVec.ofNat 64 period ∧
       readLE t.mem (r 2 + 40#64) 4 = BitVec.ofNat 64 period := by
   obtain ⟨libs, bulk, logs, debug, -⟩ := libs
   obtain ⟨site, fork, window, -, -, -, -, -, ask, -, -⟩ := call
@@ -72,35 +74,37 @@ private theorem leads_stepVote {x c : Nat} {z : BlockHeader} {rest : List BlockH
     ((count_le (by omega) (by omega)).not.mpr (by omega))]
   go_run
   go_call leads_signals (period := period) (threshold := threshold) votes (fork := fork)
-    (node := nodes.1) with q₁ heap ⟨answer, fine⟩
+    (node := by exact nodes.1) with q₁ heap ⟨answer, fine⟩
   · exact ask.same (by region)
   replace ask := ask.same (m' := heap) (by region)
   replace free := free_same (m' := heap) free (by region)
-  replace size : readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period :=
+  have size' : readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period :=
     (Same.read (r := (r 2 + 40#64, 4)) (by region) .refl).trans size
   by_cases vote : (F.checker period threshold).condition z = true
   · rw [ite_eq_left vote] at answer ⊢
-    go_run 836
-    refine .done ⟨rfl, ?_, ?_, ?_, ?_, size⟩ <;> dsimp only
+    go_run 680
+    refine .done ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, size'⟩ <;> dsimp only
     · step_close
     · simp only [↓readPut]
       rw [height_signed (by omega), BitVec.ofNat_add]
     · simp only [↓readPut]
       rw [loaded_word (by omega), BitVec.ofNat_add]
-    · simp only [↓readPut]
+    all_goals simp only [↓readPut, readMemory, size]
+    all_goals exact height_signed (by omega)
   · rw [ite_eq_right vote] at answer ⊢
-    go_run 836
-    refine .done ⟨rfl, ?_, ?_, ?_, ?_, size⟩ <;> dsimp only
+    go_run 680
+    refine .done ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, size'⟩ <;> dsimp only
     · step_close
     · simp only [↓readPut]
       rw [height_signed (by omega), BitVec.ofNat_add]
     · simp only [↓readPut]
       exact loaded_word (by omega)
-    · simp only [↓readPut]
+    all_goals simp only [↓readPut, readMemory, size]
+    all_goals exact height_signed (by omega)
 
 set_option maxRecDepth 65536 in
-/-- The loop has `j` blocks left. The node in X7 is the last one of them. X5 has the number of
-blocks before, and X6 the number of their votes. -/
+/-- The loop has `j` blocks left. The node in X11 is the last one of them. X6 has the number of
+blocks before, and X7 the number of their votes. -/
 theorem leads_stepCount (libs : StepLibs G S V t o g g')
     (call : StepCall G S V T f n F d b i period threshold h y l r m)
     (ready : Ready G S r m [(r 2 + 8#64, 40), (i + 40#64, 4)] [(r 13, 16)]
@@ -109,39 +113,42 @@ theorem leads_stepCount (libs : StepLibs G S V t o g g')
     (next : ∀ q heap c, StepRun G S d b i r q m heap k → c ≤ period →
       c = (F.checker period threshold).signalCount (h :: y :: l) →
       readLE heap (r 2 + 18446744073709551584#64) 4 = BitVec.ofNat 64 c →
-      Leads G.p G.lib ⟨0x2f1936#64, q, heap⟩ post) :
+      q 12 = 0x5ef650#64 → q 13 = r 13 →
+      Leads G.p G.lib ⟨0x2f1896#64, q, heap⟩ post) :
     ∀ (j x c : Nat) (rest : List BlockHeader) (q : Nat → Word) (heap : Memory),
-      x + j = period → ChainAt G S (q 7) rest → j ≤ rest.length → c ≤ x →
+      x + j = period → ChainAt G S (q 11) rest → j ≤ rest.length → c ≤ x →
       c + (rest.take j).countP (F.checker period threshold).condition =
         (F.checker period threshold).signalCount (h :: y :: l) →
-      StepRun G S d b i r q m heap k → q 5 = BitVec.ofNat 64 x → q 6 = BitVec.ofNat 64 c →
+      StepRun G S d b i r q m heap k → q 6 = BitVec.ofNat 64 x → q 7 = BitVec.ofNat 64 c →
+      q 12 = 0x5ef650#64 → q 13 = r 13 → q 14 = BitVec.ofNat 64 period →
       readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period →
-      Leads G.p G.lib ⟨0x2f18ec#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f1850#64, q, heap⟩ post := by
   intro j
   induction j with
   | zero =>
-    intro x c rest q heap at_ nodes enough few total run at5 at6 size
+    intro x c rest q heap at_ nodes enough few total run at6 at7 at12 at13 at14 size
     have small := call.window.small.1
     step_open run
     go_run
     rw [height_signed (by omega), height_signed (by omega), ite_eq_left
       ((count_le (by omega) (by omega)).mpr (by omega))]
     rw [List.take_zero, List.countP_nil, Nat.add_zero] at total
-    refine next _ _ c ?_ (by omega) total ?_
+    refine next _ _ c ?_ (by omega) total ?_ ?_ ?_
     · step_close
     · simp only [readMemory]
       exact stored_word (by omega)
+    all_goals simp only [↓readPut, at12, at13]
   | succ j ih =>
-    intro x c rest q heap at_ nodes enough few total run at5 at6 size
+    intro x c rest q heap at_ nodes enough few total run at6 at7 at12 at13 at14 size
     cases rest with
     | nil => simp at enough
     | cons z rest =>
-    refine (leads_stepVote libs call ready spill (by omega) few nodes run at5 at6 size).bind
-      fun ⟨pc, q, heap⟩ ⟨at_, run, at5, at6, at7, size⟩ => ?_
-    dsimp only at at_ run at5 at6 at7 size
+    refine (leads_stepVote libs call ready spill (by omega) few nodes run at6 at7 at12 at13 at14
+      size).bind fun ⟨pc, q, heap⟩ ⟨at_, run, at6, at7, at11, at12, at13, at14, size⟩ => ?_
+    dsimp only at at_ run at6 at7 at11 at12 at13 at14 size
     subst at_
-    refine ih _ _ rest q heap (by omega) (by rw [at7]; exact nodes.2.1) (by simpa using enough)
-      ?_ ?_ run at5 at6 size
+    refine ih _ _ rest q heap (by omega) (by rw [at11]; exact nodes.2.1) (by simpa using enough)
+      ?_ ?_ run at6 at7 at12 at13 at14 size
     · split <;> omega
     · rw [← total, List.take_succ_cons, List.countP_cons]
       omega

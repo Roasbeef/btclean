@@ -7,7 +7,9 @@ import BtcLean.Consensus.VersionBits.Deployment
   deployment are active. The function `thresholdStateTransition` is close to that
   of Bitcoin Core v28.0. They differ for a deployment that is not "speedy", which
   means that it has no threshold of its own and no lowest height for its start.
-  For such a deployment btcd looks at the timeout before it counts, as BIP 9 says.
+  Before the vote, btcd lets such a deployment fail at its timeout, as BIP 9 says.
+  Once the vote has started, both count the last period before they look at the
+  timeout.
 
   Checked claims:
   * `deploymentPeriod_speedy`: for a speedy deployment btcd has the states of Core.
@@ -37,9 +39,8 @@ def deploymentStep (c : ThresholdChecker) (speedy : Bool) (state : ThresholdStat
     else if c.beginTime ≤ (medianTimePast parent : Int) then .started
     else .defined
   | .started =>
-    if speedy = false ∧ c.endTime ≤ (medianTimePast parent : Int) then .failed
-    else if c.threshold ≤ c.signalCount parent then .lockedIn
-    else if speedy = true ∧ c.endTime ≤ (medianTimePast parent : Int) then .failed
+    if c.threshold ≤ c.signalCount parent then .lockedIn
+    else if c.endTime ≤ (medianTimePast parent : Int) then .failed
     else .started
   | .lockedIn => if c.minActivationHeight ≤ next then .active else .lockedIn
   | .active => .active

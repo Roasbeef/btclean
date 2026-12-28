@@ -46,14 +46,14 @@ theorem leads_stepJudge {q : Nat → Word} {heap : Memory} {c : Nat}
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
     (run : StepRun G S d b i r q m heap (18 * G.fee + 176)) (few : c ≤ period)
     (count : c = (F.checker period threshold).signalCount (h :: y :: l))
-    (slot : readLE heap (r 2 + 18446744073709551584#64) 4 = BitVec.ofNat 64 c) :
-    Leads G.p G.lib ⟨0x2f1936#64, q, heap⟩
+    (slot : readLE heap (r 2 + 18446744073709551584#64) 4 = BitVec.ofNat 64 c)
+    (at12 : q 12 = 0x5ef650#64) (at13 : q 13 = r 13) :
+    Leads G.p G.lib ⟨0x2f1896#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (if (F.checker period threshold).threshold ≤
               (F.checker period threshold).signalCount (h :: y :: l) then .lockedIn
-            else if F.speedy = true ∧
-              (F.checker period threshold).endTime ≤ (medianTimePast (h :: y :: l) : Int) then
+            else if (F.checker period threshold).endTime ≤ (medianTimePast (h :: y :: l) : Int) then
               .failed else .started)) ∧ q 11 = 0#64 ∧ readLE heap (i + 40#64) 4 = 0#64) := by
   have libs' := libs
   have call' := call

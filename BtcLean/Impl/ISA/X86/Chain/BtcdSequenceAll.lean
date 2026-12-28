@@ -13,8 +13,8 @@ namespace BtcLean.Impl.ISA.X86.Chain
 
 open BtcLean.Consensus
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins ChainAt CoinMapView Fresh Given Separate
-  same_trans)
+open BtcLean.Impl.ISA.RV64.Go (Able BlockCoins ChainAt CoinMapView DeploymentView Fresh Given
+  Separate same_trans)
 open BtcLean.Impl.ISA.RV64.Chain (SequenceLockAt)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide Go BlockRules
@@ -22,7 +22,8 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {V : CoinMapView} {D : DeploymentView} {r : Nat → Word}
   {m : Memory} {hs ds : List (Word × Nat)} {n i depth : Nat} {p : Word} {bs : List Word}
   {txs : List Tx} {tx : Tx} {t : CoinTable} {h : BlockHeader} {l : List BlockHeader}
-  {active : Word → List BlockHeader → Prop} [Decidable (active 2#64 l)]
+  {seen : List BlockHeader → Prop} {active : Word → List BlockHeader → Prop}
+  [Decidable (active 2#64 l)]
   {g : Flags} {fs : Word}
 
 /-- The function takes at most this much from the heap. -/
@@ -41,7 +42,7 @@ set_option maxRecDepth 65536 in
 /-- The chain is at RAX, the block at RBX, the transaction at RCX, and the view at RDI. RSI is
 false, because the transaction is in a block. -/
 theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : SequenceInputs G S)
-    (states : DeploymentStates G S D (r 0) active) (code : SequenceCode G m)
+    (states : DeploymentStates G S D (r 0) seen active) (here : seen l) (code : SequenceCode G m)
     (ready : Ready G S r m [(r 4 + 8#64, 40)] ([(r 7, 8)] ++ (hs ++ ds)) (depth + 232)
       (lockCost G D tx))
     (deep : D.deep ≤ depth) (deep' : G.deep + 72 ≤ depth)
@@ -84,8 +85,8 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   xgo_run
   obtain ⟨coinPool, statePool⟩ := pool.split
   refine leads_askDeployment (ds := ds) (ks := hs) (hl := l) states now statePool coinPool far
-    (states.same holds fun s mem => bytes s (List.mem_append_right _ mem)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
+    (states.same holds fun s mem => bytes s (List.mem_append_right _ mem)) ?_ ?_ here ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?rest
   case rest =>
     xgo_next q last ⟨coinPool, same, ⟨ds', holds', statePool, far', more'⟩, error, on⟩
     have off : Away (v 0, 16) [(r 4 + 18446744073709551384#64, 232), (r 4 + 8#64, 40),

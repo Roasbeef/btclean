@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptParent
+import BtcLean.Impl.ISA.RV64.Chain.BtcdFindNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdInitNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdMedianTime
 import BtcLean.Impl.ISA.RV64.Chain.Go.Frozen

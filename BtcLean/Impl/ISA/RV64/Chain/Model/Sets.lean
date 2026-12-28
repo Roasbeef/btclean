@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.SetLibrary
+import BtcLean.Impl.ISA.RV64.Chain.Go.StateLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Model.Take
 
 /-!
@@ -131,6 +132,13 @@ theorem setType_ne {g : Nat} (type : (t, k, g) ∈ setTypes) : t ≠ 0x4ec3a0#64
   · decide
   · cases type
 
+/-- No set has the type of the maps with soft fork states. -/
+theorem setType_ne_states {g : Nat} (type : (t, k, g) ∈ setTypes) : t ≠ statesType := by
+  rcases type with _ | ⟨_, _ | ⟨_, type⟩⟩
+  · decide
+  · decide
+  · cases type
+
 /-- A set in memory has one meaning. -/
 theorem has_iff {s : State} (map : sets.holds (s.regs 10) s.mem (s.regs 11) ms K c) :
     Has s ↔ keyAt s.mem (s.regs 12) (keySize (s.regs 10)) ∈ K := by
@@ -167,11 +175,12 @@ theorem link_bytes {key : Word} (room : 8 * ((16 + k + 7) / 8) ≤ heap.room m)
     exact (take_grows (sp := x) (rs := []) room).kept x ⟨live, plain, .inr le_rfl⟩ fun _ mem =>
       by cases mem
 
-/-- The simple library meets the contracts for sets. The same address also serves
-the map of the block index, which has another type. -/
+/-- The simple library meets the contracts for sets. The same addresses also serve
+the maps of the block index and of the soft fork states, which have other types. -/
 theorem setLibrary (find : ∀ s : State, (∃ k g, (s.regs 10, k, g) ∈ setTypes) →
       serve 0x1d648#64 s = findKey s)
-    (add : ∀ s : State, s.regs 10 ≠ 0x4ec3a0#64 → serve 0x1d8c8#64 s = addKey s) :
+    (add : ∀ s : State, s.regs 10 ≠ 0x4ec3a0#64 → s.regs 10 ≠ statesType →
+      serve 0x1d8c8#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
   bound := by
@@ -205,7 +214,7 @@ theorem setLibrary (find : ∀ s : State, (∃ k g, (s.regs 10, k, g) ∈ setTyp
     simp only [ite_true, this]
   insert S r m k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
-    have add := add ⟨0x1d8c8#64, r, m⟩ (setType_ne type)
+    have add := add ⟨0x1d8c8#64, r, m⟩ (setType_ne type) (setType_ne_states type)
     have known := has_iff (s := ⟨0x1d8c8#64, r, m⟩) map
     dsimp only at known
     rw [size] at known

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.Chain.Model.MessageLibrary
 import BtcLean.Impl.ISA.X86.Chain.Model.Sets
 import BtcLean.Impl.ISA.X86.Chain.Model.SliceCopy
 import BtcLean.Impl.ISA.X86.Chain.Model.Sorting
+import BtcLean.Impl.ISA.X86.Chain.Model.StateMaps
 import BtcLean.Impl.ISA.X86.Chain.Model.TokenLibrary
 
 /-!
@@ -19,19 +20,25 @@ import BtcLean.Impl.ISA.X86.Chain.Model.TokenLibrary
   Checked claims:
   * `exists_library`: one program meets the contracts of the runtime, of
     `math/big`, of the hash functions, of the small functions, of the sets, of the
-    block index, of the script tokenizer and of the functions that sort at the same
-    time.
+    block index, of the script tokenizer, of the functions that sort at the same time
+    and of the maps with soft fork states.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Chain.Model
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Impl.ISA.RV64.Go (Given IndexView SetView)
+open BtcLean.Impl.ISA.RV64.Go (Given IndexView SetView StateView)
 open Go Wide
 
-/-- `mapassign` serves the map of the block index and the sets. The type of the map
-says which one it is. -/
-noncomputable def assign (s : State) : State := if s.regs 0 = nodesType then addIn s else addKey s
+/-- `mapassign` serves the map of the block index, the maps with states and the sets. The
+type of the map says which one it is. -/
+noncomputable def assign (s : State) : State :=
+  if s.regs 0 = nodesType then addIn s else
+    if s.regs 0 = statesType then addState s else addKey s
+
+/-- `mapaccess2` serves the maps with states and the sets. -/
+noncomputable def access2 (s : State) : State :=
+  if s.regs 0 = statesType then findState s else findKey s
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
@@ -46,7 +53,7 @@ noncomputable def table : List (Word × (State → State)) :=
     (0x5d96a0#64, sortWords), (0x780480#64, silent), (0x7805c0#64, silent),
     (0x410e80#64, findIn), (0x411440#64, assign), (0x412a00#64, markIn), (0x486940#64, smallMap),
     (0x422680#64, startIn), (0x4226e0#64, nextIn), (0x486f40#64, copySlice),
-    (0x835540#64, nothing), (0x411140#64, findKey), (0x46df80#64, print),
+    (0x835540#64, nothing), (0x411140#64, access2), (0x46df80#64, print),
     (0x753ca0#64, sliceHash), (0x48b260#64, grow), (0x5876e0#64, digest),
     (deploymentBase, deployed)]
 
@@ -76,9 +83,27 @@ theorem simple_blockLibrary : BlockLibrary simple := blockLibrary rfl rfl
 theorem simple_indexLibrary : IndexLibrary simple indexMaps :=
   indexLibrary rfl (fun _ type => ite_eq_left type) rfl rfl rfl rfl
 
+/-- No set has the type of the maps with states or of the map of the block index. -/
+private theorem set_other {s : State} (set_ : ∃ k g, (s.regs 0, k, g) ∈ setTypes) :
+    s.regs 0 ≠ nodesType ∧ s.regs 0 ≠ statesType := by
+  obtain ⟨k, g, type⟩ := set_
+  refine ⟨setType_ne type, fun same => ?_⟩
+  rw [same] at type
+  rcases type with _ | ⟨_, _ | ⟨_, type⟩⟩
+  cases type
+
 /-- It meets the contracts for sets. -/
 theorem simple_setLibrary : SetLibrary simple sets :=
-  setLibrary rfl fun _ other => ite_eq_right other
+  setLibrary (fun _ set_ => ite_eq_right (set_other set_).2) fun _ set_ =>
+    (ite_eq_right (set_other set_).1).trans (ite_eq_right (set_other set_).2)
+
+/-- It meets the contracts for the maps with states. -/
+theorem simple_stateLibrary : StateLibrary simple stateMaps :=
+  stateLibrary (fun _ type => ite_eq_left type) fun s type => by
+    have other : s.regs 0 ≠ nodesType := by
+      rw [type]
+      decide
+    exact (ite_eq_right other).trans (ite_eq_left type)
 
 /-- It meets the contracts that the merkle root needs. -/
 theorem simple_messageLibrary : MessageLibrary simple := messageLibrary rfl rfl rfl
@@ -100,13 +125,13 @@ theorem simple_sliceCopy : SliceCopy simple := sliceCopy rfl
 theorem simple_sortLibrary : SortLibrary simple := sortLibrary rfl rfl
 
 /-- One program meets all contracts. -/
-theorem exists_library : ∃ (G : Program) (V : IndexView) (W : SetView),
+theorem exists_library : ∃ (G : Program) (V : IndexView) (W : SetView) (M : StateView),
     Runtime G ∧ BigLibrary G ∧ BigArithmetic G ∧ HashLibrary G ∧ BlockLibrary G ∧
       SortLibrary G ∧ IndexLibrary G V ∧ SliceCopy G ∧ SetLibrary G W ∧ MessageLibrary G ∧
-      TokenLibrary G ∧ DigestLibrary G :=
-  ⟨simple, indexMaps, sets, simple_runtime, simple_bigLibrary, simple_bigArithmetic,
+      TokenLibrary G ∧ DigestLibrary G ∧ StateLibrary G M :=
+  ⟨simple, indexMaps, sets, stateMaps, simple_runtime, simple_bigLibrary, simple_bigArithmetic,
     simple_hashLibrary, simple_blockLibrary, simple_sortLibrary, simple_indexLibrary,
     simple_sliceCopy, simple_setLibrary, simple_messageLibrary, simple_tokenLibrary,
-    simple_digestLibrary⟩
+    simple_digestLibrary, simple_stateLibrary⟩
 
 end BtcLean.Impl.ISA.X86.Chain.Model

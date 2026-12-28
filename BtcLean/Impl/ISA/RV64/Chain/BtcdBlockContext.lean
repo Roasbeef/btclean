@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextStates
 
   Checked claims:
   * `leads_blockContext`: the function returns an answer that `BlockContextOutcome` allows. The
-    rules behind the header are `BodyContext`, and `bodyContext_iff` connects them with the
-    consensus model.
+    rules behind the header are `ContextRules`: `BodyContext` without the flag, and
+    `bodyContext_iff` connects it with the consensus model.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -34,8 +34,8 @@ def contextCost (G : Program) (txs : List Tx) : Nat :=
   50 * G.fee + 1264 + (4 * G.fee + 176 + (contextBodyCost G txs + 0))
 
 /-- checkBlockContext gets the chain, a block, the last block of the chain and the flags. The
-first transaction is a coinbase. Bit 0 of the flags skips most of the rules. No input lies at
-the address zero. -/
+first transaction is a coinbase. Bit 0 of the flags skips the rules about lock times and the
+coinbase. No input lies at the address zero. The network has no signet challenge. -/
 theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCode G m)
     (logger : Logger G S 0xa87720#64 t o f)
     (state : Deployment G S (r 10) (r 12) 2#64 (csv ≤ l.length + 1))
@@ -48,7 +48,7 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
     (size : b.size < 2 ^ 31) (caches : List.Forall₂ (Caches G m hs) bs b.txs.val) {tx : Tx}
     {rest : List Tx} (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) (null : ¬S.I 0#64)
     (chain : CtxAt G S nodeTable (r 12) (h' :: l)) (flags : r 13 &&& 1#64 = flagWord fast)
-    (net : NetworkAt G S (r 10) P.pow)
+    (net : NetworkAt G S (r 10) P.pow) (unsigned : Unsigned G S (r 10))
     (versions : VersionsAt S (readLE S.start (r 10 + 48#64) 8) P.version)
     (checks : Checkpoints G S (r 10) w₁ w₂ good last) (word : readLE m (r 10 + 240#64) 8 = w₁)
     (word' : readLE m (r 10 + 248#64) 8 = w₂) (some : 0 < P.pow.powLimit)
@@ -60,8 +60,8 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
         ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) (contextCost G b.txs.val)
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
-              (good (l.length + 1) b.header.hash) last) fast
-            (BodyContext b (l.length + 1)
+              (good (l.length + 1) b.header.hash) last)
+            (ContextRules fast b (l.length + 1)
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G m hs bs b.txs.val new heap) (q 10)) := by
@@ -76,7 +76,7 @@ theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCod
   rw [depth, ← List.append_nil hs] at ready
   have call := leads_contextStates libs code logger state.on state'.on ready args box at_bs size
     caches rfl (fun _ mem => (nomatch mem)) (fun _ mem => (nomatch mem)) txs base null chain flags
-    net versions checks word word' some bounds valid fixed
+    net unsigned versions checks word word' some bounds valid fixed
   rw [List.append_nil] at call
   exact call.mono fun s back => back.imp fun _ _ out => out.1
 

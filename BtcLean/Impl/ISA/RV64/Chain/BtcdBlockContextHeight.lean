@@ -25,7 +25,7 @@ variable {G : Program} {S : Given} {D : DeploymentView} {old : List (Word × Nat
   {p : PowParams} {v : HeaderVersionParams}
 
 set_option maxRecDepth 65536 in
-/-- The version of the block is high enough. The function goes on at `0x2fb586` if the
+/-- The version of the block is high enough. The function goes on at `0x2fb58c` if the
 coinbase starts with the height or if it need not. -/
 theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockContextLibs G S)
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.r 11) b)
@@ -42,8 +42,8 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
         (ContextRefused G D old c) s → post s)
     (good : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
       ∀ q heap, BlockContextState G S D old c more e q heap → q 10 = c.r 10 →
-      Leads G.p G.lib ⟨0x2fb586#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2fb542#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2fb58c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fb548#64, r, m⟩ post := by
   have cheap := st.cheaper (e' := e) (by omega)
   obtain ⟨now, stock, ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
@@ -71,7 +71,7 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
   rw [value]
   by_cases low_ : b.header.signedVersion < 2
   · rw [ite_eq_left low_]
-    go_run 414
+    go_run 420
     exact good (fun at_ => absurd (new at_) (not_le.mpr low_)) _ _ (by context_state) (by tx_fact)
   rw [ite_eq_right low_]
   go_run
@@ -95,7 +95,7 @@ theorem leads_contextHeight {post : Btcd.RiscV.State → Prop} (libs : BlockCont
   go_run
   by_cases fits : coinbaseHeightPrefix height <+: first.input.scriptSig.code.val
   · rw [verdict.1 fits, ite_eq_left rfl]
-    go_run 414
+    go_run 420
     exact good fits _ _ (by context_state) (by tx_fact)
   rw [ite_eq_right (by rw [verdict.2 fits]; decide)]
   go_run

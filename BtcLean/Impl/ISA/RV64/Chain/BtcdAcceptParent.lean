@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdIndexRV64
 import BtcLean.Impl.ISA.RV64.Chain.AcceptPhase
 import BtcLean.Impl.ISA.RV64.Chain.BtcdAcceptErrors
+import BtcLean.Impl.ISA.RV64.Chain.BtcdFindNode
 import BtcLean.Impl.ISA.RV64.Chain.BtcdIndexRead
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.HeaderSite
@@ -13,7 +14,6 @@ import Std.Tactic.BVDecide
   # The parent of a new header in maybeAcceptBlockHeader of btcd on RV64
 
   Checked claims:
-  * `leads_btcdFindNode`: `LookupNode` returns the node of a hash.
   * `leads_askParent`: the function returns an error if the parent of the
     header is unknown or invalid. Otherwise it goes on.
 -/
@@ -35,19 +35,6 @@ private theorem low_half (x : Word) :
 private theorem low_byte (x : Word) :
     BitVec.setWidth 64 (BitVec.setWidth 8 (x >>> 0)) = x &&& 0xff#64 := by
   bv_decide
-
-/-- `LookupNode` returns the node of a hash. -/
-theorem leads_btcdFindNode (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexRV64.image m)
-    (ready : Ready G S r m [(r 2 + 8#64, 16), (r 10 + 40#64, 4)] [(r 11, 32)] (G.deep + 48) 0)
-    (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
-    (lock : Owned G.p.readable G.p.writable 4 (r 10 + 40#64, 4))
-    (free : readLE m (r 10 + 40#64) 4 = 0#64) (index : IndexAt G V S (r 10) f n)
-    (key : Shown G.p.readable 1 (r 11, 32)) (bytes : Symbolic.Bytes m (r 11) H.bytes) :
-    Leads G.p G.lib ⟨btcdRV64IndexLookupBase, r, m⟩
-      (Returned G ⟨btcdRV64IndexLookupBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 40#64, 4)] 0
-        fun q heap => q 10 = f (hashKey H) ∧ readLE heap (r 10 + 40#64) 4 = 0#64) := by
-  rw [← hashKey_at bytes]
-  exact leads_indexLookup lib code ready spill lock free index key
 
 set_option maxRecDepth 65536 in
 /-- The first stretch of the function looks up the parent. -/

@@ -23,10 +23,11 @@ The pin is btcd `45552f56` with Go 1.26.12.
 `Model/RunsContext.lean` and `Model/RunsHeaderChoice.lean` show that the conditions of the
 header theorems can hold. The other theorems have no such model on the new pin yet.
 
-`leads_connectBest` and `leads_blockAccept` have the premise `connects`: if the chain of the new block has more work than
-the best one, then `checkConnectBlock` accepts all of its blocks. If it refuses one, then btcd
-now calls `resetBestHeaderIfInvalid`, which has no proof. `leads_bestCheck` in
-`BtcdConnectCheck.lean` goes up to this call for a block on top of the best chain.
+`leads_connectBest` and `leads_blockAccept` have the premise `connects`: if the chain of the new
+block has more work than the best one, then `checkConnectBlock` accepts all of its blocks. If it
+refuses one, then btcd now calls `resetBestHeaderIfInvalid`, which has no proof.
+`leads_bestCheck` in `BtcdConnectCheck.lean` goes up to this call for a block on top of the best
+chain.
 
 ## Proved on the old pin only
 
@@ -63,10 +64,7 @@ What changed in btcd:
 1. `ProcessBlock` with the new offsets and the premise `connects`.
 2. `processOrphans` with the new loop.
 3. Join `leads_orphans` into `leads_processBlock`, with a model.
-4. Merge `wip/project-thread-r1lk21`. It conflicts in `Model/CoinProgram`, `Model/Images`,
-   `Model/Library`, `Model/Logging`, `Model/Sets` and `docs/block-validation.md`: both sides
-   added constants to the same model. Its commit `47e0cedc7` is already here.
-5. Prove `resetBestHeaderIfInvalid` itself.
+4. Prove `resetBestHeaderIfInvalid` itself.
 
 To move a proof, compare the function in both binaries instruction by instruction, map the
 old offsets to the new ones, and check three things: the byte ranges in the `*Parts.lean`
@@ -84,7 +82,10 @@ addresses of `hold_meet`, where the two paths of a write barrier meet.
 
 ## Not checked on this branch
 
-A full `lake build` has not run since the move to the new pin. These modules for
-`checkConnectBlock` and the block context don't build here. They belong to other branches:
-`BtcdChecker`, `BtcdJoinFlags`, `BtcdJoinErrors`, `BtcdJoinRules`, `BtcdNeedAdd`,
-`BtcdInputCheck`, `BtcdRepeatNeeded` and `BtcdBlockContextErrors`.
+A full `lake build`, the axiom audit and `lake exe module-audit` have not run since the move to
+the new pin. `wip/project-thread-r1lk21` is merged up to `061eba2af`, with its proof of
+`checkBlockContext`. The handoff of that branch is in its own `HANDOFF.md`.
+
+These modules don't build here and belong to other branches: `BtcdJoinFlags`, `BtcdJoinErrors`,
+`BtcdJoinRules`, `BtcdNeedAdd`, `BtcdInputCheck` and `BtcdRepeatNeeded` for `checkConnectBlock`,
+and `Model/RunsBlockContext`.
