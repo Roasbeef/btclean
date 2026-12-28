@@ -1,0 +1,1598 @@
+error: BtcLean/Impl/ISA/RV64/WireWrapCode.lean:236:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  btcdRV64WriteTxOutBase + 8220640#64
+in the target expression
+  DataAccess p✝.readable (btcdRV64WriteTxOutBase + (70#64 + (8220672 + -102))) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 128) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteTxOutBase + 80#64,
+          regs :=
+            put (put s✝.regs 11 (btcdRV64WriteTxOutBase + 8220742#64)) 11
+              (readLE x✝ (btcdRV64WriteTxOutBase + (70#64 + (8220672 + -102))) 8),
+          mem := store64 x✝ (S✝.sp + 128) 0 }
+        fun u =>
+        ∃ m,
+          Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) m ∧
+            Method.Enters btcdRV64SelectRecvBase (btcdRV64WriteTxOutBase + 90) S✝.sp S✝.g m u ∧
+              u.regs 10 = S✝.sp + word 128 ∧ u.regs 11 = readLE S✝.start btcdRV64BinarySerializer 8
+
+case refine_2.ok.ok.ok.ok
+p✝ : Permissions
+H✝ : GoHeap
+S✝ : Spot
+row✝ tab✝ sink✝ link✝ : Word
+s✝ : State
+h✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+code✝ : Linked p✝ S✝.I S✝.start (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut)
+jump✝ : Linked p✝ S✝.I S✝.start (btcdRV64SelectRecvTrampolineBase, btcdRV64SelectRecvTrampoline)
+run✝ : Method.Runs (btcdRV64WriteTxOutBase + 62) S✝.sp S✝.g s✝
+cell✝ : Span (fun x => p✝.readable x ∧ S✝.I x) btcdRV64BinarySerializer 8
+ex✝ : TextAccess p✝ btcdRV64WriteTxOutBase btcdRV64WriteTxOut.size
+hop✝ : TextAccess p✝ btcdRV64SelectRecvTrampolineBase btcdRV64SelectRecvTrampoline.size
+k✝³ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+text✝³ : Text.Mapped btcdRV64WriteTxOutBase btcdRV64WriteTxOut s✝.mem
+x✝² : Memory
+k✝² : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝²
+text✝² : Text.Mapped btcdRV64WriteTxOutBase btcdRV64WriteTxOut x✝²
+x✝¹ : Memory
+k✝¹ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝¹
+text✝¹ : Text.Mapped btcdRV64WriteTxOutBase btcdRV64WriteTxOut x✝¹
+x✝ : Memory
+k✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝
+text✝ : Text.Mapped btcdRV64WriteTxOutBase btcdRV64WriteTxOut x✝
+⊢ DataAccess p✝.readable (btcdRV64WriteTxOutBase + (70#64 + (8220672 + -102))) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 128) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteTxOutBase + 80#64,
+          regs :=
+            put (put s✝.regs 11 (btcdRV64WriteTxOutBase + 8220742#64)) 11
+              (readLE x✝ (btcdRV64WriteTxOutBase + (70#64 + (8220672 + -102))) 8),
+          mem := store64 x✝ (S✝.sp + 128) 0 }
+        fun u =>
+        ∃ m,
+          Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) m ∧
+            Method.Enters btcdRV64SelectRecvBase (btcdRV64WriteTxOutBase + 90) S✝.sp S✝.g m u ∧
+              u.regs 10 = S✝.sp + word 128 ∧ u.regs 11 = readLE S✝.start btcdRV64BinarySerializer 8
+error: BtcLean/Impl/ISA/RV64/WireWrapCode.lean:241:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  btcdRV64WriteTxOutBase + 8220640#64
+in the target expression
+  DataAccess p✝.readable (btcdRV64WriteTxOutBase + (140#64 + (8220672 + -172))) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 88) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteTxOutBase + 158#64,
+          regs :=
+            put
+              (put
+                (put (put s✝.regs 7 (btcdRV64WriteTxOutBase + 8220812#64)) 7
+                  (readLE s✝.mem (btcdRV64WriteTxOutBase + (140#64 + (8220672 + -172))) 8))
+                8 (btcdRV64WriteTxOutBase + 148#64))
+              8 (btcdRV64WriteTxOutBase + 256#64),
+          mem := store64 s✝.mem (S✝.sp + 88) (btcdRV64WriteTxOutBase + 256#64) }
+        fun u =>
+        Method.Runs (btcdRV64WriteTxOutBase + 178) S✝.sp S✝.g u ∧
+          u.regs 5 = b✝ ∧
+            u.regs 6 = 8 ∧
+              u.regs 16 = 8 ∧
+                Held p✝ H✝ layout S✝ s✝.mem
+                  (armed btcdRV64WriteTxOutDeferBase S✝.sp (readLE S✝.start btcdRV64BinarySerializer 8) b✝ row✝ tab✝
+                    sink✝ link✝)
+                  u.mem
+
+case refine_7.ok
+p✝ : Permissions
+H✝ : GoHeap
+S✝ : Spot
+b✝ row✝ tab✝ sink✝ link✝ : Word
+s✝ : State
+h✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+code✝ : Linked p✝ S✝.I S✝.start (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut)
+run✝ : Method.Runs (btcdRV64WriteTxOutBase + 140) S✝.sp S✝.g s✝
+r5✝ : s✝.regs 5 = b✝
+r6✝ : s✝.regs 6 = 8
+r16✝ : s✝.regs 16 = 8
+cell✝ : Span (fun x => p✝.readable x ∧ S✝.I x) btcdRV64BinarySerializer 8
+ex✝ : TextAccess p✝ btcdRV64WriteTxOutBase btcdRV64WriteTxOut.size
+k✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+text✝ : Text.Mapped btcdRV64WriteTxOutBase btcdRV64WriteTxOut s✝.mem
+chan✝ : readLE s✝.mem btcdRV64BinarySerializer 8 = readLE S✝.start btcdRV64BinarySerializer 8
+⊢ DataAccess p✝.readable (btcdRV64WriteTxOutBase + (140#64 + (8220672 + -172))) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 88) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteTxOutBase + 158#64,
+          regs :=
+            put
+              (put
+                (put (put s✝.regs 7 (btcdRV64WriteTxOutBase + 8220812#64)) 7
+                  (readLE s✝.mem (btcdRV64WriteTxOutBase + (140#64 + (8220672 + -172))) 8))
+                8 (btcdRV64WriteTxOutBase + 148#64))
+              8 (btcdRV64WriteTxOutBase + 256#64),
+          mem := store64 s✝.mem (S✝.sp + 88) (btcdRV64WriteTxOutBase + 256#64) }
+        fun u =>
+        Method.Runs (btcdRV64WriteTxOutBase + 178) S✝.sp S✝.g u ∧
+          u.regs 5 = b✝ ∧
+            u.regs 6 = 8 ∧
+              u.regs 16 = 8 ∧
+                Held p✝ H✝ layout S✝ s✝.mem
+                  (armed btcdRV64WriteTxOutDeferBase S✝.sp (readLE S✝.start btcdRV64BinarySerializer 8) b✝ row✝ tab✝
+                    sink✝ link✝)
+                  u.mem
+error: BtcLean/Impl/ISA/RV64/WireWrapCode.lean:271:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  btcdRV64WriteOutPointBase + (70#64 + (8220672 + 1826))
+in the target expression
+  DataAccess p✝.readable (btcdRV64WriteOutPointBase + 8222568#64) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 128) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteOutPointBase + 80#64,
+          regs :=
+            put (put s✝.regs 11 (btcdRV64WriteOutPointBase + 8220742#64)) 11
+              (readLE x✝ (btcdRV64WriteOutPointBase + 8222568#64) 8),
+          mem := store64 x✝ (S✝.sp + 128) 0 }
+        fun u =>
+        ∃ m,
+          Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) m ∧
+            Method.Enters btcdRV64SelectRecvBase (btcdRV64WriteOutPointBase + 90) S✝.sp S✝.g m u ∧
+              u.regs 10 = S✝.sp + word 128 ∧ u.regs 11 = readLE S✝.start btcdRV64BinarySerializer 8
+
+case refine_2.ok.ok.ok.ok
+p✝ : Permissions
+H✝ : GoHeap
+S✝ : Spot
+row✝ tab✝ sink✝ link✝ : Word
+s✝ : State
+h✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+code✝ : Linked p✝ S✝.I S✝.start (btcdRV64WriteOutPointBase, btcdRV64WriteOutPoint)
+jump✝ : Linked p✝ S✝.I S✝.start (btcdRV64SelectRecvTrampolineBase, btcdRV64SelectRecvTrampoline)
+run✝ : Method.Runs (btcdRV64WriteOutPointBase + 62) S✝.sp S✝.g s✝
+cell✝ : Span (fun x => p✝.readable x ∧ S✝.I x) btcdRV64BinarySerializer 8
+ex✝ : TextAccess p✝ btcdRV64WriteOutPointBase btcdRV64WriteOutPoint.size
+hop✝ : TextAccess p✝ btcdRV64SelectRecvTrampolineBase btcdRV64SelectRecvTrampoline.size
+k✝³ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+text✝³ : Text.Mapped btcdRV64WriteOutPointBase btcdRV64WriteOutPoint s✝.mem
+x✝² : Memory
+k✝² : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝²
+text✝² : Text.Mapped btcdRV64WriteOutPointBase btcdRV64WriteOutPoint x✝²
+x✝¹ : Memory
+k✝¹ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝¹
+text✝¹ : Text.Mapped btcdRV64WriteOutPointBase btcdRV64WriteOutPoint x✝¹
+x✝ : Memory
+k✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) x✝
+text✝ : Text.Mapped btcdRV64WriteOutPointBase btcdRV64WriteOutPoint x✝
+⊢ DataAccess p✝.readable (btcdRV64WriteOutPointBase + 8222568#64) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 128) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteOutPointBase + 80#64,
+          regs :=
+            put (put s✝.regs 11 (btcdRV64WriteOutPointBase + 8220742#64)) 11
+              (readLE x✝ (btcdRV64WriteOutPointBase + 8222568#64) 8),
+          mem := store64 x✝ (S✝.sp + 128) 0 }
+        fun u =>
+        ∃ m,
+          Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) m ∧
+            Method.Enters btcdRV64SelectRecvBase (btcdRV64WriteOutPointBase + 90) S✝.sp S✝.g m u ∧
+              u.regs 10 = S✝.sp + word 128 ∧ u.regs 11 = readLE S✝.start btcdRV64BinarySerializer 8
+error: BtcLean/Impl/ISA/RV64/WireWrapCode.lean:276:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  btcdRV64WriteOutPointBase + (140#64 + (8220672 + 1756))
+in the target expression
+  DataAccess p✝.readable (btcdRV64WriteOutPointBase + 8222568#64) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 88) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteOutPointBase + 158#64,
+          regs :=
+            put
+              (put
+                (put (put s✝.regs 7 (btcdRV64WriteOutPointBase + 8220812#64)) 7
+                  (readLE s✝.mem (btcdRV64WriteOutPointBase + 8222568#64) 8))
+                8 (btcdRV64WriteOutPointBase + 148#64))
+              8 (btcdRV64WriteOutPointBase + 256#64),
+          mem := store64 s✝.mem (S✝.sp + 88) (btcdRV64WriteOutPointBase + 256#64) }
+        fun u =>
+        Method.Runs (btcdRV64WriteOutPointBase + 178) S✝.sp S✝.g u ∧
+          u.regs 5 = b✝ ∧
+            u.regs 6 = 8 ∧
+              u.regs 16 = 8 ∧
+                Held p✝ H✝ layout S✝ s✝.mem
+                  (armed btcdRV64WriteOutPointDeferBase S✝.sp (readLE S✝.start btcdRV64BinarySerializer 8) b✝ row✝ tab✝
+                    sink✝ link✝)
+                  u.mem
+
+case refine_7.ok
+p✝ : Permissions
+H✝ : GoHeap
+S✝ : Spot
+b✝ row✝ tab✝ sink✝ link✝ : Word
+s✝ : State
+h✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+code✝ : Linked p✝ S✝.I S✝.start (btcdRV64WriteOutPointBase, btcdRV64WriteOutPoint)
+run✝ : Method.Runs (btcdRV64WriteOutPointBase + 140) S✝.sp S✝.g s✝
+r5✝ : s✝.regs 5 = b✝
+r6✝ : s✝.regs 6 = 8
+r16✝ : s✝.regs 16 = 8
+cell✝ : Span (fun x => p✝.readable x ∧ S✝.I x) btcdRV64BinarySerializer 8
+ex✝ : TextAccess p✝ btcdRV64WriteOutPointBase btcdRV64WriteOutPoint.size
+k✝ : Held p✝ H✝ layout S✝ s✝.mem (saved row✝ tab✝ sink✝ link✝) s✝.mem
+text✝ : Text.Mapped btcdRV64WriteOutPointBase btcdRV64WriteOutPoint s✝.mem
+chan✝ : readLE s✝.mem btcdRV64BinarySerializer 8 = readLE S✝.start btcdRV64BinarySerializer 8
+⊢ DataAccess p✝.readable (btcdRV64WriteOutPointBase + 8222568#64) 8 ∧
+    DataAccess p✝.writable (S✝.sp + 88) 8 ∧
+      CheckedArrives p✝
+        { pc := btcdRV64WriteOutPointBase + 158#64,
+          regs :=
+            put
+              (put
+                (put (put s✝.regs 7 (btcdRV64WriteOutPointBase + 8220812#64)) 7
+                  (readLE s✝.mem (btcdRV64WriteOutPointBase + 8222568#64) 8))
+                8 (btcdRV64WriteOutPointBase + 148#64))
+              8 (btcdRV64WriteOutPointBase + 256#64),
+          mem := store64 s✝.mem (S✝.sp + 88) (btcdRV64WriteOutPointBase + 256#64) }
+        fun u =>
+        Method.Runs (btcdRV64WriteOutPointBase + 178) S✝.sp S✝.g u ∧
+          u.regs 5 = b✝ ∧
+            u.regs 6 = 8 ∧
+              u.regs 16 = 8 ∧
+                Held p✝ H✝ layout S✝ s✝.mem
+                  (armed btcdRV64WriteOutPointDeferBase S✝.sp (readLE S✝.start btcdRV64BinarySerializer 8) b✝ row✝ tab✝
+                    sink✝ link✝)
+                  u.mem
+error: BtcLean/Impl/ISA/RV64/WireSize.lean:199:8: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + 4681432#64
+in the target expression
+  DataAccess p.readable (here + (548#64 + (4681728 + -844))) 8 ∧
+    CheckedArrives p
+      {
+        pc :=
+          if
+              decide
+                  (BitVec.toNat (readLE x✝.mem (here + (548#64 + (4681728 + -844))) 8) <
+                    BitVec.toNat (Integer.hash Integer.int32)) =
+                true then
+            here + 720#64
+          else here + 560#64,
+        regs := put (put x✝.regs 7 (here + 4682276#64)) 7 (readLE x✝.mem (here + (548#64 + (4681728 + -844))) 8),
+        mem := x✝.mem }
+      (Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 720 s.mem)
+
+case refine_2.refine_2.refine_1.ok
+p : Permissions
+H : GoHeap
+S : Spot
+s : State
+back : Word
+h : Held p H layout S s.mem [] s.mem
+code : Linked p S.I S.start (here, btcdRV64BinaryDataSize)
+loaded : Integer.Loaded Integer.int32 p S.I S.start
+run✝ : Runs (here + 8) S.sp S.g s
+r10✝ : s.regs 10 = btcdRV64Int32TypeBase
+link : s.regs 1 = back
+ex : TextAccess p here btcdRV64BinaryDataSize.size
+lowRun : Constant p S.I S.start (btcdRV64BinaryLowHashBase, btcdRV64BinaryLowHash)
+highRun : Constant p S.I S.start (btcdRV64BinaryHighHashBase, btcdRV64BinaryHighHash)
+high : readLE s.mem btcdRV64BinaryHighHashBase 8 = 2465265495
+x✝² : State
+look✝ : Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 12 s.mem x✝²
+x✝¹ : State
+look : Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 534 s.mem x✝¹
+x✝ : State
+low : readLE x✝.mem btcdRV64BinaryLowHashBase 8 = 2461758045
+text : Text.Mapped here btcdRV64BinaryDataSize x✝.mem
+run : Runs (here + 548) S.sp S.g x✝
+r5 : x✝.regs 5 = Integer.hash Integer.int32
+r10 : x✝.regs 10 = (Integer.type Integer.int32).1
+r1 : x✝.regs 1 = back
+same : x✝.mem = s.mem
+at_ : here + 4681432#64 = btcdRV64BinaryLowHashBase
+⊢ DataAccess p.readable (here + (548#64 + (4681728 + -844))) 8 ∧
+    CheckedArrives p
+      {
+        pc :=
+          if
+              decide
+                  (BitVec.toNat (readLE x✝.mem (here + (548#64 + (4681728 + -844))) 8) <
+                    BitVec.toNat (Integer.hash Integer.int32)) =
+                true then
+            here + 720#64
+          else here + 560#64,
+        regs := put (put x✝.regs 7 (here + 4682276#64)) 7 (readLE x✝.mem (here + (548#64 + (4681728 + -844))) 8),
+        mem := x✝.mem }
+      (Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 720 s.mem)
+error: BtcLean/Impl/ISA/RV64/WireSize.lean:210:8: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + (734#64 + (4681728 + 738))
+in the target expression
+  DataAccess p.readable (here + 4683200#64) 8 ∧
+    CheckedArrives p
+      { pc := here + 742#64,
+        regs :=
+          put
+            (put
+              (put (put (put x✝.regs 7 1242128384) 7 (BitVec.signExtend 64 (BitVec.truncate 32 1242128893#64))) 7
+                (BitVec.signExtend 64 (BitVec.truncate 32 1242128893#64) <<< 1))
+              6 (here + 4682462#64))
+            6 (readLE x✝.mem (here + 4683200#64) 8),
+        mem := x✝.mem }
+      (Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 780 s.mem)
+
+case refine_2.refine_2.refine_2.refine_1.ok.ok
+p : Permissions
+H : GoHeap
+S : Spot
+s : State
+back : Word
+h : Held p H layout S s.mem [] s.mem
+code : Linked p S.I S.start (here, btcdRV64BinaryDataSize)
+loaded : Integer.Loaded Integer.int32 p S.I S.start
+run✝ : Runs (here + 8) S.sp S.g s
+r10✝ : s.regs 10 = btcdRV64Int32TypeBase
+link : s.regs 1 = back
+ex : TextAccess p here btcdRV64BinaryDataSize.size
+lowRun : Constant p S.I S.start (btcdRV64BinaryLowHashBase, btcdRV64BinaryLowHash)
+highRun : Constant p S.I S.start (btcdRV64BinaryHighHashBase, btcdRV64BinaryHighHash)
+low : readLE s.mem btcdRV64BinaryLowHashBase 8 = 2461758045
+x✝³ : State
+look✝¹ : Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 12 s.mem x✝³
+x✝² : State
+look✝ : Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 534 s.mem x✝²
+x✝¹ : State
+look : Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 548 s.mem x✝¹
+x✝ : State
+high : readLE x✝.mem btcdRV64BinaryHighHashBase 8 = 2465265495
+text : Text.Mapped here btcdRV64BinaryDataSize x✝.mem
+run : Runs (here + 720) S.sp S.g x✝
+r5 : x✝.regs 5 = Integer.hash Integer.int32
+r10 : x✝.regs 10 = (Integer.type Integer.int32).1
+r1 : x✝.regs 1 = back
+same : x✝.mem = s.mem
+at_ : here + (734#64 + (4681728 + 738)) = btcdRV64BinaryHighHashBase
+⊢ DataAccess p.readable (here + 4683200#64) 8 ∧
+    CheckedArrives p
+      { pc := here + 742#64,
+        regs :=
+          put
+            (put
+              (put (put (put x✝.regs 7 1242128384) 7 (BitVec.signExtend 64 (BitVec.truncate 32 1242128893#64))) 7
+                (BitVec.signExtend 64 (BitVec.truncate 32 1242128893#64) <<< 1))
+              6 (here + 4682462#64))
+            6 (readLE x✝.mem (here + 4683200#64) 8),
+        mem := x✝.mem }
+      (Look S (Integer.type Integer.int32).1 (Integer.hash Integer.int32) back 780 s.mem)
+error: BtcLean/Impl/ISA/RV64/TaprootLookup.lean:79:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + 7979056#64
+in the target expression
+  DataAccess p.readable (v.tx + 32) 8 ∧
+    DataAccess p.readable (s.regs 2 + 80) 8 ∧
+      DataAccess p.readable (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8 ∧
+        DataAccess p.readable (here + (7980054#64 + -998)) 8 ∧
+          DataAccess p.readable (here + 3242728#64) 4 ∧
+            DataAccess p.readable (readLE s.mem (here + (7980054#64 + -998)) 8) 8 ∧
+              CheckedArrives p
+                { pc := here + 1402#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 v.tx) 6
+                                              (readLE start (v.tx + 40) 8))
+                                            7 v.index)
+                                          5 (readLE s.mem (v.tx + 32) 8))
+                                        6 (readLE s.mem (s.regs 2 + 80) 8))
+                                      5 (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8))
+                                    14 (readLE s.mem (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8))
+                                  10 (here + 7980054#64))
+                                10 (here + (7980054#64 + -998)))
+                              5 (readLE s.mem (here + (7980054#64 + -998)) 8))
+                            6 (here + 3240994#64))
+                          6 (readLE s.mem (here + 3242728#64) 4))
+                        7 (readLE s.mem (readLE s.mem (here + (7980054#64 + -998)) 8) 8))
+                      0 (here + 1074#64),
+                  mem := s.mem }
+                fun u =>
+                Digest (here + 1402) ((112, 8, d) :: located link q o v kind i start) cost msg [] u ∧
+                  u.regs 14 = outRow start v i ∧
+                    u.regs 10 = btcdRV64TaprootWriterAssertBase ∧
+                      u.regs 5 = readLE u.mem btcdRV64TaprootWriterAssertBase 8 ∧
+                        u.regs 7 = readLE u.mem (u.regs 5) 8 ∧ u.regs 6 = writerAssert.hash
+
+case ok.ok
+p : Permissions
+lib : Library
+H : GoHeap
+sp g o q link ptr cap d : Word
+depth e fee cost i most : ℕ
+I : Word → Prop
+start : Memory
+msg : List UInt8
+s : State
+v : Args
+kind : UInt8
+outs : List TxOut
+annex : Option (List UInt8)
+ext : Option ScriptPathExtension
+h : Digest (here + 1022) ((112, 8, d) :: located link q o v kind i start) cost msg [] s
+env : Env p lib H depth I start e fee v kind i outs q annex ext most
+lt : i < TxRead.count start (v.tx + 32)
+frame : GoFrame p H { sp := sp, depth := depth, top := 280 } g I start s.mem
+text : Text.Mapped here btcdRV64TaprootSignatureHash s.mem
+ex : TextAccess p here btcdRV64TaprootSignatureHash.size
+stack : s.regs 2 = sp
+txAt : readLE s.mem (sp + 216) 8 = v.tx
+indexAt : readLE s.mem (sp + 224) 8 = v.index
+offset : readLE s.mem (sp + 80) 8 = word (8 * i)
+count : DataAccess p.readable (v.tx + word 40) 8 ∧ Span I (v.tx + word 40) 8
+table : DataAccess p.readable (v.tx + word 32) 8 ∧ Span I (v.tx + word 32) 8
+num : BitVec.toNat v.index = i ∧ i < 2 ^ 61
+few : BitVec.toNat (readLE start (v.tx + 32) 8) + 8 * TxRead.count start (v.tx + 32) ≤ 2 ^ 64
+total : BitVec.toNat (readLE start (v.tx + 40) 8) = TxRead.count start (v.tx + 32)
+entry :
+  DataAccess p.readable (readLE start (v.tx + 32) 8 + word (8 * i)) 8 ∧
+    Span I (readLE start (v.tx + 32) 8 + word (8 * i)) 8
+found : readLE s.mem (readLE start (v.tx + 32) 8 + word (8 * i)) 8 = outRow start v i
+cell : writerAssert.CachedAt p H s.mem btcdRV64TaprootWriterAssertBase
+hash : Constant p I start (btcdRV64HashITabBase, btcdRV64HashITab)
+⊢ DataAccess p.readable (v.tx + 32) 8 ∧
+    DataAccess p.readable (s.regs 2 + 80) 8 ∧
+      DataAccess p.readable (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8 ∧
+        DataAccess p.readable (here + (7980054#64 + -998)) 8 ∧
+          DataAccess p.readable (here + 3242728#64) 4 ∧
+            DataAccess p.readable (readLE s.mem (here + (7980054#64 + -998)) 8) 8 ∧
+              CheckedArrives p
+                { pc := here + 1402#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 v.tx) 6
+                                              (readLE start (v.tx + 40) 8))
+                                            7 v.index)
+                                          5 (readLE s.mem (v.tx + 32) 8))
+                                        6 (readLE s.mem (s.regs 2 + 80) 8))
+                                      5 (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8))
+                                    14 (readLE s.mem (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8))
+                                  10 (here + 7980054#64))
+                                10 (here + (7980054#64 + -998)))
+                              5 (readLE s.mem (here + (7980054#64 + -998)) 8))
+                            6 (here + 3240994#64))
+                          6 (readLE s.mem (here + 3242728#64) 4))
+                        7 (readLE s.mem (readLE s.mem (here + (7980054#64 + -998)) 8) 8))
+                      0 (here + 1074#64),
+                  mem := s.mem }
+                fun u =>
+                Digest (here + 1402) ((112, 8, d) :: located link q o v kind i start) cost msg [] u ∧
+                  u.regs 14 = outRow start v i ∧
+                    u.regs 10 = btcdRV64TaprootWriterAssertBase ∧
+                      u.regs 5 = readLE u.mem btcdRV64TaprootWriterAssertBase 8 ∧
+                        u.regs 7 = readLE u.mem (u.regs 5) 8 ∧ u.regs 6 = writerAssert.hash
+error: BtcLean/Impl/ISA/RV64/TaprootFinish.lean:116:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + (7976236#64 + 1700)
+in the target expression
+  DataAccess p.readable (here + 7977936#64) 8 ∧
+    DataAccess p.readable (here + 7977944#64) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 (here + 7977936#64) 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (here + 7977944#64) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+
+case ok.ok.ok.ok.ok.ok
+p : Permissions
+lib : Library
+H : GoHeap
+sp g o q link ptr cap : Word
+depth e fee cost size i most : ℕ
+I : Word → Prop
+start : Memory
+msg : List UInt8
+s : State
+v : Args
+kind : UInt8
+outs : List TxOut
+annex : Option (List UInt8)
+ext : Option ScriptPathExtension
+h : At (here + 1270) fields cost size msg s
+env : Env p lib H depth I start e fee v kind i outs q annex ext most
+none : s.regs 10 = 0
+buffer✝² : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg s.mem
+frame : GoFrame p H { sp := sp, depth := depth, top := 280 } g I start s.mem
+text✝² : Text.Mapped here btcdRV64TaprootSignatureHash s.mem
+ex : TextAccess p here btcdRV64TaprootSignatureHash.size
+cell : readLE s.mem (sp + 184) 8 = o
+base : readLE s.mem o 8 = ptr
+len : readLE s.mem (o + 8) 8 = word msg.length
+room : readLE s.mem (o + 16) 8 = cap
+unread : readLE s.mem (o + 24) 8 = 0
+entry : ∀ (off : ℕ), off + 8 ≤ 40 → off % 8 = 0 → DataAccess p.readable (o + word off) 8
+q0 : Memory
+seat✝¹ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o ((128, 8, word msg.length) :: fields)
+    cost msg q0
+buffer✝¹ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q0
+text✝¹ : Text.Mapped here btcdRV64TaprootSignatureHash q0
+q1 : Memory
+seat✝ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q1
+buffer✝ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q1
+text✝ : Text.Mapped here btcdRV64TaprootSignatureHash q1
+q2 : Memory
+seat :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q2
+buffer : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q2
+text : Text.Mapped here btcdRV64TaprootSignatureHash q2
+tag : Constant p I start (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag)
+loaded : Text.Mapped btcdRV64TapSighashTagBase btcdRV64TapSighashTag q2
+w0 : readLE q2 btcdRV64TapSighashTagBase 8 = btcdRV64TapSighashTextBase
+w1 : readLE q2 (btcdRV64TapSighashTagBase + 8) 8 = 10
+w2 : readLE q2 (btcdRV64TapSighashTagBase + 16) 8 = 10
+⊢ DataAccess p.readable (here + 7977936#64) 8 ∧
+    DataAccess p.readable (here + 7977944#64) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 (here + 7977936#64) 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (here + 7977944#64) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+error: BtcLean/Impl/ISA/RV64/TaprootLookup.lean:80:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + (3240994#64 + 1734)
+in the target expression
+  DataAccess p.readable (v.tx + 32) 8 ∧
+    DataAccess p.readable (s.regs 2 + 80) 8 ∧
+      DataAccess p.readable (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8 ∧
+        DataAccess p.readable btcdRV64TaprootWriterAssertBase 8 ∧
+          DataAccess p.readable (here + 3242728#64) 4 ∧
+            DataAccess p.readable (readLE s.mem btcdRV64TaprootWriterAssertBase 8) 8 ∧
+              CheckedArrives p
+                { pc := here + 1402#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 v.tx) 6
+                                              (readLE start (v.tx + 40) 8))
+                                            7 v.index)
+                                          5 (readLE s.mem (v.tx + 32) 8))
+                                        6 (readLE s.mem (s.regs 2 + 80) 8))
+                                      5 (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8))
+                                    14 (readLE s.mem (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8))
+                                  10 (here + 7980054#64))
+                                10 btcdRV64TaprootWriterAssertBase)
+                              5 (readLE s.mem btcdRV64TaprootWriterAssertBase 8))
+                            6 (here + 3240994#64))
+                          6 (readLE s.mem (here + 3242728#64) 4))
+                        7 (readLE s.mem (readLE s.mem btcdRV64TaprootWriterAssertBase 8) 8))
+                      0 (here + 1074#64),
+                  mem := s.mem }
+                fun u =>
+                Digest (here + 1402) ((112, 8, d) :: located link q o v kind i start) cost msg [] u ∧
+                  u.regs 14 = outRow start v i ∧
+                    u.regs 10 = btcdRV64TaprootWriterAssertBase ∧
+                      u.regs 5 = readLE u.mem btcdRV64TaprootWriterAssertBase 8 ∧
+                        u.regs 7 = readLE u.mem (u.regs 5) 8 ∧ u.regs 6 = writerAssert.hash
+
+case ok.ok
+p : Permissions
+lib : Library
+H : GoHeap
+sp g o q link ptr cap d : Word
+depth e fee cost i most : ℕ
+I : Word → Prop
+start : Memory
+msg : List UInt8
+s : State
+v : Args
+kind : UInt8
+outs : List TxOut
+annex : Option (List UInt8)
+ext : Option ScriptPathExtension
+h : Digest (here + 1022) ((112, 8, d) :: located link q o v kind i start) cost msg [] s
+env : Env p lib H depth I start e fee v kind i outs q annex ext most
+lt : i < TxRead.count start (v.tx + 32)
+frame : GoFrame p H { sp := sp, depth := depth, top := 280 } g I start s.mem
+text : Text.Mapped here btcdRV64TaprootSignatureHash s.mem
+ex : TextAccess p here btcdRV64TaprootSignatureHash.size
+stack : s.regs 2 = sp
+txAt : readLE s.mem (sp + 216) 8 = v.tx
+indexAt : readLE s.mem (sp + 224) 8 = v.index
+offset : readLE s.mem (sp + 80) 8 = word (8 * i)
+count : DataAccess p.readable (v.tx + word 40) 8 ∧ Span I (v.tx + word 40) 8
+table : DataAccess p.readable (v.tx + word 32) 8 ∧ Span I (v.tx + word 32) 8
+num : BitVec.toNat v.index = i ∧ i < 2 ^ 61
+few : BitVec.toNat (readLE start (v.tx + 32) 8) + 8 * TxRead.count start (v.tx + 32) ≤ 2 ^ 64
+total : BitVec.toNat (readLE start (v.tx + 40) 8) = TxRead.count start (v.tx + 32)
+entry :
+  DataAccess p.readable (readLE start (v.tx + 32) 8 + word (8 * i)) 8 ∧
+    Span I (readLE start (v.tx + 32) 8 + word (8 * i)) 8
+found : readLE s.mem (readLE start (v.tx + 32) 8 + word (8 * i)) 8 = outRow start v i
+cell : writerAssert.CachedAt p H s.mem btcdRV64TaprootWriterAssertBase
+hash : Constant p I start (btcdRV64HashITabBase, btcdRV64HashITab)
+⊢ DataAccess p.readable (v.tx + 32) 8 ∧
+    DataAccess p.readable (s.regs 2 + 80) 8 ∧
+      DataAccess p.readable (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8 ∧
+        DataAccess p.readable btcdRV64TaprootWriterAssertBase 8 ∧
+          DataAccess p.readable (here + 3242728#64) 4 ∧
+            DataAccess p.readable (readLE s.mem btcdRV64TaprootWriterAssertBase 8) 8 ∧
+              CheckedArrives p
+                { pc := here + 1402#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 v.tx) 6
+                                              (readLE start (v.tx + 40) 8))
+                                            7 v.index)
+                                          5 (readLE s.mem (v.tx + 32) 8))
+                                        6 (readLE s.mem (s.regs 2 + 80) 8))
+                                      5 (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8))
+                                    14 (readLE s.mem (readLE s.mem (v.tx + 32) 8 + readLE s.mem (s.regs 2 + 80) 8) 8))
+                                  10 (here + 7980054#64))
+                                10 btcdRV64TaprootWriterAssertBase)
+                              5 (readLE s.mem btcdRV64TaprootWriterAssertBase 8))
+                            6 (here + 3240994#64))
+                          6 (readLE s.mem (here + 3242728#64) 4))
+                        7 (readLE s.mem (readLE s.mem btcdRV64TaprootWriterAssertBase 8) 8))
+                      0 (here + 1074#64),
+                  mem := s.mem }
+                fun u =>
+                Digest (here + 1402) ((112, 8, d) :: located link q o v kind i start) cost msg [] u ∧
+                  u.regs 14 = outRow start v i ∧
+                    u.regs 10 = btcdRV64TaprootWriterAssertBase ∧
+                      u.regs 5 = readLE u.mem btcdRV64TaprootWriterAssertBase 8 ∧
+                        u.regs 7 = readLE u.mem (u.regs 5) 8 ∧ u.regs 6 = writerAssert.hash
+error: BtcLean/Impl/ISA/RV64/TaprootFinish.lean:117:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + (7976244#64 + 1700)
+in the target expression
+  DataAccess p.readable btcdRV64TapSighashTagBase 8 ∧
+    DataAccess p.readable (here + 7977944#64) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 btcdRV64TapSighashTagBase 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (here + 7977944#64) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+
+case ok.ok.ok.ok.ok.ok
+p : Permissions
+lib : Library
+H : GoHeap
+sp g o q link ptr cap : Word
+depth e fee cost size i most : ℕ
+I : Word → Prop
+start : Memory
+msg : List UInt8
+s : State
+v : Args
+kind : UInt8
+outs : List TxOut
+annex : Option (List UInt8)
+ext : Option ScriptPathExtension
+h : At (here + 1270) fields cost size msg s
+env : Env p lib H depth I start e fee v kind i outs q annex ext most
+none : s.regs 10 = 0
+buffer✝² : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg s.mem
+frame : GoFrame p H { sp := sp, depth := depth, top := 280 } g I start s.mem
+text✝² : Text.Mapped here btcdRV64TaprootSignatureHash s.mem
+ex : TextAccess p here btcdRV64TaprootSignatureHash.size
+cell : readLE s.mem (sp + 184) 8 = o
+base : readLE s.mem o 8 = ptr
+len : readLE s.mem (o + 8) 8 = word msg.length
+room : readLE s.mem (o + 16) 8 = cap
+unread : readLE s.mem (o + 24) 8 = 0
+entry : ∀ (off : ℕ), off + 8 ≤ 40 → off % 8 = 0 → DataAccess p.readable (o + word off) 8
+q0 : Memory
+seat✝¹ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o ((128, 8, word msg.length) :: fields)
+    cost msg q0
+buffer✝¹ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q0
+text✝¹ : Text.Mapped here btcdRV64TaprootSignatureHash q0
+q1 : Memory
+seat✝ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q1
+buffer✝ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q1
+text✝ : Text.Mapped here btcdRV64TaprootSignatureHash q1
+q2 : Memory
+seat :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q2
+buffer : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q2
+text : Text.Mapped here btcdRV64TaprootSignatureHash q2
+tag : Constant p I start (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag)
+loaded : Text.Mapped btcdRV64TapSighashTagBase btcdRV64TapSighashTag q2
+w0 : readLE q2 btcdRV64TapSighashTagBase 8 = btcdRV64TapSighashTextBase
+w1 : readLE q2 (btcdRV64TapSighashTagBase + 8) 8 = 10
+w2 : readLE q2 (btcdRV64TapSighashTagBase + 16) 8 = 10
+⊢ DataAccess p.readable btcdRV64TapSighashTagBase 8 ∧
+    DataAccess p.readable (here + 7977944#64) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 btcdRV64TapSighashTagBase 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (here + 7977944#64) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+error: BtcLean/Impl/ISA/RV64/TaprootFinish.lean:118:4: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + (7976252#64 + 1700)
+in the target expression
+  DataAccess p.readable btcdRV64TapSighashTagBase 8 ∧
+    DataAccess p.readable (btcdRV64TapSighashTagBase + 8) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 btcdRV64TapSighashTagBase 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (btcdRV64TapSighashTagBase + 8) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+
+case ok.ok.ok.ok.ok.ok
+p : Permissions
+lib : Library
+H : GoHeap
+sp g o q link ptr cap : Word
+depth e fee cost size i most : ℕ
+I : Word → Prop
+start : Memory
+msg : List UInt8
+s : State
+v : Args
+kind : UInt8
+outs : List TxOut
+annex : Option (List UInt8)
+ext : Option ScriptPathExtension
+h : At (here + 1270) fields cost size msg s
+env : Env p lib H depth I start e fee v kind i outs q annex ext most
+none : s.regs 10 = 0
+buffer✝² : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg s.mem
+frame : GoFrame p H { sp := sp, depth := depth, top := 280 } g I start s.mem
+text✝² : Text.Mapped here btcdRV64TaprootSignatureHash s.mem
+ex : TextAccess p here btcdRV64TaprootSignatureHash.size
+cell : readLE s.mem (sp + 184) 8 = o
+base : readLE s.mem o 8 = ptr
+len : readLE s.mem (o + 8) 8 = word msg.length
+room : readLE s.mem (o + 16) 8 = cap
+unread : readLE s.mem (o + 24) 8 = 0
+entry : ∀ (off : ℕ), off + 8 ≤ 40 → off % 8 = 0 → DataAccess p.readable (o + word off) 8
+q0 : Memory
+seat✝¹ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o ((128, 8, word msg.length) :: fields)
+    cost msg q0
+buffer✝¹ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q0
+text✝¹ : Text.Mapped here btcdRV64TaprootSignatureHash q0
+q1 : Memory
+seat✝ :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q1
+buffer✝ : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q1
+text✝ : Text.Mapped here btcdRV64TaprootSignatureHash q1
+q2 : Memory
+seat :
+  Seat writerAssert p H { sp := sp, depth := depth, top := 280 } g I start area o
+    ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost msg q2
+buffer : GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg q2
+text : Text.Mapped here btcdRV64TaprootSignatureHash q2
+tag : Constant p I start (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag)
+loaded : Text.Mapped btcdRV64TapSighashTagBase btcdRV64TapSighashTag q2
+w0 : readLE q2 btcdRV64TapSighashTagBase 8 = btcdRV64TapSighashTextBase
+w1 : readLE q2 (btcdRV64TapSighashTagBase + 8) 8 = 10
+w2 : readLE q2 (btcdRV64TapSighashTagBase + 16) 8 = 10
+⊢ DataAccess p.readable btcdRV64TapSighashTagBase 8 ∧
+    DataAccess p.readable (btcdRV64TapSighashTagBase + 8) 8 ∧
+      DataAccess p.readable (here + 7977952#64) 8 ∧
+        CheckedArrives p
+          { pc := here + (1354#64 + -242842),
+            regs :=
+              Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put
+                                                    (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 o) 6 (word msg.length)) 7
+                                                    0)
+                                                  8 cap)
+                                                5 ptr)
+                                              9 (0 - cap))
+                                            6 (word msg.length))
+                                          6 cap)
+                                        6 (BitVec.sshiftRight (0 - cap) 63))
+                                      6 (0 &&& BitVec.sshiftRight (0 - cap) 63))
+                                    5 ptr)
+                                  10 (here + 7976236#64))
+                                10 (readLE q2 btcdRV64TapSighashTagBase 8))
+                              11 (here + 7976244#64))
+                            11 (readLE q2 (btcdRV64TapSighashTagBase + 8) 8))
+                          12 (here + 7976252#64))
+                        12 (readLE q2 (here + 7977952#64) 8))
+                      13 (s.regs 2 + 120))
+                    14 1)
+                  15 1)
+                1 (here + 1358#64),
+            mem := q2 }
+          fun u =>
+          At btcdRV64TaggedHashBase ((120, 8, ptr) :: (136, 8, cap) :: (128, 8, word msg.length) :: fields) cost size
+              msg u ∧
+            GoBuffer p H { sp := sp, depth := depth, top := 280 } I start o ptr cap msg u.mem ∧
+              u.regs 1 = here + 1358 ∧
+                u.regs 10 = btcdRV64TapSighashTextBase ∧
+                  u.regs 11 = 10 ∧ u.regs 12 = 10 ∧ u.regs 13 = sp + 120 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+error: BtcLean/Impl/ISA/X86/Chain/BtcdAcceptGrow.lean:70:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if s.node (hashKey h.hash) = 0#64 then ?m.428 else ?m.429
+in the target expression
+  Leads G.p G.lib
+    { pc := 8170720#64,
+      regs :=
+        put
+          (put q 9
+            (readLE
+              (Btcd.RiscV.storeLE 1
+                (Btcd.RiscV.storeLE 1 m (q 1)
+                  (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                (q 0)
+                (BitVec.setWidth 64
+                  (BitVec.setWidth 8
+                      (readLE
+                        (Btcd.RiscV.storeLE 1 m (q 1)
+                          (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                        (q 0) 1) +
+                    BitVec.setWidth 8 (q 0))))
+              (u 4 + 28#64) 1))
+          4 (u 4 + 18446744073709551360#64),
+      flags :=
+        plus
+          (BitVec.setWidth 8
+            (readLE
+              (Btcd.RiscV.storeLE 1 m (q 1)
+                (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+              (q 0) 1))
+          (BitVec.setWidth 8 (q 0)) false,
+      mem :=
+        Btcd.RiscV.storeLE 8
+          (Btcd.RiscV.storeLE 1
+            (Btcd.RiscV.storeLE 1 m (q 1)
+              (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+            (q 0)
+            (BitVec.setWidth 64
+              (BitVec.setWidth 8
+                  (readLE
+                    (Btcd.RiscV.storeLE 1 m (q 1)
+                      (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                    (q 0) 1) +
+                BitVec.setWidth 8 (q 0))))
+          (u 4 + 18446744073709551360#64) 8013957#64,
+      fsBase := fs }
+    (AcceptGrown G V P S rs cost m₀ old u f fs i v p s T (statusOf S s.node) H h k)
+
+G : Program
+S : Given
+V : IndexView
+P : HeaderChainParams
+u q : ℕ → Word
+m m₀ : Memory
+i v p fs : Word
+s : HeaderStore
+T : Hash256 → List BlockHeader
+H : Hash256
+h : BlockHeader
+rs old : List (Word × ℕ)
+cost e k : ℕ
+f g : Flags
+lib : IndexLibrary G V
+known : T h.hash ≠ []
+cheap : k ≤ e
+ready :
+  Ready G S u m₀ [(u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24), (i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+    [] (G.deep + 816 + 256) cost
+mid : Midway G 248 u m₀ q m
+now :
+  Now G.base S { base := u 4, writes := rs, cost := cost, mem := m₀ } (u 4 + 18446744073709551360#64) (G.deep + 816)
+    [(u 4 + 18446744073709551360#64, 256), (u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24), (i + 56#64, 8),
+      (v, 32), (s.array, 8 * s.room)]
+    [(u 4 + 18446744073709551360#64, 256), (u 4, 8), (u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24),
+      (i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+    [] e m
+pool :
+  Pool G.base S { base := u 4, writes := rs, cost := cost, mem := m₀ } (u 4 + 18446744073709551360#64)
+    [(u 4 + 18446744073709551360#64, 256), (u 4, 8), (u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24),
+      (i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+    (s.map ++ s.marks) m
+fresh : ∀ r ∈ s.ranges, Fresh G.base m₀ m old r
+spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 24)
+store : RV64.Chain.HeadersAt G.base V P S m i v s T H
+chain : readLE m (u 4 + 8#64) 8 = u 0
+header : readLE m (u 4 + 16#64) 8 = u 3
+flags : readLE m (u 4 + 24#64) 4 = u 1 &&& 4294967295#64
+skip : readLE m (u 4 + 28#64) 1 = u 7 &&& 255#64
+previous : readLE m (u 4 + 18446744073709551504#64) 8 = u 3 + 4#64
+parent : readLE m (u 4 + 18446744073709551496#64) 8 = p
+node : readLE m (u 4 + 18446744073709551512#64) 8 = s.node (hashKey h.hash)
+ready' : Ready G S u m₀ (acceptRanges u i v s.array s.room) [] (G.deep + 816 + 256) cost
+some : s.node (hashKey h.hash) ≠ 0#64
+skirts :
+  Skirts S.I
+    [(u 4 + 18446744073709551360#64, 256), (u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24), (i + 56#64, 8),
+      (v, 32), (s.array, 8 * s.room)]
+still : Still S.I S.start m
+guard : Shown (reads G.p) 8 (G.thread + 16#64, 8)
+guard_in : Within S.I (G.thread + 16#64, 8)
+thread : u 14 = G.thread
+low_zero : u 46 = 0#64
+high_zero : u 47 = 0#64
+link : Canonical (readLE m₀ (u 4) 8)
+clear : Away (u 4, 8) (acceptRanges u i v s.array s.room)
+top : Shown (reads G.p) 8 (u 4, 8)
+thread_now : q 14 = G.thread
+low_now : q 46 = 0#64
+high_now : q 47 = 0#64
+forward_now : Forward q
+back : readLE m (u 4) 8 = readLE m₀ (u 4) 8
+away :
+  Away (u 4 + 18446744073709551360#64, 256)
+    [(u 4 + 8#64, 24), (u 0 + 240#64, 16), (i + 24#64, 24), (i + 56#64, 8), (v, 32), (s.array, 8 * s.room), (u 4, 8)]
+frame : Owned (reads G.p) (writes G.p) 8 (u 4 + 18446744073709551360#64, 256)
+below : BitVec.toNat (u 4 + 18446744073709551360#64) + 8 ≤ G.top
+top_now : q 4 = u 4 + 18446744073709551368#64
+base_now : q 5 = u 4 + 18446744073709551608#64
+saved : readLE m (u 4 + 18446744073709551608#64) 8 = u 5
+separate0 : Away (u 4 + 8#64, 24) [(u 0 + 240#64, 16), (i + 24#64, 24), (i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+separate1 : Away (u 0 + 240#64, 16) [(i + 24#64, 24), (i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+separate2 : Away (i + 24#64, 24) [(i + 56#64, 8), (v, 32), (s.array, 8 * s.room)]
+separate3 : Away (i + 56#64, 8) [(v, 32), (s.array, 8 * s.room)]
+separate4 : Away (v, 32) [(s.array, 8 * s.room)]
+separate5 : Away (s.array, 8 * s.room) []
+parts :
+  Linked G.p BtcdAcceptAMD64.image
+    (Btcd.RiscV.storeLE 8
+      (Btcd.RiscV.storeLE 1
+        (Btcd.RiscV.storeLE 1 m (q 1)
+          (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+        (q 0)
+        (BitVec.setWidth 64
+          (BitVec.setWidth 8
+              (readLE
+                (Btcd.RiscV.storeLE 1 m (q 1)
+                  (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                (q 0) 1) +
+            BitVec.setWidth 8 (q 0))))
+      (u 4 + 18446744073709551360#64) 8013957#64)
+⊢ Leads G.p G.lib
+    { pc := 8170720#64,
+      regs :=
+        put
+          (put q 9
+            (readLE
+              (Btcd.RiscV.storeLE 1
+                (Btcd.RiscV.storeLE 1 m (q 1)
+                  (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                (q 0)
+                (BitVec.setWidth 64
+                  (BitVec.setWidth 8
+                      (readLE
+                        (Btcd.RiscV.storeLE 1 m (q 1)
+                          (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                        (q 0) 1) +
+                    BitVec.setWidth 8 (q 0))))
+              (u 4 + 28#64) 1))
+          4 (u 4 + 18446744073709551360#64),
+      flags :=
+        plus
+          (BitVec.setWidth 8
+            (readLE
+              (Btcd.RiscV.storeLE 1 m (q 1)
+                (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+              (q 0) 1))
+          (BitVec.setWidth 8 (q 0)) false,
+      mem :=
+        Btcd.RiscV.storeLE 8
+          (Btcd.RiscV.storeLE 1
+            (Btcd.RiscV.storeLE 1 m (q 1)
+              (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+            (q 0)
+            (BitVec.setWidth 64
+              (BitVec.setWidth 8
+                  (readLE
+                    (Btcd.RiscV.storeLE 1 m (q 1)
+                      (BitVec.setWidth 64 (BitVec.setWidth 8 (readLE m (q 1) 1) + BitVec.setWidth 8 (q 0))))
+                    (q 0) 1) +
+                BitVec.setWidth 8 (q 0))))
+          (u 4 + 18446744073709551360#64) 8013957#64,
+      fsBase := fs }
+    (AcceptGrown G V P S rs cost m₀ old u f fs i v p s T (statusOf S s.node) H h k)
+error: BtcLean/Impl/ISA/RV64/LeafHash.lean:211:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  leaf + (7958690#64 + 1142)
+in the target expression
+  DataAccess p.readable (leaf + 7959832#64) 8 ∧
+    DataAccess p.readable (leaf + 7959840#64) 8 ∧
+      DataAccess p.readable (leaf + 7959848#64) 8 ∧
+        DataAccess p.readable (o + 16) 8 ∧
+          DataAccess p.readable o 8 ∧
+            DataAccess p.writable (s.regs 2 + 104) 8 ∧
+              CheckedArrives p
+                { pc := leaf + 216#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put s.regs 0 0) 5 o) 6
+                                                    (word msg.length))
+                                                  7 0)
+                                                10 (leaf + 7958690#64))
+                                              10 (readLE s.mem (leaf + 7959832#64) 8))
+                                            11 (leaf + 7958698#64))
+                                          11 (readLE s.mem (leaf + 7959840#64) 8))
+                                        12 (leaf + 7958706#64))
+                                      12 (readLE s.mem (leaf + 7959848#64) 8))
+                                    8 (readLE s.mem (o + 16) 8))
+                                  5 (readLE s.mem o 8))
+                                6 (word msg.length - 0))
+                              9 (readLE s.mem (o + 16) 8 - 0))
+                            8 (0 - readLE s.mem (o + 16) 8))
+                          8 (BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63))
+                        7 (0 &&& BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63))
+                      5 (readLE s.mem o 8 + (0 &&& BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63)),
+                  mem := store64 s.mem (s.regs 2 + 104) (word msg.length - 0) }
+                fun u =>
+                OnLeaf p H sp g depth I start o btcdRV64TaggedHashBase
+                    [(96, 8, ptr), (112, 8, room), (104, 8, word msg.length), (88, 8, o), (0, 8, link)] cost size msg
+                    u ∧
+                  GoBuffer p H { sp := sp, depth := depth, top := 192 } I start o ptr room msg u.mem ∧
+                    u.regs 1 = leaf + 230 ∧
+                      u.regs 10 = btcdRV64TapLeafTextBase ∧
+                        u.regs 11 = 7 ∧ u.regs 12 = 7 ∧ u.regs 13 = sp + 96 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+
+case ok.ok
+p : Permissions
+H : GoHeap
+sp g link o : Word
+depth cost size : ℕ
+I : Word → Prop
+start : Memory
+s : State
+msg : List UInt8
+ptr room : Word
+code : Linked p I start (leaf, btcdRV64TapLeafHash)
+tag : Constant p I start (btcdRV64TapLeafTagBase, btcdRV64TapLeafTag)
+h : OnLeaf p H sp g depth I start o (leaf + 146) [(88, 8, o), (0, 8, link)] cost size msg s
+buffer : GoBuffer p H { sp := sp, depth := depth, top := 192 } I start o ptr room msg s.mem
+frame : GoFrame p H { sp := sp, depth := depth, top := 192 } g I start s.mem
+text : Text.Mapped leaf btcdRV64TapLeafHash s.mem
+ex : TextAccess p leaf btcdRV64TapLeafHash.size
+cell : readLE s.mem (sp + 88) 8 = o
+base : readLE s.mem o 8 = ptr
+len : readLE s.mem (o + 8) 8 = word msg.length
+roomy : readLE s.mem (o + 16) 8 = room
+unread : readLE s.mem (o + 24) 8 = 0
+entry : ∀ (off : ℕ), off + 8 ≤ 40 → off % 8 = 0 → DataAccess p.readable (o + word off) 8
+g0 : DataAccess p.readable btcdRV64TapLeafTagBase 8
+g1 : DataAccess p.readable (btcdRV64TapLeafTagBase + 8) 8
+g2 : DataAccess p.readable (btcdRV64TapLeafTagBase + 16) 8
+w0 : readLE s.mem btcdRV64TapLeafTagBase 8 = btcdRV64TapLeafTextBase
+w1 : readLE s.mem (btcdRV64TapLeafTagBase + 8) 8 = word TapTag.leaf.size
+w2 : readLE s.mem (btcdRV64TapLeafTagBase + 16) 8 = word TapTag.leaf.size
+⊢ DataAccess p.readable (leaf + 7959832#64) 8 ∧
+    DataAccess p.readable (leaf + 7959840#64) 8 ∧
+      DataAccess p.readable (leaf + 7959848#64) 8 ∧
+        DataAccess p.readable (o + 16) 8 ∧
+          DataAccess p.readable o 8 ∧
+            DataAccess p.writable (s.regs 2 + 104) 8 ∧
+              CheckedArrives p
+                { pc := leaf + 216#64,
+                  regs :=
+                    Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put
+                              (Btcd.RiscV.put
+                                (Btcd.RiscV.put
+                                  (Btcd.RiscV.put
+                                    (Btcd.RiscV.put
+                                      (Btcd.RiscV.put
+                                        (Btcd.RiscV.put
+                                          (Btcd.RiscV.put
+                                            (Btcd.RiscV.put
+                                              (Btcd.RiscV.put
+                                                (Btcd.RiscV.put
+                                                  (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put s.regs 0 0) 5 o) 6
+                                                    (word msg.length))
+                                                  7 0)
+                                                10 (leaf + 7958690#64))
+                                              10 (readLE s.mem (leaf + 7959832#64) 8))
+                                            11 (leaf + 7958698#64))
+                                          11 (readLE s.mem (leaf + 7959840#64) 8))
+                                        12 (leaf + 7958706#64))
+                                      12 (readLE s.mem (leaf + 7959848#64) 8))
+                                    8 (readLE s.mem (o + 16) 8))
+                                  5 (readLE s.mem o 8))
+                                6 (word msg.length - 0))
+                              9 (readLE s.mem (o + 16) 8 - 0))
+                            8 (0 - readLE s.mem (o + 16) 8))
+                          8 (BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63))
+                        7 (0 &&& BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63))
+                      5 (readLE s.mem o 8 + (0 &&& BitVec.sshiftRight (0 - readLE s.mem (o + 16) 8) 63)),
+                  mem := store64 s.mem (s.regs 2 + 104) (word msg.length - 0) }
+                fun u =>
+                OnLeaf p H sp g depth I start o btcdRV64TaggedHashBase
+                    [(96, 8, ptr), (112, 8, room), (104, 8, word msg.length), (88, 8, o), (0, 8, link)] cost size msg
+                    u ∧
+                  GoBuffer p H { sp := sp, depth := depth, top := 192 } I start o ptr room msg u.mem ∧
+                    u.regs 1 = leaf + 230 ∧
+                      u.regs 10 = btcdRV64TapLeafTextBase ∧
+                        u.regs 11 = 7 ∧ u.regs 12 = 7 ∧ u.regs 13 = sp + 96 ∧ u.regs 14 = 1 ∧ u.regs 15 = 1
+error: BtcLean/Impl/ISA/RV64/TagHashCode.lean:106:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  here + 8306520#64
+in the target expression
+  DataAccess p.readable (here + (64#64 + (8306688 + -232))) 8 ∧
+    CheckedArrives p
+      { pc := here + (64#64 + (4#64 + (4#64 + (2#64 + (2#64 + (4#64 + (4#64 + (2#64 + -315454)))))))),
+        regs :=
+          Btcd.RiscV.put
+            (Btcd.RiscV.put
+              (Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 6 (readLE s.mem (g + 16) 8)) 7
+                              (sp + (word 296 + -168)))
+                            2 sp)
+                          5 (here + 8306752#64))
+                        5 (readLE x✝ (here + (64#64 + (8306688 + -232))) 8))
+                      12 tag)
+                    13 len)
+                  10 (here + 2433100#64))
+                10 (here + (64#64 + (4#64 + (4#64 + (2#64 + (2#64 + (2433024 + -1452))))))))
+              11 (readLE x✝ (here + (64#64 + (8306688 + -232))) 8))
+            1 (here + 90#64),
+        mem := x✝ }
+      fun u =>
+      On (saved tag len cap list link) cost u.mem ∧
+        Enters btcdRV64MapAccess2FastStrBase (here + 90) sp g u.mem u ∧
+          u.regs 10 = btcdRV64TagMapTypeBase ∧
+            u.regs 11 = readLE start btcdRV64PrecomputedTags 8 ∧ u.regs 12 = tag ∧ u.regs 13 = len
+
+case ok.ok.ok.ok.ok.ok.ok.ok.ok
+p : Permissions
+H : GoHeap
+sp g tag len cap list link : Word
+depth cost : ℕ
+I : Word → Prop
+start first : Memory
+s : State
+b✝⁶ : On [] cost s.mem
+code : Linked p I start (here, btcdRV64TaggedHash)
+jump : Linked p I start lookJump
+run : Runs here (sp + word 296) g s
+back : s.regs 1 = link
+r10 : s.regs 10 = tag
+r11 : s.regs 11 = len
+r12 : s.regs 12 = cap
+r13 : s.regs 13 = list
+r14 : s.regs 14 = 1
+cell : Span (fun x => p.readable x ∧ I x) btcdRV64PrecomputedTags 8
+ex : TextAccess p here btcdRV64TaggedHash.size
+text✝⁶ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash s.mem
+x✝⁶ : Memory
+b✝⁵ : On [(0, 8, link)] cost x✝⁶
+text✝⁵ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝⁶
+x✝⁵ : Memory
+b✝⁴ : On [(0, 8, link)] cost x✝⁵
+text✝⁴ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝⁵
+x✝⁴ : Memory
+b✝³ : On [(304, 8, tag), (0, 8, link)] cost x✝⁴
+text✝³ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝⁴
+x✝³ : Memory
+b✝² : On [(336, 8, 1), (304, 8, tag), (0, 8, link)] cost x✝³
+text✝² : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝³
+x✝² : Memory
+b✝¹ : On [(328, 8, list), (336, 8, 1), (304, 8, tag), (0, 8, link)] cost x✝²
+text✝¹ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝²
+x✝¹ : Memory
+b✝ : On [(320, 8, cap), (328, 8, list), (336, 8, 1), (304, 8, tag), (0, 8, link)] cost x✝¹
+text✝ : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝¹
+x✝ : Memory
+b : On [(312, 8, len), (320, 8, cap), (328, 8, list), (336, 8, 1), (304, 8, tag), (0, 8, link)] cost x✝
+text : Btcd.RiscV.Text.Mapped here btcdRV64TaggedHash x✝
+cell' : here + 8306520#64 = btcdRV64PrecomputedTags
+⊢ DataAccess p.readable (here + (64#64 + (8306688 + -232))) 8 ∧
+    CheckedArrives p
+      { pc := here + (64#64 + (4#64 + (4#64 + (2#64 + (2#64 + (4#64 + (4#64 + (2#64 + -315454)))))))),
+        regs :=
+          Btcd.RiscV.put
+            (Btcd.RiscV.put
+              (Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put
+                      (Btcd.RiscV.put
+                        (Btcd.RiscV.put
+                          (Btcd.RiscV.put
+                            (Btcd.RiscV.put (Btcd.RiscV.put s.regs 6 (readLE s.mem (g + 16) 8)) 7
+                              (sp + (word 296 + -168)))
+                            2 sp)
+                          5 (here + 8306752#64))
+                        5 (readLE x✝ (here + (64#64 + (8306688 + -232))) 8))
+                      12 tag)
+                    13 len)
+                  10 (here + 2433100#64))
+                10 (here + (64#64 + (4#64 + (4#64 + (2#64 + (2#64 + (2433024 + -1452))))))))
+              11 (readLE x✝ (here + (64#64 + (8306688 + -232))) 8))
+            1 (here + 90#64),
+        mem := x✝ }
+      fun u =>
+      On (saved tag len cap list link) cost u.mem ∧
+        Enters btcdRV64MapAccess2FastStrBase (here + 90) sp g u.mem u ∧
+          u.regs 10 = btcdRV64TagMapTypeBase ∧
+            u.regs 11 = readLE start btcdRV64PrecomputedTags 8 ∧ u.regs 12 = tag ∧ u.regs 13 = len
+error: BtcLean/Impl/ISA/RV64/TapscriptEntry.lean:182:6: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  script + (8208472#64 + 1832)
+in the target expression
+  DataAccess p.readable (script + 8210304#64) 4 ∧
+    DataAccess p.readable (s.regs 2 + 120) 8 ∧
+      CheckedArrives p
+        { pc := if (readLE m2 (script + 8210304#64) 4 == 0) = true then script + 112#64 else script + 104#64,
+          regs :=
+            Btcd.RiscV.put
+              (Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 (script + 64#64)) 5 (script + 616#64)) 5
+                      32)
+                    5 (script + 8208472#64))
+                  5 (readLE m2 (script + 8210304#64) 4))
+                6 (readLE m2 (s.regs 2 + 120) 8))
+              6 (readLE m2 (s.regs 2 + 120) 8 + 28),
+          mem := m2 }
+        fun u =>
+        InScript p H sp g depth I start start
+            (if readLE start (contextAt start r) 8 = 0 then script + 262 else script + 170)
+            ((128, 8, o) :: holding link r) cost u ∧
+          Holds u.mem o (extending (contextAt start r) pos) ∧
+            H.Grown 0 s.mem u.mem ∧
+              (readLE start (contextAt start r) 8 = 0 → u.regs 5 = r ∧ u.regs 6 = 1 ∧ u.regs 17 = sp + 128) ∧
+                (readLE start (contextAt start r) 8 ≠ 0 →
+                  u.regs 6 = contextAt start r ∧ u.regs 7 = readLE start (contextAt start r) 8)
+
+case ok.ok.ok.ok
+p : Permissions
+H : GoHeap
+sp g r link o : Word
+depth cost : ℕ
+I : Word → Prop
+start : Memory
+s : State
+annex : Option (List UInt8)
+ext : ScriptPathExtension
+code : Linked p I start scriptText
+arg : s.regs 10 = o
+own : GoLocals.Fresh p H { sp := sp, depth := depth, top := 280 } I start s.mem [(o, 40)]
+align : BitVec.toNat o % 8 = 0
+quiet : Quiet p I start
+leaf : RecordLeaf (fun x => p.readable x ∧ I x) start r annex ext
+text✝² : Text.Mapped script btcdRV64VerifyTapscript s.mem
+ex : TextAccess p script btcdRV64VerifyTapscript.size
+mine : GoOwned p H { sp := sp, depth := depth, top := 280 } I (o, 40).1 (o, 40).2 s.mem
+x : LeafContext (fun x => p.readable x ∧ I x) start (contextAt start r) annex ext
+pos : BitVec 64
+h : InScript p H sp g depth I start start (script + 64) (positioned link r (contextAt start r) pos) cost s
+known : pos = BitVec.zeroExtend 64 ext.codeSeparatorPosition.toBitVec
+fill✝² : Filled o 40 s.mem [] s.mem
+cell :
+  ∀ f ∈ positioned link r (contextAt start r) pos,
+    f.1 + f.2.1 ≤ 280 → ∀ {m : Memory} {fs : Fields}, Filled o 40 s.mem fs m → readLE m (sp + word f.1) f.2.1 = f.2.2
+m0 : Memory
+fill✝¹ : Filled o 40 s.mem [(0, 8, btcdRV64ScriptPathWithVersionBase)] m0
+text✝¹ : Text.Mapped scriptText.1 scriptText.2 m0
+m1 : Memory
+fill✝ : Filled o 40 s.mem [(16, 8, 32), (0, 8, btcdRV64ScriptPathWithVersionBase)] m1
+text✝ : Text.Mapped scriptText.1 scriptText.2 m1
+m2 : Memory
+fill : Filled o 40 s.mem [(24, 8, 32), (16, 8, 32), (0, 8, btcdRV64ScriptPathWithVersionBase)] m2
+text : Text.Mapped scriptText.1 scriptText.2 m2
+off : readLE m2 btcdRV64Barrier 4 = 0
+⊢ DataAccess p.readable (script + 8210304#64) 4 ∧
+    DataAccess p.readable (s.regs 2 + 120) 8 ∧
+      CheckedArrives p
+        { pc := if (readLE m2 (script + 8210304#64) 4 == 0) = true then script + 112#64 else script + 104#64,
+          regs :=
+            Btcd.RiscV.put
+              (Btcd.RiscV.put
+                (Btcd.RiscV.put
+                  (Btcd.RiscV.put
+                    (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put s.regs 5 (script + 64#64)) 5 (script + 616#64)) 5
+                      32)
+                    5 (script + 8208472#64))
+                  5 (readLE m2 (script + 8210304#64) 4))
+                6 (readLE m2 (s.regs 2 + 120) 8))
+              6 (readLE m2 (s.regs 2 + 120) 8 + 28),
+          mem := m2 }
+        fun u =>
+        InScript p H sp g depth I start start
+            (if readLE start (contextAt start r) 8 = 0 then script + 262 else script + 170)
+            ((128, 8, o) :: holding link r) cost u ∧
+          Holds u.mem o (extending (contextAt start r) pos) ∧
+            H.Grown 0 s.mem u.mem ∧
+              (readLE start (contextAt start r) 8 = 0 → u.regs 5 = r ∧ u.regs 6 = 1 ∧ u.regs 17 = sp + 128) ∧
+                (readLE start (contextAt start r) 8 ≠ 0 →
+                  u.regs 6 = contextAt start r ∧ u.regs 7 = readLE start (contextAt start r) 8)

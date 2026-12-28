@@ -1,0 +1,342 @@
+// Command cmpbin compares the functions of two Go ELF files up to addresses.
+package main
+
+import (
+	"bufio"
+	"debug/elf"
+	"encoding/binary"
+	"fmt"
+	"os"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"golang.org/x/arch/x86/x86asm"
+)
+
+type bin struct {
+	f      *elf.File
+	funcs  map[string]elf.Symbol
+	syms   []elf.Symbol // sorted by value
+	riscv  bool
+	lo, hi uint64 // types, strings and function values
+}
+
+func load(path string) *bin {
+	f, err := elf.Open(path)
+	if err != nil {
+		panic(err)
+	}
+	all, err := f.Symbols()
+	if err != nil {
+		panic(err)
+	}
+	b := &bin{f: f, funcs: map[string]elf.Symbol{}, riscv: f.Machine == elf.EM_RISCV}
+	dup := map[string]int{}
+	for _, s := range all {
+		t := elf.ST_TYPE(s.Info)
+		if t != elf.STT_FUNC && t != elf.STT_OBJECT && t != elf.STT_NOTYPE || s.Value == 0 {
+			continue
+		}
+		b.syms = append(b.syms, s)
+		if t == elf.STT_FUNC {
+			n := s.Name
+			dup[n]++
+			if dup[n] > 1 {
+				n += "#" + strconv.Itoa(dup[n])
+			}
+			b.funcs[n] = s
+		}
+	}
+	sort.SliceStable(b.syms, func(i, j int) bool { return b.syms[i].Value < b.syms[j].Value })
+	b.lo, b.hi = b.region("runtime.rodata"), b.region("runtime.gcbits.*")
+	return b
+}
+
+func (b *bin) bytes(addr, n uint64) []byte {
+	for _, p := range b.f.Progs {
+		if p.Type == elf.PT_LOAD && addr >= p.Vaddr && addr+n <= p.Vaddr+p.Filesz {
+			out := make([]byte, n)
+			if _, err := p.ReadAt(out, int64(addr-p.Vaddr)); err != nil {
+				return nil
+			}
+			return out
+		}
+	}
+	return nil
+}
+
+// name resolves an address to a symbol and offset; anonymous read-only data
+// (types, strings, pc tables) is resolved by content.
+func (b *bin) name(addr uint64) string {
+	i := sort.Search(len(b.syms), func(i int) bool { return b.syms[i].Value > addr }) - 1
+	if addr >= b.lo && addr < b.hi {
+		return ""
+	}
+	for j := i; j >= 0 && j > i-8; j-- {
+		s := b.syms[j]
+		if s.Size > 0 && addr < s.Value+s.Size || addr == s.Value {
+			if strings.HasPrefix(s.Name, "type:") || strings.HasPrefix(s.Name, "go:string") || strings.HasPrefix(s.Name, "runtime.rodata") || s.Name == "runtime.types" || s.Name == "runtime.etypes" {
+				break
+			}
+			return fmt.Sprintf("%s+%d", s.Name, addr-s.Value)
+		}
+	}
+	return "" // anonymous
+}
+
+type ref struct {
+	off  int    // offset in the normalized body
+	addr uint64 // target
+}
+
+type body struct {
+	norm []byte
+	refs []ref
+	bad  bool
+}
+
+func le32(b []byte) uint32 { return binary.LittleEndian.Uint32(b) }
+
+func (b *bin) normalize(s elf.Symbol) body {
+	raw := b.bytes(s.Value, s.Size)
+	if raw == nil {
+		return body{bad: true}
+	}
+	out := body{norm: append([]byte(nil), raw...)}
+	inside := func(a uint64) bool { return a >= s.Value && a < s.Value+s.Size }
+	if b.riscv {
+		hi := map[uint32]uint64{}
+		for i := 0; i < len(raw); {
+			if raw[i]&3 != 3 {
+				i += 2
+				continue
+			}
+			if i+4 > len(raw) {
+				break
+			}
+			w := le32(raw[i:])
+			pc := s.Value + uint64(i)
+			op, rd, rs1 := w&0x7f, w>>7&31, w>>15&31
+			switch op {
+			case 0x17: // auipc
+				hi[rd] = pc + uint64(int64(int32(w&0xfffff000)))
+				binary.LittleEndian.PutUint32(out.norm[i:], w&0xfff)
+				i += 4
+				continue
+			case 0x6f: // jal
+				imm := int64(int32(w)>>31)<<20 | int64(w&0xff000) | int64(w>>20&1)<<11 | int64(w>>21&0x3ff)<<1
+				t := pc + uint64(imm)
+				if !inside(t) {
+					out.refs = append(out.refs, ref{i, t})
+					binary.LittleEndian.PutUint32(out.norm[i:], w&0xfff)
+				}
+			default:
+				if h, ok := hi[rs1]; ok && (op == 0x13 || op == 0x1b || op == 0x03 || op == 0x67 || op == 0x07) {
+					out.refs = append(out.refs, ref{i, h + uint64(int64(int32(w)>>20))})
+					binary.LittleEndian.PutUint32(out.norm[i:], w&0xfffff)
+					delete(hi, rs1)
+				} else if ok && (op == 0x23 || op == 0x27) {
+					imm := int64(int32(w)>>25)<<5 | int64(w>>7&31)
+					out.refs = append(out.refs, ref{i, h + uint64(imm)})
+					binary.LittleEndian.PutUint32(out.norm[i:], w&^uint32(0xfe000f80))
+					delete(hi, rs1)
+				}
+			}
+			i += 4
+		}
+		return out
+	}
+	for i := 0; i < len(raw); {
+		in, err := x86asm.Decode(raw[i:], 64)
+		if err != nil || in.Len == 0 {
+			out.bad = true // assembly with vector instructions
+			return out
+		}
+		end := s.Value + uint64(i+in.Len)
+		if in.PCRel == 4 {
+			t := end + uint64(int64(int32(le32(raw[i+in.PCRelOff:]))))
+			if !inside(t) {
+				out.refs = append(out.refs, ref{i + in.PCRelOff, t})
+				copy(out.norm[i+in.PCRelOff:], []byte{0, 0, 0, 0})
+			}
+		}
+		i += in.Len
+	}
+	return out
+}
+
+type cmp struct {
+	a, b *bin
+	anon map[uint64]uint64
+	refs *os.File
+}
+
+// same reports identical, moved, retargeted or changed.
+func (c *cmp) same(name string) string {
+	x, ok := c.a.funcs[name]
+	if !ok {
+		return "absent-old"
+	}
+	y, ok := c.b.funcs[name]
+	if !ok {
+		return "gone"
+	}
+	rx, ry := c.a.bytes(x.Value, x.Size), c.b.bytes(y.Value, y.Size)
+	if x.Size != y.Size {
+		return "changed"
+	}
+	p, q := c.a.normalize(x), c.b.normalize(y)
+	if p.bad || q.bad {
+		if string(rx) == string(ry) {
+			return "moved"
+		}
+		return "undecoded"
+	}
+	if string(p.norm) != string(q.norm) || len(p.refs) != len(q.refs) {
+		return "changed"
+	}
+	for i := range p.refs {
+		s, t := p.refs[i], q.refs[i]
+		if s.off != t.off {
+			return "changed"
+		}
+		m, n := tramp(c.a.name(s.addr)), tramp(c.b.name(t.addr))
+		if m != n {
+			return "retargeted " + m + " -> " + n
+		}
+		if m == "" {
+			if old, ok := c.anon[s.addr]; ok && old != t.addr {
+				return fmt.Sprintf("retargeted anonymous %#x -> %#x and %#x", s.addr, old, t.addr)
+			}
+			c.anon[s.addr] = t.addr
+			if why := c.data(x, y, s.addr, t.addr); why != "" {
+				return "retargeted " + why
+			}
+		}
+	}
+	if c.refs != nil {
+		for i := range p.refs {
+			fmt.Fprintf(c.refs, "%#x\t%#x\t%d\t%#x\t%#x\t%s\n", x.Value, y.Value, p.refs[i].off, p.refs[i].addr, q.refs[i].addr, name)
+		}
+	}
+	return "moved"
+}
+
+func (b *bin) region(name string) uint64 {
+	for _, s := range b.syms {
+		if s.Name == name {
+			return s.Value
+		}
+	}
+	panic(name)
+}
+
+// data compares anonymous read-only data: type hashes, function values, jump
+// tables and the first byte of strings.
+func (c *cmp) data(x, y elf.Symbol, s, t uint64) string {
+	kind := func(b *bin, a uint64) string {
+		switch {
+		case a < b.region("runtime.rodata"):
+			return "text"
+		case a < b.region("go:string.*"):
+			return "type"
+		case a < b.region("go:funcdesc"):
+			return "string"
+		case a < b.region("runtime.gcbits.*"):
+			return "funcval"
+		}
+		return "other"
+	}
+	k, l := kind(c.a, s), kind(c.b, t)
+	if k != l {
+		return fmt.Sprintf("data %s %#x -> %s %#x", k, s, l, t)
+	}
+	switch k {
+	case "type":
+		u, v := c.a.bytes(s, 24), c.b.bytes(t, 24)
+		if string(u) != string(v) {
+			return fmt.Sprintf("type %#x -> %#x", s, t)
+		}
+	case "string":
+		if string(c.a.bytes(s, 1)) != string(c.b.bytes(t, 1)) {
+			return fmt.Sprintf("string %#x -> %#x", s, t)
+		}
+	case "funcval":
+		u, v := c.a.word(s), c.b.word(t)
+		if tramp(c.a.name(u)) != tramp(c.b.name(v)) {
+			return fmt.Sprintf("function value %s -> %s", c.a.name(u), c.b.name(v))
+		}
+	case "other":
+		for i := uint64(0); ; i += 8 {
+			u, v := c.a.word(s+i), c.b.word(t+i)
+			if u < x.Value || u >= x.Value+x.Size {
+				if i > 0 {
+					return ""
+				}
+				if kind(c.a, u) == "string" && kind(c.b, v) == "string" {
+					n, m := c.a.word(s+8), c.b.word(t+8)
+					if n == m && n < 1<<16 && string(c.a.bytes(u, n)) == string(c.b.bytes(v, m)) {
+						return ""
+					}
+				}
+				if u != v {
+					return fmt.Sprintf("constant %#x -> %#x", u, v)
+				}
+				return ""
+			}
+			if u-x.Value != v-y.Value {
+				return fmt.Sprintf("jump table %#x -> %#x", s, t)
+			}
+		}
+	}
+	return ""
+}
+
+func (b *bin) word(a uint64) uint64 {
+	w := b.bytes(a, 8)
+	if w == nil {
+		return 0
+	}
+	return binary.LittleEndian.Uint64(w)
+}
+
+var trampRE = regexp.MustCompile(`-tramp\d+`)
+
+func tramp(n string) string { return trampRE.ReplaceAllString(n, "-tramp") }
+
+func main() {
+	a, b := load(os.Args[1]), load(os.Args[2])
+	c := &cmp{a: a, b: b, anon: map[uint64]uint64{}}
+	if len(os.Args) > 4 {
+		c.refs, _ = os.Create(os.Args[4])
+	}
+	w := bufio.NewWriter(os.Stdout)
+	defer w.Flush()
+	names := make([]string, 0, len(a.funcs))
+	for n := range a.funcs {
+		names = append(names, n)
+	}
+	sort.Slice(names, func(i, j int) bool { return a.funcs[names[i]].Value < a.funcs[names[j]].Value })
+	for _, n := range names {
+		s := a.funcs[n]
+		t := b.funcs[n]
+		fmt.Fprintf(w, "%#x\t%d\t%#x\t%d\t%s\t%s\n", s.Value, s.Size, t.Value, t.Size, strings.ReplaceAll(c.same(n), "\t", " "), n)
+	}
+	if len(os.Args) > 3 {
+		m, err := os.Create(os.Args[3])
+		if err != nil {
+			panic(err)
+		}
+		for x, y := range c.anon {
+			fmt.Fprintf(m, "%#x\t%#x\n", x, y)
+		}
+		m.Close()
+	}
+	for n, s := range b.funcs {
+		if _, ok := a.funcs[n]; !ok {
+			fmt.Fprintf(w, "0x0\t0\t%#x\t%d\tnew\t%s\n", s.Value, s.Size, n)
+		}
+	}
+}
