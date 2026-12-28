@@ -387,6 +387,7 @@ state the same as on RV64.
 | `chainView.Tip` | btcd x86-64 | [`leads_viewTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
 | `chainView.FindFork` | btcd x86-64 | [`leads_viewFork`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
 | `chainView.Contains` | btcd x86-64 | [`leads_viewContains`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewRead.lean) |
+| `chainView.NodeByHeight` | btcd x86-64 | [`leads_viewNode`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewNode.lean) |
 | `chainView.SetTip` | btcd x86-64 | [`leads_viewSetTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewFill.lean) |
 | `blockIndex.LookupNode` | btcd x86-64 | [`leads_indexLookup`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
 | `blockIndex.NodeStatus` | btcd x86-64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
