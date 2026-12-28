@@ -391,6 +391,7 @@ state the same as on RV64.
 | `BlockChain.canFastAdd` | btcd x86-64 | [`leads_btcdCanFastAdd`](../BtcLean/Impl/ISA/X86/Chain/BtcdFastAdd.lean) |
 | `checkConnectBlock`, the loop over the transactions | btcd x86-64 | [`leads_checkLoop`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckConnectLoop.lean) |
 | `checkConnectBlock`, the setup of that loop | btcd x86-64 | [`leads_checkSetup`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckConnectSetup.lean) |
+| `checkConnectBlock`, the subsidy check | btcd x86-64 | [`leads_checkAmount`](../BtcLean/Impl/ISA/X86/Chain/BtcdCheckConnectAmount.lean) |
 | `chainView.SetTip` | btcd x86-64 | [`leads_viewSetTip`](../BtcLean/Impl/ISA/X86/Chain/BtcdViewFill.lean) |
 | `blockIndex.LookupNode` | btcd x86-64 | [`leads_indexLookup`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |
 | `blockIndex.NodeStatus` | btcd x86-64 | [`leads_indexStatus`](../BtcLean/Impl/ISA/X86/Chain/BtcdIndexRead.lean) |

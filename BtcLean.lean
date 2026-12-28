@@ -16627,6 +16627,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCoinConnect
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinLost
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinSpend
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckConnectLoop
+import BtcLean.Impl.ISA.X86.Chain.BtcdCheckConnectAmount
 import BtcLean.Impl.ISA.X86.Chain.BtcdCheckConnectSetup
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectAll
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectCall
