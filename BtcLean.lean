@@ -1059,6 +1059,7 @@ import BtcLean.Impl.ISA.X86.Chain.SanityState
 import BtcLean.Impl.ISA.X86.Chain.SigOpBytes
 import BtcLean.Impl.ISA.X86.Chain.Tip.BlankBlock
 import BtcLean.Impl.ISA.X86.Chain.Tip.Disconnect
+import BtcLean.Impl.ISA.X86.Chain.Tip.FailParts
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.LogCalls
 import BtcLean.Impl.ISA.X86.Chain.Tip.LogWords
@@ -1073,6 +1074,7 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyCached
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyAdd
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyBlank
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyRead
+import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyReason
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyRenew
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyFails
 import BtcLean.Impl.ISA.X86.Chain.Tip.ApplyFetch
