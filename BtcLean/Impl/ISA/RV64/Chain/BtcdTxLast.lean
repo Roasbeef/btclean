@@ -20,8 +20,8 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory}
 
 set_option maxRecDepth 65536 in
-/-- The function goes on at `0x2f4124` or at `0x2f4204` when the clause fails and
-otherwise at `0x2f41ae`. -/
+/-- The function goes on at `0x2f9a9c` or at `0x2f9b7c` when the clause fails and
+otherwise at `0x2f9b26`. -/
 theorem leads_txLast {post : Btcd.RiscV.State → Prop} {A : Activation}
     {sp a self back : Word} {e : Nat} (lib : BlockLibrary G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 584))
@@ -30,12 +30,12 @@ theorem leads_txLast {post : Btcd.RiscV.State → Prop} {A : Activation}
     (msg : readLE S.start self 8 = a) {tx : Tx} (at_ : TxAt G S a tx) (some : slots tx ≠ [])
     (st : TxState G S A sp a self back e r m) (at5 : r 5 = a)
     (bad : ¬(if tx.Coinbase then tx.FirstScriptSigSizeWithinCoinbaseBounds
-        else tx.AllInputOutpointsNeNull) → ∀ q heap at_, at_ = 0x2f4124#64 ∨ at_ = 0x2f4204#64 →
+        else tx.AllInputOutpointsNeNull) → ∀ q heap at_, at_ = 0x2f9a9c#64 ∨ at_ = 0x2f9b7c#64 →
       TxState G S A sp a self back e q heap → Leads G.p G.lib ⟨at_, q, heap⟩ post)
     (good : (if tx.Coinbase then tx.FirstScriptSigSizeWithinCoinbaseBounds
         else tx.AllInputOutpointsNeNull) → ∀ q heap,
-      TxState G S A sp a self back e q heap → Leads G.p G.lib ⟨0x2f41ae#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4090#64, r, m⟩ post := by
+      TxState G S A sp a self back e q heap → Leads G.p G.lib ⟨0x2f9b26#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9a08#64, r, m⟩ post := by
   have shown := at_.shown
   have within := at_.own
   have len := at_.ins.len

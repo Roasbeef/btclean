@@ -79,9 +79,9 @@ theorem WitnessMagic.extend (h : WitnessMagic G S) (more : Extend S S') : Witnes
   shown := h.shown
   own x hit := (more x (h.own x hit)).1
   data := (read_agree fun x hit =>
-    (more x (h.own x ((show Part (0xa61a90#64, 8) _ by region) x hit))).2).trans h.data
+    (more x (h.own x ((show Part (0xa71ac0#64, 8) _ by region) x hit))).2).trans h.data
   size := (read_agree fun x hit =>
-    (more x (h.own x ((show Part (0xa61a98#64, 8) _ by region) x hit))).2).trans h.size
+    (more x (h.own x ((show Part (0xa71ac8#64, 8) _ by region) x hit))).2).trans h.size
   text := Text.extend h.text more
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

@@ -25,7 +25,7 @@ variable {G : Program} {S : Given} {V : IndexView} {W : StateView} {J : PeriodSi
 `size` blocks, and nobody has the lock of the index. -/
 def PeriodsReturned (G : Program) (W : StateView) (J : PeriodSite) (size s : Nat)
     (r : Nat → Word) (m : Memory) : State → Prop :=
-  Returned G ⟨0x2eca70#64, r, m⟩ ((r 2 + 8#64, 40) :: (J.i + 40#64, 4) :: J.old) J.cost
+  Returned G ⟨0x2f1a60#64, r, m⟩ ((r 2 + 8#64, 40) :: (J.i + 40#64, 4) :: J.old) J.cost
     fun q heap => q 10 = BitVec.ofNat 64 s ∧ q 11 = 0#64 ∧ readLE heap (J.i + 40#64) 4 = 0#64 ∧
       ∃ ms c, W.holds heap J.p ms c ∧ c.keys.card ≤ size ∧ (∀ s ∈ ms, Fresh G m heap J.old s) ∧
         ∀ b s, c.lookup b = some s → ∃ H, b = hashKey H ∧ J.T H ≠ [] ∧ s = J.code H

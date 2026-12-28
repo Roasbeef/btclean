@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.RV64.Reflect
 open BtcLean.Impl.ISA.Reflect
 
 /-- The address of the round constants. -/
-def constantsBase : Nat := 0xa44ea0
+def constantsBase : Nat := 0xa54ea0
 
 /-- The memory of one pass: the words of the schedule, the chaining words, the block and the
 round constants. -/
@@ -39,7 +39,7 @@ def loopRegs : List Value := (List.range 32).map fun i =>
 
 /-- The state at the head of the loop. Names 9 to 24 are the words of the block. -/
 def loopStart : Snapshot where
-  pc := 0x3f3486
+  pc := 0x3fcc2e
   regs := loopRegs
   cells := [List.replicate 8 (.whole .top), pairs .name 1 4, pairs .reversed 9 8,
     pairs (fun i => .const BtcLean.Sha256.roundConstants[i]!.toNat) 0 32]
@@ -54,7 +54,7 @@ def blockWords : List Expr := names 9 16
 def blockPhases : List Phase := [
   .run `last 3817,
   .also `news (Sha256.compressRun · stateWords blockWords),
-  .goto `back (fun s => { s with pc := 0x3f6b3e }),
+  .goto `back (fun s => { s with pc := 0x4002e6 }),
   .run `again 1]
 
 reflect_wide blockCode blockShapes 25 loopStart blockPhases

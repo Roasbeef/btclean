@@ -128,6 +128,6 @@ theorem prologue (code : Mapped here btcdRV64WitnessSignatureHashFunc m)
   refine ⟨read 56 (by decide) (by decide), keep code args (by decide) fun code args => ?_⟩
   rv_window code ex
   exact ⟨_, .refl, by dsimp only; decide, rfl, BitVec.add_zero _, thread,
-    (by decide : here + 1937736#64 = _), rfl⟩
+    (by decide : here + 1995920#64 = _), rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Segwit

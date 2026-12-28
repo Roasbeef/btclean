@@ -36,12 +36,12 @@ theorem leads_nodesStart (rt : Runtime G)
       (spill : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 16))
     (free : LockAt m (i + 24#64) 0#64 0#64 0#64) (free' : readLE m v 4 = 0#64) :
     Leads G.p G.lib ⟨btcdAMD64BestNodesBase, r, g, m, fs⟩ fun t => t.fsBase = fs ∧
-      t.pc = 0x7a46c0#64 ∧
+      t.pc = 0x7a76e0#64 ∧
       ∃ D L f, ReorgFrame G S (nodesCall r i v X (e + 2 * G.fee) m) r i v D L ∧
         ReorgWalk G S (nodesCall r i v X (e + 2 * G.fee) m) r i v D L f [(D, 48), (L, 48)] e X L
           [] [] t.regs t.mem ∧ ListAt t.mem D [] [] ∧ ∀ s ∈ X, Same s m t.mem := by
-  have size : readLE S.start 0xa34ec0#64 8 = 48#64 := type.read 0 8 48 (by decide)
-  have own : Within S.I (0xa34ec0#64, 48) := type.own
+  have size : readLE S.start 0xa41f80#64 8 = 48#64 := type.read 0 8 48 (by decide)
+  have own : Within S.I (0xa41f80#64, 48) := type.own
   have flag := rt.flag
   have pool := ready.pool able apart (n := 96) (by omega) rfl
   have ready' := ready.known
@@ -58,7 +58,7 @@ theorem leads_nodesStart (rt : Runtime G)
   clear bytes
   have made₁ := now.made
   xgo_run
-  xgo_meet_keep pool 0x7a467a [0] with q₁ heap
+  xgo_meet_keep pool 0x7a769a [0] with q₁ heap
   replace all := same_all all bytes
   xgo_run
   have was := pool
@@ -68,7 +68,7 @@ theorem leads_nodesStart (rt : Runtime G)
   replace all := same_all all bytes
   clear bytes
   xgo_run
-  xgo_meet_keep pool 0x7a46ac [0] with q₂ heap
+  xgo_meet_keep pool 0x7a76cc [0] with q₂ heap
   replace all := same_all all bytes
   xgo_run 128
   obtain ⟨state, readers, wait⟩ := free

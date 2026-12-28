@@ -40,11 +40,11 @@ set_option maxRecDepth 65536 in
 theorem txError_noInputs (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3d5c#64 := by
+    TxError G S r m cost 0x2f96d4#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩
   go_run
@@ -55,11 +55,11 @@ set_option maxRecDepth 65536 in
 theorem txError_noOutputs (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3d22#64 := by
+    TxError G S r m cost 0x2f969a#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩
   go_run
@@ -70,18 +70,18 @@ set_option maxRecDepth 65536 in
 theorem txError_size (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3ca4#64 := by
+    TxError G S r m cost 0x2f961c#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -94,11 +94,11 @@ set_option maxRecDepth 65536 in
 theorem txError_negative (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3f2e#64 := by
+    TxError G S r m cost 0x2f98a6#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
@@ -115,18 +115,18 @@ set_option maxRecDepth 65536 in
 theorem txError_value (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3ea8#64 := by
+    TxError G S r m cost 0x2f9820#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -139,17 +139,17 @@ set_option maxRecDepth 65536 in
 theorem txError_overflow (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3e4c#64 := by
+    TxError G S r m cost 0x2f97c4#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
   have skirts := now.skirts
   go_hold limits
   go_run
-  go_call rt.sprintf _ _ _ [(0x5d0870#64, 1192)] 1 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(0x5e2ae8#64, 1192)] 1 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -162,18 +162,18 @@ set_option maxRecDepth 65536 in
 theorem txError_sum (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f3dc6#64 := by
+    TxError G S r m cost 0x2f973e#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5d0870#64, 1192)] 2 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e2ae8#64, 1192)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -186,11 +186,11 @@ set_option maxRecDepth 65536 in
 theorem txError_double (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f4054#64 := by
+    TxError G S r m cost 0x2f99cc#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩
   go_run
@@ -201,18 +201,18 @@ set_option maxRecDepth 65536 in
 theorem txError_script (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f4124#64 := by
+    TxError G S r m cost 0x2f9a9c#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5ce600#64, 1008) := gl.scripts.own
-  have limits' : Shown G.p.readable 8 (0x5ce600#64, 1008) := gl.scriptsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e0838#64, 1008) := gl.scripts.own
+  have limits' : Shown G.p.readable 8 (0x5e0838#64, 1008) := gl.scriptsShown
   go_hold limits
   go_run
   go_call rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5ce600#64, 1008)] 3 with v heap ⟨short, text, own⟩
+  go_call rt.sprintf _ _ _ [(u 10, 8), (0x5e0838#64, 1008)] 3 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   go_run
@@ -225,11 +225,11 @@ set_option maxRecDepth 65536 in
 theorem txError_null (rt : Runtime G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (r 2 + 18446744073709551032#64, 584))
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread) :
-    TxError G S r m cost 0x2f4204#64 := by
+    TxError G S r m cost 0x2f9b7c#64 := by
   intro q heap jumps code now back top thread
   have still := now.world.still
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   go_run
   go_call rt.convT _ _ _ 24 8 with v heap ⟨new, _, _⟩
   go_run

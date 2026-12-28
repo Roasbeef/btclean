@@ -33,7 +33,7 @@ set_option maxRecDepth 65536 in
 private theorem leads_sideReturn (parts : Linked G.p BtcdAcceptAMD64.image m)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) :
-    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a1ce2#64 q g m := by
+    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a4d02#64 q g m := by
   obtain ⟨ready, mid, now, pool, fresh, spill, ⟨chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   delta acceptRanges at now pool ready
@@ -49,7 +49,7 @@ private theorem leads_sideLine {c : Nat} {at_ : Word} (lib : IndexLibrary G V)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) (cheap : c ≤ e)
     (line : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q
-      m → Leads G.p G.lib ⟨at_, q, g, m, fs⟩ (Arrived G 0x7a1ce2#64 fs
+      m → Leads G.p G.lib ⟨at_, q, g, m, fs⟩ (Arrived G 0x7a4d02#64 fs
         (u 4 + 18446744073709551360#64) 248 u m₀ m (logRanges u) c)) :
     Settles G V P S rs cost m₀ old u f fs i v s D T H h at_ q g m := by
   refine ((line run).frozen G.keep).bind fun t ⟨back, frozen⟩ => ?_
@@ -68,12 +68,12 @@ theorem leads_acceptSide (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (views : Linked G.p BtcdViewAMD64.image m) (parts : Linked G.p BtcdAcceptAMD64.image m)
     (types : BtcdTypes S)
     (four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType)
-    (logger : InfoLogger G S 0xfb1620#64 t o j) (places : HeaderSite G.base S (u 0) i v)
+    (logger : InfoLogger G S 0xfc67d0#64 t o j) (places : HeaderSite G.base S (u 0) i v)
     (head : HeaderAt G S (u 3) h)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) (known : T h.hash ≠ [])
     (cheap : 6 * G.fee ≤ e) :
-    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a19f6#64 q g m := by
+    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a4a16#64 q g m := by
   have state := run
   have places' := places
   obtain ⟨ready, mid, now, pool, fresh, spill, ⟨chain, header, flags, skip, previous, parent,

@@ -44,7 +44,7 @@ theorem table_ready : setting.table.Ready := by
 theorem table_opens : setting.table.opens 21 = true := by decide +kernel
 
 /-- The run ends after the stores. -/
-theorem last_pc : last.pc = 0x774bd9 := by decide +kernel
+theorem last_pc : last.pc = 0x777bd9 := by decide +kernel
 
 /-- The pointers and counters are the old ones. -/
 theorem last_kept : (keptRegs.all fun j => (last.reg j).fits (startReg j)) = true := by

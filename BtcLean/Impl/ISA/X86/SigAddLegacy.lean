@@ -46,7 +46,7 @@ theorem asks (h : Kept p H layout sp g depth I start first [(1016, 8, link)] 0 s
     CheckedArrives p s fun u => ∃ m, Kept p H layout sp g depth I start first [(1016, 8, link)] 0
         m ∧
       Enters btcdAMD64ConcatString2Base (here + word 1167) sp g m u ∧ u.regs 0 = 0 ∧
-      u.regs 3 = 0xacc0a6 ∧ u.regs 1 = 34 ∧ u.regs 7 = readLE m (op + 8) 8 ∧
+      u.regs 3 = 0xad9c46 ∧ u.regs 1 = 34 ∧ u.regs 7 = readLE m (op + 8) 8 ∧
       u.regs 6 = readLE m (op + 16) 8 := by
   have ex := code.1
   have k := h
@@ -150,7 +150,7 @@ theorem sigAdd_refuses (old : j.ctx.sigVersion ≠ .tapscript)
   rw [same 8 (by decide) k] at r7
   rw [same 16 (by decide) k] at r6
   obtain ⟨name, _, size⟩ := error.names v.op
-  have text : InData amdData 0xacc0a6 34 := by unfold InData; decide +kernel
+  have text : InData amdData 0xad9c46 34 := by unfold InData; decide +kernel
   have total : 34 + (readLE s.mem (record btcdAMD64OpcodesBase v.op + 16) 8).toNat ≤ 128 := by
     omega
   have pay := fee _ total

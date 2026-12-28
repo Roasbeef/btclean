@@ -161,7 +161,7 @@ theorem leaves
       (.tail _ mem))))))), e4, own4, ?_,
     fun i lt => (congrArg m4 (BitVec.add_assoc _ _ _).symm).trans (hash i lt),
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl,
-    ⟨(by decide : word 2 + 1 = word 3), rfl, rfl⟩, (by decide : here + 2319040#64 = _)⟩
+    ⟨(by decide : word 2 + 1 = word 3), rfl, rfl⟩, (by decide : here + 2357568#64 = _)⟩
   rw [same]
   exact (made.kept fun i n fits => h.effect.read (own.safe.field i n fits) fun r one =>
     (h.clear (.owned own) r one).field i n fits).leaf _

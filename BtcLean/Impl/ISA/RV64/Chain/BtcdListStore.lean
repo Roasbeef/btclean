@@ -51,8 +51,8 @@ theorem leads_listStore (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image
         [(c, 64), (sp, 88), (sp + 96#64, 8), (a + 72#64, 32), (e, 8 * (j + 1))] [(e, 8)] m heap →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdMerkleRV64.image heap →
       Linked G.p BtcdSizesRV64.image heap →
-      Leads G.p G.lib ⟨0x2b7738#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2b781a#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2b9918#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2b9c9a#64, r, m⟩ post := by
   have flag := rt.flag
   have skirts := now.skirts
   have still := now.world.still
@@ -60,7 +60,7 @@ theorem leads_listStore (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image
   rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
   go_run
   rw [slot]
-  go_meet 0x2b7848 [5, 6 ↦ e, 7, 8, 13] with v heap
+  go_meet 0x2b9cc8 [5, 6 ↦ e, 7, 8, 13] with v heap
   go_run 216
   have store : Changes [(e, 8)] heap (Btcd.RiscV.storeLE 8 heap e c) := by region
   exact next _ _ (by go_word) (by go_word) (by go_word) (by go_word) (by go_word)

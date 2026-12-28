@@ -55,7 +55,7 @@ theorem testDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   have updated := mapped_store (off := 28) (n := 4) (v := word (pos + 1 + n))
     text (by decide) mapped
   x86_block updated
-  have addr : btcdAMD64NextBase + (217#64 + (7#64 + 0x835fd0)) = btcdAMD64Barrier := by decide
+  have addr : btcdAMD64NextBase + (217#64 + (7#64 + 0x8481b0)) = btcdAMD64Barrier := by decide
   have read : DisjointRead (r 0 + 28) 4 btcdAMD64Barrier 4 := flag.storeField 28 4 (by decide)
   rw [addr, read.read_store, readFour,
     show ((0 : Word).truncate 32).zeroExtend 64 = 0 from rfl]
@@ -113,7 +113,7 @@ theorem sizeDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
   have lengths : Mapped btcdAMD64NextBase btcdAMD64Next
       (setLengths op (r 0) n (cap - (pos + 1))) := mapped_store text (by decide) sized
   x86_block lengths
-  have second : btcdAMD64NextBase + (290#64 + (4#64 + (4#64 + (7#64 + 0x835f7f)))) =
+  have second : btcdAMD64NextBase + (290#64 + (4#64 + (4#64 + (7#64 + 0x84815f)))) =
       btcdAMD64Barrier := by decide
   have off : readLE op btcdAMD64Barrier 4 ≠ 0 := by
     unfold op
@@ -152,7 +152,7 @@ theorem testPrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   have updated := mapped_store (off := 28) (n := 4) (v := word (pos + 1 + k + n))
     text (by decide) mapped
   x86_block updated
-  have addr : btcdAMD64NextBase + (853#64 + (7#64 + 0x835d54)) = btcdAMD64Barrier := by decide
+  have addr : btcdAMD64NextBase + (853#64 + (7#64 + 0x847f34)) = btcdAMD64Barrier := by decide
   have read : DisjointRead (r 0 + 28) 4 btcdAMD64Barrier 4 := flag.storeField 28 4 (by decide)
   rw [addr, read.read_store, readFour,
     show ((0 : Word).truncate 32).zeroExtend 64 = 0 from rfl]
@@ -194,7 +194,7 @@ theorem sizePrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   have lengths : Mapped btcdAMD64NextBase btcdAMD64Next
       (setLengths op (r 0) n (cap - (pos + 1 + k))) := mapped_store text (by decide) sized
   x86_block lengths
-  have second : btcdAMD64NextBase + (914#64 + (7#64 + 0x835d17)) = btcdAMD64Barrier := by decide
+  have second : btcdAMD64NextBase + (914#64 + (7#64 + 0x847ef7)) = btcdAMD64Barrier := by decide
   have off : readLE op btcdAMD64Barrier 4 ≠ 0 := by
     unfold op
     erw [(flag.storeField 40 8 (by decide)).read_store]

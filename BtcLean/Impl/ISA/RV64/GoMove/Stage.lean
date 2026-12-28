@@ -336,11 +336,11 @@ theorem Stage.loop {I : (Nat → Word) → Prop} {head exit : Word} (some : 0 < 
 
 /-- The function has returned after the copy. -/
 def Moved (r : Nat → Word) (m : Memory) (n : Nat) : State → Prop :=
-  GoReturned ⟨531672#64, r, m⟩ [(r 10, n)] fun _ heap => Copy m heap (r 10) (r 11) n
+  GoReturned ⟨532416#64, r, m⟩ [(r 10, n)] fun _ heap => Copy m heap (r 10) (r 11) n
 
 /-- The function returns when no byte remains. -/
 theorem Stage.finish (stage : Stage p m r n up 0 u heap) (call : Call p r n up) :
-    Leads p lib ⟨532484#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533228#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   have kept := stage.kept
   have link := call.link

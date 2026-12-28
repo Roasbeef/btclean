@@ -17,12 +17,12 @@ open Go Chain.Model
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
-  [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b50#64, barrier),
-    (0x81b60#64, barrier), (0x81b70#64, barrier), (0x2a2a8#64, silent), (0x7e078#64, makeSlice),
-    (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4), (0x7a0a0#64, boxWord 8),
-    (0x81cd8#64, move), (0xcc9c8#64, print), (0x299510#64, doubleHash), (0x2993a8#64, sliceHash),
-    (0x7e128#64, grow), (0x7a100#64, boxString), (0x23230#64, decline), (0x23268#64, decline),
-    (0x8a768#64, silent), (0x8a7f8#64, fetch)]
+  [(0x29f40#64, newObject), (0x81e18#64, barrier), (0x81e28#64, barrier), (0x81e38#64, barrier),
+    (0x81e48#64, barrier), (0x81e58#64, barrier), (0x2a590#64, silent), (0x7e360#64, makeSlice),
+    (0x26e48#64, box), (0x26e98#64, box), (0x26f58#64, boxWord 4), (0x7a388#64, boxWord 8),
+    (0x81fc0#64, move), (0xcccf0#64, print), (0x29b8e0#64, doubleHash), (0x29b778#64, sliceHash),
+    (0x7e410#64, grow), (0x7a3e8#64, boxString), (0x234e0#64, decline), (0x23518#64, decline),
+    (0x8aa50#64, silent), (0x8aae0#64, fetch)]
 
 /-- The program with this library. -/
 noncomputable def reading : Program := program fun pc => (table.lookup pc).getD id

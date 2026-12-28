@@ -72,7 +72,7 @@ theorem dropReadbacks :
     ∃ s last t,
       Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
         regs .unknown memory entry.script 0 entry.cap s ∧
-      ZeroNop.Conversion (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 dropText (invoke s 0x5000) last ∧
+      ZeroNop.Conversion (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 dropText (invoke s 0x5000) last ∧
       firstDecode (parcels last.mem last.pc) 15 = some (.ret, 1) ∧ CheckedStep permissions last t ∧
       AcceptedAt live memory old 0 (window 0) (regs 5) 0x5000 (regs 14) true 1 t := by
   obtain ⟨vm, pair, main, alt, s, ret, _, last, t, decoded, step, path⟩ := accepted
@@ -108,7 +108,7 @@ theorem dropReadbacks :
       ((kept _ _ (high (by decide) (by decide))
         (separate (by decide) (by decide) (by decide))).trans
         ((unchanged.read span).trans errorSize.2.2))
-  · have span : RV64.Span immutable 0xad7d6f dropText.size :=
+  · have span : RV64.Span immutable 0xae5a4f dropText.size :=
       interval (by decide +kernel) (fun _ lo hi =>
         ⟨le_trans (by decide) lo, hi.trans_le (by decide +kernel)⟩)
     exact same.mapped span (kept.mapped (high (by decide) (by decide +kernel))

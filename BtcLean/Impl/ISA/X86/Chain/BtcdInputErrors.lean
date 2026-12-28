@@ -60,14 +60,14 @@ set_option maxRecDepth 65536 in
 theorem inputError_negative (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : 3 * G.fee ≤ k)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 1, 8)] D cost) (big : 344 ≤ D) :
-    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7c4d92#64
+    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7cc3d2#64
       (fun _ _ => True) claim := by
   intro q g heap new state kept mid _ finish
   obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
   delta inputWrites inputHolds at *
   have rt := lib.rt
-  have type : Within S.I (0xa42ba0#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   xgo_resume 336
   have was := pool
   have able := now.able
@@ -101,14 +101,14 @@ set_option maxRecDepth 65536 in
 theorem inputError_value (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : 3 * G.fee ≤ k)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 1, 8)] D cost) (big : 344 ≤ D) :
-    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7c4ce1#64
+    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7cc321#64
       (fun _ _ => True) claim := by
   intro q g heap new state kept mid _ finish
   obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
   delta inputWrites inputHolds at *
   have rt := lib.rt
-  have type : Within S.I (0xa42ba0#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have limits : Within S.I (0xaf8000#64, 1024) := gl.gl.limits
   have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.gl.limitsShown
   replace now := now.input limits
@@ -149,14 +149,14 @@ set_option maxRecDepth 65536 in
 theorem inputError_sum (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : 3 * G.fee ≤ k)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 1, 8)] D cost) (big : 344 ≤ D) :
-    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7c4c30#64
+    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7cc270#64
       (fun _ _ => True) claim := by
   intro q g heap new state kept mid _ finish
   obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
   delta inputWrites inputHolds at *
   have rt := lib.rt
-  have type : Within S.I (0xa42ba0#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have limits : Within S.I (0xaf8000#64, 1024) := gl.gl.limits
   have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.gl.limitsShown
   replace now := now.input limits

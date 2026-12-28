@@ -35,7 +35,7 @@ def loopRegs : List Value := (List.range 32).map fun i => match i with
 
 /-- The state before the rounds of a block. Names 6 to 21 are the words of the block. -/
 def loopStart : Snapshot where
-  pc := 0x14d728
+  pc := 0x14d058
   regs := loopRegs
   cells := [List.replicate 8 (.whole .top), pairs .reversed 6 8]
 

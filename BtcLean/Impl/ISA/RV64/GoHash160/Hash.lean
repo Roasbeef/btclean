@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 /-- The bytes go to SHA-256. -/
 theorem leads_sha (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem) (call : Call p m r n c) :
-    Leads p lib ⟨2883720#64, r, m⟩ fun t => t.pc = 2883848#64 ∧ Stage p m r t.regs t.mem ∧
+    Leads p lib ⟨2892984#64, r, m⟩ fun t => t.pc = 2893112#64 ∧ Stage p m r t.regs t.mem ∧
       slice t.mem (r 2 - 112#64) 32 = Sha256.sha256 (slice m (r 10) n) := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
     apart, spare⟩ := call
@@ -56,7 +56,7 @@ theorem leads_sha (prog : Program p m)
 theorem leads_ripemd (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : Call p m r n c) (stage : Stage p m r u heap)
     (bytes : slice heap (r 2 - 112#64) 32 = Sha256.sha256 msg) :
-    Leads p lib ⟨2883848#64, u, heap⟩ fun t => t.pc = 2883942#64 ∧ Stage p m r t.regs t.mem ∧
+    Leads p lib ⟨2893112#64, u, heap⟩ fun t => t.pc = 2893206#64 ∧ Stage p m r t.regs t.mem ∧
       slice t.mem (r 2 - 112#64) 20 = Hash160.hash160 msg := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
     apart, spare⟩ := call
@@ -97,7 +97,7 @@ theorem leads_ripemd (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
 /-- The hash goes to a local array. -/
 theorem leads_local (call : Call p m r n c) (stage : Stage p m r u heap)
     (bytes : slice heap (r 2 - 112#64) 20 = Hash160.hash160 msg) :
-    Leads p lib ⟨2883942#64, u, heap⟩ fun t => t.pc = 2884110#64 ∧ t.regs 6 = r 2 - 20#64 ∧
+    Leads p lib ⟨2893206#64, u, heap⟩ fun t => t.pc = 2893374#64 ∧ t.regs 6 = r 2 - 20#64 ∧
       Stage p m r t.regs t.mem ∧ slice t.mem (r 2 - 20#64) 20 = Hash160.hash160 msg := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
     apart, spare⟩ := call
@@ -118,7 +118,7 @@ theorem leads_local (call : Call p m r n c) (stage : Stage p m r u heap)
 theorem leads_placed (call : Call p m r n c) (stage : Stage p m r u heap)
     (from_ : u 6 = r 2 - 20#64)
     (bytes : slice heap (r 2 - 20#64) 20 = Hash160.hash160 msg) :
-    Leads p lib ⟨2884110#64, u, heap⟩ (GoReturned ⟨2883720#64, r, m⟩
+    Leads p lib ⟨2893374#64, u, heap⟩ (GoReturned ⟨2892984#64, r, m⟩
       [(r 2 - 840#64, 840), (r 2 + 8#64, 32), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Hash160.hash160 msg) := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
@@ -135,7 +135,7 @@ theorem leads_placed (call : Call p m r n c) (stage : Stage p m r u heap)
 /-- Hash160 returns the hash of the message. -/
 theorem leads_hash160 (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem) (call : Call p m r n c) :
-    Leads p lib ⟨2883720#64, r, m⟩ (GoReturned ⟨2883720#64, r, m⟩
+    Leads p lib ⟨2892984#64, r, m⟩ (GoReturned ⟨2892984#64, r, m⟩
       [(r 2 - 840#64, 840), (r 2 + 8#64, 32), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Hash160.hash160 (slice m (r 10) n)) := by
   refine (leads_sha prog keep call).bind fun ⟨_, u, h⟩ ⟨at_, one, bytes⟩ => ?_

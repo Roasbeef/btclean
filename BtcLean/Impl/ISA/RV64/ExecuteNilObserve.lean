@@ -58,7 +58,7 @@ theorem Observed.reject (obs : Observed live m old vm main ra (r 27) t)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t)
     (even : ra &&& ~~~1 = ra) :
     ∃ before result, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
-      10 0x5ae763 44 t before ∧ (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧
+      10 0x5c03ef 44 t before ∧ (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧
       CheckedStep p before result ∧ PushReturned live m old vm ra (r 27) 0 false result := by
   obtain ⟨prior, ⟨calls, _, _, _, kept⟩, pop⟩ := obs
   have popped : PoppedStack prior (base old) vm (r 27) 0 false t := pop

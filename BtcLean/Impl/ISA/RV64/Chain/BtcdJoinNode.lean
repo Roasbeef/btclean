@@ -52,7 +52,7 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     (chain : ChainAt G S p r) (low : r.length + 1 < 2 ^ 31)
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
     (cheap : 11 * G.fee + (V.total k + V.total s.dirty.card) ≤ e) :
-    Leads G.p G.lib ⟨0x2d9c2a#64, q, m⟩ fun o => o.pc = 0x2d9c62#64 ∧
+    Leads G.p G.lib ⟨0x2dc0b2#64, q, m⟩ fun o => o.pc = 0x2dc0ea#64 ∧
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧ JoinSlots H.sp back' H.b x z o.mem ∧
       ∃ a S' N A old hs ms', o.regs 5 = a ∧ HoldNext G H A old ∧ NewInputs G H.entry.mem S S' N ∧
         ChainAt G S' a (h :: r) ∧ readLE S'.start a 8 = p ∧ (a + 112#64, 1) ∉ s.status ∧
@@ -70,8 +70,8 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
   obtain ⟨best, jumps, locks, index, views, connects, starts, checks, coinCode⟩ := id code
   obtain ⟨back₀, chain₀, block₀, flags₀⟩ := slots
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := id site
-  have type : Within S.I (0x55d080#64, 48) := types.blockNode.own
-  have size : readLE S.start 0x55d080#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
+  have type : Within S.I (0x56e900#64, 48) := types.blockNode.own
+  have size : readLE S.start 0x56e900#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
   have flag := rt.flag
   hold_facts
   go_run
@@ -99,7 +99,7 @@ theorem leads_joinNode (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     q₁ 10 := by simp only [readMemory]
   replace run := run.scratch lib coins (m' := Btcd.RiscV.storeLE 1 heap (q₁ 10 + 112#64) 17#64)
     (q' := Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put (Btcd.RiscV.put q₂ 11 (q₁ 10)) 10 H.i) 5
-      H.b) 1 2989152#64) (by hold_side) (by hold_side) (by hold_side)
+      H.b) 1 3040544#64) (by hold_side) (by hold_side) (by hold_side)
   have still₂ := run.now.world.still
   have kept : ∀ r ∈ ms, r ∈ H.kept := fun r mem => (grants r mem).1
   have nodes := lib.nodes_same nodes fun r mem => same_all (same_all quiet₀ quiet)

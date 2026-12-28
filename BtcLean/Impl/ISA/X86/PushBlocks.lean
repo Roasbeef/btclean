@@ -111,7 +111,7 @@ theorem reserve (h : Kept p H layout sp g depth I start first [(88, 8, link)] 0 
     go_step text run [r3]
     exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
       ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-      (by decide : here + 2342528 = btcdAMD64ByteTypeBase), rfl, size 1 n⟩
+      (by decide : here + 2381472 = btcdAMD64ByteTypeBase), rfl, size 1 n⟩
   rw [ite_eq_right (by change ¬decide (_ < (76 : Int)) = true; simp; omega), ite_eq_right short,
     ite_eq_right short]
   go_step text run [r3]
@@ -124,7 +124,7 @@ theorem reserve (h : Kept p H layout sp g depth I start first [(88, 8, link)] 0 
     go_step text run [r3]
     exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
       ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-      (by decide : here + 2342528 = btcdAMD64ByteTypeBase), rfl, size 2 n⟩
+      (by decide : here + 2381472 = btcdAMD64ByteTypeBase), rfl, size 2 n⟩
   rw [ite_eq_right (by change ¬decide (_ ≤ (255 : Int)) = true; simp; omega), ite_eq_right middle,
     ite_eq_right middle]
   go_step text run [r3]
@@ -137,7 +137,7 @@ theorem reserve (h : Kept p H layout sp g depth I start first [(88, 8, link)] 0 
   go_step text run [r3]
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2342528 = btcdAMD64ByteTypeBase), rfl, size 3 n⟩
+    (by decide : here + 2381472 = btcdAMD64ByteTypeBase), rfl, size 3 n⟩
 
 /-- The saved result slice during the copy. -/
 abbrev result (link buf : Word) (total : Nat) : Fields :=

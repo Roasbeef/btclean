@@ -59,12 +59,12 @@ macro (name := rootDoneTactic) "root_done" : tactic => `(tactic| (
 
 set_option maxRecDepth 65536 in
 /-- The end behind the loop over one transaction. -/
-theorem leads_rootDone1 : RootDone 0x2eadec#64 := by
+theorem leads_rootDone1 : RootDone 0x2ee95c#64 := by
   root_done
 
 set_option maxRecDepth 65536 in
 /-- The end behind the loop that joins the last roots. -/
-theorem leads_rootDone2 : RootDone 0x2eaf0c#64 := by
+theorem leads_rootDone2 : RootDone 0x2eea7c#64 := by
   root_done
 
 end BtcLean.Impl.ISA.RV64.Chain

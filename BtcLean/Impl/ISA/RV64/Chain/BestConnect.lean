@@ -39,17 +39,17 @@ private theorem leads_beside {pc : Word} {k : Nat} {rs ks : List (Word × Nat)}
 theorem BestRun.slice {n : Nat} (run : BestRun G V C S A old u i v s t l W c depth e q m)
     (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 10))
     (type : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
-    (deep : G.deep + 512 ≤ depth) (a₀ : q 10 = 0x531f80#64) (a₁ : q 11 = 0#64)
+    (deep : G.deep + 512 ≤ depth) (a₀ : q 10 = 0x543220#64) (a₁ : q 11 = 0#64)
     (a₂ : q 12 = BitVec.ofNat 64 n) (small : 40 * n ≤ 2 ^ 32) (link : (q 1).toNat % 2 = 0)
     (cheap : G.fee + 2 * (40 * n) ≤ e)
     (next : BestTurns G V C S A old u i v t l W depth (e - (G.fee + 2 * (40 * n))) m (q 1)
       (fun s' c' q' _ => c' = c ∧ s' = { s with coins := (q' 10, 40 * n) :: s.coins } ∧
         Owned G.p.readable G.p.writable 8 (q' 10, 40 * n)) post) :
-    Leads G.p G.lib ⟨0x7e078#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x7e360#64, q, m⟩ post := by
   have top := run.top
   have frame := run.rest.frame
   have pool := run.pool.sub fun _ => BestStore.coins_sub
-  have size : readLE S.start 0x531f80#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have size : readLE S.start 0x543220#64 8 = 40#64 := type.read 0 8 40 (by decide)
   have sub : Covered [(q 2 + 8#64, 24)] (bestLocals u) := by rw [top]; region
   have call := rt.makeSlice S q m 40 0 n 8 (run.now.ready (rs := [(q 2 + 8#64, 24)]) (qs := [])
     .refl link top run.thread (by rw [top]; region) (by rw [top]; region)
@@ -96,7 +96,7 @@ theorem BestRun.store {d : Word} (run : BestRun G V C S A old u i v s t l W c de
             x = (readLE heap (bestSpent u) 8, readLE heap (bestSpent u + 8#64) 8) ∧ B' = B }) →
       BestRun G V C S A old u i v s' t l W c' depth (e - C.cost (c.count + B.size)) q' heap →
       Same (bestFlag u, 8) m heap → Frozen G.p m heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f0a58#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f5ac8#64, q, m⟩ post := by
   have top := run.top
   have frame := run.rest.frame
   have pool := run.pool.sub fun _ => BestStore.coins_sub
@@ -140,7 +140,7 @@ theorem BestRun.connect {x : Word} (run : BestRun G V C S A old u i v s t l W c 
         (e - C.cost (c.count + B.size)) q' heap →
       Same (u 2 + 18446744073709551384#64, 232) m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2dcaf8#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2def70#64, q, m⟩ post := by
   subst node
   obtain ⟨⟨now, pool, fresh, rest, top, thread, ⟨b₁, b₂, b₃, b₄, b₅, b₆⟩, index⟩, held⟩ := run
   obtain ⟨link', thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := id rest

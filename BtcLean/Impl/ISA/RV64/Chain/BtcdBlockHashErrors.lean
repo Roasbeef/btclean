@@ -23,17 +23,17 @@ theorem blockError_root (rt : Runtime G) (gl : Globals G S) (types : BtcdTypes S
     (room : SanityRoom G c) (st : SanityState G S c more (4 * G.fee) q heap)
     (own : Within S.I (h, 32)) (shown : Shown G.p.readable 1 (h, 32))
     (at_ : readLE heap (c.sp + 432#64) 8 = h) :
-    Leads G.p G.lib ⟨0x2f4e00#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fa778#64, q, heap⟩
       (Returned G ⟨btcdRV64BlockSanityBase, c.r, c.A.mem⟩ c.A.writes c.A.cost fun q _ =>
         q 10 = ruleErrorTable) := by
   obtain ⟨now, boxes, ⟨jumps, code, -, -, -, -, -, -⟩, top, thread, back, self, msg⟩ := st
   have frame := room.frame
   have still := now.world.still
   have skirts := now.skirts
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have type' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   clear boxes
   go_hold own
   go_run
@@ -59,15 +59,15 @@ theorem blockError_double (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
     (own : Held G c.sp heap (h, 32)) (shown : Shown G.p.readable 1 (h, 32))
     (far : Away (h, 32) [(c.sp, 576), (c.sp + 584#64, 40)])
     (at_ : readLE heap (c.sp + 440#64) 8 = h) :
-    Leads G.p G.lib ⟨0x2f4ed8#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fa850#64, q, heap⟩
       (Returned G ⟨btcdRV64BlockSanityBase, c.r, c.A.mem⟩ c.A.writes c.A.cost fun q _ =>
         q 10 = ruleErrorTable) := by
   obtain ⟨now, boxes, ⟨jumps, code, -, -, -, -, -, -⟩, top, thread, back, self, msg⟩ := st
   have frame := room.frame
   have still := now.world.still
   have skirts := now.skirts
-  have type : Within S.I (0x51b560#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   clear boxes
   replace now := now.hold own
   go_run

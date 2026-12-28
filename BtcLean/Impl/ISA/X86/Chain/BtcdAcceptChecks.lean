@@ -60,7 +60,7 @@ theorem leads_acceptChecks (rt : Runtime G) (big : BigLibrary G) (math : BigArit
     (points : Linked G.p BtcdCheckpointAMD64.image heap)
     (time : Linked G.p BtcdTimeAMD64.image heap) (parts : Linked G.p BtcdAcceptAMD64.image heap)
     (types : BtcdTypes S) (logs : LogTypes S) (tables : BtcdTables G S) (globals : BtcdGlobals G S)
-    (logger : Logger G S 0xfb1620#64 t o j)
+    (logger : Logger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m (acceptWrites u i v) [] (G.deep + 816 + 256) cost)
     (spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 24))
     (head : HeaderAt G S (u 3) h) (net : NetworkAt G.base S (u 0) P.pow)
@@ -78,9 +78,9 @@ theorem leads_acceptChecks (rt : Runtime G) (big : BigLibrary G) (math : BigArit
     (broken : ∀ q heap c, ContextVerdict P fast skip (.onTop (T h.prevBlockHash) h)
       (good (T h.prevBlockHash).length h.hash) last (some c) →
       Refused G m (some c) q heap → out q heap) :
-    Leads G.p G.lib ⟨0x7a17d9#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a47f9#64, q, g, heap, fs⟩
       (AcceptPhase G S u g₀ m fs i v (f (hashKey h.prevBlockHash)) cost (e - 12 * G.fee -
-        (50 * G.fee + 1264)) out 0x7a1852#64 fun a' _ => a' = a ∧
+        (50 * G.fee + 1264)) out 0x7a4872#64 fun a' _ => a' = a ∧
           SanityVerdict P.pow.powLimit h (u 1 &&& 2#64 == 0#64) times none ∧
           ContextVerdict P fast skip (.onTop (T h.prevBlockHash) h)
             (good (T h.prevBlockHash).length h.hash) last none) := by

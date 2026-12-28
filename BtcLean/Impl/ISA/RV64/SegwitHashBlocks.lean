@@ -140,7 +140,7 @@ theorem enter (h : Kept p H sp g depth I start first [] cost m)
     (by rw [p12]; exact eight _ _) fun q0 h text => ?_
   rv_window text ex
   refine ⟨_, .refl, ⟨by dsimp only; decide, rfl, zero, thread,
-    (by decide : here + (2162804#64 + -76) = _)⟩, h.forget fun q mem => ?_⟩
+    (by decide : here + (2220148#64 + 1884) = _)⟩, h.forget fun q mem => ?_⟩
   simp only [args, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> field_mem
 

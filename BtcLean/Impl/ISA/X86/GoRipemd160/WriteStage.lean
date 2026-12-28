@@ -50,7 +50,7 @@ structure WriteStage (p : Permissions) (m : Memory) (r : Nat → Word) (n : Nat)
 /-- The state after the return. -/
 abbrev Wrote (m : Memory) (r : Nat → Word) (f : Flags) (fs : Word) (n : Nat) (msg : List UInt8) :
     State → Prop :=
-  Returned savedGo ⟨7816992#64, r, f, m, fs⟩ (written r) fun q heap =>
+  Returned savedGo ⟨7829280#64, r, f, m, fs⟩ (written r) fun q heap =>
     q 0 = BitVec.ofNat 64 n ∧ q 3 = 0 ∧ q 1 = 0 ∧
       GoShortDigest.Stream .ripemd160 heap (r 0) (msg ++ slice m (r 3) n)
 
@@ -61,7 +61,7 @@ set_option maxRecDepth 65536
 
 /-- The end of the function. -/
 theorem closing (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg n u heap) :
-    Leads p lib ⟨7817184#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨7829472#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   obtain ⟨link, -, stack, top, args, guard, room, digest, src, count, cap, fits, small, stream,
     total, apart, spare⟩ := call
   obtain ⟨prog, u4, kept, df, frame, ptr, size, changes, held, used, sum⟩ := stage
@@ -82,7 +82,7 @@ theorem keeping {j : Nat}
     (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg k u heap)
     (u3 : u 3 = r 3 + BitVec.ofNat 64 k) (u2 : u 2 = BitVec.ofNat 64 j) (some : 0 < j)
     (few : j < 64) (split : k + j = n) (whole : (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨7817128#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨7829416#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have fin {u g heap} := closing (lib := lib) (u := u) (f := f) (g := g) (fs := fs)
     (heap := heap) call
   obtain ⟨link, -, stack, top, args, guard, room, digest, src, count, cap, fits, small, stream,
@@ -126,7 +126,7 @@ theorem pressing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user
     (u0 : u 0 = r 0) (u3 : u 3 = r 3 + BitVec.ofNat 64 k)
     (u1 : u 1 = BitVec.ofNat 64 (n - k)) (u7 : u 7 = BitVec.ofNat 64 (c - k)) (more : k < n)
     (whole : (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨7817062#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨7829350#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have fin {u g heap} := closing (lib := lib) (u := u) (f := f) (g := g) (fs := fs)
     (heap := heap) call
   have next {k j u g heap} := keeping (k := k) (j := j) (u := u) (f := f) (g := g) (fs := fs)
@@ -189,7 +189,7 @@ theorem resting (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user 
     (u0 : u 0 = r 0) (u3 : k < n → u 3 = r 3 + BitVec.ofNat 64 k)
     (u1 : u 1 = BitVec.ofNat 64 (n - k)) (u7 : u 7 = BitVec.ofNat 64 (c - k)) (le : k ≤ n)
     (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨7817062#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨7829350#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   rcases Nat.lt_or_eq_of_le le with more | rfl
   · exact pressing keep call stage u0 (u3 more) u1 u7 more (whole.resolve_left (by omega))
   · have fin {u g heap} := closing (lib := lib) (u := u) (f := f) (g := g) (fs := fs)

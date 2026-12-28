@@ -45,14 +45,14 @@ theorem leads_loadCopy {i len : Nat} {e : CoinEntry} {post : State → Prop}
       Away (y, 40) (hs ++ ks) → Fresh G.base start heap [] (y, 40) →
       q 1 = BitVec.ofNat 64 i → q 2 = y →
       readLE heap (u 4 + 18446744073709551568#64) 8 = BitVec.ofNat 64 i →
-      Leads G.p G.lib ⟨0x7c093f#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c08db#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7d9f#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c7d3b#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far, coins,
     fresh, same⟩ := state
   obtain ⟨count, rows, saved, saved', total, map⟩ := kept
   delta loadWrites loadHolds at *
-  have size : readLE S.start 0xa59500#64 8 = 40#64 := gl.entry.read 0 8 40 (by decide)
-  have own_ : Within S.I (0xa59500#64, 48) := gl.entry.own
+  have size : readLE S.start 0xa667c0#64 8 = 40#64 := gl.entry.read 0 8 40 (by decide)
+  have own_ : Within S.I (0xa667c0#64, 48) := gl.entry.own
   have rt := lib.rt
   have barrier := rt.flag
   have ready' := ready
@@ -60,7 +60,7 @@ theorem leads_loadCopy {i len : Nat} {e : CoinEntry} {post : State → Prop}
   xgo_run
   have pools := pool.join other
   have living := (now.stores (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m
-    (u 4 + 18446744073709551592#64) a) (u 4 + 18446744073709551528#64) 8128748#64)
+    (u 4 + 18446744073709551592#64) a) (u 4 + 18446744073709551528#64) 8158540#64)
     (by region)).live
   have was := pools
   have able := now.able
@@ -73,7 +73,7 @@ theorem leads_loadCopy {i len : Nat} {e : CoinEntry} {post : State → Prop}
   have all := bytes
   clear bytes
   xgo_run
-  xgo_meet_keep pools 0x7c091c [1 ↦ a, 6 ↦ readLE heap (a + 8#64) 8, 0 ↦ y 0] with q' last
+  xgo_meet_keep pools 0x7c7d7c [1 ↦ a, 6 ↦ readLE heap (a + 8#64) 8, 0 ↦ y 0] with q' last
   replace all := same_all all bytes
   have before := entry
   replace entry := entry.same (bytes _ (List.mem_append_right _ mem))

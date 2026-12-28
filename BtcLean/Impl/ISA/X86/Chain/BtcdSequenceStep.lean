@@ -74,8 +74,8 @@ theorem leads_lockStep (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       Midway G 224 u start q last → (∀ s ∈ hs ++ ks, Same s heap last) → q 0 = a →
       readLE last (u 4 + 18446744073709551472#64) 8 =
         readLE heap (u 4 + 18446744073709551472#64) 8 →
-      Leads G.p G.lib ⟨0x7a4356#64, q, g, last, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7a43f4#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7a7376#64, q, g, last, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7a7414#64, q, g, heap, fs⟩ post := by
   have state' := state
   have kept' := kept
   have mid' := mid

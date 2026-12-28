@@ -69,7 +69,7 @@ theorem asks
   rv_put code h text 104 x.ptr rfl
   rv_step text run []
   exact ⟨_, .refl, _, h, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1845608#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1903312#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call DupN stores the new table in the header and loads its registers again. -/
 theorem renews
@@ -95,7 +95,7 @@ theorem renews
   refine ⟨h.load 144 (by decide) rfl, ?_⟩
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8151080 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8207792 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, BitVec.reduceAdd, flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -133,7 +133,7 @@ theorem appends
   dsimp only at text ex
   refine from_pc run.pc ?_
   obtain ⟨r15, r16, r7, r9, r6, r8⟩ := row
-  rv_row code quiet text run b free main here 8151080 x r7 r9 r6 [r.stack, r15, r16, r8]
+  rv_row code quiet text run b free main here 8207792 x r7 r9 r6 [r.stack, r15, r16, r8]
   rv_step text 116 run []
   exact ⟨_, .refl, ⟨rfl, run.stack, run.thread⟩,
     ⟨r.stack, r.index, last_low r.left (Nat.succ_pos k)⟩, b⟩

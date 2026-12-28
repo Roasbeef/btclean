@@ -32,7 +32,7 @@ theorem leads_relock (locks : Linked G.p BtcdLockRV64.image m)
     (ready : Ready G S r m [(p, 24)] [(r 26, 16)] (G.deep + 48) 0)
     (lock : Owned G.p.readable G.p.writable 4 (p, 24)) (shown : Shown G.p.readable 8 (r 26, 16))
     (at_ : readLE m (r 26 + 8#64) 8 = p) (free : LockAt m p 0#64 0#64 0#64) :
-    Leads G.p G.lib ⟨0x2d9e08#64, r, m⟩ (Returned G ⟨0x2d9e08#64, r, m⟩ [(p, 24)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x2dc290#64, r, m⟩ (Returned G ⟨0x2dc290#64, r, m⟩ [(p, 24)] 0 fun _ heap =>
       LockAt heap p 1#64 0xc0000000#64 0#64) := by
   go_start 16
   go_run
@@ -61,7 +61,7 @@ theorem leads_joinNotice (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (a₁ : q 11 = x) (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
     (settled : c.ahead = none) (block : c.blocks x B j) (fits : c.count + B.size ≤ T)
     (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2d9d80#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
+    Leads G.p G.lib ⟨0x2dc208#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧ ∃ cs k, k ≤ c.count + B.size ∧
         HoldRun G V C S H f n { s with coins := cs } t (C.after c.chain).headers W
           { c with count := k } depth (e - C.cost T) o.regs o.mem := by

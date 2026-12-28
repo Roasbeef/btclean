@@ -60,7 +60,7 @@ noncomputable def restRegs : List Value := (List.range 32).map fun i => match i 
 
 /-- The state after the rounds. -/
 noncomputable def rest : Snapshot where
-  pc := 0x14d700
+  pc := 0x14d030
   regs := restRegs
   cells := []
 
@@ -147,7 +147,7 @@ private theorem unknown_row (n j : Nat) :
     | succ j => exact ih j
 
 private theorem start_holds (slots : r 5 = r 2 + 8#64) :
-    loopStart.Holds setting.table (assignment r m) setting.shapes ⟨0x14d728#64, r, m⟩ := by
+    loopStart.Holds setting.table (assignment r m) setting.shapes ⟨0x14d058#64, r, m⟩ := by
   refine ⟨rfl, start_regs slots, fun i s at_ j inside => ?_⟩
   match i, at_ with
   | 0, at_ =>
@@ -202,7 +202,7 @@ theorem leads_rounds (code : blockCode.Loaded p m)
     (chunk : Shown p.readable 1 (r 11, 64)) (fixed : Fixed p.writable (r 11, 64))
     (slots : r 5 = r 2 + 8#64) {s : Array UInt32} (size : s.size = 5)
     (words : ∀ k < 5, (r (word k)).truncate 32 = s[k]!.toBitVec) :
-    Wide.Leads p lib ⟨0x14d728#64, r, m⟩ fun w => w.pc = 0x14d700#64 ∧ Frozen p m w.mem ∧
+    Wide.Leads p lib ⟨0x14d058#64, r, m⟩ fun w => w.pc = 0x14d030#64 ∧ Frozen p m w.mem ∧
       (∀ k ∈ [2, 5, 10, 11, 12, 13, 27], w.regs k = r k) ∧
       ∀ k < 5, (ShortHash.sha1.rounds s (slice m (r 11) 64))[k]!.toBitVec =
         (w.regs (saved k)).truncate 32 + (w.regs (word k)).truncate 32 := by
@@ -261,7 +261,7 @@ theorem leads_pass (code : blockCode.Loaded p m)
     (chunk : Shown p.readable 1 (r 11, 64)) (gap : Apart (r 2 + 8#64, 64) (r 11, 64))
     (slots : r 5 = r 2 + 8#64) {s : Array UInt32} (size : s.size = 5)
     (words : ∀ k < 5, (r (word k)).truncate 32 = s[k]!.toBitVec) :
-    Wide.Leads p lib ⟨0x14d728#64, r, m⟩ fun w => w.pc = 0x14d700#64 ∧
+    Wide.Leads p lib ⟨0x14d058#64, r, m⟩ fun w => w.pc = 0x14d030#64 ∧
       Changes [(r 2 + 8#64, 64)] m w.mem ∧
       (∀ k ∈ [2, 5, 10, 11, 12, 13, 27], w.regs k = r k) ∧
       ∀ k < 5, (ShortHash.sha1.rounds s (slice m (r 11) 64))[k]!.toBitVec =

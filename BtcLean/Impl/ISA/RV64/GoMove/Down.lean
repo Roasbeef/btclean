@@ -24,7 +24,7 @@ set_option maxRecDepth 65536
 
 /-- Pieces of one byte. -/
 theorem one_byte_down (call : Call p r n false) : ∀ k u heap, Stage p m r n false k u heap →
-    Leads p lib ⟨532462#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533206#64, u, heap⟩ (Moved r m n) := by
   intro k
   induction k with
   | zero =>
@@ -51,8 +51,8 @@ theorem one_byte_down (call : Call p r n false) : ∀ k u heap, Stage p m r n fa
 /-- Pieces of 4 bytes. -/
 private theorem four_bytes_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → u 9 = 4#64 →
-      4 ≤ k → Leads p lib ⟨532420#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532462#64) (by decide)
+      4 ≤ k → Leads p lib ⟨533164#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 533206#64) (by decide)
     (fun k u heap stage u9 le next => ?_)
     fun k u heap stage _ _ => one_byte_down call k u heap stage
   obtain ⟨src, dst⟩ := stage.reach_down call le
@@ -68,7 +68,7 @@ private theorem four_bytes_loop_down (call : Call p r n false) :
 /-- Pieces of 4 bytes, if at least 4 remain. -/
 theorem four_bytes_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) :
-    Leads p lib ⟨532414#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533158#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -82,8 +82,8 @@ theorem four_bytes_down (call : Call p r n false)
 /-- Pieces of 8 bytes. -/
 private theorem eight_bytes_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → u 9 = 8#64 →
-      8 ≤ k → Leads p lib ⟨532340#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532414#64) (by decide)
+      8 ≤ k → Leads p lib ⟨533084#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 533158#64) (by decide)
     (fun k u heap stage u9 le next => ?_)
     fun k u heap stage _ _ => four_bytes_down call stage
   obtain ⟨src, dst⟩ := stage.reach_down call le
@@ -99,7 +99,7 @@ private theorem eight_bytes_loop_down (call : Call p r n false) :
 /-- Pieces of 8 bytes, if at least 8 remain. -/
 theorem eight_bytes_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) :
-    Leads p lib ⟨532334#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533078#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -113,7 +113,7 @@ theorem eight_bytes_down (call : Call p r n false)
 /-- The end of the loop. -/
 private theorem one_word_end_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (_ : Even u) :
-    Leads p lib ⟨532326#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533070#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -126,8 +126,8 @@ private theorem one_word_end_down (call : Call p r n false)
 /-- Pieces of one word. -/
 private theorem one_word_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → Even u ∧ u 9 = 8#64 →
-      8 ≤ k → Leads p lib ⟨532312#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532326#64) (by decide)
+      8 ≤ k → Leads p lib ⟨533056#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 533070#64) (by decide)
     (fun k u heap stage fact le next => ?_)
     fun k u heap stage fact _ => one_word_end_down call stage fact.1
   obtain ⟨even, u9⟩ := fact
@@ -147,7 +147,7 @@ private theorem one_word_loop_down (call : Call p r n false) :
 /-- Pieces of one word, if at least one remains. -/
 theorem one_word_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532306#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533050#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -161,7 +161,7 @@ theorem one_word_down (call : Call p r n false)
 /-- The end of the loop. -/
 private theorem two_words_end_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532302#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533046#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -173,8 +173,8 @@ private theorem two_words_end_down (call : Call p r n false)
 /-- Pieces of two words. -/
 private theorem two_words_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → Even u ∧ u 9 = 16#64 →
-      16 ≤ k → Leads p lib ⟨532284#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532302#64) (by decide)
+      16 ≤ k → Leads p lib ⟨533028#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 533046#64) (by decide)
     (fun k u heap stage fact le next => ?_)
     fun k u heap stage fact _ => two_words_end_down call stage fact.1
   obtain ⟨even, u9⟩ := fact
@@ -193,7 +193,7 @@ private theorem two_words_loop_down (call : Call p r n false) :
 /-- Pieces of two words, if at least two remain. -/
 theorem two_words_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532278#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533022#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -208,7 +208,7 @@ theorem two_words_down (call : Call p r n false)
 /-- The end of the loop. -/
 private theorem four_words_end_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532274#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨533018#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -220,8 +220,8 @@ private theorem four_words_end_down (call : Call p r n false)
 /-- Pieces of four words. -/
 private theorem four_words_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → Even u ∧ u 9 = 32#64 →
-      32 ≤ k → Leads p lib ⟨532240#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532274#64) (by decide)
+      32 ≤ k → Leads p lib ⟨532984#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 533018#64) (by decide)
     (fun k u heap stage fact le next => ?_)
     fun k u heap stage fact _ => four_words_end_down call stage fact.1
   obtain ⟨even, u9⟩ := fact
@@ -240,7 +240,7 @@ private theorem four_words_loop_down (call : Call p r n false) :
 /-- Pieces of four words, if at least four remain. -/
 theorem four_words_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532232#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨532976#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -255,7 +255,7 @@ theorem four_words_down (call : Call p r n false)
 /-- The end of the loop. -/
 private theorem eight_words_end_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532228#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨532972#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -267,8 +267,8 @@ private theorem eight_words_end_down (call : Call p r n false)
 /-- Pieces of eight words. -/
 private theorem eight_words_loop_down (call : Call p r n false) :
     ∀ k u heap, Stage p m r n false k u heap → Even u ∧ u 9 = 64#64 →
-      64 ≤ k → Leads p lib ⟨532156#64, u, heap⟩ (Moved r m n) := by
-  refine Stage.loop (exit := 532228#64) (by decide)
+      64 ≤ k → Leads p lib ⟨532900#64, u, heap⟩ (Moved r m n) := by
+  refine Stage.loop (exit := 532972#64) (by decide)
     (fun k u heap stage fact le next => ?_)
     fun k u heap stage fact _ => eight_words_end_down call stage fact.1
   obtain ⟨even, u9⟩ := fact
@@ -287,7 +287,7 @@ private theorem eight_words_loop_down (call : Call p r n false) :
 /-- Pieces of words, if both pointers are multiples of eight. -/
 theorem words_down (call : Call p r n false)
     (stage : Stage p m r n false k u heap) (even : Even u) :
-    Leads p lib ⟨532134#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨532878#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code

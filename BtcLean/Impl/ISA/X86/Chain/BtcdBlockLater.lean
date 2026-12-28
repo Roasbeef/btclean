@@ -21,7 +21,7 @@ variable {G : Program} {S : Given} {c : SanityCall} {more : List (Word × Nat)} 
 
 set_option maxRecDepth 65536 in
 /-- The loop has the index `i`, and the transactions `xs` are left. The function
-goes on at `0x7c2e2d` if one of them is a coinbase and otherwise at `0x7c2eba`. -/
+goes on at `0x7ca36d` if one of them is a coinbase and otherwise at `0x7ca3fa`. -/
 theorem leads_sanityLater {post : State → Prop} (lib : BlockLibrary G)
     (gl : Globals G S) (room : SanityRoom G c) {n : Nat} (small : n < 2 ^ 62) (xs : List Tx)
     {i : Nat} (left : i + xs.length = n) (st : SanityState G S c more e r m)
@@ -32,11 +32,11 @@ theorem leads_sanityLater {post : State → Prop} (lib : BlockLibrary G)
     (at2 : r 2 = d) (at6 : r 6 = BitVec.ofNat 64 n) (at1 : r 1 = BitVec.ofNat 64 i) (at0 : r 0 = a)
     (at3 : r 3 = BitVec.ofNat 64 c.txs.length)
     (bad : (¬∀ tx ∈ xs, ¬tx.Coinbase) → ∀ q g heap, SanityState G S c more e q heap →
-      Leads G.p G.lib ⟨0x7c2e2d#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ca36d#64, q, g, heap, fs⟩ post)
     (good : (∀ tx ∈ xs, ¬tx.Coinbase) → ∀ q g heap, SanityState G S c more e q heap →
       SanitySlots c a heap → q 0 = a → q 3 = BitVec.ofNat 64 c.txs.length →
-      Leads G.p G.lib ⟨0x7c2eba#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2da6#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca3fa#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca2e6#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i with
   | nil =>
     have st' := st
@@ -65,7 +65,7 @@ theorem leads_sanityLater {post : State → Prop} (lib : BlockLibrary G)
         (saved_d : readLE heap (c.u 4 + 18446744073709551552#64) 8 = d) (at2 : q 2 = d)
         (at6 : q 6 = BitVec.ofNat 64 n) (at1 : q 1 = BitVec.ofNat 64 i) (at0 : q 0 = a)
         (at3 : q 3 = BitVec.ofNat 64 c.txs.length) :
-        Leads G.p G.lib ⟨0x7c2da3#64, q, g, heap, fs⟩ post := by
+        Leads G.p G.lib ⟨0x7ca2e3#64, q, g, heap, fs⟩ post := by
       sanity_open room st
       xgo_run 838
       refine ih (i := i + 1) (by omega) (by xsanity_state) slots_ saved_n saved_d (rows_next tail)

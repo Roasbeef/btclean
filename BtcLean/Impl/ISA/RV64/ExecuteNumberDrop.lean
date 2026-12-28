@@ -57,7 +57,7 @@ theorem AfterPositive.numberDropped
     (size : r 11 = word (count + 1)) (limit : count ≤ 201) (free : StackClear live old)
     (drop : DropImages p live old m) (liveDrop : DropLive live during old vm main)
     (payload : Span during buf 1) (runtime : Runtime p respond during t) :
-    ∃ u heap, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 t u ∧
+    ∃ u heap, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 t u ∧
       Dropped during heap (dropBase old) (r 27) u ∧
       PositiveData p live m old vm main ra buf n 1 u.mem := by
   have length : (op :: List.replicate count 97).length = count + 1 := by simp

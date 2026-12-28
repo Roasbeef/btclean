@@ -89,7 +89,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (top : q 2 = r 2 + 18446744073709551280#64) (thread : q 27 = G.thread)
         (at5 : q 5 = 1#64) :
-        Leads G.p G.lib ⟨0x2f60ae#64, q, heap⟩
+        Leads G.p G.lib ⟨0x2fbace#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs)
             (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
@@ -105,7 +105,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (top : q 2 = r 2 + 18446744073709551280#64) (thread : q 27 = G.thread)
         (at5 : q 5 = 0#64) (at10 : q 10 = r 10) (at12 : q 12 = r 12) :
-        Leads G.p G.lib ⟨0x2f60ae#64, q, heap⟩
+        Leads G.p G.lib ⟨0x2fbace#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectInputsBase, r, m⟩ ([(r 2 + 8#64, 32)] ++ hs)
             (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       have kept' := kept

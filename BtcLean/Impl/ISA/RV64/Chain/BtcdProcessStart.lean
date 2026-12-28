@@ -77,7 +77,7 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     (cells : BlockCells G S m [] x B j) (shown : Shown G.p.readable 1 (S.data x, 1))
     (free : LockAt m (b + 124#64) 0#64 0#64 0#64) (a₀ : u 10 = b) (a₁ : u 11 = x)
     (thread : u 27 = G.thread) (cheap : 2 * G.fee ≤ cost) (at_ : sp = u 2 - 288#64) :
-    Leads G.p G.lib ⟨btcdRV64BlockProcessBase, u, m⟩ fun o => o.pc = 0x2ea04a#64 ∧
+    Leads G.p G.lib ⟨btcdRV64BlockProcessBase, u, m⟩ fun o => o.pc = 0x2edb2a#64 ∧
       ∃ S' N H' e, cost - 2 * G.fee ≤ e ∧
         ProcessStarted G V C S (processOpen u m cost b i v x sp ks s.ranges) s t W c depth e (u 1)
           x (BitVec.setWidth 64 (BitVec.setWidth 32 (u 12))) B j ks S' N H' o.regs o.mem ∧

@@ -39,7 +39,7 @@ theorem leads_switchView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (saved : readLE m H.sp 8 = back) (chain : readLE m (H.sp + 256#64) 8 = H.b)
     (down : readLE m (H.sp + 264#64) 8 = J.down) (up : readLE m (H.sp + 272#64) 8 = J.up)
     (tip : l = (C.after c.chain).headers) (settled : c.ahead = none) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2dd7ec#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧ ∃ cs p,
+    Leads G.p G.lib ⟨0x2dfcc4#64, q, m⟩ fun o => o.pc = 0x2dfdb6#64 ∧ ∃ cs p,
       SwitchHead J p t 0 o.regs ∧ SwitchSlots H.sp back H.b p t J o.mem ∧
       HoldRun G V C S H (switchFrame H.sp J) n { s with coins := cs } t l W
           { c with view := Option.some (p, c.chain), inputs := none } depth (e - 2 * G.fee) o.regs
@@ -49,8 +49,8 @@ theorem leads_switchView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   obtain ⟨store, cache, cache', high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
   obtain ⟨shown₃, input₃, place₃, place₄, -, -⟩ := id run.site
-  have type₁ : Within S.I (0x508b00#64, 48) := types.view.own
-  have size₁ : readLE S.start 0x508b00#64 8 = 40#64 := types.view.read 0 8 40 (by decide)
+  have type₁ : Within S.I (0x519b00#64, 48) := types.view.own
+  have size₁ : readLE S.start 0x519b00#64 8 = 40#64 := types.view.read 0 8 40 (by decide)
   have flag := rt.flag
   have shownD := lists.shown _ (.head _)
   have base := run.index.view.chain
@@ -68,7 +68,7 @@ theorem leads_switchView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   hold_call (run.scratch lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 40 8 ?_ ?_ (by decide) rfl
     rfl ?_ ?_ with [q₂, heap] ⟨own₄, zeros⟩
   go_run
-  hold_meet 0x2dd838 [5 ↦ q₁ 10, 10] with q₃ heap
+  hold_meet 0x2dfd10 [5 ↦ q₁ 10, 10] with q₃ heap
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).tip lib coins views ?_ ?_ deep ?_ ?_
     with [q₄, heap] place'

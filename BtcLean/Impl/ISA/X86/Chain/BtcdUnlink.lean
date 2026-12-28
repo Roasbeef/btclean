@@ -31,7 +31,7 @@ variable {G : Program} {S : Given} {A : Activation} {u r : Nat → Word} {m : Me
 abbrev Unlinked (G : Program) (S : Given) (A : Activation) (u : Nat → Word) (i v D L f : Word)
     (new : List (Word × Nat)) (e : Nat) (X : List (Word × Nat)) (x a : Word) (xs vs : List Word)
     (m : Memory) (fs : Word) (t : State) : Prop :=
-  t.fsBase = fs ∧ t.pc = 0x7a49ee#64 ∧ (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
+  t.fsBase = fs ∧ t.pc = 0x7a7a0e#64 ∧ (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
     t.regs 2 = x ∧ t.regs 0 = xs.headD 0#64 ∧ readLE t.mem (x + 32#64) 8 = a ∧
       ReorgWalk G S A u i v D L f new e X L xs vs t.regs t.mem
 
@@ -43,7 +43,7 @@ private theorem leads_relink (rt : Runtime G)
     (walk : ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) r m)
     (at_ : r 2 = x) (list : r 3 = L) (second : r 7 = xs.headD L) (home' : r 6 = L)
     (rest : r 0 = xs.headD 0#64) :
-    Leads G.p G.lib ⟨0x7a4a41#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7a7a61#64, r, g, m, fs⟩
       (Unlinked G S A u i v D L f new e X x a xs vs m fs) := by
   obtain ⟨now, pool⟩ := walk.take
   obtain ⟨top, base, thread, low_zero, high_zero, forward, link', saved⟩ := id walk.state.mid
@@ -68,11 +68,11 @@ private theorem leads_relink (rt : Runtime G)
     walk.pool.away (x, 40) (List.mem_append_right _ (.head _))
   delta reorgHolds reorgWrites at now pool lone
   xgo_run
-  xgo_meet_keep pool 0x7a4a65 [0 ↦ xs.headD 0#64, 2 ↦ x, 3 ↦ L, 6 ↦ L, 7 ↦ xs.headD L]
+  xgo_meet_keep pool 0x7a7a85 [0 ↦ xs.headD 0#64, 2 ↦ x, 3 ↦ L, 6 ↦ L, 7 ↦ xs.headD L]
     with q₁ heap
   have all := bytes
   xgo_run
-  xgo_meet_keep pool 0x7a4aa4 [0 ↦ xs.headD 0#64, 2 ↦ x, 3 ↦ L, 6 ↦ xs.headD L, 7 ↦ L]
+  xgo_meet_keep pool 0x7a7ac4 [0 ↦ xs.headD 0#64, 2 ↦ x, 3 ↦ L, 6 ↦ xs.headD L, 7 ↦ L]
     with q₂ heap
   replace all := same_all all bytes
   obtain ⟨rest, slot, -, off, apart, -⟩ := walk.list.pop
@@ -117,7 +117,7 @@ theorem leads_unlink (rt : Runtime G)
     (fr : ReorgFrame G S A u i v D L)
     (walk : ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) r m)
     (at_ : r 2 = x) (list : r 3 = L) :
-    Leads G.p G.lib ⟨0x7a4a20#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7a7a40#64, r, g, m, fs⟩
       (Unlinked G S A u i v D L f new e X x a xs vs m fs) := by
   obtain ⟨now, pool⟩ := walk.take
   obtain ⟨top, base, thread, low_zero, high_zero, forward, link', saved⟩ := id walk.state.mid

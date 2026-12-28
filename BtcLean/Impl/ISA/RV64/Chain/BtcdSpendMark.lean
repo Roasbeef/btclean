@@ -39,7 +39,7 @@ set_option maxRecDepth 65536 in
 /-- The entry is at X5. -/
 theorem leads_spendMark (code : Linked G.p BtcdCoinsRV64.image m) (entry : CoinEntryAt G S m a e)
     (at5 : r 5 = a) :
-    Leads G.p G.lib ⟨0x2f267c#64, r, m⟩ fun t => t.pc = 0x2f2542#64 ∧
+    Leads G.p G.lib ⟨0x2f7eec#64, r, m⟩ fun t => t.pc = 0x2f7db2#64 ∧
       (t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 6 = r 6) ∧ Changes [(a, 40)] m t.mem ∧
       CoinEntryAt G S t.mem a e.spend := by
   have cells := entry.cells

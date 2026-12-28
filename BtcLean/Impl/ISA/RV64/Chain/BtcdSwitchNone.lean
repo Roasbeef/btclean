@@ -29,7 +29,7 @@ set_option maxRecDepth 65536 in
 /-- For two empty lists the best chain stays. -/
 theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (types : SwitchTypes S) (types' : BtcdTypes S)
-    (logs : LogTypes S) (logger : InfoLogger G S 0xa77560#64 t₁ o₁ f₁)
+    (logs : LogTypes S) (logger : InfoLogger G S 0xa87720#64 t₁ o₁ f₁)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (starts : Linked G.p SwitchPart.image m) (parts : Linked G.p VerifyPart.image m)
     (states : Linked G.p BtcdIndexRV64.image m)
@@ -45,7 +45,7 @@ theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
     (tip : l = (C.after c.chain).headers) (settled : c.ahead = none)
     (store : StoreSite G S H.b g) (cache : Shown G.p.readable 8 (H.b + 184#64, 8))
     (cache' : Within S.I (H.b + 184#64, 8)) (cheap : 13 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2dd7b8#64, q, m⟩ fun o => o.pc = q 1 ∧ o.regs 10 = 0#64 ∧
+    Leads G.p G.lib ⟨0x2dfc90#64, q, m⟩ fun o => o.pc = q 1 ∧ o.regs 10 = 0#64 ∧
       o.regs 11 = 0#64 ∧ (∀ r ∈ b, Same r m o.mem) ∧ ∃ cs,
         HoldRun G V C S H f n { s with coins := cs } t l W { c with view := none, inputs := none }
           depth (e - 13 * G.fee) o.regs o.mem := by
@@ -75,11 +75,11 @@ theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
   rw [ite_eq_left bound]
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).call (z := holdArgs sp) lib coins (k := 0) ?_
-    (leads_verifyEmpty (S := S) (back := 0x2dd7ec#64) parts ?_ ?_ ?_ ?_ (lists.same ?_)) ?_ ?_ ?_
+    (leads_verifyEmpty (S := S) (back := 0x2dfcc4#64) parts ?_ ?_ ?_ ?_ (lists.same ?_)) ?_ ?_ ?_
     with [q₁, heap] result
   · refine (run.scratch lib coins (by hold_side) rfl rfl).now.ready .refl ?_ rfl thread ?_ ?_ ?_
       (by omega) (Nat.zero_le _) ?_
-    · exact (by decide : (0x2dd7ec#64).toNat % 2 = 0)
+    · exact (by decide : (0x2dfcc4#64).toNat % 2 = 0)
     · exact List.forall_mem_singleton.mpr ⟨_, .tail _ (.tail _ (.tail _ (.head _))), by region⟩
     · exact List.forall_mem_singleton.mpr ⟨_, .tail _ (.tail _ (.tail _ (.head _))), by region⟩
     · exact fun r mem => ⟨r, List.mem_append_right _ (kept r mem), .refl⟩
@@ -101,10 +101,10 @@ theorem leads_reorganizeNone (rt : Runtime G) (lib : IndexLibrary G V)
   have own (a : Word) (even : a.toNat % 8 = 0) : Owned G.p.readable G.p.writable 8 (a, 0) :=
     ⟨⟨even, a.isLt.le, fun _ lt => absurd lt (Nat.not_lt_zero _)⟩,
       a.isLt.le, fun _ lt => absurd lt (Nat.not_lt_zero _)⟩
-  have site : SwitchSite G S (H.inner sp b m) g (noPlace D L 0x2dd7ec#64) :=
+  have site : SwitchSite G S (H.inner sp b m) g (noPlace D L 0x2dfcc4#64) :=
     ⟨store, cache, cache', high, frame, spill, own _ rfl, own _ rfl, own _ rfl,
       Nat.zero_le _, Nat.zero_le _, lists, kept⟩
-  replace run := run.cover (f' := switchFrame sp (noPlace D L 0x2dd7ec#64)) (fun r mem => by
+  replace run := run.cover (f' := switchFrame sp (noPlace D L 0x2dfcc4#64)) (fun r mem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl
     · exact ⟨_, .head _, empty _ rfl⟩

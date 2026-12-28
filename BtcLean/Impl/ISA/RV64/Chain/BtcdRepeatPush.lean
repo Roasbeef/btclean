@@ -46,8 +46,8 @@ theorem leads_repeatGrow {e : Nat} {post : State → Prop} {q : Nat → Word} {h
       RepeatKept u txs.length p c heap → RepeatBody (u 2) a i tx heap →
       NeedAt G A d room (l ++ [o]) heap →
       RepeatRegs G (u 2) d tx (l ++ [o]).length room (j + 1) q →
-      Leads G.p G.lib ⟨0x2f5e5a#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f5e68#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fb888#64, q, heap⟩ post := by
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool, cache,
     other, far, off, coins, same, fresh⟩ := state
   obtain ⟨back, chain, saved, count, map, cached⟩ := kept
@@ -60,8 +60,8 @@ theorem leads_repeatGrow {e : Nat} {post : State → Prop} {q : Nat → Word} {h
   have skirts := now.skirts
   have fits := array.fits
   have small := array.small
-  have own : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have own : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   have shown : Shown G.p.readable 4 (d, 36 * l.length) := array.cells.toShown
   go_run 0x198
   refine leads_name (fun mid => ConnectCode G.p mid ∧
@@ -165,8 +165,8 @@ theorem leads_repeatPush {e : Nat} {post : State → Prop} {q : Nat → Word} {h
       RepeatKept u txs.length p c heap → RepeatBody (u 2) a i tx heap →
       NeedAt G A d room (l ++ [outAt tx j]) heap →
       RepeatRegs G (u 2) d tx (l ++ [outAt tx j]).length room (j + 1) q →
-      Leads G.p G.lib ⟨0x2f5e5a#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f5e5a#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post := by
   have whole := state
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool, cache,
     other, far, off, coins, same, fresh⟩ := state
@@ -265,8 +265,8 @@ theorem leads_repeatOuts {N : Nat} {post : State → Prop} (lib : CoinRuntime G 
       RepeatKept u txs.length p c heap → RepeatBody (u 2) a i tx heap →
       NeedAt G A d room l' heap → q 2 = u 2 + 18446744073709551296#64 → q 27 = G.thread →
       q 6 = BitVec.ofNat 64 room → q 7 = d → q 8 = BitVec.ofNat 64 l'.length →
-      Leads G.p G.lib ⟨0x2f5d40#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f5e5a#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x305860#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post := by
   induction r with
   | zero =>
     intro j q heap l d room new eq le state kept body array regs done

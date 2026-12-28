@@ -26,7 +26,7 @@ theorem inputError_high (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551280#64, 336))
     (away : Separate (inputWrites (u 2)) [(u 12, 8)]) (link : (u 1).toNat % 2 = 0)
     (thread' : u 27 = G.thread) :
-    InputError G S V u start ws cost depth k height p bs txs hs t n 0x2f6492#64
+    InputError G S V u start ws cost depth k height p bs txs hs t n 0x2fbeb2#64
       (fun q _ => q 10 = u 10) claim := by
   intro q heap new state kept top thread at10 finish
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
@@ -36,8 +36,8 @@ theorem inputError_high (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear'
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   have none : Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551280#64)

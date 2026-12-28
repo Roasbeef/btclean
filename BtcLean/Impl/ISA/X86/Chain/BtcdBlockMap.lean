@@ -32,9 +32,9 @@ theorem leads_sanityMap {post : State → Prop} (lib : BlockLibrary G)
     (st : SanityState G S c more (e + G.fee) r m) (slots_ : SanitySlots c a m)
     (next : ∀ q g heap, SanityState G S c more e q heap → SanitySlots c a heap →
       q 0 = BitVec.ofNat 64 0 →
-      V.holds 0xa03240#64 heap (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4)) ∅ 0 →
-      Leads G.p G.lib ⟨0x7c30b2#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2f4a#64, r, f, m, fs⟩ post := by
+      V.holds 0xa0fc20#64 heap (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4)) ∅ 0 →
+      Leads G.p G.lib ⟨0x7ca5f2#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca48a#64, r, f, m, fs⟩ post := by
   sanity_open room st
   obtain ⟨one_slot, two_slot⟩ := slots_
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c

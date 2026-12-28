@@ -174,7 +174,7 @@ theorem BestRun.compare {d d' : Word} {len cap len' cap' : Nat} {x y : Nat}
     (one : BigAt G S (q 10) d len cap x) (two : BigAt G S (q 11) d' len' cap' y)
     (link : (q 1).toNat % 2 = 0)
     (next : BestGoes G V C S A old u i v s t l W c depth e m (q 1)
-      (fun q => q 10 = orderWord x y) post) : Leads G.p G.lib ⟨0x116d68#64, q, m⟩ post := by
+      (fun q => q 10 = orderWord x y) post) : Leads G.p G.lib ⟨0x116290#64, q, m⟩ post := by
   obtain ⟨_, _, site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   delta bestRanges at away
   have top := run.top

@@ -185,7 +185,7 @@ theorem installs (b : On [(40, 8, word len), (64, 8, word n), (56, 8, o), (0, 8,
   rv_step text run [r12]
   head_fill code b text 16 (word new)
   rv_step text run []
-  rw [show here + (262#64 + (10047488 + -422)) = btcdRV64Barrier by decide,
+  rw [show here + (262#64 + (10113024 + -686)) = btcdRV64Barrier by decide,
     quiet.now b.stage.kept.frame, ite_eq_left (by decide)]
   refine ⟨⟨by decide, quiet.1.mono fun _ r => r.1⟩, ?_⟩
   refine from_pc (a := here + 290#64) rfl ?_
@@ -244,7 +244,7 @@ theorem starts (b : On [(64, 8, word n), (56, 8, o), (0, 8, link)] [(24, 8, 0)] 
   rv_step text run []
   head_fill code b text 16 (word 64)
   rv_step text run []
-  rw [show here + (360#64 + (10047488 + -520)) = btcdRV64Barrier by decide,
+  rw [show here + (360#64 + (10113024 + -784)) = btcdRV64Barrier by decide,
     quiet.now b.stage.kept.frame, ite_eq_left (by decide)]
   refine ⟨⟨by decide, quiet.1.mono fun _ r => r.1⟩, ?_⟩
   refine from_pc (a := here + 388#64) rfl ?_

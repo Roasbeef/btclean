@@ -50,11 +50,11 @@ theorem txError_inputs (site : TxSite G S pool r start ws old) (reserve : 8 * G.
   unfold txFrame txRanges txDepth at now
   have own₂ := site.args.spill
   go_rest 480
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
   have barrier := rt.flag
   go_hold limits
   have hold := own.pool.input limits
@@ -69,7 +69,7 @@ theorem txError_inputs (site : TxSite G S pool r start ws old) (reserve : 8 * G.
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
   replace own := own.keep (hold.less (by region)) same (by region)
   replace live := hold.live
-  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5d0d18#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
+  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5e2f98#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
   · simp only [Nat.reduceMul]
     region
   · intro i lt
@@ -86,7 +86,7 @@ theorem txError_inputs (site : TxSite G S pool r start ws old) (reserve : 8 * G.
   replace own := own.keep (hold.less (by region)) bytes (by region)
   replace hold := hold.cons new live
   go_run
-  go_meet_keep hold 0x2ac134 [10 ↦ v 10] with w heap₄
+  go_meet_keep hold 0x2ae504 [10 ↦ v 10] with w heap₄
   replace own := own.keep (hold.less (by region)) bytes (by region)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
@@ -110,11 +110,11 @@ theorem txError_outputs (site : TxSite G S pool r start ws old) (reserve : 8 * G
   unfold txFrame txRanges txDepth at now
   have own₂ := site.args.spill
   go_rest 480
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
   have barrier := rt.flag
   go_hold limits
   have hold := own.pool.input limits
@@ -129,7 +129,7 @@ theorem txError_outputs (site : TxSite G S pool r start ws old) (reserve : 8 * G
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
   replace own := own.keep (hold.less (by region)) same (by region)
   replace live := hold.live
-  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5d0d18#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
+  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5e2f98#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
   · simp only [Nat.reduceMul]
     region
   · intro i lt
@@ -146,7 +146,7 @@ theorem txError_outputs (site : TxSite G S pool r start ws old) (reserve : 8 * G
   replace own := own.keep (hold.less (by region)) bytes (by region)
   replace hold := hold.cons new live
   go_run
-  go_meet_keep hold 0x2ac48c [10 ↦ v 10] with w heap₄
+  go_meet_keep hold 0x2ae85c [10 ↦ v 10] with w heap₄
   replace own := own.keep (hold.less (by region)) bytes (by region)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
@@ -170,11 +170,11 @@ theorem txError_items (site : TxSite G S pool r start ws old) (reserve : 8 * G.f
   unfold txFrame txRanges txDepth at now
   have own₂ := site.args.spill
   go_rest 480
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
   have barrier := rt.flag
   go_hold limits
   have hold := own.pool.input limits
@@ -189,7 +189,7 @@ theorem txError_items (site : TxSite G S pool r start ws old) (reserve : 8 * G.f
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
   replace own := own.keep (hold.less (by region)) same (by region)
   replace live := hold.live
-  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5d0d18#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
+  go_keep hold rt.sprintf _ _ _ [(v₁ 10, 8), (0x5e2f98#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
   · simp only [Nat.reduceMul]
     region
   · intro i lt
@@ -206,7 +206,7 @@ theorem txError_items (site : TxSite G S pool r start ws old) (reserve : 8 * G.f
   replace own := own.keep (hold.less (by region)) bytes (by region)
   replace hold := hold.cons new live
   go_run
-  go_meet_keep hold 0x2accf2 [10 ↦ v 10] with w heap₄
+  go_meet_keep hold 0x2af0c2 [10 ↦ v 10] with w heap₄
   replace own := own.keep (hold.less (by region)) bytes (by region)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_

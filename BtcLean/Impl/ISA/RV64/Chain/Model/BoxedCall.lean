@@ -42,7 +42,7 @@ structure BoxedCall (S : Given) (r : Nat → Word) (bs : List Word) (b : BtcLean
   /-- The program meets the contracts for these functions. -/
   contextLibs : BlockContextLibs G S
   /-- The logger. -/
-  logger : Logger G S 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64
+  logger : Logger G S 0xa87720#64 0x5f0840#64 logObject 0x2bd950#64
   /-- No input lies at the address zero. -/
   null : ¬S.I 0#64
   /-- The function can start. -/

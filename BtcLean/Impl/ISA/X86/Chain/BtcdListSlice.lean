@@ -53,8 +53,8 @@ theorem leads_listSlice (rt : Runtime G) (room : ListRoom G u start a)
       readLE heap (c + 56#64) 8 = BitVec.ofNat 64 (total - o) →
       readLE heap e 8 = c → Spares ((c, 64) :: (listCells u a e (j + 1) ++ [(u 4, 8)]))
         [(u 4 + 18446744073709551528#64, 8), (e, 8), (c + 40#64, 24)] m heap →
-      Leads G.p G.lib ⟨0x778fea#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x779091#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x77c04a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x77c0f1#64, r, f, m, fs⟩ post := by
   subst slot
   simp only [listCells, List.cons_append, List.nil_append] at now next clear ⊢
   list_open room mid slots code
@@ -66,7 +66,7 @@ theorem leads_listSlice (rt : Runtime G) (room : ListRoom G u start a)
   xgo_run 455
   rw [gap_ge (by omega), kept_mask (by omega) (by omega)]
   xgo_run 480
-  xgo_meet 0x7790f2 [1, 2, 6, 7] with w heap
+  xgo_meet 0x77c152 [1, 2, 6, 7] with w heap
   xgo_run 514
   generalize BitVec.ofNat 64 o + readLE S.start (a + 8#64) 8 = z at *
   have stored := now.stores (m' := storeLE 8 heap (c + 40#64) z) (by region)

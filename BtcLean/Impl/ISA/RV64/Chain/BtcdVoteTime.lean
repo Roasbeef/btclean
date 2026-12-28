@@ -66,11 +66,11 @@ theorem leads_starterStarted (libs : VoteLibs G S V) (code : VoteCode G m)
   obtain ⟨jumps, votes, header, index, work, time⟩ := code
   have lock := site.lock
   obtain ⟨shown, own, table, clock, nanos, seconds, small⟩ := timer
-  have shown₁ : Shown G.p.readable 8 (0x5d6300#64, 32) := libs.votes.clock.shown
-  have own₁ : Within S.I (0x5d6300#64, 32) := libs.votes.clock.constant.own
-  have method : readLE S.start 0x5d6318#64 8 = 0x2ec2d0#64 :=
-    libs.votes.clock.constant.read 24 8 0x2ec2d0 (by decide)
-  replace table : readLE S.start (r 10) 8 = 0x5d6300#64 := table
+  have shown₁ : Shown G.p.readable 8 (0x5e85c0#64, 32) := libs.votes.clock.shown
+  have own₁ : Within S.I (0x5e85c0#64, 32) := libs.votes.clock.constant.own
+  have method : readLE S.start 0x5e85d8#64 8 = 0x2f1378#64 :=
+    libs.votes.clock.constant.read 24 8 0x2f1378 (by decide)
+  replace table : readLE S.start (r 10) 8 = 0x5e85c0#64 := table
   go_start 80
   go_run
   cases t with
@@ -125,11 +125,11 @@ theorem leads_enderEnded (libs : VoteLibs G S V) (code : VoteCode G m)
   obtain ⟨jumps, votes, header, index, work, time⟩ := code
   have lock := site.lock
   obtain ⟨shown, own, table, clock, nanos, seconds, small⟩ := timer
-  have shown₁ : Shown G.p.readable 8 (0x5d6300#64, 32) := libs.votes.clock.shown
-  have own₁ : Within S.I (0x5d6300#64, 32) := libs.votes.clock.constant.own
-  have method : readLE S.start 0x5d6318#64 8 = 0x2ec2d0#64 :=
-    libs.votes.clock.constant.read 24 8 0x2ec2d0 (by decide)
-  replace table : readLE S.start (r 10) 8 = 0x5d6300#64 := table
+  have shown₁ : Shown G.p.readable 8 (0x5e85c0#64, 32) := libs.votes.clock.shown
+  have own₁ : Within S.I (0x5e85c0#64, 32) := libs.votes.clock.constant.own
+  have method : readLE S.start 0x5e85d8#64 8 = 0x2f1378#64 :=
+    libs.votes.clock.constant.read 24 8 0x2f1378 (by decide)
+  replace table : readLE S.start (r 10) 8 = 0x5e85c0#64 := table
   go_start 80
   go_run
   cases t with

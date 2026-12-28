@@ -129,7 +129,7 @@ private theorem leads_copyHeight {q : Nat → Word} {g : Flags} {heap : Memory}
     (at2 : q 2 = p + 1#64) (at3 : q 3 = p) (small : rest.length + 1 < 2 ^ 63)
     (text : Text G.base S p (op :: rest)) (zero : op.toNat ≠ 0)
     (large : ¬(81 ≤ op.toNat ∧ op.toNat ≤ 96)) (enough : op.toNat ≤ rest.length) :
-    Leads G.p G.lib ⟨0x7c3376#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7ca8b6#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CoinbaseHeightBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)]
         (7 * G.fee + 34) fun q _ => HeightRead (op :: rest) q) := by
   have read (q : Nat → Word) {w : Nat} := heightRead (rest := rest) (q := q) (w := w) zero large
@@ -217,10 +217,10 @@ theorem leads_coinbaseHeight (libs : HeightLibs G S)
   rw [ptr] at text
   change readLE S.start (readLE S.start (readLE S.start (readLE S.start (r 0) 8 + 8#64) 8) 8 +
     40#64) 8 = p at ptr
-  have type : Within S.I (0xa42ba0#64, 48) := libs.gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
-  have numbers : Within S.I (0xaf5e00#64, 2048) := libs.gl.numbers
-  have numbers' : Shown (reads G.p) 8 (0xaf5e00#64, 2048) := libs.gl.numbersShown
+  have type : Within S.I (0xa4fc60#64, 48) := libs.gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
+  have numbers : Within S.I (0xb04068#64, 2048) := libs.gl.numbers
+  have numbers' : Shown (reads G.p) 8 (0xb04068#64, 2048) := libs.gl.numbersShown
   have rt := libs.rt
   have entry := ready
   xgo_start 120
@@ -235,7 +235,7 @@ theorem leads_coinbaseHeight (libs : HeightLibs G S)
   · replace now := now.input numbers
     rw [List.length_nil, ite_eq_left rfl]
     xgo_run
-    xgo_call rt.sprintf _ _ _ _ _ [(0xaf5e00#64, 2048)] 1 with v heap ⟨short, text, own⟩
+    xgo_call rt.sprintf _ _ _ _ _ [(0xb04068#64, 2048)] 1 with v heap ⟨short, text, own⟩
     · xgo_prints
     · xgo_prints
     xgo_run

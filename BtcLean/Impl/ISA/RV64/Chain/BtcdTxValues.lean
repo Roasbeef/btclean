@@ -32,14 +32,14 @@ theorem leads_txValues {post : Btcd.RiscV.State → Prop} (gl : Globals G S)
     (index : r 8 = BitVec.ofNat 64 i) (total : r 9 = BitVec.ofNat 64 t)
     (low : t ≤ Consensus.maxMoney) (rows : Pointers G S (OutputAt G S) (r 6) xs)
     (bad : ¬t + (xs.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney →
-      ∀ q at_, at_ = 0x2f3f2e#64 ∨ at_ = 0x2f3ea8#64 ∨ at_ = 0x2f3e4c#64 ∨ at_ = 0x2f3dc6#64 →
+      ∀ q at_, at_ = 0x2f98a6#64 ∨ at_ = 0x2f9820#64 ∨ at_ = 0x2f97c4#64 ∨ at_ = 0x2f973e#64 →
         Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨at_, q, m⟩ post)
     (good : t + (xs.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney →
-      ∀ q, Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2f3f8c#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2f3d9e#64, r, m⟩ post := by
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
-  have max : readLE S.start 0x5d08c8#64 8 = 2100000000000000#64 :=
+      ∀ q, Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2f9904#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2f9716#64, r, m⟩ post := by
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have max : readLE S.start 0x5e2b40#64 8 = 2100000000000000#64 :=
     gl.limits.read 88 8 2100000000000000 (by decide)
   have money : Consensus.maxMoney = 2100000000000000 := by decide
   rw [money] at low bad good

@@ -121,7 +121,7 @@ theorem leads_inputStep (site : TxSite G S pool r start ws old) {c : Nat}
     omega
   rw [shift, times, elem, slot]
   have hold := own.pool
-  go_meet_keep hold 0x2ac352 [18 ↦ z, 14 ↦ e, 6 ↦ r 10] with v heap
+  go_meet_keep hold 0x2ae722 [18 ↦ z, 14 ↦ e, 6 ↦ r 10] with v heap
   replace own := own.keep hold bytes (by region)
   clear hold
   go_run

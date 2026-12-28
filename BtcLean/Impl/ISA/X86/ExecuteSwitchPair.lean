@@ -78,7 +78,7 @@ theorem executeInitialPairDupHolding {signature key : Script.Token}
     (seq : Spend.InitialPushSequence bytes [signature, key]) (nextByte : 0 < pk.length)
     (length : r 3 = word (118 :: pk).length) (small : (118 :: pk).length ≤ 10000)
     (parsed : Spend.Parses (118 :: pk)) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) v ∧
       PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 (118 :: pk) 0 (r 1).toNat
         2 0 0 v ∧
@@ -149,7 +149,7 @@ theorem executePairDupHolding {signature key : Script.Token}
     (seq : Spend.PushSequence bytes [signature, key]) (nextByte : 0 < pk.length)
     (length : r 3 = word (118 :: pk).length) (small : (118 :: pk).length ≤ 10000)
     (parsed : Spend.Parses (118 :: pk)) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) v ∧
       PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 (118 :: pk) 0 (r 1).toNat
         2 0 0 v ∧
@@ -194,7 +194,7 @@ theorem executePairDup {signature key : Script.Token}
     (seq : Spend.PushSequence bytes [signature, key]) (nextByte : 0 < pk.length)
     (length : r 3 = word (118 :: pk).length) (small : (118 :: pk).length ≤ 10000)
     (parsed : Spend.Parses (118 :: pk)) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) v ∧
       PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 (118 :: pk) 0 (r 1).toNat
         2 0 0 v ∧

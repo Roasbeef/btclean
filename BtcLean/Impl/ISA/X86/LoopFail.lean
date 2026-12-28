@@ -91,7 +91,7 @@ private theorem return_fills : Fills btcdAMD64DispatchOpcodeBase btcdAMD64Dispat
 private theorem return_ends : Ends 938 948 := by dispatch_end 948
 
 private theorem reserved_asks : AsksTwo btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode
-    dispatchLayout 1547 1574 0xacd0fc 35 := by dispatch_ask
+    dispatchLayout 1547 1574 0xadacbe 35 := by dispatch_ask
 
 private theorem reserved_fills : Fills btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode
     dispatchLayout 1574 1610 72 := by dispatch_fill
@@ -99,7 +99,7 @@ private theorem reserved_fills : Fills btcdAMD64DispatchOpcodeBase btcdAMD64Disp
 private theorem reserved_ends : Ends 1610 1620 := by dispatch_end 1620
 
 private theorem invalid_asks : AsksTwo btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode
-    dispatchLayout 2847 2874 0xacc0a6 34 := by dispatch_ask
+    dispatchLayout 2847 2874 0xad9c46 34 := by dispatch_ask
 
 private theorem invalid_fills : Fills btcdAMD64DispatchOpcodeBase btcdAMD64DispatchOpcode
     dispatchLayout 2874 2910 72 := by dispatch_fill

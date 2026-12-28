@@ -28,8 +28,8 @@ theorem coinbase_slots (tx : Tx) : tx.Coinbase ↔
   | x :: y :: xs => simp
 
 set_option maxRecDepth 65536 in
-/-- The test for a coinbase transaction. The function goes on at `0x2f4104` for a
-coinbase and otherwise at `0x2f40f4`. -/
+/-- The test for a coinbase transaction. The function goes on at `0x2f9a7c` for a
+coinbase and otherwise at `0x2f9a6c`. -/
 theorem leads_txCoinbase {post : Btcd.RiscV.State → Prop} {A : Activation}
     {sp a self back : Word} {e : Nat} (lib : BlockLibrary G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 584))
@@ -38,10 +38,10 @@ theorem leads_txCoinbase {post : Btcd.RiscV.State → Prop} {A : Activation}
     (msg : readLE S.start self 8 = a) {tx : Tx} (at_ : TxAt G S a tx) (some : slots tx ≠ [])
     (st : TxState G S A sp a self back e r m) (at5 : r 5 = a)
     (yes : tx.Coinbase → ∀ q heap, q 5 = a → TxState G S A sp a self back e q heap →
-      Leads G.p G.lib ⟨0x2f4104#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2f9a7c#64, q, heap⟩ post)
     (no : ¬tx.Coinbase → ∀ q heap, q 5 = a → TxState G S A sp a self back e q heap →
-      Leads G.p G.lib ⟨0x2f40f4#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4090#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f9a6c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9a08#64, r, m⟩ post := by
   obtain ⟨now, jumps, code, top, thread, link, own, arg⟩ := st
   have shown := at_.shown
   have within := at_.own

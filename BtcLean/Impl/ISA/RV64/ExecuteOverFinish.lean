@@ -38,7 +38,7 @@ def OverRejected (live : Word → Prop) (m : Memory) (old vm ra g : Word)
   t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧
   t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 11) 15 0x5a5886 35 ∧ OverFields t.mem vm ∧
+  Spend.ErrorAt t.mem (t.regs 11) 15 0x5b7421 35 ∧ OverFields t.mem vm ∧
   Preserved live old 296 m t.mem ∧ (t.regs 10 == 0) = verdict
 
 /-- The four linked returns preserve the converted operation count

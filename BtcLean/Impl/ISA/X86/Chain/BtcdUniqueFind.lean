@@ -32,15 +32,15 @@ theorem leads_uniqueFind {post : State → Prop} (sets : SetLibrary G V) (room :
       readLE heap (c.u 4 + 18446744073709551168#64) 8 = i →
       readLE heap (c.u 4 + 18446744073709551472#64) 8 = h →
       Symbolic.Bytes heap h x.bytes →
-      Leads G.p G.lib ⟨if hashKey x ∈ K then 0x7c310e#64 else 0x7c3089#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c30e5#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨if hashKey x ∈ K then 0x7ca64e#64 else 0x7ca5c9#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca625#64, r, f, m, fs⟩ post := by
   obtain ⟨st, ⟨one_slot, two_slot⟩, pool, cross, map⟩ := state
   sanity_open room st
   have own : Held G.base (c.u 4 + 18446744073709551032#64) m (h, 32) := boxes.held _ mem
   have away := boxes.away _ mem
   xgo_run
-  replace map : V.holds 0xa03240#64 (storeLE 8 (storeLE 8 m (c.u 4 + 18446744073709551472#64) h)
-      (c.u 4 + 18446744073709551032#64) 0x7c3106#64) (c.u 4 + 18446744073709551560#64)
+  replace map : V.holds 0xa0fc20#64 (storeLE 8 (storeLE 8 m (c.u 4 + 18446744073709551472#64) h)
+      (c.u 4 + 18446744073709551032#64) 0x7ca646#64) (c.u 4 + 18446744073709551560#64)
       (mapRanges (c.u 4) ++ ms) K taken := by
     unique_map sets pool map at [(c.u 4 + 18446744073709551472#64, 8),
       (c.u 4 + 18446744073709551032#64, 8)]
@@ -53,7 +53,7 @@ theorem leads_uniqueFind {post : State → Prop} (sets : SetLibrary G V) (room :
     exact hashKey_at (value.same (Hash256.length_val _) (by region))
   case next =>
     replace value := value.same (heap := storeLE 8 (storeLE 8 m (c.u 4 + 18446744073709551472#64) h)
-      (c.u 4 + 18446744073709551032#64) 0x7c3106#64) (Hash256.length_val _) (by region)
+      (c.u 4 + 18446744073709551032#64) 0x7ca646#64) (Hash256.length_val _) (by region)
     xgo_next q heap ⟨boxes, same, pool, map, found⟩
     replace value := value.same (Hash256.length_val _) (same _ (List.mem_append_right _ mem))
     by_cases dup : hashKey x ∈ K

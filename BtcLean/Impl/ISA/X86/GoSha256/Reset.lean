@@ -29,7 +29,7 @@ theorem leads_reset (prog : Program p m) (link : Canonical (readLE m (r 4) 8)) (
     (zeroLow : r 46 = 0#64) (zeroHigh : r 47 = 0#64) (top : Shown (reads p) 8 (r 4, 8))
     (digest : Owned (reads p) (writes p) 8 (r 0, 120)) (gap : Apart (r 4, 8) (r 0, 120))
     (variant : readLE m (r 0 + 112#64) 1 = 0#64) :
-    Leads p lib ⟨9497152#64, r, f, m, fs⟩ (Returned savedGo ⟨9497152#64, r, f, m, fs⟩ [(r 0, 120)]
+    Leads p lib ⟨9547200#64, r, f, m, fs⟩ (Returned savedGo ⟨9547200#64, r, f, m, fs⟩ [(r 0, 120)]
       fun _ heap => ShaStream.At heap (r 0) []) := by
   have code := prog.methods .sha256Reset
   x_run code
@@ -55,7 +55,7 @@ theorem leads_record (prog : Program p m) (link : Canonical (readLE m (r 4) 8)) 
     (guard : Shown (reads p) 8 (r 14 + 16#64, 8)) (room : Room m r 24)
     (flag : Owned (reads p) (writes p) 1 (r 14 + 216#64, 1))
     (apart : List.Pairwise Apart [(r 4 - 24#64, 32), (r 14 + 16#64, 8), (r 14 + 216#64, 1)]) :
-    Leads p lib ⟨9494976#64, r, f, m, fs⟩ (Returned savedGo ⟨9494976#64, r, f, m, fs⟩
+    Leads p lib ⟨9545024#64, r, f, m, fs⟩ (Returned savedGo ⟨9545024#64, r, f, m, fs⟩
       [(r 4 - 24#64, 24), (r 14 + 216#64, 1)] fun _ _ => True) := by
   have code := prog.methods .fipsRecord
   have get := prog.methods .fipsGet

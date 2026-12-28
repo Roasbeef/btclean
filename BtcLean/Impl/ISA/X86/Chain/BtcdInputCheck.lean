@@ -59,12 +59,12 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (next : ∀ q g c, coinOf (t.entry o) = some c → c.isMature height →
       sum + c.output.value.toNat ≤ maxMoney → Midway G 336 u start q heap →
       q 0 = BitVec.ofNat 64 (sum + c.output.value.toNat) →
-      Leads G.p G.lib ⟨0x7c49f6#64, q, g, heap, fs⟩
+      Leads G.p G.lib ⟨0x7cc036#64, q, g, heap, fs⟩
         (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x7c4a78#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cc0b8#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim) := by
   have missing (no : coinOf (t.entry o) = none) (q : Nat → Word) (g : Flags)
-      (mid : Midway G 336 u start q heap) : Leads G.p G.lib ⟨0x7c4e22#64, q, g, heap, fs⟩
+      (mid : Midway G 336 u start q heap) : Leads G.p G.lib ⟨0x7cc462#64, q, g, heap, fs⟩
         (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim) :=
     inputError_missing lib gl one two small deep (by omega) ready big args q g heap new state kept
       mid place fun q last hs' at_ coins fresh =>
@@ -107,7 +107,7 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     have wide := e.coin.output.value.toNat_lt
     have amounts (q : Nat → Word) (g : Flags) (mature : e.coin.isMature height)
         (mid : Midway G 336 u start q heap) (at2 : q 2 = a) :
-        Leads G.p G.lib ⟨0x7c4ad7#64, q, g, heap, fs⟩
+        Leads G.p G.lib ⟨0x7cc117#64, q, g, heap, fs⟩
           (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim) := by
       have large (no : ¬sum + e.coin.output.value.toNat ≤ 2100000000000000) :
           ∀ c, coinOf (t.entry o) = some c → c.isMature height →

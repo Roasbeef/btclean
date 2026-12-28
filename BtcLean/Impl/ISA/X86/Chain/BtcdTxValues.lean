@@ -36,11 +36,11 @@ theorem leads_txValues {post : State → Prop} {tx d : Word} {e cost : Nat}
     (low : t ≤ Consensus.maxMoney)
     (rows : Pointers G.base S (OutputAt G.base S) (d + BitVec.ofNat 64 i <<< 3) xs)
     (bad : ¬t + (xs.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney →
-      ∀ q g at_, at_ = 0x7c1c68#64 ∨ at_ = 0x7c1bb1#64 ∨ at_ = 0x7c1b2f#64 ∨ at_ = 0x7c1a7d#64 →
+      ∀ q g at_, at_ = 0x7c91a8#64 ∨ at_ = 0x7c90f1#64 ∨ at_ = 0x7c906f#64 ∨ at_ = 0x7c8fbd#64 →
         TxState G S r₀ m₀ cost tx e q m → Leads G.p G.lib ⟨at_, q, g, m, fs⟩ post)
     (good : t + (xs.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney →
-      ∀ q g, TxState G S r₀ m₀ cost tx e q m → Leads G.p G.lib ⟨0x7c1cf8#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c1a40#64, r, f, m, fs⟩ post := by
+      ∀ q g, TxState G S r₀ m₀ cost tx e q m → Leads G.p G.lib ⟨0x7c9238#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c8f80#64, r, f, m, fs⟩ post := by
   have money : Consensus.maxMoney = 2100000000000000 := by decide
   rw [money] at low bad good
   induction xs generalizing r f i t with

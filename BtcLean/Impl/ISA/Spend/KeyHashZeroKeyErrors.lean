@@ -34,11 +34,11 @@ the exact code, description address and length for each binary. -/
 theorem GoZeroKeyObserved.errors
     (run : GoZeroKeyObserved flags tx i input coin hash signature op ok rv x) :
     if flags.witness = true ∧ tx.inputWitness i ≠ [] then
-      ErrorAt rv.mem (rv.regs 12) 63 0x5aa906 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xad21c8 40
+      ErrorAt rv.mem (rv.regs 12) 63 0x5bc4e9 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xadfdd2 40
     else if Hash160.hash160 [] = hash then
       match zeroKeyFault flags signature with
       | none =>
-        ErrorAt rv.mem (rv.regs 11) 10 0x5ae763 44 ∧ ErrorAt x.mem (x.regs 3) 10 0xad607b 44
+        ErrorAt rv.mem (rv.regs 11) 10 0x5c03ef 44 ∧ ErrorAt x.mem (x.regs 3) 10 0xae3d2e 44
       | some fault =>
         ErrorAt rv.mem (rv.regs 11) (word fault.code) fault.message.1 fault.message.2.2 ∧
         ErrorAt x.mem (x.regs 3) (word fault.code) fault.message.2.1 fault.message.2.2

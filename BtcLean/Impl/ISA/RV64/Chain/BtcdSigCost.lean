@@ -82,7 +82,7 @@ theorem leads_sigCost (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : Conn
       (¬flags.p2sh ∨ tx.Coinbase ∨ t.HasCoins (slots tx)) →
       readLE heap (r 2 + 16#64) 1 = (if tx.Coinbase then 1#64 else 0#64) →
       readLE heap (r 2 + 33#64) 1 = (if flags.witness then 1#64 else 0#64) →
-      (∀ s ∈ hs', Fresh G m heap hs s) → Leads G.p G.lib ⟨0x2f799e#64, q, heap⟩
+      (∀ s ∈ hs', Fresh G m heap hs s) → Leads G.p G.lib ⟨0x2fd3ce#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, r, m⟩ ((r 2 + 8#64, 32) :: hs) (sigCost G tx)
           (CostResult G S V m p bs txs hs t n (t.costOf? flags tx))) := by
     intro q heap new hs' k cheap state kept top thread at5 ok one' two' old

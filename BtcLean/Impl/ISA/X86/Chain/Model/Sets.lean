@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Go Wide
 
 /-- The size of the keys of a set type. -/
-def keySize (t : Word) : Nat := if t = 0x9ffb60#64 then 36 else 32
+def keySize (t : Word) : Nat := if t = 0xa0c540#64 then 36 else 32
 
 /-- The sets of the simple library. -/
 def sets : SetView where
@@ -83,8 +83,8 @@ private theorem live_header {S : Given} {r : Nat → Word} {l : List (Word × Na
 
 /-- The simple library meets the contracts for sets. The same address also serves
 the map of the block index, which has another type. -/
-theorem setLibrary (find : serve 0x410de0#64 = findKey)
-    (add : ∀ s : State, s.regs 0 ≠ nodesType → serve 0x4110e0#64 s = addKey s) :
+theorem setLibrary (find : serve 0x411140#64 = findKey)
+    (add : ∀ s : State, s.regs 0 ≠ nodesType → serve 0x411440#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
   bound := by
@@ -111,15 +111,15 @@ theorem setLibrary (find : serve 0x410de0#64 = findKey)
       fun x one two => apart x one (lt_of_lt_of_le two eight)⟩
   find S r f m fs k g ms K c type map ready _ := by
     refine leads_back find rfl ready .refl ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_
-    have := has_iff (s := ⟨0x410de0#64, r, f, m, fs⟩) map
+    have := has_iff (s := ⟨0x411140#64, r, f, m, fs⟩) map
     dsimp only at this
     rw [(keySize_eq type).1] at this
     simp only [Nat.reduceEqDiff, ite_true, ite_false, this]
     split <;> rfl
   insert S r f m fs k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
-    have add := add ⟨0x4110e0#64, r, f, m, fs⟩ (setType_ne type)
-    have known := has_iff (s := ⟨0x4110e0#64, r, f, m, fs⟩) map
+    have add := add ⟨0x411440#64, r, f, m, fs⟩ (setType_ne type)
+    have known := has_iff (s := ⟨0x411440#64, r, f, m, fs⟩) map
     dsimp only at known
     rw [size] at known
     obtain ⟨header, l, nodes, nodup, rfl, rfl⟩ := map
@@ -133,7 +133,7 @@ theorem setLibrary (find : serve 0x410de0#64 = findKey)
       ⟨Nat.mod_one _, (r 3).isLt, fun i lt =>
         ⟨low _ (.tail _ header) _ (hits_offset (lt_of_lt_of_le lt (show 1 ≤ 48 by decide))),
           trivial⟩⟩
-    by_cases has : Has ⟨0x4110e0#64, r, f, m, fs⟩
+    by_cases has : Has ⟨0x411440#64, r, f, m, fs⟩
     · refine leads_wide (q := fun k => if k = 0 then r 3 else r k) (out := m) rfl
         (add.trans (by simp only [addKey, ite_eq_left has])) ready low
         (Grows.refl.le (Nat.zero_le _)) ⟨rfl, rfl, rfl, rfl, rfl⟩

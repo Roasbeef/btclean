@@ -125,7 +125,7 @@ theorem HoldRun.objectNear (run : HoldRun G V C S H f n s t l W c depth e q m) (
     (even : size % al = 0) (even' : 8 % al = 0) (link : (q 1).toNat % 2 = 0) (cheap : G.fee ≤ e)
     (next : HoldNew G V C S H [(H.sp + 8#64, 8)] f n s t l W c depth (e - G.fee) m (q 1) size
       (fun q' heap => Owned G.p.readable G.p.writable al (q' 10, size) ∧ Zeros heap (q' 10) size)
-        post) : Leads G.p G.lib ⟨0x29c90#64, q, m⟩ post := by
+        post) : Leads G.p G.lib ⟨0x29f40#64, q, m⟩ post := by
   have top := run.top
   exact run.grow lib coins (rt.newObject S q m size al (run.toHoldState.start (qs := [])
     (ks := []) link args (by rw [top]; region) (fun _ mem => nomatch mem)
@@ -140,7 +140,7 @@ theorem HoldRun.object (run : HoldRun G V C S H f n s t l W c depth e q m) (rt :
     (even : size % al = 0) (even' : 8 % al = 0) (link : (q 1).toNat % 2 = 0) (cheap : G.fee ≤ e)
     (next : HoldNew G V C S H [holdArgs H.sp] f n s t l W c depth (e - G.fee) m (q 1) size
       (fun q' heap => Owned G.p.readable G.p.writable al (q' 10, size) ∧ Zeros heap (q' 10) size)
-        post) : Leads G.p G.lib ⟨0x29c90#64, q, m⟩ post := by
+        post) : Leads G.p G.lib ⟨0x29f40#64, q, m⟩ post := by
   have near : Covered [(H.sp + 8#64, 8)] f := List.forall_mem_singleton.mpr (by
     obtain ⟨w, at_, part⟩ := args _ (.head _)
     exact ⟨w, at_, Part.trans (by region) part⟩)
@@ -158,7 +158,7 @@ theorem HoldRun.slice (run : HoldRun G V C S H f n s t l W c depth e q m) (rt : 
     (next : HoldNew G V C S H [holdArgs H.sp] f n s t l W c depth (e - (G.fee + 2 * (size * cap)))
       m (q 1)
       (size * cap) (fun q' heap => Owned G.p.readable G.p.writable 8 (q' 10, size * cap) ∧
-        Zeros heap (q' 10) (size * cap)) post) : Leads G.p G.lib ⟨0x7e078#64, q, m⟩ post := by
+        Zeros heap (q' 10) (size * cap)) post) : Leads G.p G.lib ⟨0x7e360#64, q, m⟩ post := by
   have top := run.top
   have sub : Covered [(q 2 + 8#64, 24)] [holdArgs H.sp] := by rw [top]; region
   have wide : Covered [(q 2 + 8#64, 24)] f := List.forall_mem_singleton.mpr (by

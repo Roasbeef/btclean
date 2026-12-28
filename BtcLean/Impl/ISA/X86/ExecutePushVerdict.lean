@@ -51,7 +51,7 @@ def PushSequenceCalls (p : Permissions) (live : Word → Prop) (respond : State 
     (m : Memory) (old fs vm main bp ra g : Word) (start : State) (count : Nat) : Prop :=
   ∃ during, DropLive live during old vm (StackPush.slot main (count - 1)) ∧
     Runtime p respond during start ∧
-    ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start t →
+    ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start t →
       ObservedAt live m old fs vm bp ra g 0 (count - 1) t →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive t
 
@@ -63,7 +63,7 @@ def PushSequenceReturn (p : Permissions) (live : Word → Prop) (respond : State
   ∃ during before t,
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
     if verdict then
-      ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start before ∧
+      ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start before ∧
       AcceptedAt live m old fs vm bp ra g verdict (count - 1) t
     else
       ∃ finalLive, ViaErrors p during finalLive respond start before ∧

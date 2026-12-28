@@ -54,10 +54,10 @@ def mem (unlocking locking : List UInt8) (wit : Wit) : Memory :=
 
 /-- The addresses of the records. -/
 theorem record_cells (mine : arena.Record x) :
-    0xa61bf0 ≤ x.toNat ∧ x.toNat < 0xa61bf8 ∨ 0xa61fd0 ≤ x.toNat ∧ x.toNat < 0xa61fd8 ∨
+    0xa71c20 ≤ x.toNat ∧ x.toNat < 0xa71c28 ∨ 0xa72000 ≤ x.toNat ∧ x.toNat < 0xa72008 ∨
       0x10000000 ≤ x.toNat ∧ x.toNat < 0x10000100 := by
-  have one : arena.first.toNat = 0xa61bf0 := by decide
-  have two : arena.last.toNat = 0xa61fd0 := by decide
+  have one : arena.first.toNat = 0xa71c20 := by decide
+  have two : arena.last.toNat = 0xa72000 := by decide
   have three : arena.slot.toNat = 0x10000000 := by decide
   have four : arena.cache.toNat = 0x10000010 := by decide
   have five : arena.table.toNat = 0x10000030 := by decide
@@ -66,7 +66,7 @@ theorem record_cells (mine : arena.Record x) :
 
 /-- A range below the runtime that misses both cells. -/
 def Low (a n : Nat) : Prop :=
-  (a + n ≤ 0xa61bf0 ∨ 0xa61bf8 ≤ a) ∧ (a + n ≤ 0xa61fd0 ∨ 0xa61fd8 ≤ a) ∧ a + n ≤ 0x10000000
+  (a + n ≤ 0xa71c20 ∨ 0xa71c28 ≤ a) ∧ (a + n ≤ 0xa72000 ∨ 0xa72008 ≤ a) ∧ a + n ≤ 0x10000000
 
 instance : Decidable (Low k n) := inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 

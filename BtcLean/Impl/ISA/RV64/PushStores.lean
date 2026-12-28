@@ -34,7 +34,7 @@ theorem testDirect (r : Nat → Word) (m : Memory)
       t.mem = storeLE 4 m (r 10 + 28) (word (pos + 1 + n)) ∧
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = r 10 ∧
       t.regs 5 = r 5 ∧ t.regs 18 = r 18 ∧ t.regs 20 = r 20) := by
-  have addr : btcdRV64NextBase + (242#64 + (0x7c3000 + 0x1e6)) = btcdRV64Barrier := by decide
+  have addr : btcdRV64NextBase + (242#64 + (0x7d1000 + -0x92)) = btcdRV64Barrier := by decide
   have read : DisjointRead (r 10 + 28) 4 btcdRV64Barrier 4 := flag.storeField 28 4 (by decide)
   have add : word pos + word (n + 1) = word (pos + 1 + n) := by
     rw [word, word, word, ← BitVec.ofNat_add]
@@ -92,7 +92,7 @@ theorem sizeDirect (r : Nat → Word) (m : Memory) (data : Word)
   have lengths : Text.Mapped btcdRV64NextBase btcdRV64Next
       (setLengths op (r 10) n (cap - (pos + 1))) := mapped_store text (by decide) sized
   rv_block lengths
-  have second : btcdRV64NextBase + (302#64 + (0x7c3000 + 0x1aa)) = btcdRV64Barrier := by decide
+  have second : btcdRV64NextBase + (302#64 + (0x7d1000 + -0xce)) = btcdRV64Barrier := by decide
   have off : readLE op btcdRV64Barrier 4 ≠ 0 := by
     unfold op
     erw [(flag.storeField 40 8 (by decide)).read_store]
@@ -119,7 +119,7 @@ theorem testPrefix (r : Nat → Word) (m : Memory)
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = r 10 ∧
       t.regs 5 = r 5 ∧ t.regs 9 = r 9 ∧ t.regs 18 = r 18 ∧
       t.regs 21 = r 21) := by
-  have addr : btcdRV64NextBase + (808#64 + (0x7c3000 + -80)) = btcdRV64Barrier := by decide
+  have addr : btcdRV64NextBase + (808#64 + (0x7d1000 + -712)) = btcdRV64Barrier := by decide
   have read : DisjointRead (r 10 + 28) 4 btcdRV64Barrier 4 := flag.storeField 28 4 (by decide)
   have add : word pos + (word n - -word k + 1) = word (pos + 1 + k + n) := by
     have sum (a b : Nat) : word a + word b = word (a + b) := (BitVec.ofNat_add ..).symm
@@ -166,7 +166,7 @@ theorem sizePrefix (r : Nat → Word) (m : Memory)
   have lengths : Text.Mapped btcdRV64NextBase btcdRV64Next
       (setLengths op (r 10) n (cap - (pos + 1 + k))) := mapped_store text (by decide) sized
   rv_block lengths
-  have second : btcdRV64NextBase + (856#64 + (0x7c3000 + -128)) = btcdRV64Barrier := by decide
+  have second : btcdRV64NextBase + (856#64 + (0x7d1000 + -760)) = btcdRV64Barrier := by decide
   have off : readLE op btcdRV64Barrier 4 ≠ 0 := by
     unfold op
     erw [(flag.storeField 40 8 (by decide)).read_store]

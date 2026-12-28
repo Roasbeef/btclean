@@ -112,7 +112,7 @@ theorem scriptAnnex (user : Canonical p) (code : Linked p I start scriptText)
     (stores.writes.read (mine.spare (quiet.1.mono fun _ h => h.2))).trans
       ((h.locals.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
   x86_block text
-  rw [show script + (257#64 + (7#64 + 8627784)) = btcdAMD64Barrier by decide, off]
+  rw [show script + (257#64 + (7#64 + 8701992)) = btcdAMD64Barrier by decide, off]
   refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block text

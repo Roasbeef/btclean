@@ -99,8 +99,8 @@ theorem exists_boxed_in {serve : Word → State → State} (box : BoxLibrary ser
     ⟨box.rt, box.blocks, box.sets, box.messages, box.tokens, box.big, box.hashes, box.clock p,
       Globals.extend (Model.globals small') extend, BtcdTypes.extend (types_loaded small') extend,
       MerkleTypes.extend (merkleTypes_loaded small') extend, extend.tables (tables_loaded small'),
-      extend.globals (globals_loaded small'), ⟨show 0x5c73a2 % 1 = 0 by decide,
-      show 0x5c73a2 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩,
+      extend.globals (globals_loaded small'), ⟨show 0x5d95e6 % 1 = 0 by decide,
+      show 0x5d95e6 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩,
       extend.opcodes (opcodes_loaded small')⟩
   have witness : WitnessLibs (program serve) S :=
     ⟨box.rt, box.blocks, box.messages, box.digest, box.sort, (libs 0).gl,
@@ -121,7 +121,7 @@ theorem exists_boxed_in {serve : Word → State → State} (box : BoxLibrary ser
     ⟨witness, BuilderTypes.extend (builderTypes_loaded small') extend, box.big,
       box.math, box.hashes, LogTypes.extend (logTypes_loaded small') extend,
       (libs 0).tables, (libs 0).globals, Constant.extend (weightLimit_constant small') extend,
-      ⟨show 0x5d0d18 % 8 = 0 by decide, show 0x5d0d18 + 8 ≤ 2 ^ 64 by decide,
+      ⟨show 0x5e2f98 % 8 = 0 by decide, show 0x5e2f98 + 8 ≤ 2 ^ 64 by decide,
         fun _ _ => trivial⟩⟩, extend.logger (logger box.debug small'), null,
     ready, ends ▸ behind, page, fun s mem x hit => .inl ?_, ends ▸ zero, fun even k le => ?_,
     ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + spill ≤ 2 ^ 64 by omega,

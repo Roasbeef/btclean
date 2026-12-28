@@ -99,8 +99,8 @@ theorem leads_blockOpen (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   by_cases none : q 10 &&& 255#64 = 0#64
   · rw [ite_eq_left none]
     clear prior got
-    have type : Within S.I (0x4a1a40#64, 48) := lib.tables.byte.own
-    have size : readLE S.start 0x4a1a40#64 8 = 1#64 := lib.tables.byte.read 0 8 1 (by decide)
+    have type : Within S.I (0x4b21e0#64, 48) := lib.tables.byte.own
+    have size : readLE S.start 0x4b21e0#64 8 = 1#64 := lib.tables.byte.read 0 8 1 (by decide)
     go_run
     go_call lib.rt.makeSlice S _ _ 1 8 8 1 with q₂ heap₂ ⟨new, buf, _⟩
     replace now := now

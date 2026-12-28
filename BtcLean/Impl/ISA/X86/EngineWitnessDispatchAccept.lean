@@ -54,7 +54,7 @@ theorem TrueStep.observeWith {bits : Word}
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 1 t ∧
+      28 0xae5a4f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 1 t ∧
       t.mem acceptedPtr = 1 := by
   let r := sigRegisters i (Script.payToPubKeyHashScript h) bits
   obtain ⟨_, ret, _⟩ := state.controls.fixed
@@ -85,7 +85,7 @@ theorem TrueStep.observe (state : TrueStep m i sig h s e f last)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 1 t ∧
+      28 0xae5a4f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 1 t ∧
       t.mem acceptedPtr = 1 :=
   by
     exact TrueStep.observeWith (bits := 0) (s := s) (e := e) (f := f)
@@ -95,7 +95,7 @@ theorem TrueStep.observe (state : TrueStep m i sig h s e f last)
 a nil error, leaves depth zero and preserves the actual byte. -/
 def VerifierAccepted (m : Memory) (last t : State) : Prop :=
   ∃ before, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-    28 0xad7d6f 46 last before ∧
+    28 0xae5a4f 46 last before ∧
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧
     CheckedStep permissions before t ∧
     Accepted live m old 0 (window 0) 0x7318 0x5000 0x6000 true t ∧ t.mem acceptedPtr = 1

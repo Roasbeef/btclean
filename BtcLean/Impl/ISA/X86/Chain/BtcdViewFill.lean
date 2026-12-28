@@ -81,8 +81,8 @@ theorem leads_viewFill (rt : Runtime G) (copy : SliceCopy G)
   simp only [narrow_ofNat, wide_small (show rest.length < 2 ^ 32 by omega), next,
     wide_small (show rest.length + 1 < 2 ^ 32 by omega)]
   rw [toInt_small32 (by omega), toInt_small32 (by omega)]
-  have own₂ : Within S.I (0xa72000#64, 48) := type.own
-  have size₂ : readLE S.start 0xa72000#64 8 = 8#64 := type.read 0 8 8 (by decide)
+  have own₂ : Within S.I (0xa7f520#64, 48) := type.own
+  have size₂ : readLE S.start 0xa7f520#64 8 = 8#64 := type.read 0 8 8 (by decide)
   refine leads_branch (fun more => ?_) fun enough => ?_
   · have sum : BitVec.ofNat 32 rest.length + 1009#32 = BitVec.ofNat 32 (rest.length + 1009) :=
       (BitVec.ofNat_add _ _).symm

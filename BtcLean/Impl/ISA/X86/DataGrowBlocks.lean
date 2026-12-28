@@ -107,7 +107,7 @@ theorem bytes_asks
   go_step text run []
   exact ⟨b.stage.kept.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2273632#64 = GoElement.bytes.base by decide⟩
+    show here + 2312032#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call a data push stores the new table in the header and loads the record again. -/
 theorem bytes_renews (b : Stage p H layout rs sp g depth I start first (spilled vm x) cost s.mem)
@@ -131,7 +131,7 @@ theorem bytes_renews (b : Stage p H layout rs sp g depth I start first (spilled 
   refine ⟨h.get user 112 8 (by decide), ?_⟩
   rw [e16]
   refine b.store user code header mine 16 8 rfl (by decide) fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8656720 = btcdAMD64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8730928 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, Quiet.now quiet b.kept.frame, ite_eq_left (by decide)]
   refine ⟨Canonical.read user (by
@@ -167,7 +167,7 @@ theorem bytes_appends
   have text := code.now b.stage.kept.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_row user code quiet text run b free here 8656720 x ptr size room [r8, r3, eng]
+  go_row user code quiet text run b free here 8730928 x ptr size room [r8, r3, eng]
   go_step text 426 run []
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, run.low,
     run.high⟩, b⟩
@@ -226,7 +226,7 @@ theorem empty_asks
   go_step text run []
   exact ⟨b.stage.kept.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2273632#64 = GoElement.bytes.base by decide⟩
+    show here + 2312032#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call OP_0 stores the new table in the header. -/
 theorem empty_renews (b : Stage p H layout rs sp g depth I start first (spilled vm x) cost s.mem)
@@ -250,7 +250,7 @@ theorem empty_renews (b : Stage p H layout rs sp g depth I start first (spilled 
   refine ⟨h.get user 112 8 (by decide), ?_⟩
   rw [e16]
   refine b.store user code header mine 16 8 rfl (by decide) fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8656720 = btcdAMD64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8730928 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, Quiet.now quiet b.kept.frame, ite_eq_left (by decide)]
   refine ⟨Canonical.read user (by
@@ -282,7 +282,7 @@ theorem empty_appends
   have text := code.now b.stage.kept.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_row user code quiet text run b free here 8656720 ⟨0, 0, []⟩ rfl rfl rfl [r2, r3, eng]
+  go_row user code quiet text run b free here 8730928 ⟨0, 0, []⟩ rfl rfl rfl [r2, r3, eng]
   go_step text 230 run []
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, run.low,
     run.high⟩, b⟩

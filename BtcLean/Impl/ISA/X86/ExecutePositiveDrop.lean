@@ -82,7 +82,7 @@ theorem AfterPositive.dropped
     (free : StackClear live old)
     (drop : DropImages p live old m) (liveDrop : DropLive live during old vm main)
     (runtime : Runtime p respond during t) :
-    ∃ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t u ∧
+    ∃ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t u ∧
       Dropped during (beforeDrop t.mem (child old) vm) (child old) fs (r 14) u := by
   obtain ⟨_, v, run, call⟩ := req.drop h env images ctx regions frame clear item size
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, kept⟩ := req

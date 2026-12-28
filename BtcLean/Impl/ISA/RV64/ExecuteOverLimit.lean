@@ -47,7 +47,7 @@ def OverRun (p : Permissions) (live : Word → Prop) (respond : State → Option
     (m : Memory) (r : Nat → Word) (old script cap ra : Word) (verdict : Bool) : Prop :=
   ∃ vm pair main alt s protect before t,
     Returned p live respond old vm pair main alt r m script 0 cap s ∧
-    ViaConversion p protect respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5a5886 35
+    ViaConversion p protect respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5b7421 35
       (invoke s ra) before ∧
     (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
     OverRejected live m old vm ra (r 27) verdict t
@@ -71,7 +71,7 @@ theorem executeZeroOverLimit
     (size : r 11 = word 203) (ra : Word) (even : ra &&& ~~~1 = ra)
     (calls : OverCalls p live protect respond old vm main (invoke s ra)) :
     ∃ before t, ViaConversion p protect respond (btcdRV64ExecuteOpcodeBase + 402)
-      15 0x5a5886 35 (invoke s ra) before ∧
+      15 0x5b7421 35 (invoke s ra) before ∧
       (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
       OverRejected live m old vm ra (r 27) false t := by
   obtain ⟨frame, item, regions, runtime⟩ := calls

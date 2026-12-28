@@ -85,7 +85,7 @@ def WitnessRejected (live : Word → Prop) (m : Memory) (r : Nat → Word)
   t.regs 0 = 0 ∧ t.regs 3 = btcdAMD64ErrorITabBase ∧ t.regs 1 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 1) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 1) 63 0xad21c8 40 ∧ Preserved live sp 296 m t.mem ∧
+  Spend.ErrorAt t.mem (t.regs 1) 63 0xadfdd2 40 ∧ Preserved live sp 296 m t.mem ∧
   ∀ execute : Word → Bool, (if t.regs 3 = 0 then execute (t.regs 0) else false) = false
 
 /-- The helper result at the actual CALL site preserves both caller

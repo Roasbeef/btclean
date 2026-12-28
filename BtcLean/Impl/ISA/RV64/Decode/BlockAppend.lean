@@ -74,7 +74,7 @@ theorem leads_blockAppend (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   iterate 8 rv_fact
   refine leads_know (P := fun heap => BlockVars r a n heap)
     (loop.same (by region) (by region) (by region)) fun loop => ?_
-  go_meet_keep hold 0x2a32a4 [7 ↦ d + BitVec.ofNat 64 (8 * txs.length), 8 ↦ x] with q heap₁
+  go_meet_keep hold 0x2a5674 [7 ↦ d + BitVec.ofNat 64 (8 * txs.length), 8 ↦ x] with q heap₁
   have old : Same (d, 8 * n) heap heap₁ := by region
   go_run 696
   refine leads_hold hold now (by region) (by region) fun hold now same₂ => ?_

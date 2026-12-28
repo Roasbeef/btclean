@@ -71,7 +71,7 @@ theorem grows
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2244000#64 = GoElement.bytes.base by decide⟩
+    show here + 2282400#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call PushInt stores the new table in the header and loads the record again. -/
 theorem renews
@@ -94,7 +94,7 @@ theorem renews
   go_step text run [known% h 120 8 stk, r1]
   refine ⟨h.get user 120 8 (by decide), ?_⟩
   refine b.store user code header mine 16 8 rfl (by decide) fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8627088 = btcdAMD64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8701296 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, Quiet.now quiet b.kept.frame, ite_eq_left (by decide)]
   refine ⟨Canonical.read user (by
@@ -130,7 +130,7 @@ theorem appends
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_row user code quiet text run b free here 8627088 x ptr size room [r0, r9, r10]
+  go_row user code quiet text run b free here 8701296 x ptr size room [r0, r9, r10]
   have k := b.stage.kept
   have ret := known% k 112 8 link
   go_step text run [ret, BitVec.add_assoc]

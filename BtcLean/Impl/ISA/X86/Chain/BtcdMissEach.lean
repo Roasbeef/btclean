@@ -63,8 +63,8 @@ theorem leads_missWrite {post : State → Prop} {q : Nat → Word} {heap : Memor
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room (l ++ [o]) heap →
       q 1 = BitVec.ofNat 64 (i + 1) → q 2 = BitVec.ofNat 64 room →
       q 3 = BitVec.ofNat 64 (l ++ [o]).length → q 0 = d →
-      Leads G.p G.lib ⟨0x7c0a81#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c0b4e#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7ee1#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c7fae#64, q, g, heap, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far, same⟩ := state
   obtain ⟨saved₁, saved₂, saved₃, count, map⟩ := kept
   delta missWrites missHolds at *
@@ -121,8 +121,8 @@ theorem leads_missNext {post : State → Prop} {q : Nat → Word} {heap : Memory
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room l' heap →
       q 1 = BitVec.ofNat 64 (i + 1) → q 2 = BitVec.ofNat 64 room →
       q 3 = BitVec.ofNat 64 l'.length → q 0 = d →
-      Leads G.p G.lib ⟨0x7c0a81#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c0ad8#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7ee1#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c7f38#64, q, g, heap, fs⟩ post := by
   have whole := state
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far, same⟩ := state
   have kept' := kept
@@ -193,8 +193,8 @@ theorem leads_missEach {post : State → Prop} (lib : CoinRuntime G V)
       Midway G 152 u start q heap → MissKept u os.length p heap →
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d os.length (t.missing os) heap →
       q 2 = BitVec.ofNat 64 os.length → q 3 = BitVec.ofNat 64 (t.missing os).length → q 0 = d →
-      Leads G.p G.lib ⟨0x7c0b85#64, q, g, heap, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7c0a81#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7fe5#64, q, g, heap, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7c7ee1#64, q, g, heap, fs⟩ post := by
   induction j with
   | zero =>
     intro i q g heap eq state mid kept array at1 at2 at3 at0 done

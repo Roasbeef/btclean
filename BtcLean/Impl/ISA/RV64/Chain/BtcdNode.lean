@@ -153,8 +153,8 @@ theorem leads_ancestor {post : Btcd.RiscV.State → Prop} (code : Linked G.p Btc
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G S (r 10) l) (lt : t < l.length)
     (goal : r 6 = BitVec.ofNat 64 t)
     (next : ∀ q, ChainAt G S (q 5) (l.drop (l.length - 1 - t)) →
-      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2dadd6#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2dadf2#64, r, m⟩ post := by
+      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2dd25e#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2dd27a#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l

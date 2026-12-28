@@ -42,7 +42,7 @@ theorem leads_spendMark (code : Linked G.p BtcdCoinsAMD64.image m)
     (mid : Midway G 176 u start r m) (entry : CoinEntryAt G.base S m a e)
     (apart : Away (a, 40) [(u 4 + 18446744073709551432#64, 184), (u 4 + 8#64, 32), (u 4, 8),
       (u 0, 8)]) (at2 : r 2 = a) :
-    Leads G.p G.lib ⟨0x7bfe4a#64, r, g, m, fs⟩ fun t => t.pc = 0x7bfcb4#64 ∧ t.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7c72ea#64, r, g, m, fs⟩ fun t => t.pc = 0x7c7154#64 ∧ t.fsBase = fs ∧
       Midway G 176 u start t.regs t.mem ∧ t.regs 8 = r 8 ∧ Changes [(a, 40)] m t.mem ∧
       CoinEntryAt G.base S t.mem a e.spend := by
   have cells : Owned (reads G.p) (writes G.p) 8 _ := entry.cells

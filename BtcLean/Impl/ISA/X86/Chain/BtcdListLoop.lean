@@ -67,7 +67,7 @@ theorem leads_listLoop (rt : Runtime G) (types : MerkleTypes S₀)
         r 2 = BitVec.ofNat 64 (txPlace b.txs.val.length front))
       (_ : d + BitVec.ofNat 64 front.length <<< 3 = e)
       (_ : ∀ j < rest.length, readLE m (e + BitVec.ofNat 64 (8 * j)) 8 = 0#64),
-      Leads G.p G.lib ⟨0x778fea#64, r, g, m, fs⟩
+      Leads G.p G.lib ⟨0x77c04a#64, r, g, m, fs⟩
         (Returned G ⟨entry, u, f, m, fs⟩ (listCells u a e rest.length) (rest.length * G.fee)
           (ListResult G S₀ m a d e b.txs.val.length rest)) := by
   have flag := rt.flag

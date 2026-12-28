@@ -230,7 +230,7 @@ theorem methodFill
     (fill.writes.read (mine.spare (quiet.1.mono fun _ h => h.2))).trans
       ((h.locals.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
   rv_window text ex
-  rw [show method + (8155240#64 + -568) = btcdRV64Barrier by decide, off]
+  rw [show method + (8212584#64 + -1200) = btcdRV64Barrier by decide, off]
   refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
   rw [ite_eq_right (by decide)]
   rv_window text ex

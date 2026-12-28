@@ -34,8 +34,8 @@ theorem leads_switchNext (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (turn : ConnectTurn G V C S H J n s back' p t f W c ys F depth k x s' c' e q m)
     (head : ConnectHead J f x k q) (lt : k < J.ws.length) (even : back'.toNat % 2 = 0)
     (fits : c.count + switchCount ys ≤ T) (cheap : connectStepCost G C T ≤ e) :
-    Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
-      (o.pc = 0x2dd9d2#64 ∧ ∃ x' s' c', ConnectHead J f x' (k + 1) o.regs ∧
+    Leads G.p G.lib ⟨0x2dfeaa#64, q, m⟩ fun o =>
+      (o.pc = 0x2dfeaa#64 ∧ ∃ x' s' c', ConnectHead J f x' (k + 1) o.regs ∧
         ConnectTurn G V C S H J n s back' p t f W c ys F depth (k + 1) x' s' c'
           (e - connectStepCost G C T) o.regs o.mem) ∨
       o.pc = back' ∧ o.regs 10 ≠ 0#64 ∧ o.regs 10 ≠ ruleErrorTable ∧
@@ -89,8 +89,8 @@ private theorem leads_switchOn (rt : Runtime G) (lib : IndexLibrary G V)
       Linked G.p SwitchPart.image m → Linked G.p C.code m →
       ConnectTurn G V C S H J n s back' p t f W c ys F depth k x s' c' e q m →
       ConnectHead J f x k q → left * connectStepCost G C T ≤ e →
-      Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
-        (o.pc = 0x2dd9d2#64 ∧ ∃ x' s' c', ConnectHead J f x' J.ws.length o.regs ∧
+      Leads G.p G.lib ⟨0x2dfeaa#64, q, m⟩ fun o =>
+        (o.pc = 0x2dfeaa#64 ∧ ∃ x' s' c', ConnectHead J f x' J.ws.length o.regs ∧
           ConnectTurn G V C S H J n s back' p t f W c ys F depth J.ws.length x' s' c'
             (e - left * connectStepCost G C T) o.regs o.mem) ∨
         o.pc = back' ∧ o.regs 10 ≠ 0#64 ∧ o.regs 10 ≠ ruleErrorTable ∧
@@ -131,8 +131,8 @@ theorem leads_switchUp (rt : Runtime G) (lib : IndexLibrary G V) (coins : CoinLi
     (turn : ConnectTurn G V C S H J n s back' p t f W c ys F depth 0 f s' c' e q m)
     (head : ConnectHead J f f 0 q) (even : back'.toNat % 2 = 0)
     (fits : c.count + switchCount ys ≤ T) (cheap : J.ws.length * connectStepCost G C T ≤ e) :
-    Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
-      (o.pc = 0x2dd9d2#64 ∧ ∃ x' s' c', ConnectHead J f x' J.ws.length o.regs ∧
+    Leads G.p G.lib ⟨0x2dfeaa#64, q, m⟩ fun o =>
+      (o.pc = 0x2dfeaa#64 ∧ ∃ x' s' c', ConnectHead J f x' J.ws.length o.regs ∧
         ConnectTurn G V C S H J n s back' p t f W c ys F depth J.ws.length x' s' c'
           (e - J.ws.length * connectStepCost G C T) o.regs o.mem) ∨
       o.pc = back' ∧ o.regs 10 ≠ 0#64 ∧ o.regs 10 ≠ ruleErrorTable ∧

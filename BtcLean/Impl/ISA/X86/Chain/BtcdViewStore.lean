@@ -48,7 +48,7 @@ theorem leads_viewStore (rt : Runtime G) {q : Nat → Word} {heap : Memory} {p' 
     (size : readLE heap (r 0 + 16#64) 8 = BitVec.ofNat 64 l.length)
     (room : readLE heap (r 0 + 24#64) 8 = BitVec.ofNat 64 cap')
     (slots : Slots heap p' l.length (oldNodes S t₀ l₀)) :
-    Leads G.p G.lib ⟨0x7b13c5#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7b4965#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64ViewFillBase, r, f, m, fs⟩
         [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p, 8 * cap)] cost fun _ heap =>
           ∃ p' cap', ViewIn G.base S heap (r 0) p' (r 3) cap' l ∧ cap' < 2 ^ 30 ∧
@@ -101,7 +101,7 @@ theorem leads_viewGrown (rt : Runtime G) {q : Nat → Word} {heap : Memory} {a :
     (room : readLE heap (r 4 + 18446744073709551592#64) 8 = BitVec.ofNat 64 c)
     (data : readLE heap (r 4 + 18446744073709551600#64) 8 = a)
     (slots : Slots heap a l.length (oldNodes S t₀ l₀)) :
-    Leads G.p G.lib ⟨0x7b1374#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7b4914#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64ViewFillBase, r, f, m, fs⟩
         [(r 4 + 8#64, 16), (r 0 + 8#64, 24), (p, 8 * cap)] cost fun _ heap =>
           ∃ p' cap', ViewIn G.base S heap (r 0) p' (r 3) cap' l ∧ cap' < 2 ^ 30 ∧
@@ -111,7 +111,7 @@ theorem leads_viewGrown (rt : Runtime G) {q : Nat → Word} {heap : Memory} {a :
   have whole := words_part a fits
   xgo_resume 72
   xgo_run
-  xgo_meet 0x7b13b1 [1 ↦ a, 6 ↦ r 0] with v heap₁
+  xgo_meet 0x7b4951 [1 ↦ a, 6 ↦ r 0] with v heap₁
   replace slots : Slots heap₁ a l.length _ := slots.same fun x hit =>
     (show Same (a, 8 * c) heap heap₁ by region) x (whole x hit)
   xgo_run 229

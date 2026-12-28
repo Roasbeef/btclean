@@ -34,7 +34,7 @@ theorem hashError_missing (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (shown : Shown G.p.readable 8 (readLE heap (u 2 + 18446744073709551504#64) 8, 36))
     (own : Within S.I (readLE heap (u 2 + 18446744073709551504#64) 8, 36))
     (finish : ∀ q last, CostError G S V start p bs txs hs t n q last → claim q last) :
-    Leads G.p G.lib ⟨0x2f4746#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fa0be#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
     coins⟩ := state
@@ -43,10 +43,10 @@ theorem hashError_missing (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear'
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have type_ : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size_ : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type_ : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size_ : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   replace now := now.input own
   replace pool := pool.input own
   have still := now.world.still

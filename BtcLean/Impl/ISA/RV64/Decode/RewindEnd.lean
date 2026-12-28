@@ -64,9 +64,9 @@ theorem leads_rewindEnd (rt : Runtime G) {s : Arena} {front : List Chunk} {c : C
   go_run
   have some : BitVec.ofNat 64 s.room ≠ 0#64 := by bv_omega
   rw [ite_eq_right some]
-  go_meet 0x29cd02 [5 ↦ s.array, 6 ↦ c.box, 7 ↦ BitVec.ofNat 64 s.room, 10 ↦ a] with q heap₁
+  go_meet 0x29f0d2 [5 ↦ s.array, 6 ↦ c.box, 7 ↦ BitVec.ofNat 64 s.room, 10 ↦ a] with q heap₁
   go_run
-  go_meet 0x29cd42 [6 ↦ c.data, 10 ↦ a] with q₂ heap₂
+  go_meet 0x29f112 [6 ↦ c.data, 10 ↦ a] with q₂ heap₂
   go_run
   go_return
   obtain ⟨data', size'⟩ : s.data = c.data ∧ s.size = c.size := by

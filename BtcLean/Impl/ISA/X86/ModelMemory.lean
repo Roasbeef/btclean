@@ -124,10 +124,10 @@ theorem rooted_lasting (h : Rooted x) : Lasting live old x :=
   lasting (h.2.1.trans (by decide)) h.2.2
 
 /-- The records lie in a gap between the images and in a gap behind them. -/
-theorem records (h : arena.Record x) : 0xf9bc40 ≤ x.toNat ∧ x.toNat < 0xf9bc48 ∨
-    0xf9c020 ≤ x.toNat ∧ x.toNat < 0xf9c028 ∨ 0xfe0000 ≤ x.toNat ∧ x.toNat < 0xfe0050 := by
-  have one : arena.first.toNat = 0xf9bc40 := by decide
-  have two : arena.last.toNat = 0xf9c020 := by decide
+theorem records (h : arena.Record x) : 0xfb0c60 ≤ x.toNat ∧ x.toNat < 0xfb0c68 ∨
+    0xfb1040 ≤ x.toNat ∧ x.toNat < 0xfb1048 ∨ 0xfe0000 ≤ x.toNat ∧ x.toNat < 0xfe0050 := by
+  have one : arena.first.toNat = 0xfb0c60 := by decide
+  have two : arena.last.toNat = 0xfb1040 := by decide
   have three : arena.slot.toNat = 0xfe0000 := by decide
   have four : arena.cache.toNat = 0xfe0010 := by decide
   have five : arena.table.toNat = 0xfe0030 := by decide
@@ -203,16 +203,16 @@ theorem start_low (low : x.toNat < 0x4000000) :
 
 /-- A range below the arena that misses the records and the first page. -/
 def Low (a : Word) (n : Nat) : Prop :=
-  (0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9bc40) ∨ (0xf9bc48 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9c020) ∨
-    (0xf9c028 ≤ a.toNat ∧ a.toNat + n ≤ 0xfe0000) ∨
+  (0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xfb0c60) ∨ (0xfb0c68 ≤ a.toNat ∧ a.toNat + n ≤ 0xfb1040) ∨
+    (0xfb1048 ≤ a.toNat ∧ a.toNat + n ≤ 0xfe0000) ∨
       (0xfe0050 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000)
 
 /-- The images lie outside the records. -/
 theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
   have all : (code ++ data).all (fun t => decide (
-      (0x1000 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9bc40) ∨
-        (0xf9bc48 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9c020) ∨
-          (0xf9c028 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xfe0000) ∨
+      (0x1000 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xfb0c60) ∨
+        (0xfb0c68 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xfb1040) ∨
+          (0xfb1048 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xfe0000) ∨
             (0xfe0050 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0x4000000))) = true := by
     decide +kernel
   have one := List.all_eq_true.mp all t mem

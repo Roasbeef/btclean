@@ -30,10 +30,10 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 /-- The bytes `useAVX2` and `useSHANI`. -/
-abbrev cpuFlags : Word × Nat := (16603585#64, 2)
+abbrev cpuFlags : Word × Nat := (16690113#64, 2)
 
 /-- The variable `crypto/fips140.enabled`. -/
-abbrev fipsEnabled : Word × Nat := (16603590#64, 1)
+abbrev fipsEnabled : Word × Nat := (16690118#64, 1)
 
 /-- The code and the data of the hash functions in memory. -/
 structure Program (p : Permissions) (m : Memory) : Prop where
@@ -48,15 +48,15 @@ structure Program (p : Permissions) (m : Memory) : Prop where
   /-- They are never written. -/
   cpuFixed : Fixed (writes p) cpuFlags
   /-- The function for AVX2 is not selected. -/
-  noAVX2 : readLE m 16603585#64 1 = 0#64
+  noAVX2 : readLE m 16690113#64 1 = 0#64
   /-- The function for the SHA instructions is not selected. -/
-  noSHA : readLE m 16603586#64 1 = 0#64
+  noSHA : readLE m 16690114#64 1 = 0#64
   /-- The variable of the FIPS mode can be read. -/
   fips : Shown (reads p) 1 fipsEnabled
   /-- It is never written. -/
   fipsFixed : Fixed (writes p) fipsEnabled
   /-- The FIPS mode is off. -/
-  noFips : readLE m 16603590#64 1 = 0#64
+  noFips : readLE m 16690118#64 1 = 0#64
 
 variable {p : Permissions} {lib : Library} {m heap : Memory} {r : Nat → Word} {f : Flags}
   {fs : Word} {n c : Nat}
@@ -87,7 +87,7 @@ theorem leads_compress (prog : Program p m) (link : Canonical (readLE m (r 4) 8)
     (chunk : Shown (reads p) 1 (r 3, 64 * n)) (one : Apart (r 4 - 176#64, 216) (r 0, 20))
     (two : Apart (r 4 - 176#64, 216) (r 3, 64 * n)) (gap : Apart (r 0, 20) (r 3, 64 * n))
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem) :
-    Leads p lib ⟨5871104#64, r, f, m, fs⟩ (Returned savedGo ⟨5871104#64, r, f, m, fs⟩
+    Leads p lib ⟨5869504#64, r, f, m, fs⟩ (Returned savedGo ⟨5869504#64, r, f, m, fs⟩
       [(r 4 - 176#64, 176), (r 4 + 8#64, 32), (r 0, 20)] fun _ heap =>
         chaining heap (r 0) =
           ShortHash.sha1.rounds (chaining m (r 0)) (slice m (r 3) (64 * n))) := by

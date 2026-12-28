@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The type `map[wire.OutPoint]*UtxoEntry`. -/
-abbrev coinMapType : Word := 0x4db760#64
+abbrev coinMapType : Word := 0x4ec120#64
 
 /-- The functions for these maps. -/
 structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapRules V where
@@ -38,8 +38,8 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapR
     r 10 = coinMapType → V.holds m (r 11) ms f n →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 36) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, 36) →
-    Leads G.p G.lib ⟨0x1d118#64, r, m⟩
-      (Returned G ⟨0x1d118#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m⟩
+      (Returned G ⟨0x1d3d0#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         Shown G.p.readable 8 (q 10, 8) ∧
           readLE heap (q 10) 8 = (f (keyAt m (r 12) 36)).getD 0#64)
   /-- `mapaccess2` also says in X11 whether the map has the key. -/
@@ -48,8 +48,8 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapR
     r 10 = coinMapType → V.holds m (r 11) ms f n →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 36) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, 36) →
-    Leads G.p G.lib ⟨0x1d390#64, r, m⟩
-      (Returned G ⟨0x1d390#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d648#64, r, m⟩
+      (Returned G ⟨0x1d648#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         Shown G.p.readable 8 (q 10, 8) ∧
           readLE heap (q 10) 8 = (f (keyAt m (r 12) 36)).getD 0#64 ∧
           q 11 = if (f (keyAt m (r 12) 36)).isSome then 1#64 else 0#64)
@@ -60,8 +60,8 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapR
     r 10 = coinMapType → V.holds m (r 11) ms f n →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 36) :: ms) G.deep (V.total n) →
     (∀ s ∈ ms, Able G S s) → Away (r 12, 36) ms → Shown G.p.readable 1 (r 12, 36) →
-    Leads G.p G.lib ⟨0x1d610#64, r, m⟩
-      (Returned G ⟨0x1d610#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total n) fun q heap =>
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m⟩
+      (Returned G ⟨0x1d8c8#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total n) fun q heap =>
         ∃ rest, (∀ s ∈ (q 10, 8) :: rest, Fresh G m heap ms s) ∧ Away (q 10, 8) rest ∧
           Owned G.p.readable G.p.writable 8 (q 10, 8) ∧
           ∀ (heap' : Memory) (w : Word), (∀ s ∈ rest, Same s heap heap') →
@@ -70,8 +70,8 @@ structure CoinMapLibrary (G : Program) (V : CoinMapView) : Prop extends CoinMapR
               (Function.update f (keyAt m (r 12) 36) (some w)) (n + 1))
   /-- `makemap_small` returns an empty map. -/
   small : ∀ (S : Given) (r : Nat → Word) (m : Memory), Ready G S r m [] [] G.deep G.fee →
-    Leads G.p G.lib ⟨0x7a688#64, r, m⟩
-      (Returned G ⟨0x7a688#64, r, m⟩ [] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x7a970#64, r, m⟩
+      (Returned G ⟨0x7a970#64, r, m⟩ [] G.fee fun q heap =>
         ∃ ms, (∀ s ∈ ms, Fresh G m heap [] s) ∧ V.holds heap (q 10) ms (fun _ => none) 0)
 
 instance (G : Program) (V : CoinMapView) : CoeOut (CoinMapLibrary G V) (CoinMapRules V) :=
@@ -96,7 +96,7 @@ theorem leads_coinFind (lib : CoinMapLibrary G V) (now : Now G S A sp depth w l 
       Pool G S A sp l (ms ++ ks) heap ∧ (∀ s ∈ ms ++ ks, Same s m heap) ∧
         Shown G.p.readable 8 (q 10, 8) ∧ readLE heap (q 10) 8 = (f b).getD 0#64 →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d118#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m'⟩ post := by
   subst top key
   have ready := now.ready_pool pool.split.1 stores link rfl thread sub use own deep
     (Nat.zero_le k) ⟨by simpa using far, trivial⟩
@@ -119,7 +119,7 @@ theorem leads_coinHas (lib : CoinMapLibrary G V) (now : Now G S A sp depth w l n
         Shown G.p.readable 8 (q 10, 8) ∧ readLE heap (q 10) 8 = (f b).getD 0#64 ∧
         q 11 = (if (f b).isSome then 1#64 else 0#64) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d390#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d648#64, r, m'⟩ post := by
   subst top key
   have ready := now.ready_pool pool.split.1 stores link rfl thread sub use own deep
     (Nat.zero_le k) ⟨by simpa using far, trivial⟩
@@ -148,7 +148,7 @@ theorem leads_coinAssign (lib : CoinMapLibrary G V) (now : Now G S A sp depth w 
           V.holds heap' (r 11) ((q 10, 8) :: rest)
             (Function.update f b (some v)) (n + 1)) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d610#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m'⟩ post := by
   subst top key
   have ready := now.ready_pool pool stores link rfl thread sub use own deep cheap ⟨by
     simpa using far, trivial⟩

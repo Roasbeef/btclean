@@ -40,7 +40,7 @@ theorem ObservedAt.returned {bit : Bool} {during : Word → Prop}
     (obs : ObservedAt live m old fs vm (r 5) ra (r 14) (if bit then 1 else 0) d v)
     (reject : ObservedAt live m old fs vm (r 5) ra (r 14) 0 d v →
       ∃ last, RejectLive live last old vm ∧ Runtime p respond last v)
-    (via : ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v)
+    (via : ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : ParseInput p live m old (r 14) (r 0) (r 1) pk)
     (clear : Clear old vm 440) (free : StackClear live old)
@@ -137,7 +137,7 @@ def KeyRuns (p : Permissions) (live : Word → Prop) (respond : State → Option
     (sig key : Script.Token) (s : State) : Prop :=
   ∃ protect, SwitchLive live protect old vm pair main ∧ Span protect main (24 * (d + 1)) ∧
     Runtime p respond protect (invoke s ra) ∧
-    ∀ u w v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∀ u w v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) u → CheckedTrace p u v →
       KeyCall p live m old fs vm pair main ra script sigCap r bytes pk pos d sig key s.mem w v →
       Served p (Responds respond) (fun t =>

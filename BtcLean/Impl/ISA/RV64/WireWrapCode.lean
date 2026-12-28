@@ -216,11 +216,16 @@ local macro "wrap_leave" : tactic => `(tactic| (
     ⟨rfl, rfl, run.thread⟩, trivial, trivial⟩))
 
 /-- The instructions name the channel by its distance. -/
-private theorem output_cell : btcdRV64WriteTxOutBase + 8163824#64 = btcdRV64BinarySerializer := by
+private theorem output_cell : btcdRV64WriteTxOutBase + (70#64 + (8220672 + -102)) = btcdRV64BinarySerializer := by
+  decide
+
+/-- The arm that sends names the channel by its own distance. -/
+private theorem output_send : btcdRV64WriteTxOutBase + (140#64 + (8220672 + -172)) =
+    btcdRV64BinarySerializer := by
   decide
 
 /-- The instructions name the element type of the slice by its distance. -/
-private theorem output_type : btcdRV64WriteTxOutBase + (106#64 + (2048000 + -626)) =
+private theorem output_type : btcdRV64WriteTxOutBase + (106#64 + (2105344 + 350)) =
     btcdRV64ByteTypeBase := by
   decide
 
@@ -238,23 +243,23 @@ theorem output_blocks : Blocks btcdRV64WriteTxOutBase btcdRV64WriteTxOut
   · wrap_made
   · wrap_hit
   · wrap_store
-  · wrap_arm output_cell btcdRV64WriteTxOutDeferBase output_defer
+  · wrap_arm output_send btcdRV64WriteTxOutDeferBase output_defer
   · wrap_body
   · wrap_settle btcdRV64WriteTxOutDeferBase
   · wrap_leave
 
 /-- The receive names the channel by its distance. -/
 private theorem outpoint_recv :
-    btcdRV64WriteOutPointBase + (70#64 + (8167424 + -1742)) = btcdRV64BinarySerializer := by
+    btcdRV64WriteOutPointBase + 8222568#64 = btcdRV64BinarySerializer := by
   decide
 
 /-- The closure names the channel by its distance. -/
 private theorem outpoint_send :
-    btcdRV64WriteOutPointBase + (140#64 + (8167424 + -1812)) = btcdRV64BinarySerializer := by
+    btcdRV64WriteOutPointBase + 8222568#64 = btcdRV64BinarySerializer := by
   decide
 
 /-- The instructions name the element type of the slice by its distance. -/
-private theorem outpoint_type : btcdRV64WriteOutPointBase + (106#64 + (2048000 + 1302)) =
+private theorem outpoint_type : btcdRV64WriteOutPointBase + (106#64 + (2109440 + -1818)) =
     btcdRV64ByteTypeBase := by
   decide
 

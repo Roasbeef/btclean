@@ -63,8 +63,8 @@ private theorem leads_medianLoop {post : Btcd.RiscV.State → Prop} {u : Nat →
       readLE heap' (r 2 + 18446744073709551584#64) 8 = BitVec.ofNat 64 (min 11 l.length) →
       q 5 = BitVec.ofNat 64 (min 11 l.length) → q 8 = 11#64 →
       signedWords heap' d (min 11 l.length) = (l.take 11).map (fun h => (h.time.toNat : Int)) →
-      Leads G.p G.lib ⟨0x2daf6e#64, q, heap'⟩ post) :
-    Leads G.p G.lib ⟨0x2daf62#64, u, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2dd3f6#64, q, heap'⟩ post) :
+    Leads G.p G.lib ⟨0x2dd3ea#64, u, heap⟩ post := by
   induction n generalizing i u heap with
   | zero =>
     obtain rfl : i = 11 := by omega
@@ -88,12 +88,12 @@ private theorem leads_medianLoop {post : Btcd.RiscV.State → Prop} {u : Nat →
   | succ n ih =>
     have still := now.world.still
     have skirts := now.skirts
-    have shown : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-    have own : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-    have method : readLE S.start 0x5db880#64 8 = 0x2dad90#64 :=
-      tables.blockNode.constant.read 56 8 0x2dad90 (by decide)
-    have method' : readLE S.start 0x5db870#64 8 = 0x2dada0#64 :=
-      tables.blockNode.constant.read 40 8 0x2dada0 (by decide)
+    have shown : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+    have own : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+    have method : readLE S.start 0x5edb60#64 8 = 0x2dd218#64 :=
+      tables.blockNode.constant.read 56 8 0x2dd218 (by decide)
+    have method' : readLE S.start 0x5edb50#64 8 = 0x2dd228#64 :=
+      tables.blockNode.constant.read 40 8 0x2dd228 (by decide)
     have value : (BitVec.ofNat 64 i).toInt = i := by
       rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_ofNat]; omega), BitVec.toNat_ofNat]
       omega
@@ -176,8 +176,8 @@ theorem leads_medianTime (rt : Runtime G) (sort : SortLibrary G)
       (Returned G ⟨btcdRV64MedianTimeBase, r, m⟩ [(r 2 + 8#64, 16)] (3 * G.fee + 176) fun q _ =>
         q 10 = 0#64 ∧ q 11 = BitVec.ofNat 64 (medianTimePast (h :: l) + epoch) ∧
           q 12 = localZone) := by
-  have own : Within S.I (0x4a1b80#64, 48) := types.int64.own
-  have size : readLE S.start 0x4a1b80#64 8 = 8#64 := types.int64.read 0 8 8 (by decide)
+  have own : Within S.I (0x4b2320#64, 48) := types.int64.own
+  have size : readLE S.start 0x4b2320#64 8 = 8#64 := types.int64.read 0 8 8 (by decide)
   go_start 72
   go_run
   go_call rt.makeSlice _ _ _ 8 11 11 8 with q heap ⟨fresh, slice, zeros⟩

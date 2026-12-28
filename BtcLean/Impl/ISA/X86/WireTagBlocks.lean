@@ -100,7 +100,7 @@ theorem alloc (h : Kept p H layout sp g depth I start s.mem (saved type tab sink
   go_step text run [size]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 4227584#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
+    show here + 4280320#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine calls the encoder with the new slice. -/
 theorem fast

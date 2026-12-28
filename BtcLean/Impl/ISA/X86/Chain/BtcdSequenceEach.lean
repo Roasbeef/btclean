@@ -61,8 +61,8 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
       SequenceLockAt last a
         (t.locks (ancestorMedianTimePast l.length l) ((xs.drop j).map (·.input)) pair) →
       Midway G 224 u start q last → (∀ s ∈ hs ++ ks, Same s heap last) → q 0 = a →
-      Leads G.p G.lib ⟨0x7a4555#64, q, g, last, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7a4380#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7a7575#64, q, g, last, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7a73a0#64, q, g, heap, fs⟩ post := by
   induction r with
   | zero =>
     intro j k pair q g heap eq cheap state kept lock mid one two regs done
@@ -113,7 +113,7 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
       LockKept u a p d xs.length upper mid ∧
       SequenceLockAt mid a pair ∧ readLE mid (u 4 + 18446744073709551472#64) 8 = BitVec.ofNat 64 j ∧
       readLE mid (u 4 + 18446744073709551504#64) 8 = y ∧
-      readLE mid (u 4 + 18446744073709551384#64) 8 = 0x7a43cf#64 ∧
+      readLE mid (u 4 + 18446744073709551384#64) 8 = 0x7a73ef#64 ∧
       readLE mid (u 4) 8 = readLE start (u 4) 8 ∧
       readLE mid (u 4 + 18446744073709551608#64) 8 = u 5)
       ⟨⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, header⟩,

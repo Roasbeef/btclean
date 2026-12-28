@@ -127,7 +127,7 @@ theorem ask (h : Kept p H layout sp g depth I start first [(56, 8, link)] 0 s.me
     go_step text run [r1, stack]
     go_put user code h text 40 8 (word k) rfl
     go_step text run [r0, type, width (needs.type.now h.frame)]
-    have flag : here + 11858800#64 = btcdAMD64Barrier := by decide
+    have flag : here + 11944368#64 = btcdAMD64Barrier := by decide
     refine ⟨user.read (by simpa using needs.type.1.field 0 8 (by decide)), ?_⟩
     rw [flag, needs.quiet.byte h.frame, ite_eq_left (by decide)]
     refine ⟨user.read (by

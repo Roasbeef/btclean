@@ -297,9 +297,9 @@ theorem branchMessage (code : Linked p I start (branch, btcdRV64TapBranchHash))
   obtain ⟨⟨g0, g1, g2⟩, w0, w1, w2⟩ := tag_words .branch tag frame
   dsimp only [TapTag.rv64] at g0 g1 g2 w0 w1 w2
   rv_window text ex
-  rw [show branch + 7903240#64 = btcdRV64TapBranchTagBase by decide,
-    show branch + 7903248#64 = btcdRV64TapBranchTagBase + 8 by decide,
-    show branch + 7903256#64 = btcdRV64TapBranchTagBase + 16 by decide, w0, w1, w2]
+  rw [show branch + 7959456#64 = btcdRV64TapBranchTagBase by decide,
+    show branch + 7959464#64 = btcdRV64TapBranchTagBase + 8 by decide,
+    show branch + 7959472#64 = btcdRV64TapBranchTagBase + 16 by decide, w0, w1, w2]
   simp only [h.stack, a1]
   refine ⟨g0, g1, g2, h.get (by decide), put h.locals code 192 8 (of_decide_eq_true rfl)
     (by decide) (by decide) (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_⟩

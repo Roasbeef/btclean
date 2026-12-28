@@ -80,7 +80,7 @@ theorem leads_tokenNext (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     have slot_shown := table.slot_shown
     have slot_own := table.slot_own
     have slot := table.slot
-    have first : Shown (reads G.p) 1 (0xfaeb20#64, 1) :=
+    have first : Shown (reads G.p) 1 (0xfc3ce0#64, 1) :=
       ⟨Nat.mod_one _, by simpa using table.shown.read.field 0 1 (by decide)⟩
     rw [ite_eq_left (by omega)]
     xgo_run
@@ -96,7 +96,7 @@ theorem leads_tokenNext (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
       toNat_small (by omega), toNat_small (by omega), ite_eq_right (by omega)]
     xgo_run 89
     rw [shifted]
-    have record : 0xfaeb20#64 + BitVec.ofNat 64 (32 * op.toNat) = opcodeRecord op :=
+    have record : 0xfc3ce0#64 + BitVec.ofNat 64 (32 * op.toNat) = opcodeRecord op :=
       BitVec.add_comm _ _
     rcases kinds op with plain | ⟨some, short⟩ | kind | kind | kind
     · rw [width_plain plain] at width

@@ -118,10 +118,10 @@ private theorem passMessage (h : At (Runs (here + 1768) sp g) fields cost size m
   have w2 : readLE q2 (btcdAMD64TapSighashTagBase + 16) 8 = 10 :=
     (BtcLean.Impl.Btcd.RiscV.Text.readText (by decide) loaded 16 8 (by decide)).trans
       (by decide +kernel)
-  have shape0 : here + (1850#64 + (7#64 + 8396031)) = btcdAMD64TapSighashTagBase := by decide
-  have shape1 : here + (1850#64 + (7#64 + (7#64 + 8396032))) = btcdAMD64TapSighashTagBase + 8 := by
+  have shape0 : here + (1850#64 + (7#64 + 8469759)) = btcdAMD64TapSighashTagBase := by decide
+  have shape1 : here + (1850#64 + (7#64 + (7#64 + 8469760))) = btcdAMD64TapSighashTagBase + 8 := by
     decide
-  have shape2 : here + (1850#64 + (7#64 + (7#64 + (7#64 + 8396033)))) =
+  have shape2 : here + (1850#64 + (7#64 + (7#64 + (7#64 + 8469761)))) =
       btcdAMD64TapSighashTagBase + 16 := by decide
   rw [shape0, shape1, shape2, w0, w1, w2]
   refine ⟨env.user.read (by simpa using tag.1.field 0 8 (by decide)),

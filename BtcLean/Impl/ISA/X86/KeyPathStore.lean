@@ -66,7 +66,7 @@ theorem openRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
   have again := kept 60 (by decide) _ x slot392 (kept 24 (by decide) m (-1) slot392 saved)
   simp only [BitVec.ofNat_eq_ofNat] at i2 quiet again ⊢
   x86_block i2
-  rw [show verify + (2582#64 + (7#64 + 8699539)) = btcdAMD64Barrier by decide, quiet]
+  rw [show verify + (2582#64 + (7#64 + 8773875)) = btcdAMD64Barrier by decide, quiet]
   refine ⟨flag, ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block i2
@@ -244,7 +244,7 @@ theorem annexRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
   simp only [zeroAdd]
   refine ⟨new.field 16 8 (by decide), ?_⟩
   x86_block i2
-  rw [show verify + (2716#64 + (7#64 + 8699405)) = btcdAMD64Barrier by decide]
+  rw [show verify + (2716#64 + (7#64 + 8773741)) = btcdAMD64Barrier by decide]
   rw [quiet]
   refine ⟨flag, ?_⟩
   rw [ite_eq_left (by decide)]

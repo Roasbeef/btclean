@@ -70,10 +70,10 @@ theorem leads_noTimeWarp (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.imag
       (Returned G ⟨btcdRV64NoTimeWarpBase, r, m⟩ [(r 2 + 8#64, 56)] (4 * G.fee) fun q heap =>
         RuleVerdict G m heap q (if n % k = 0 ∧ t + 600 < t' then some 43 else none)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0x57aee0#64, 48) := types.time.own
-  have size' : readLE S.start 0x57aee0#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0x58c840#64, 48) := types.time.own
+  have size' : readLE S.start 0x58c840#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
   go_start 112
   go_run
   have some : BitVec.ofNat 64 k ≠ 0#64 := count_ne_zero (by omega) pos

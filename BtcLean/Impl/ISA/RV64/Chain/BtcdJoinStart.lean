@@ -63,15 +63,15 @@ theorem leads_joinStart (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
     (link : u 1 = back') (even : back'.toNat % 2 = 0)
     (a₀ : u 10 = H.b) (a₁ : u 11 = x) (a₂ : BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)) = z)
     (slow : z &&& 1#64 = 0#64) (cheap : contextCost G B.txs.val ≤ e) :
-    Leads G.p G.lib ⟨0x2d9b28#64, u, m⟩ fun o =>
+    Leads G.p G.lib ⟨0x2dbfb0#64, u, m⟩ fun o =>
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
-      ((o.pc = 0x2d9cde#64 ∧ W p &&& 12#64 ≠ 0#64 ∧ readLE o.mem H.sp 8 = back' ∧
+      ((o.pc = 0x2dc166#64 ∧ W p &&& 12#64 ≠ 0#64 ∧ readLE o.mem H.sp 8 = back' ∧
           readLE o.mem (H.sp + 72#64) 8 = S.data x + 4#64 ∧
           HoldRun G V C S H ((x + 8#64, 64) :: joinFrame H) n s t l W c depth e o.regs o.mem) ∨
         (o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧ o.regs 27 = G.thread ∧
           o.regs 11 = ruleErrorTable ∧ ContextAnswer C st B good last ruleErrorTable ∧
           ∃ q, HoldRun G V C S { H with kept := ms } (joinFrame H) n s t l W c depth 0 q o.mem) ∨
-        o.pc = 0x2d9ba8#64 ∧ JoinSlots H.sp back' H.b x z o.mem ∧
+        o.pc = 0x2dc030#64 ∧ JoinSlots H.sp back' H.b x z o.mem ∧
           readLE o.mem (H.sp + 64#64) 8 = p ∧ W p &&& 12#64 = 0#64 ∧
           BlockPasses C.pow C.params st B ∧ ∃ new,
           HoldRun G V C S { H with kept := ms } (joinFrame H) n

@@ -84,11 +84,11 @@ theorem runs_headerSanity (h : BlockHeader) (limit : Nat) (small : limit < 2 ^ 2
             RuleVerdict G m heap q e) := by
   obtain ⟨S, r, m, args, call⟩ := exists_call (powBytes h limit) (powBytes_length h small)
     (fun k => if k = 10 then 0x0f001000#64 else if k = 11 then 0x0f001080#64 else
-      if k = 12 then 0x5d9970#64 else if k = 13 then BitVec.ofNat 64 now else flags)
+      if k = 12 then 0x5ebc50#64 else if k = 13 then BitVec.ofNat 64 now else flags)
     (spill := 40) (depth := 344 + 96) (calls := 12) (by decide) (by decide) (by decide)
   have one : r 10 = 0x0f001000#64 := args 10 (by decide) (by decide) (by decide)
   have two : r 11 = 0x0f001080#64 := args 11 (by decide) (by decide) (by decide)
-  have three : r 12 = 0x5d9970#64 := args 12 (by decide) (by decide) (by decide)
+  have three : r 12 = 0x5ebc50#64 := args 12 (by decide) (by decide) (by decide)
   have four : r 13 = BitVec.ofNat 64 now := args 13 (by decide) (by decide) (by decide)
   have five : r 14 = flags := args 14 (by decide) (by decide) (by decide)
   obtain ⟨head, max⟩ := call.holds.pow small

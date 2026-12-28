@@ -27,10 +27,10 @@ theorem leads_anyWitness {post : Btcd.RiscV.State → Prop}
     {i : Nat} (count : i + xs.length = n) (len : r 5 = BitVec.ofNat 64 n)
     (index : r 8 = BitVec.ofNat 64 i) (rows : Pointers G S (InputAt G S) (r 6) xs)
     (none : (xs.any fun s => !s.witness.val.isEmpty) = false →
-      ∀ q, Keeps [1, 2, 5, 7, 10, 27] q r → Leads G.p G.lib ⟨0x2ad328#64, q, m⟩ post)
+      ∀ q, Keeps [1, 2, 5, 7, 10, 27] q r → Leads G.p G.lib ⟨0x2af6f8#64, q, m⟩ post)
     (some : (xs.any fun s => !s.witness.val.isEmpty) = true →
-      ∀ q, Keeps [1, 2, 5, 7, 10, 27] q r → Leads G.p G.lib ⟨0x2ad31e#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ad30c#64, r, m⟩ post := by
+      ∀ q, Keeps [1, 2, 5, 7, 10, 27] q r → Leads G.p G.lib ⟨0x2af6ee#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2af6dc#64, r, m⟩ post := by
   induction xs generalizing r i with
   | nil =>
     go_run
@@ -69,8 +69,8 @@ theorem leads_witnessItems {post : Btcd.RiscV.State → Prop}
     (limit : r 10 = 253#64) (index : r 13 = BitVec.ofNat 64 i) (total : r 12 = BitVec.ofNat 64 t)
     (rows : Rows G S 24 (fun a item => ItemAt G S a item.val) (r 7) xs)
     (next : ∀ q, q 12 = BitVec.ofNat 64 (t + (xs.map fun item => textSize item.val).sum) →
-      Keeps [1, 2, 5, 6, 8, 9, 10, 27] q r → Leads G.p G.lib ⟨0x2ad330#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ad388#64, r, m⟩ post := by
+      Keeps [1, 2, 5, 6, 8, 9, 10, 27] q r → Leads G.p G.lib ⟨0x2af700#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2af758#64, r, m⟩ post := by
   induction xs generalizing r i t with
   | nil =>
     go_run
@@ -100,8 +100,8 @@ theorem leads_witnesses {post : Btcd.RiscV.State → Prop}
     (index : r 6 = BitVec.ofNat 64 i) (total : r 8 = BitVec.ofNat 64 t)
     (rows : Pointers G S (InputAt G S) (r 7) xs)
     (next : ∀ q, q 8 = BitVec.ofNat 64 (t + (xs.map fun s => witnessSize s.witness).sum) →
-      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2ad3c0#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ad338#64, r, m⟩ post := by
+      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2af790#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2af708#64, r, m⟩ post := by
   induction xs generalizing r i t with
   | nil =>
     go_run

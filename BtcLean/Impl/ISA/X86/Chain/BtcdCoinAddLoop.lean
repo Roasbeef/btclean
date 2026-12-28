@@ -83,7 +83,7 @@ theorem leads_addEach {body : TxBody} {d : Word} {base : Bool} {cost N : Nat}
       CoinsIn G.base S V last p cs' (t.putAll ⟨height, base⟩ (body.creates.drop i)) (n + j) →
       (∀ s ∈ cs', Fresh G.base start last cs₀ s) → (∀ s ∈ cs', Away s hs) →
       (∀ s ∈ hs, Held G.base (u 4 + 18446744073709551472#64) last s) → claim v last) →
-    Leads G.p G.lib ⟨0x7bfba1#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c7041#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CoinAddAllBase, u, g₀, start, fs⟩ ws cost claim) := by
   induction j with
   | zero =>

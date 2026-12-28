@@ -35,8 +35,8 @@ theorem leads_connectCoinbase (lib : BlockLibrary G)
     (saved : readLE m (x + 8#64) 8 = v) (saved' : readLE m (x + 16#64) 8 = b)
     (at_ : readLE m (x + 24#64) 4 = BitVec.ofNat 64 height)
     (list : readLE m (x + 32#64) 8 = y) :
-    Leads G.p G.lib ⟨0x2f24b6#64, r, m⟩ (Meet G S A (x + 18446744073709551432#64) depth
-      (connectTxWrites x) (connectTxHolds x v) new hs k m m 0x2f2514#64 fun q =>
+    Leads G.p G.lib ⟨0x2f7d26#64, r, m⟩ (Meet G S A (x + 18446744073709551432#64) depth
+      (connectTxWrites x) (connectTxHolds x v) new hs k m m 0x2f7d84#64 fun q =>
         q 2 = x + 18446744073709551432#64 ∧ q 27 = G.thread ∧
           q 5 = (if tx.Coinbase then 1#64 else 0#64) ∧ q 10 = v ∧ q 11 = b ∧
           q 12 = BitVec.ofNat 64 height ∧ q 13 = y) := by
@@ -118,7 +118,7 @@ set_option maxRecDepth 65536 in
 /-- The function adds the outputs of the transaction and returns no error. The code does this at
 two places. -/
 theorem leads_connectPut {at_ : Word} {claim : (Nat → Word) → Memory → Prop}
-    (lib : CoinRuntime G V) (gl : CoinInputs G S) (here : at_ = 0x2f2530#64 ∨ at_ = 0x2f26de#64)
+    (lib : CoinRuntime G V) (gl : CoinInputs G S) (here : at_ = 0x2f7da0#64 ∨ at_ = 0x2f7f4e#64)
     (state : SpendState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 10) depth new k p bs txs hs zs (u 13)
       n t l e m) (far : ∀ s ∈ hs, Away s zs)
     (one : bs[i]? = some (u 11)) (two : txs[i]? = some tx) (small : tx.strippedSize < 2 ^ 31)

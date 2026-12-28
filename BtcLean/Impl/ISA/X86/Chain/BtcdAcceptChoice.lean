@@ -30,12 +30,12 @@ theorem leads_acceptDirect (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (views : Linked G.p BtcdViewAMD64.image m) (parts : Linked G.p BtcdAcceptAMD64.image m)
     (types : BtcdTypes S) (logs : LogTypes S)
     (type : Constant S btcdAMD64NodePointerTypeBase btcdAMD64NodePointerType)
-    (logger : Logger G S 0xfb1620#64 t o j) (places : HeaderSite G.base S (u 0) i v)
+    (logger : Logger G S 0xfc67d0#64 t o j) (places : HeaderSite G.base S (u 0) i v)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 4 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a190d#64 q g m := by
+    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a492d#64 q g m := by
   have chain := run.store.tree.chain h.hash
   obtain ⟨x, l, eq⟩ := List.exists_cons_of_ne_nil known
   rw [eq] at chain
@@ -58,12 +58,12 @@ theorem leads_acceptSwitch (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (types : BtcdTypes S)
     (four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType)
     (type : Constant S btcdAMD64NodePointerTypeBase btcdAMD64NodePointerType)
-    (logger : InfoLogger G S 0xfb1620#64 t o j) (places : HeaderSite G.base S (u 0) i v)
+    (logger : InfoLogger G S 0xfc67d0#64 t o j) (places : HeaderSite G.base S (u 0) i v)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a1cf1#64 q g m := by
+    Settles G V P S rs cost m₀ old u f fs i v s D T H h 0x7a4d11#64 q g m := by
   have state := run
   have places' := places
   obtain ⟨ready, mid, now, pool, fresh, spill, ⟨chain, header, flags, skip, previous, parent,

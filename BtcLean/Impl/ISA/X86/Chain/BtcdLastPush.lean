@@ -38,7 +38,7 @@ theorem leads_lastLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (push : isPushOnly (script.drop off))
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x7968fb#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x79991b#64, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64ScriptLastPushBase, u, f₀, start, fs⟩ [(u 4 + 8#64, 32)] (2 * G.fee)
         fun q _ => LastPush d script (script.drop off) last q) := by
   induction n generalizing r f m off last with
@@ -51,7 +51,7 @@ theorem leads_lastLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
   have before := (now.stores (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8
     (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551392#64) (r 1))
     (u 4 + 18446744073709551384#64) (r 2)) (u 4 + 18446744073709551576#64) (r 3))
-    (u 4 + 18446744073709551360#64) 0x796912#64) (by region)).room
+    (u 4 + 18446744073709551360#64) 0x799932#64) (by region)).room
   xgo_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩

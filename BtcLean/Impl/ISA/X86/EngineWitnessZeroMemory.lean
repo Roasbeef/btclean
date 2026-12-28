@@ -42,7 +42,7 @@ def regs : Nat → Word
 message immediately before the existing DropN message. -/
 def parts : List Segment :=
   [.image 0x1000 #[0, 97]] ++ (EngineWitness.parts.drop 1).take 38 ++
-  [.image 0xad607b falseText] ++ EngineWitness.parts.drop 39
+  [.image 0xae3d2e falseText] ++ EngineWitness.parts.drop 39
 
 /-- The list is nonoverlapping and fits into the address space. -/
 theorem ordered : Segment.ordered 0 parts = true := by decide +kernel
@@ -59,7 +59,7 @@ theorem tables : LiveTables memory btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64S
 containing the size of a three-word Go error. -/
 theorem errorSize :
     readLE memory (btcdAMD64ErrorITabBase + 8) 8 = errorType btcdAMD64ErrorITab ∧
-    errorType btcdAMD64ErrorITab = 0xa42ec0 ∧
+    errorType btcdAMD64ErrorITab = 0xa4ff80 ∧
     readLE memory (errorType btcdAMD64ErrorITab) 8 = 24 := by
   have h : Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab memory :=
     Segment.mapped (i := 41) ordered rfl
@@ -67,12 +67,12 @@ theorem errorSize :
   exact ⟨value, by decide +kernel, Segment.readField (i := 37) ordered rfl⟩
 
 /-- The entire replay message occupies the 46 bytes named by DropN. -/
-theorem dropMessage : dropText.size = 46 ∧ Mapped 0xad7d6f dropText memory :=
+theorem dropMessage : dropText.size = 46 ∧ Mapped 0xae5a4f dropText memory :=
   ⟨by decide +kernel, Segment.mapped (i := 40) ordered rfl⟩
 
 /-- The entire 44-byte error message is present at the address
 used by CheckErrorCondition. -/
-theorem falseMessage : Mapped 0xad607b falseText memory :=
+theorem falseMessage : Mapped 0xae3d2e falseText memory :=
   Segment.mapped (i := 39) ordered rfl
 
 /-- The caller supplied the two consecutive bytes OP_0 OP_NOP. -/

@@ -98,9 +98,9 @@ theorem check_run
   | false =>
     refine .block (Check.no b.kept code user some' run nil answer)
       fun u ⟨m1, k1, at2, u0, u3⟩ => ?_
-    have error : Spend.ErrorAt m1 (sp + word 16) 10 (Check.here + 3455611#64) 44 :=
+    have error : Spend.ErrorAt m1 (sp + word 16) 10 (Check.here + 3499918#64) 44 :=
       ⟨known% k1 16 8 (10), by rw [BitVec.add_assoc]; exact known% k1 24 8
-        (Check.here + 3455611#64), by rw [BitVec.add_assoc]; exact known% k1 32 8 (44)⟩
+        (Check.here + 3499918#64), by rw [BitVec.add_assoc]; exact known% k1 32 8 (44)⟩
     have left := b.effect.grown.room
     refine k1.box calls.boxes at2 box (by omega) (by decide) type u0 u3 (by decide) (by decide)
       error (by omega) (of_decide_eq_true rfl)

@@ -65,7 +65,7 @@ theorem Output.carry
 
 /-- The addresses in the code of the routine are canonical. -/
 private theorem canonical {k : Nat} (small : k ≤ 792) : (here + word k).toNat < 2 ^ 47 := by
-  have base : here.toNat = 0x796320 := by decide
+  have base : here.toNat = 0x799340 := by decide
   rw [BitVec.toNat_add, base, word, BitVec.toNat_ofNat]
   omega
 

@@ -19,10 +19,10 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The type `map[chainhash.Hash]*blockNode`. -/
-abbrev nodesType : Word := 0x4db9e0#64
+abbrev nodesType : Word := 0x4ec3a0#64
 
 /-- The type `map[*blockNode]struct{}`. -/
-abbrev marksType : Word := 0x4dba60#64
+abbrev marksType : Word := 0x4ec420#64
 
 /-- The functions for the two maps of the index. -/
 structure IndexLibrary (G : Program) (V : IndexView) : Prop where
@@ -52,8 +52,8 @@ structure IndexLibrary (G : Program) (V : IndexView) : Prop where
     r 10 = nodesType → V.nodes m (r 11) ms f n →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 32) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, 32) →
-    Leads G.p G.lib ⟨0x1d118#64, r, m⟩
-      (Returned G ⟨0x1d118#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m⟩
+      (Returned G ⟨0x1d3d0#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         Shown G.p.readable 8 (q 10, 8) ∧ readLE heap (q 10) 8 = f (keyAt m (r 12) 32))
   /-- `mapassign` returns the address of the value of the key at X12. The map at
   X11 has the key as soon as the caller has stored a value there. The storage
@@ -63,8 +63,8 @@ structure IndexLibrary (G : Program) (V : IndexView) : Prop where
     r 10 = nodesType → V.nodes m (r 11) ms f n →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 32) :: ms) G.deep (V.total n) →
     (∀ s ∈ ms, Able G S s) → Away (r 12, 32) ms → Shown G.p.readable 1 (r 12, 32) →
-    Leads G.p G.lib ⟨0x1d610#64, r, m⟩
-      (Returned G ⟨0x1d610#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total n) fun q heap =>
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m⟩
+      (Returned G ⟨0x1d8c8#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total n) fun q heap =>
         ∃ rest, (∀ s ∈ (q 10, 8) :: rest, Fresh G m heap ms s) ∧ Away (q 10, 8) rest ∧
           Owned G.p.readable G.p.writable 8 (q 10, 8) ∧
           ∀ (heap' : Memory) (w : Word), (∀ s ∈ rest, Same s heap heap') →
@@ -76,14 +76,14 @@ structure IndexLibrary (G : Program) (V : IndexView) : Prop where
   mark : ∀ (S : Given) (r : Nat → Word) (m : Memory) (hs : List (Word × Nat)) (K : Finset Word),
     r 10 = marksType → V.marks m (r 11) hs K →
     Ready G S r m [(r 2 + 8#64, 24)] hs G.deep (V.total K.card) → (∀ s ∈ hs, Able G S s) →
-    Leads G.p G.lib ⟨0x1ea78#64, r, m⟩
-      (Returned G ⟨0x1ea78#64, r, m⟩ ((r 2 + 8#64, 24) :: hs) (V.total K.card) fun q heap =>
+    Leads G.p G.lib ⟨0x1ed30#64, r, m⟩
+      (Returned G ⟨0x1ed30#64, r, m⟩ ((r 2 + 8#64, 24) :: hs) (V.total K.card) fun q heap =>
         Shown G.p.readable 1 (q 10, 1) ∧ ∃ hs', (∀ s ∈ hs', Fresh G m heap hs s) ∧
           V.marks heap (r 11) hs' (insert (r 12) K))
   /-- `makemap_small` returns an empty set. -/
   small : ∀ (S : Given) (r : Nat → Word) (m : Memory), Ready G S r m [] [] G.deep G.fee →
-    Leads G.p G.lib ⟨0x7a688#64, r, m⟩
-      (Returned G ⟨0x7a688#64, r, m⟩ [] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x7a970#64, r, m⟩
+      (Returned G ⟨0x7a970#64, r, m⟩ [] G.fee fun q heap =>
         ∃ hs, (∀ s ∈ hs, Fresh G m heap [] s) ∧ V.marks heap (q 10) hs ∅)
   /-- `mapIterStart` sets up the iterator at X12 for the set at X11. It visits keys
   of the set. -/
@@ -91,8 +91,8 @@ structure IndexLibrary (G : Program) (V : IndexView) : Prop where
     r 10 = marksType → V.marks m (r 11) hs K →
     Ready G S r m [(r 2 + 8#64, 24), (r 12, 96)] hs G.deep 0 →
     Owned G.p.readable G.p.writable 8 (r 12, 96) → Zeros m (r 12) 96 →
-    Leads G.p G.lib ⟨0x2a218#64, r, m⟩
-      (Returned G ⟨0x2a218#64, r, m⟩ [(r 2 + 8#64, 24), (r 12, 96)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x2a4c8#64, r, m⟩
+      (Returned G ⟨0x2a4c8#64, r, m⟩ [(r 2 + 8#64, 24), (r 12, 96)] 0 fun _ heap =>
         ∃ todo, (∀ x ∈ todo, x ∈ K) ∧ V.visits heap (r 12) hs todo)
   /-- `mapIterNext` goes on to the next key. -/
   next : ∀ (S : Given) (r : Nat → Word) (m : Memory) (hs : List (Word × Nat)) (x : Word)
@@ -100,8 +100,8 @@ structure IndexLibrary (G : Program) (V : IndexView) : Prop where
     V.visits m (r 10) hs (x :: todo) →
     Ready G S r m [(r 2 + 8#64, 8), (r 10, 96)] hs G.deep 0 →
     Owned G.p.readable G.p.writable 8 (r 10, 96) →
-    Leads G.p G.lib ⟨0x2a260#64, r, m⟩
-      (Returned G ⟨0x2a260#64, r, m⟩ [(r 2 + 8#64, 8), (r 10, 96)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x2a510#64, r, m⟩
+      (Returned G ⟨0x2a510#64, r, m⟩ [(r 2 + 8#64, 8), (r 10, 96)] 0 fun _ heap =>
         V.visits heap (r 10) hs todo)
 
 end BtcLean.Impl.ISA.RV64.Go

@@ -69,7 +69,7 @@ theorem occurs : Spend.scriptChunk code pos (pos + pattern.length) = pattern ↔
 
 /-- The addresses in the code of the routine are canonical. -/
 theorem canonical {k : Nat} (small : k ≤ 854) : (here + word k).toNat < 2 ^ 47 := by
-  have base : here.toNat = 0x78d180 := by decide
+  have base : here.toNat = 0x790120 := by decide
   rw [BitVec.toNat_add, base, word, BitVec.toNat_ofNat]
   omega
 

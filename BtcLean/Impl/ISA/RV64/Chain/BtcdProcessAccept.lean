@@ -52,7 +52,7 @@ theorem leads_processAccept
     (cheap : ∀ j ≤ c.count + 2 * B.size,
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost)
     (le : cost + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2ea1c6#64, q, m⟩
+    Leads G.p G.lib ⟨0x2edca6#64, q, m⟩
       (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have lib := libs.best.index
   have coins := libs.best.coins

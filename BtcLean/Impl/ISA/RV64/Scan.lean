@@ -123,7 +123,7 @@ theorem loop_with_calls {call : State → State → Prop} (sp ra g : Word)
     obtain ⟨yes, ptr, more⟩ := report
     rw [yes, ite_eq_right (by decide)]
     rv_block mapped'
-    have addr : btcdRV64ScanBase + (120#64 + (2#64 + (4#64 + (0x746000 + (-1774))))) =
+    have addr : btcdRV64ScanBase + (120#64 + (2#64 + (4#64 + (0x753000 + (1146))))) =
         btcdRV64SuccessBase := by decide
     obtain ⟨opcode, _, hit⟩ := live.2 t.opcode
     change heap _ = _ at opcode hit

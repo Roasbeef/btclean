@@ -65,9 +65,9 @@ theorem leads_inputEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Co
       InputKept u height p last → (∀ s ∈ hs, Same s heap last) →
       InputLoopRegs G u d xs.length xs.length total q →
       readLE last (u 2 + 18446744073709551392#64) 8 = BitVec.ofNat 64 total →
-      Leads G.p G.lib ⟨0x2f6466#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fbe86#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f60f2#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fbb12#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim) := by
   induction r with
   | zero =>

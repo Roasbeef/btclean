@@ -40,11 +40,11 @@ theorem leads_processKnown (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
       ((sp + 136#64, 8) :: processErrorRanges sp) [] (2 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ea5b4#64, q, m⟩ (Reached G 0x2ea5fe#64 sp m (processErrorRanges sp)
+    Leads G.p G.lib ⟨0x2ee094#64, q, m⟩ (Reached G 0x2ee0de#64 sp m (processErrorRanges sp)
       (2 * G.fee) fun _ heap => ProcessRefused sp heap) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have shown := text.shown
   have input := text.own
   rw [K.2] at shown input
@@ -77,11 +77,11 @@ theorem leads_processWaiting (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.
       ((sp + 136#64, 8) :: processErrorRanges sp) [] (2 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ea548#64, q, m⟩ (Reached G 0x2ea592#64 sp m (processErrorRanges sp)
+    Leads G.p G.lib ⟨0x2ea548#64, q, m⟩ (Reached G 0x2ee072#64 sp m (processErrorRanges sp)
       (2 * G.fee) fun _ heap => ProcessRefused sp heap) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have shown := text.shown
   have input := text.own
   rw [K.2] at shown input

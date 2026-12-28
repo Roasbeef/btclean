@@ -26,8 +26,8 @@ def countsCost (G : Program) (txs : List Tx) : Nat := (txs.map (countCost G)).su
 
 set_option maxRecDepth 65536 in
 /-- The loop has the index `i` and has counted `done` signature operations. The
-transactions `xs` are left. The function goes on at `0x7c31ed` if there are too
-many operations and otherwise at `0x7c3298`. -/
+transactions `xs` are left. The function goes on at `0x7ca72d` if there are too
+many operations and otherwise at `0x7ca7d8`. -/
 theorem leads_sanitySigOps {post : State → Prop} (rt : Runtime G)
     (lib : TokenLibrary G) (table : OpcodeRecords G S) (room : SanityRoom G c)
     (few : c.txs.length < 2 ^ 62) (xs : List Tx) {i done : Nat}
@@ -38,10 +38,10 @@ theorem leads_sanitySigOps {post : State → Prop} (rt : Runtime G)
     (at0 : r 0 = BitVec.ofNat 64 i) (at2 : r 2 = BitVec.ofNat 64 (4 * done))
     (at1 : r 1 = BitVec.ofNat 64 c.txs.length) (small : 4 * done ≤ 80000)
     (bad : 80000 < 4 * (done + (xs.map Tx.legacySigOpCount).sum) → ∀ q g heap,
-      SanityState G S c more e q heap → Leads G.p G.lib ⟨0x7c31ed#64, q, g, heap, fs⟩ post)
+      SanityState G S c more e q heap → Leads G.p G.lib ⟨0x7ca72d#64, q, g, heap, fs⟩ post)
     (good : 4 * (done + (xs.map Tx.legacySigOpCount).sum) ≤ 80000 → ∀ q g heap,
-      SanityState G S c more e q heap → Leads G.p G.lib ⟨0x7c3298#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c31ad#64, r, f, m, fs⟩ post := by
+      SanityState G S c more e q heap → Leads G.p G.lib ⟨0x7ca7d8#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca6ed#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i done with
   | nil =>
     sanity_open room st

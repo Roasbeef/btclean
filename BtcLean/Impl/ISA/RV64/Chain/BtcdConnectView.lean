@@ -34,7 +34,7 @@ theorem leads_emptyView (coins : CoinLibrary G V C b) (now : Now G S A sp depth 
       (∃ hs, Pool G S A sp x (hs ++ ks) heap ∧ (∀ s ∈ ks, Same s m heap) ∧
         (∀ s ∈ hs, Fresh G A.mem heap [] s) ∧ (∀ s ∈ hs, Away s ks) ∧ C.empty heap (q 10) hs) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x7a688#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x7a970#64, r, m'⟩ post := by
   have none {v : List (Word × Nat)} : Covered [] v := fun _ mem => (nomatch mem)
   refine leads_renew (rs := []) (hs := []) now .nil pool (fun _ mem => (nomatch mem))
     (coins.small S r m' (now.ready stores link top thread none none none deep cheap trivial)) stores
@@ -55,9 +55,9 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
     (tip : (C.after c.chain).headers.head? = some y) (same : H = y.hash) (settled : c.ahead = none)
     (run : BestRun G V C S A old u i v s t l W c depth e q m) (cheap : 2 * G.fee ≤ e)
     (known : readLE m (bestFlag u) 8 = f) :
-    Leads G.p G.lib ⟨0x2de8ca#64, q, m⟩ fun x => ∃ p hs, x.pc = 0x2f6538#64 ∧
+    Leads G.p G.lib ⟨0x2e1012#64, q, m⟩ fun x => ∃ p hs, x.pc = 0x2fc0d0#64 ∧
       x.regs 10 = u 10 ∧ x.regs 11 = u 11 ∧ x.regs 12 = u 12 ∧ x.regs 13 = p ∧ x.regs 14 = 0#64 ∧
-      x.regs 1 = 0x2de962#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
+      x.regs 1 = 0x2e10aa#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
       BestRun G V C S A old u i v { s with coins := (p, 40) :: (hs ++ s.coins) } t l W
         { c with view := some (p, c.chain), inputs := none } depth (e - 2 * G.fee) x.regs
           x.mem := by
@@ -65,8 +65,8 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
     index⟩, held⟩ := run
   have rest' := rest
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := rest
-  have size : readLE S.start 0x508b00#64 8 = 40#64 := type.read 0 8 40 (by decide)
-  have own : Within S.I (0x508b00#64, 48) := type.own
+  have size : readLE S.start 0x519b00#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have own : Within S.I (0x519b00#64, 48) := type.own
   have flag := rt.flag
   have source : Shown G.p.readable 1 (S.data (u 12) + 4#64, 32) := by
     simpa only [H.2] using previous.shown
@@ -88,7 +88,7 @@ theorem leads_bestView (rt : Runtime G) (lib : IndexLibrary G V)
     replace pool := pool.cons_stores was able (by region) fresh₁
     have all := bytes
     go_run
-    go_meet_keep pool 0x2de8fa [10, 5 ↦ q₁ 10] with q₃ heap
+    go_meet_keep pool 0x2e1042 [10, 5 ↦ q₁ 10] with q₃ heap
     replace all := same_all all bytes
     clear bytes was
     go_run 66

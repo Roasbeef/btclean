@@ -29,7 +29,7 @@ theorem leads_switchStep (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (turn : RemoveTurn G V C S H J n s back' p t W c xs ys F P depth k s' c' e q m)
     (head : SwitchHead J p (back S t k) k q) (lt : k < J.vs.length)
     (fits : c.count + switchCount xs + P.size ≤ T) (cheap : 3 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧
+    Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfdb6#64 ∧
       SwitchHead J p (back S t (k + 1)) (k + 1) o.regs ∧ ∃ s' c', RemoveTurn G V C S H J n s back' p
         t W c xs ys F P depth (k + 1) s' c' (e - 3 * C.cost T) o.regs o.mem := by
   obtain ⟨run, chain, stored, loads, settled, view, status', clean, count, old, new, slots⟩ := turn
@@ -86,7 +86,7 @@ private theorem leads_switchFrom (lib : IndexLibrary G V) (coins : CoinLibrary G
       left + k = J.vs.length → Linked G.p SwitchPart.image m → Linked G.p C.code m →
       RemoveTurn G V C S H J n s back' p t W c xs ys F P depth k s' c' e q m →
       SwitchHead J p (back S t k) k q → left * (3 * C.cost T) ≤ e →
-      Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧
+      Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfdb6#64 ∧
         SwitchHead J p (back S t J.vs.length) J.vs.length o.regs ∧ ∃ s' c', RemoveTurn G V C S H J
           n s back' p t W c xs ys F P depth J.vs.length s' c' (e - left * (3 * C.cost T)) o.regs
             o.mem := by
@@ -119,7 +119,7 @@ theorem leads_switchDown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (turn : RemoveTurn G V C S H J n s back' p t W c xs ys F P depth 0 s' c' e q m)
     (head : SwitchHead J p t 0 q) (fits : c.count + switchCount xs + P.size ≤ T)
     (cheap : J.vs.length * (3 * C.cost T) ≤ e) :
-    Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧
+    Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfdb6#64 ∧
       SwitchHead J p (back S t J.vs.length) J.vs.length o.regs ∧ ∃ s' c', RemoveTurn G V C S H J
         n s back' p t W c xs ys F P depth J.vs.length s' c' (e - J.vs.length * (3 * C.cost T))
           o.regs o.mem :=

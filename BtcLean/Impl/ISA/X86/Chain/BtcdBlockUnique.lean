@@ -25,7 +25,7 @@ def hashCost (G : Program) (txs : List Tx) : Nat := (txs.map (idCost G)).sum
 
 set_option maxRecDepth 65536 in
 /-- The map has the ids of the first `i` transactions. The function goes on at
-`0x7c310e` if two ids are equal and otherwise at `0x7c3191`. -/
+`0x7ca64e` if two ids are equal and otherwise at `0x7ca6d1`. -/
 theorem leads_sanityUnique {post : State → Prop} (rt : Runtime G)
     (sets : SetLibrary G V) (mlib : MessageLibrary G) (types : BtcdTypes S)
     (types' : MerkleTypes S) (room : SanityRoom G c)
@@ -41,11 +41,11 @@ theorem leads_sanityUnique {post : State → Prop} (rt : Runtime G)
       Held G.base (c.u 4 + 18446744073709551032#64) heap (h, 32) → Shown (reads G.p) 1 (h, 32) →
       Away (h, 32) (sanityRanges (c.u 4)) →
       readLE heap (c.u 4 + 18446744073709551472#64) 8 = h →
-      Leads G.p G.lib ⟨0x7c310e#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ca64e#64, q, g, heap, fs⟩ post)
     (good : (c.txs.map Tx.txid).Nodup → ∀ more q g heap, SanityState G S c more e q heap →
       SanitySlots c a heap → q 1 = BitVec.ofNat 64 c.txs.length →
-      Leads G.p G.lib ⟨0x7c3191#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c30b2#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca6d1#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca5f2#64, r, f, m, fs⟩ post := by
   rcases Nat.eq_or_lt_of_le le with rfl | lt
   · have st : SanityState G S c more e r m := state.st.less (by omega)
     have slots_ := state.slots

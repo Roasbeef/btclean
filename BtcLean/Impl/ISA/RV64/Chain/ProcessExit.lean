@@ -39,23 +39,23 @@ inductive ProcessExit where
 
 /-- The address of each return. -/
 def ProcessExit.start : ProcessExit → Word
-  | .done => 0x2ea25c#64
-  | .orphans => 0x2ea28a#64
-  | .accept => 0x2ea2b8#64
-  | .orphan => 0x2ea364#64
-  | .sanity => 0x2ea526#64
-  | .orphanKnown => 0x2ea592#64
-  | .known => 0x2ea5fe#64
+  | .done => 0x2edd3c#64
+  | .orphans => 0x2edd6a#64
+  | .accept => 0x2f7578#64
+  | .orphan => 0x2ede44#64
+  | .sanity => 0x2ee006#64
+  | .orphanKnown => 0x2ee072#64
+  | .known => 0x2ee0de#64
 
 /-- The image of each return. -/
 def ProcessExit.image : ProcessExit → CodeImage
-  | .done => ⟨0x2ea25c#64, processExitBytes⟩
-  | .orphans => ⟨0x2ea28a#64, processExitBytes⟩
-  | .accept => ⟨0x2ea2b8#64, processExitBytes⟩
-  | .orphan => ⟨0x2ea364#64, processExitBytes⟩
-  | .sanity => ⟨0x2ea526#64, processExitBytes⟩
-  | .orphanKnown => ⟨0x2ea592#64, processExitBytes⟩
-  | .known => ⟨0x2ea5fe#64, processExitBytes⟩
+  | .done => ⟨0x2edd3c#64, processExitBytes⟩
+  | .orphans => ⟨0x2edd6a#64, processExitBytes⟩
+  | .accept => ⟨0x2f7578#64, processExitBytes⟩
+  | .orphan => ⟨0x2ede44#64, processExitBytes⟩
+  | .sanity => ⟨0x2ee006#64, processExitBytes⟩
+  | .orphanKnown => ⟨0x2ee072#64, processExitBytes⟩
+  | .known => ⟨0x2ee0de#64, processExitBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The returns are loaded with the function. -/

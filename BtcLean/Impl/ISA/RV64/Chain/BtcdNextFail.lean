@@ -38,8 +38,8 @@ local macro "next_fail " at_:num : tactic => `(tactic| (
     have named := table.name op
     have own := table.own.part (opcodeRecord_part op)
     have shown : Shown G.p.readable 8 (opcodeRecord op, 32) := table.record op
-    have own' : Within S.I (0x51b880#64, 48) := table.error.own
-    have size : readLE S.start 0x51b880#64 8 = 24#64 := table.error.read 0 8 24 (by decide)
+    have own' : Within S.I (0x52c920#64, 48) := table.error.own
+    have size : readLE S.start 0x52c920#64 8 = 24#64 := table.error.read 0 8 24 (by decide)
     obtain ⟨now, frame, spill, cells, away, far, back, link, thread, ptr, len, space, off', err⟩ :=
       state
     have still := now.world.still
@@ -61,14 +61,14 @@ local macro "next_fail " at_:num : tactic => `(tactic| (
 
 set_option maxRecDepth 65536 in
 /-- The push needs more bytes than the script has. -/
-theorem leads_nextFail1 : NextFail 0x2d8b86#64 := by next_fail 0x2d8bf4
+theorem leads_nextFail1 : NextFail 0x2db01e#64 := by next_fail 0x2db08c
 
 set_option maxRecDepth 65536 in
 /-- The data behind a length field is too short. -/
-theorem leads_nextFail2 : NextFail 0x2d8cc6#64 := by next_fail 0x2d8d34
+theorem leads_nextFail2 : NextFail 0x2db15e#64 := by next_fail 0x2db1cc
 
 set_option maxRecDepth 65536 in
 /-- The length field is too short. -/
-theorem leads_nextFail3 : NextFail 0x2d8e04#64 := by next_fail 0x2d8e72
+theorem leads_nextFail3 : NextFail 0x2db29c#64 := by next_fail 0x2db30a
 
 end BtcLean.Impl.ISA.RV64.Chain

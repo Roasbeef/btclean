@@ -43,7 +43,7 @@ def ChainAt (G : Program) (S : Given) : Word → List BlockHeader → Prop
       ∃ d len cap, BigAt G S (readLE S.start (a + 48#64) 8) d len cap (chainWork (h :: rest))
 
 /-- The address of the methods of a node for the interface HeaderCtx. -/
-abbrev nodeTable : Word := 0x5db848#64
+abbrev nodeTable : Word := 0x5edb28#64
 
 /-- The interface value with the words `t` and `a` holds the last block of a
 chain. It is nil for the empty chain. -/

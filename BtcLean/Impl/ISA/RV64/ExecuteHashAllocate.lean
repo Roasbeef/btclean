@@ -48,7 +48,7 @@ theorem hashAllocate (mapped : Mapped btcdRV64OpcodeHash160Base btcdRV64OpcodeHa
     (stack : r 2 = sp + 136) (nil : r 13 = 0) :
     CheckedArrives p ⟨btcdRV64OpcodeHash160Base + 60, r, m⟩ (fun t =>
       t.pc = btcdRV64NewObjectBase ∧ t.regs 1 = btcdRV64OpcodeHash160Base + 82 ∧
-      t.regs 2 = sp + 136 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0x4a8940 ∧
+      t.regs 2 = sp + 136 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0x4b9120 ∧
       t.mem = hashArgs m sp (r 10) (r 11) (r 12)) := by
   rv_block mapped
   rw [nil, ite_eq_right (by decide)]

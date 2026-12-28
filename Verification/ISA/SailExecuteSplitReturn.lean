@@ -63,17 +63,17 @@ def PairedWith (family : Word → Array (BitVec 8) → Prop) (m : Memory)
     (vm ra g : Word) (s : State) (verdict : Bool) : Prop :=
   ∃ step before,
     PairedConversion ram family (prior 5) respond (btcdRV64DropNBase + 82)
-      28 0x5b0457 46 s step ∧
+      28 0x5c2110 46 s step ∧
     step.pc = btcdRV64EngineStepBase ∧ readLE step.mem (vm + 152) 8 = 1 ∧
     readLE step.mem (vm + 296) 8 = 1 ∧
     (if verdict then
        PairedConversion ram family (prior 5) respond (btcdRV64DropNBase + 82)
-         28 0x5b0457 46 step before
+         28 0x5c2110 46 step before
      else ∃ u,
        PairedConversion ram family (prior 5) respond (btcdRV64DropNBase + 82)
-         28 0x5b0457 46 step u ∧
+         28 0x5c2110 46 step u ∧
        PairedConversion ram family (prior 5) respond
-         (btcdRV64CheckErrorConditionBase + 340) 10 0x5ae763 44 u before) ∧
+         (btcdRV64CheckErrorConditionBase + 340) 10 0x5c03ef 44 u before) ∧
     PairedReturnIn ram family before (PushReturned live m old vm ra g 1 verdict)
 
 /-- A checked split-script execution using the concrete responder

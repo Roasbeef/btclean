@@ -70,7 +70,7 @@ theorem leads_coinAddAll {bs : List Word} {vs : List (Word × Nat)} {txs : List 
   replace now := now.widen (hs := cs ++ (boxCells bs ++ vs))
   simp only [subLiteral, List.cons_append, List.nil_append] at pool now
   xgo_run 49
-  xgo_join pool 0x7bfaee [2 ↦ if tx.Coinbase then 1#64 else 0#64, 3 ↦ r 3] with q heap
+  xgo_join pool 0x7c6f8e [2 ↦ if tx.Coinbase then 1#64 else 0#64, 3 ↦ r 3] with q heap
   · have lt := box.msg.ins.small
     have len := box.msg.ins.len
     have rows := box.msg.inputs

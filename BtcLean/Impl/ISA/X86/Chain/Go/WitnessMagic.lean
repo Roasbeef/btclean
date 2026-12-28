@@ -20,13 +20,13 @@ open Wide
 /-- The variable has the six bytes of the header. -/
 structure WitnessMagic (G : Program) (S : Given) : Prop where
   /-- The variable can be read. -/
-  shown : Shown (reads G.p) 8 (0xf9bae0#64, 24)
+  shown : Shown (reads G.p) 8 (0xfb0b00#64, 24)
   /-- No function changes it. -/
-  own : Within S.I (0xf9bae0#64, 24)
+  own : Within S.I (0xfb0b00#64, 24)
   /-- The pointer. -/
-  data : readLE S.start 0xf9bae0#64 8 = 0xf4ae8c#64
+  data : readLE S.start 0xfb0b00#64 8 = 0xf4ae8c#64
   /-- The length. -/
-  size : readLE S.start 0xf9bae8#64 8 = 6#64
+  size : readLE S.start 0xfb0b08#64 8 = 6#64
   /-- The bytes. -/
   text : Text G.base S 0xf4ae8c#64 commitmentHeader
 

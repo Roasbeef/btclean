@@ -63,8 +63,8 @@ theorem leads_missWrite {post : State → Prop} {q : Nat → Word} {heap : Memor
       MissKept u os.length p heap → NeedAt G A d room (l ++ [o]) heap →
       q 2 = u 2 + 18446744073709551456#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 (i + 1) →
       q 6 = BitVec.ofNat 64 room → q 7 = BitVec.ofNat 64 (l ++ [o]).length → q 10 = d →
-      Leads G.p G.lib ⟨0x2f303e#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f30f4#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f889e#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8954#64, q, heap⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, other, far,
     same⟩ := state
   obtain ⟨back, saved, saved', list', count, map⟩ := kept
@@ -122,8 +122,8 @@ theorem leads_missNext {post : State → Prop} {q : Nat → Word} {heap : Memory
       MissKept u os.length p heap → NeedAt G A d room l' heap →
       q 2 = u 2 + 18446744073709551456#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 (i + 1) →
       q 6 = BitVec.ofNat 64 room → q 7 = BitVec.ofNat 64 l'.length → q 10 = d →
-      Leads G.p G.lib ⟨0x2f303e#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f306e#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f889e#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f88ce#64, q, heap⟩ post := by
   have whole := state
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, other, far,
     same⟩ := state
@@ -195,8 +195,8 @@ theorem leads_missEach {post : State → Prop} (lib : CoinRuntime G V)
       MissKept u os.length p heap → NeedAt G A d os.length (t.missing os) heap →
       q 2 = u 2 + 18446744073709551456#64 → q 27 = G.thread →
       q 6 = BitVec.ofNat 64 os.length → q 7 = BitVec.ofNat 64 (t.missing os).length →
-      q 10 = d → Leads G.p G.lib ⟨0x2f3150#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f303e#64, q, heap⟩ post := by
+      q 10 = d → Leads G.p G.lib ⟨0x2f89b0#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2f889e#64, q, heap⟩ post := by
   induction j with
   | zero =>
     intro i q heap eq state kept array top thread at5 at6 at7 at10 done

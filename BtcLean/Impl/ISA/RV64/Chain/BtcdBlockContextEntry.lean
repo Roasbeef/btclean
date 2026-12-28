@@ -41,7 +41,7 @@ private theorem low_bit (w : Word) :
   by_cases zero : i = 0 <;> simp [zero]
 
 set_option maxRecDepth 65536 in
-/-- The function calls the check of the header at `0x2f5ac6`. -/
+/-- The function calls the check of the header at `0x2fb43e`. -/
 theorem leads_contextEntry {post : Btcd.RiscV.State → Prop} (code : BlockContextCode G m)
     (ready : Ready G S r m ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs)
       (hs ++ ds) (max D.deep (G.deep + 808) + 208) cost)
@@ -56,7 +56,7 @@ theorem leads_contextEntry {post : Btcd.RiscV.State → Prop} (code : BlockConte
       readLE heap ((contextCall r m bs b.txs.val hs ds cost).sp + 240#64) 4 &&& 1#64 =
         r 13 &&& 1#64 →
       HeaderCall S r q →
-      Leads G.p G.lib ⟨0x2f5ac6#64, q, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2fb43e#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64BlockContextBase, r, m⟩ post := by
   obtain ⟨jumps, work, header, context, points, time, code, witness, merkle, sizes⟩ := code
   have entered := ready.enter_stock (d := max D.deep (G.deep + 808)) (n := 208) caches holds

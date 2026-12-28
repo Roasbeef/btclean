@@ -58,8 +58,8 @@ theorem leads_needEach {post : State → Prop} (lib : CoinRuntime G V)
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room x.2 heap →
       x.2.length ≤ l.length + inCount (txs.tail.drop i) → q 0 = d →
       q 2 = BitVec.ofNat 64 room → q 9 = BitVec.ofNat 64 x.2.length →
-      Leads G.p G.lib ⟨0x7c0f65#64, q, g, heap, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7c0d72#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c83c5#64, q, g, heap, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7c81d2#64, q, g, heap, fs⟩ post := by
   induction rest with
   | zero =>
     intro i q g heap hs new d room n t l eq state mid kept list most' slot bound bound' regs done

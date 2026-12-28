@@ -33,7 +33,7 @@ private theorem kept_four (m : Memory) (a : Word) : slice m a 4 =
 theorem leads_state (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
     (held : GoShortDigest.Stream .ripemd160 heap (r 4 - 136#64)
       (msg ++ Core.ShortHash.ripemd160.padding msg.length)) :
-    Leads p lib ⟨7817742#64, u, g, heap, fs⟩ fun t => t.pc = 7817823#64 ∧ t.fsBase = fs ∧
+    Leads p lib ⟨7830030#64, u, g, heap, fs⟩ fun t => t.pc = 7830111#64 ∧ t.fsBase = fs ∧
       t.regs 3 = r 4 - 184#64 ∧ SumFrame p m r t.regs t.mem ∧
         slice t.mem (r 4 - 184#64) 20 = Ripemd160.ripemd160 msg := by
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, digest, dst, -, -,
@@ -74,7 +74,7 @@ theorem leads_state (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
 /-- The state after the return. -/
 abbrev Summed (m : Memory) (r : Nat → Word) (f : Flags) (fs : Word) (msg : List UInt8) :
     State → Prop :=
-  Returned savedGo ⟨7817440#64, r, f, m, fs⟩ (sums r) fun q out =>
+  Returned savedGo ⟨7829728#64, r, f, m, fs⟩ (sums r) fun q out =>
     q 0 = r 3 ∧ q 3 = 20#64 ∧ q 1 = 20#64 ∧ slice out (r 3) 20 = Ripemd160.ripemd160 msg
 
 /-- The hash goes to the slice of the caller. -/
@@ -82,7 +82,7 @@ theorem leads_append (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (
     (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
     (u3 : u 3 = r 4 - 184#64)
     (bytes : slice heap (r 4 - 184#64) 20 = Ripemd160.ripemd160 msg) :
-    Leads p lib ⟨7817823#64, u, g, heap, fs⟩ (Summed m r f fs msg) := by
+    Leads p lib ⟨7830111#64, u, g, heap, fs⟩ (Summed m r f fs msg) := by
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, digest, dst, -, -,
     stream, total, apart⟩ := call
   obtain ⟨prog, u4, kept, df, frame, ptr, size, cap, changes⟩ := stage
@@ -103,7 +103,7 @@ theorem leads_append (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (
 theorem leads_sum (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : SumCall p m r msg) :
-    Leads p lib ⟨7817440#64, r, f, m, fs⟩ (Summed m r f fs msg) := by
+    Leads p lib ⟨7829728#64, r, f, m, fs⟩ (Summed m r f fs msg) := by
   obtain ⟨z, split⟩ := Nat.exists_eq_add_of_le (GoDigest.padSize_bounds msg.length).1
   refine (leads_mark prog keep call split.symm).bind
     fun ⟨_, u, g, h, _⟩ ⟨at_, base, one, sum, held⟩ => ?_

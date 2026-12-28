@@ -114,7 +114,7 @@ theorem sigsAsk (h : Kept p H layout sp g depth I start first
   go_step text run [t1]
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2225920#64 = GoElement.parsedPointer.base by decide, rfl, t1⟩
+    show here + 2264192#64 = GoElement.parsedPointer.base by decide, rfl, t1⟩
 
 /-- The runtime has returned the table. -/
 theorem sigsMade (h : Kept p H layout sp g depth I start first

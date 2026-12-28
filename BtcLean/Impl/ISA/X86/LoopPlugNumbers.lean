@@ -34,10 +34,10 @@ private theorem pays (P : Prices j f) {n : Nat} (le : n ≤ 3) : Arithmetic.Pays
 
 /-- The opcodes with numbers. -/
 def numberSites : List (Nat × Word) :=
-  [(139, 0x790ac0), (140, 0x790b60), (143, 0x790c00), (144, 0x790ca0), (145, 0x790d40),
-    (146, 0x790e00), (147, 0x790ea0), (148, 0x790f60), (154, 0x791020), (155, 0x791100),
-    (156, 0x7911e0), (158, 0x791360), (159, 0x791440), (160, 0x791520), (161, 0x791600),
-    (162, 0x7916e0), (163, 0x7917c0), (164, 0x7918a0), (165, 0x791980)]
+  [(139, 0x793ae0), (140, 0x793b80), (143, 0x793c20), (144, 0x793cc0), (145, 0x793d60),
+    (146, 0x793e20), (147, 0x793ec0), (148, 0x793f80), (154, 0x794040), (155, 0x794120),
+    (156, 0x794200), (158, 0x794380), (159, 0x794460), (160, 0x794540), (161, 0x794620),
+    (162, 0x794700), (163, 0x7947e0), (164, 0x7948c0), (165, 0x7949a0)]
 
 /-- Every opcode with numbers does what the Script rule says. -/
 theorem numbers_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
@@ -82,7 +82,7 @@ private theorem digests (image : ∀ I m, j.extra I m → LoopImage j.p I m)
 
 /-- The hash opcodes. -/
 def hashSites : List (Nat × Word) :=
-  [(166, 0x791a80), (167, 0x791c20), (168, 0x791e00), (169, 0x791fe0), (170, 0x792180)]
+  [(166, 0x794aa0), (167, 0x794c40), (168, 0x794e20), (169, 0x795000), (170, 0x7951a0)]
 
 /-- Every hash opcode does what the Script rule says. -/
 theorem hashes_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)

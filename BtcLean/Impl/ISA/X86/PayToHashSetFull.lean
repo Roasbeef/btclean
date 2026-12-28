@@ -105,7 +105,7 @@ theorem asks (h : Kept p H layout sp g depth I start first (saved stk src link n
   go_step text run [r12, r9, r3]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨r3, rfl, rfl⟩,
-    show here + 2308576#64 = GoElement.bytes.base by decide⟩
+    show here + 2347104#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call the routine stores the new table in the stack and loads the header again. -/
 theorem renews

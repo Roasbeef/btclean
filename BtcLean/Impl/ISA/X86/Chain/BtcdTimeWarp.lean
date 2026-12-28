@@ -46,10 +46,10 @@ theorem leads_noTimeWarp (rt : Runtime G)
         fun q heap =>
         RuleVerdict G m heap q (if n % k = 0 ∧ t + 600 < t' then some 43 else none)) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0xaa25c0#64, 48) := types.time.own
-  have size' : readLE S.start 0xaa25c0#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0xaaff40#64, 48) := types.time.own
+  have size' : readLE S.start 0xaaff40#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
   xgo_start 112
   xgo_run
   rw [narrow_ofNat, ite_eq_right (divisor_some few pos)]

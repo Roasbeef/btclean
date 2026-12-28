@@ -86,8 +86,8 @@ theorem leads_needInputs {post : State → Prop} (lib : CoinRuntime G V)
       NeedKept u v b a height txs.length cap p heap → NeedAt G A d room x.2 heap →
       NeedLoop (u 2) a txs.length i ss.length j' y' heap → x.2.length ≤ l.length + rest →
       NeedRegs G (u 2) a d txs.length i room x.2.length q →
-      Leads G.p G.lib ⟨0x2f3294#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f32d6#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f8af4#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2f8b36#64, q, heap⟩ post := by
   induction rest with
   | zero =>
     intro j q heap hs new d y' room n j' t l eq state kept list loop bound bound' regs at13 at14

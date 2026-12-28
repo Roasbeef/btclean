@@ -53,7 +53,7 @@ structure ProcessSlots (sp back b x g : Word) (m : Memory) : Prop where
   /-- The pointer to the closure. -/
   closure : readLE m (sp + 280#64) 8 = sp + 144#64
   /-- The function of the closure. -/
-  code : readLE m (sp + 144#64) 8 = 0x2ea678#64
+  code : readLE m (sp + 144#64) 8 = 0x2ee0f0#64
   /-- The address of the lock. -/
   lock : readLE m (sp + 152#64) 8 = b + 124#64
 

@@ -46,16 +46,16 @@ theorem leads_txMap {post : Btcd.RiscV.State → Prop} {A : Activation}
     (st : TxState G S A sp a self back (e + G.fee) r m)
     (next : ∀ q heap, q 5 = a → q 6 = S.data (a + 8#64) → q 7 = BitVec.ofNat 64 n → q 8 = 0#64 →
       readLE heap (sp + 56#64) 8 = BitVec.ofNat 64 n →
-      V.holds 0x4d8800#64 heap (sp + 408#64) [(sp + 408#64, 48), (sp + 64#64, 328)] ∅ 0 →
+      V.holds 0x4e91c0#64 heap (sp + 408#64) [(sp + 408#64, 48), (sp + 64#64, 328)] ∅ 0 →
       TxState G S A sp a self back e q heap →
-      Leads G.p G.lib ⟨0x2f402a#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f3f8c#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f99a2#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9904#64, r, m⟩ post := by
   obtain ⟨now, jumps, code, top, thread, link, own, arg⟩ := st
   have still := now.world.still
   have skirts := now.skirts
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
-  have ctrl : readLE S.start 0x5d08f8#64 8 = 0x8080808080808080#64 :=
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.limits.read 136 8 0x8080808080808080 (by decide)
   go_run
   rw [ite_eq_right (by simp)]

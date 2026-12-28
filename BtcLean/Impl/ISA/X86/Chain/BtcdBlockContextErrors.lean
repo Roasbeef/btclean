@@ -33,11 +33,11 @@ set_option maxRecDepth 65536 in
 /-- The block is too heavy. -/
 theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
     (st : BlockContextState G S c more (3 * G.fee + e) q heap) :
-    ContextError G c f 0x7c4415#64 q g heap fs := by
+    ContextError G c f 0x7cb975#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
   have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
   context_open room st
@@ -65,11 +65,11 @@ theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoo
     (at_b : c.bs[i]? = some b) (one : c.txs[i]? = some tx) (box : BoxAt G.base S b tx)
     (small : tx.strippedSize < 2 ^ 31)
     (slot : readLE heap (c.u 4 + 18446744073709551512#64) 8 = b) :
-    ContextError G c f 0x7c42d1#64 q g heap fs := by
+    ContextError G c f 0x7cb831#64 q g heap fs := by
   have rt := libs.witness.rt
   have gl := libs.witness.gl
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   context_open room st
   have mem : (b + 8#64, 24) ∈ boxCells c.bs :=
     List.mem_map.mpr ⟨_, List.mem_of_getElem? at_b, rfl⟩

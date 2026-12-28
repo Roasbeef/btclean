@@ -272,7 +272,7 @@ theorem finish (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
     run.high⟩, rfl, b, e⟩
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8697520#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8771856#64 = btcdAMD64Barrier := by decide
 
 /-- Step keeps the copy of the stack in the engine. -/
 theorem keep {ptr len room : Word} (F : Held L vm l)

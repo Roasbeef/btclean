@@ -37,7 +37,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
     (at10 : r 10 = u 10) (at18 : r 18 = d) (at19 : r 19 = BitVec.ofNat 64 (op.toNat + 1))
     (small : script.length < 2 ^ 31) (roomy : script.length ≤ cap) (big : cap < 2 ^ 63)
     (here : script.drop off = op :: tail) (some : 0 < op.toNat) (short : op.toNat ≤ 75) :
-    Leads G.p G.lib ⟨0x2d8aee#64, r, m⟩ Done := by
+    Leads G.p G.lib ⟨0x2daf86#64, r, m⟩ Done := by
   have barrier := rt.flag
   have own := table.own.part (opcodeRecord_part op)
   have shown : Shown G.p.readable 8 (opcodeRecord op, 32) := table.record op
@@ -57,7 +57,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
   by_cases enough : op.toNat ≤ tail.length
   · rw [ite_eq_right (by omega), gap_ge (by omega)]
     go_run
-    go_meet 0x2d8b36 [5 ↦ opcodeRecord op, 10 ↦ u 10, 18 ↦ d + BitVec.ofNat 64 off,
+    go_meet 0x2dafce [5 ↦ opcodeRecord op, 10 ↦ u 10, 18 ↦ d + BitVec.ofNat 64 off,
       20 ↦ BitVec.ofNat 64 (cap - off)] with w heap
     go_run
     rw [toNat_small (by omega), toNat_small (by omega), ite_eq_right (by omega)]
@@ -67,7 +67,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
       rw [toNat_small (by omega)]
       omega)]
     go_run
-    go_meet 0x2d8b76 [6 ↦ d + (BitVec.ofNat 64 off + 1#64), 10 ↦ u 10] with v heap
+    go_meet 0x2db00e [6 ↦ d + (BitVec.ofNat 64 off + 1#64), 10 ↦ u 10] with v heap
     go_run
     go_return
     have moved : BitVec.ofNat 64 off + BitVec.ofNat 64 (op.toNat + 1) =

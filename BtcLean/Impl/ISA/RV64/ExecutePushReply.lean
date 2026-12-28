@@ -41,7 +41,7 @@ def PushReply (result : Bool) (s : State) : Prop :=
   if result then s.regs 10 = 0 ∧ s.regs 11 = 0 else
     s.regs 10 = btcdRV64ErrorITabBase ∧ s.regs 11 ≠ 0 ∧
     Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab s.mem ∧
-    Spend.ErrorAt s.mem (s.regs 11) 10 0x5ae763 44
+    Spend.ErrorAt s.mem (s.regs 11) 10 0x5c03ef 44
 
 /-- A completed condition check returns its error interface to
 the loop, preserving the caller state and exact remaining depth. -/
@@ -83,7 +83,7 @@ theorem PoppedStack.reject
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
-      10 0x5ae763 44 t u ∧ PushChecked live m old vm ra (r 27) d false u := by
+      10 0x5c03ef 44 t u ∧ PushChecked live m old vm ra (r 27) d false u := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, top, thread, no, nil, _, mem⟩ := obs
   dsimp only at addr top thread no nil mem
@@ -107,7 +107,7 @@ theorem PoppedStack.reject
   have arg : Span p.readable (call.regs 11) 24 := by
     rw [src, BitVec.add_assoc]
     exact read.field 232 24 (by decide)
-  have fields : Spend.ErrorAt call.mem (call.regs 11) 10 0x5ae763 44 := by
+  have fields : Spend.ErrorAt call.mem (call.regs 11) 10 0x5c03ef 44 := by
     rw [same, src]
     exact (falseStores_fields _ _).2
   obtain ⟨⟨pc, a, mem⟩, run, dest, back, g, keep, nonzero, copy⟩ :=

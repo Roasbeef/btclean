@@ -131,7 +131,7 @@ theorem HoldCall.objectNear (run : HoldCall G V C S H f n s t l W c depth e q m)
     (even : size % al = 0) (even' : 8 % al = 0) (cheap : G.fee ≤ e)
     (next : HoldNew G V C S H [(H.sp + 8#64, 8)] f n s t l W c depth (e - G.fee) m fs size
       (fun q' heap => Owned (reads G.p) (writes G.p) al (q' 0, size) ∧ Zeros heap (q' 0) size)
-        post) : Leads G.p G.lib ⟨0x421c20#64, q, g, m, fs⟩ post := by
+        post) : Leads G.p G.lib ⟨0x421fa0#64, q, g, m, fs⟩ post := by
   have top := run.regs.top
   exact run.grow lib coins (rt.newObject S q g m fs size al (run.start (qs := [])
     (ks := []) args (by rw [top]; region) (fun _ mem => nomatch mem)
@@ -147,7 +147,7 @@ theorem HoldCall.object (run : HoldCall G V C S H f n s t l W c depth e q m) (rt
     (even : size % al = 0) (even' : 8 % al = 0) (cheap : G.fee ≤ e)
     (next : HoldNew G V C S H [holdArgs H.sp] f n s t l W c depth (e - G.fee) m fs size
       (fun q' heap => Owned (reads G.p) (writes G.p) al (q' 0, size) ∧ Zeros heap (q' 0) size)
-        post) : Leads G.p G.lib ⟨0x421c20#64, q, g, m, fs⟩ post := by
+        post) : Leads G.p G.lib ⟨0x421fa0#64, q, g, m, fs⟩ post := by
   have near : Covered [(H.sp + 8#64, 8)] f := List.forall_mem_singleton.mpr (by
     obtain ⟨w, at_, part⟩ := args _ (.head _)
     exact ⟨w, at_, Part.trans (by region) part⟩)
@@ -164,7 +164,7 @@ theorem HoldCall.slice (run : HoldCall G V C S H f n s t l W c depth e q m) (rt 
     (next : HoldNew G V C S H [holdArgs H.sp] f n s t l W c depth
       (e - (G.fee + 2 * (size * cap))) m fs (size * cap) (fun q' heap =>
         Owned (reads G.p) (writes G.p) 8 (q' 0, size * cap) ∧ Zeros heap (q' 0) (size * cap))
-          post) : Leads G.p G.lib ⟨0x48adc0#64, q, g, m, fs⟩ post := by
+          post) : Leads G.p G.lib ⟨0x48b180#64, q, g, m, fs⟩ post := by
   have top := run.regs.top
   have sub : Covered [(q 4 + 8#64, 24)] [holdArgs H.sp] := by rw [top]; region
   exact run.grow lib coins (rt.makeSlice S q g m fs size 0 cap 8 (run.start (qs := [])

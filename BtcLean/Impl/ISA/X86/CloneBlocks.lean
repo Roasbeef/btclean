@@ -100,7 +100,7 @@ theorem first (h : Kept p H layout sp g depth I start mem [(232, 8, link)] 0 s.m
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2425088#64 = btcdAMD64TxInPointerTypeBase), rfl, rfl⟩
+    (by decide : here + 2463968#64 = btcdAMD64TxInPointerTypeBase), rfl, rfl⟩
 
 /-- The routine asks for the table of outputs. -/
 theorem second (h : Kept p H layout sp g depth I start mem
@@ -128,7 +128,7 @@ theorem second (h : Kept p H layout sp g depth I start mem
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2425184#64 = btcdAMD64TxOutPointerTypeBase), rfl, rfl⟩
+    (by decide : here + 2464064#64 = btcdAMD64TxOutPointerTypeBase), rfl, rfl⟩
 
 /-- The header of the copy in the frame. -/
 abbrev header (ins outs : Word) (numIn numOut : Nat) (version time : BitVec 32) : Fields :=
@@ -209,6 +209,6 @@ theorem third {version time : BitVec 32} (h : Kept p H layout sp g depth I start
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2890272#64 = btcdAMD64TxInTypeBase), rfl, rfl⟩
+    (by decide : here + 2931904#64 = btcdAMD64TxInTypeBase), rfl, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Clone

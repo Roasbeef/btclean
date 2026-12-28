@@ -52,7 +52,7 @@ theorem leads_pushLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (at5 : r 5 = u 2 + 18446744073709551528#64) (text : Text G S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x2d0e7a#64, r, m⟩ (Returned G ⟨btcdRV64ScriptPushOnlyBase, u, start⟩
+    Leads G.p G.lib ⟨0x2d3312#64, r, m⟩ (Returned G ⟨btcdRV64ScriptPushOnlyBase, u, start⟩
       [(u 2 + 8#64, 24)] (2 * G.fee) fun q _ =>
         q 10 = if isPushOnly (script.drop off) then 1#64 else 0#64) := by
   induction n generalizing r m off with

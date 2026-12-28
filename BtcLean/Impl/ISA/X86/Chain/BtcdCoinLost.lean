@@ -36,11 +36,11 @@ theorem leads_coinLost {claim : (Nat → Word) → Memory → Prop} (rt : Runtim
     (finish : ∀ q last, q 0 ≠ 0#64 → (∀ s ∈ hs, Same s m last) →
       Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
         (connectTxHolds (u 4) (u 0)) hs last → claim q last) :
-    Leads G.p G.lib ⟨0x7bfe65#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7c7305#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim) := by
   delta connectTxWrites connectTxHolds at *
-  have type_ : Within S.I (0xa42e20#64, 48) := type.own
-  have size : readLE S.start 0xa42e20#64 8 = 36#64 := type.read 0 8 36 (by decide)
+  have type_ : Within S.I (0xa4fee0#64, 48) := type.own
+  have size : readLE S.start 0xa4fee0#64 8 = 36#64 := type.read 0 8 36 (by decide)
   replace now := now.input own
   replace pool := pool.input own
   have able := now.able

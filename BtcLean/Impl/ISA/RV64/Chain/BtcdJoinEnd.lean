@@ -58,7 +58,7 @@ theorem leads_joinEnd (libs : BestLibs G V C H.b g w) (given : BestGiven G V S H
     (cheap : joinRestCost G V C c'.count (B :: bs) c.chain ≤ e) (even : back'.toNat % 2 = 0)
     (link : u 1 = back') (top : u 2 = H.sp + 136#64) (entry : u 2 = H.entry.base)
     (thread : u 27 = G.thread) :
-    Leads G.p G.lib ⟨0x2d9c62#64, q, m⟩ (Returned G ⟨pc, u, H.entry.mem⟩ H.entry.writes H.entry.cost
+    Leads G.p G.lib ⟨0x2dc0ea#64, q, m⟩ (Returned G ⟨pc, u, H.entry.mem⟩ H.entry.writes H.entry.cost
       fun q heap => LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
         ∃ N s' t' c' W' f' T' ms' k', BlockTaken G V C S H.entry.mem H.old H.b H.i H.v x c T B bs N
           s' t' c' W' f' T' ms' k' q heap) := by

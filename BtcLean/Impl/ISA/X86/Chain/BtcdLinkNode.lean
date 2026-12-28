@@ -63,7 +63,7 @@ theorem leads_linkNode (rt : Runtime G) (math : BigArithmetic G)
     (node : NodeWords heap (r 0) 0#64 0#64 w 0 h)
     (value : Big heap w d len cap (blockProof h.bits)) (few : cap ≤ 64)
     (parent : ChainAt G.base S (r 1) l) (low : l.length + 1 < 2 ^ 31) :
-    Leads G.p G.lib ⟨0x7a2385#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a53a5#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64InitNodeBase, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 120)] cost
         fun _ heap => NewNode G.base S m heap (r 0) (r 1) l h) := by
   have flag := rt.flag
@@ -92,7 +92,7 @@ theorem leads_linkNode (rt : Runtime G) (math : BigArithmetic G)
   have field := node.sum
   have empty := node.skip
   xgo_run
-  xgo_meet 0x7a23ac [2, 3] with u heap
+  xgo_meet 0x7a53cc [2, 3] with u heap
   replace node : NodeWords heap (r 0) 0#64 0#64 w 0 h := node.same (by region)
   replace value : Big heap w d len cap (blockProof h.bits) := value.same (by region) (by region)
   replace now := (now.input own₂).input own₃
@@ -109,7 +109,7 @@ theorem leads_linkNode (rt : Runtime G) (math : BigArithmetic G)
     all_goals simp only [readMemory]
     · exact next_word (by omega)
   xgo_run
-  xgo_meet 0x7a23f2 [0, 1 ↦ r 0] with u heap
+  xgo_meet 0x7a5412 [0, 1 ↦ r 0] with u heap
   xgo_run
   xgo_call leads_buildAncestor rt code (l := head :: rest) with u heap skip
   · exact next_word (by omega)

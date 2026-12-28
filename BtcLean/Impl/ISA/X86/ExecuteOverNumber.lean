@@ -47,7 +47,7 @@ def NumberOverRun (p : Permissions) (live : Word → Prop) (respond : State → 
   ∃ vm pair main alt s protect during buf token before t,
     Returned p live respond old fs vm pair main alt r f m script 0 cap s ∧
     ViaNumber p protect respond (numberBase old) fs (r 14) buf (invoke s ra) token ∧
-    ViaConversion p during respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xacd11f 35
+    ViaConversion p during respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xadace1 35
       token before ∧
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
     OverRejected live m old fs vm (r 5) ra (r 14) verdict t

@@ -62,7 +62,7 @@ theorem DropAt.run {next : Word}
     (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (dropBase old) 8)
     (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start u ∧
       Dropped protect (storeLE 8 heap (vm + 160) next) (dropBase old) (r 27) u := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, dest, top, thread, _, count, mem⟩ := req
@@ -101,7 +101,7 @@ theorem DropCall.run
     (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (dropBase old) 8)
     (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start u ∧
       Dropped protect (storeLE 8 heap (vm + 160) 1) (dropBase old) (r 27) u := by
   exact DropAt.run (next := 1) req path kept env images ctx free liveCode link runtime
 
@@ -123,7 +123,7 @@ theorem zeroDropped (ret : Returned p live respond old vm pair main alt r m scri
     (drop : DropImages p live old m)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (dropBase old) 8)
     (size : r 11 = 1) (ra : Word) (runtime : Runtime p respond protect (invoke s ra)) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 (invoke s ra) u ∧
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 (invoke s ra) u ∧
       Dropped protect (beforeDrop s.mem old vm main ra) (dropBase old) (r 27) u := by
   obtain ⟨t, run, req⟩ := dropAfterZero ret env images ctx code dispatch table stack free
     apart frame size ra

@@ -174,11 +174,11 @@ theorem runs_firstSanity (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 2
   obtain ⟨S, r, bs, args, call⟩ := exists_boxed (bare b) limit less (newBytes e b)
     (show 0 ≤ 0x1000 by decide) (small.trans (by decide))
     (fun k => if k = 10 then BitVec.ofNat 64 (newAt e b) else if k = 11 then 0x0f001068#64 else
-      if k = 12 then 0x5d9970#64 else if k = 13 then BitVec.ofNat 64 now else flags)
+      if k = 12 then 0x5ebc50#64 else if k = 13 then BitVec.ofNat 64 now else flags)
     (spill := 40) (depth := 584 + 576) (by decide) (by decide) (firstCost_le few scripts sum)
   have one : r 10 = BitVec.ofNat 64 (newAt e b) := args 10 (by decide) (by decide) (by decide)
   have two : r 11 = 0x0f001068#64 := args 11 (by decide) (by decide) (by decide)
-  have three : r 12 = 0x5d9970#64 := args 12 (by decide) (by decide) (by decide)
+  have three : r 12 = 0x5ebc50#64 := args 12 (by decide) (by decide) (by decide)
   have four : r 13 = BitVec.ofNat 64 now := args 13 (by decide) (by decide) (by decide)
   have five : r 14 = flags := args 14 (by decide) (by decide) (by decide)
   have libs := call.libs (r 13)

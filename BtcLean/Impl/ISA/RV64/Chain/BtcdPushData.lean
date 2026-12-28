@@ -54,7 +54,7 @@ private theorem leads_pushCopy {cost : Nat} (rt : Runtime G)
     (at7 : q 7 = BitVec.ofNat 64 (n + 1)) (at11 : q 11 = r 11) (at12 : q 12 = BitVec.ofNat 64 n)
     (back : readLE heap (r 2 + 18446744073709551504#64) 8 = r 1)
     (self : readLE heap (r 2 + 8#64) 8 = r 10) :
-    Leads G.p G.lib ⟨0x2d2080#64, q, heap⟩ (Returned G ⟨btcdRV64PushDataBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d4518#64, q, heap⟩ (Returned G ⟨btcdRV64PushDataBase, r, m⟩
       [(r 2 + 8#64, 24), (r 10, 40), (d, 5)] cost fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (n + 1) (UInt8.ofNat n :: bytes)) := by
   have still := now.world.still
@@ -71,7 +71,7 @@ private theorem leads_pushCopy {cost : Nat} (rt : Runtime G)
     Symbolic.Bytes.append (xs := [_]) one two
   clear one two copy
   go_run
-  go_meet 0x2d20c0 [6 ↦ e, 10 ↦ r 10] with q heap
+  go_meet 0x2d4558 [6 ↦ e, 10 ↦ r 10] with q heap
   go_run
   go_return
   refine ⟨trivial, e, fresh.later ((now.stores (by region)).held _ (.head _)) (by region),
@@ -105,7 +105,7 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
     (at12 : q 12 = BitVec.ofNat 64 n)
     (back : readLE heap (r 2 + 18446744073709551504#64) 8 = r 1)
     (self : readLE heap (r 2 + 8#64) 8 = r 10) :
-    Leads G.p G.lib ⟨0x2d1d62#64, q, heap⟩ (Returned G ⟨btcdRV64PushDataBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d41fa#64, q, heap⟩ (Returned G ⟨btcdRV64PushDataBase, r, m⟩
       [(r 2 + 8#64, 24), (r 10, 40), (d, 5)] (G.fee + 24) fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (n + 1) (UInt8.ofNat n :: bytes)) := by
   obtain ⟨data, len, cap, fine⟩ := at_

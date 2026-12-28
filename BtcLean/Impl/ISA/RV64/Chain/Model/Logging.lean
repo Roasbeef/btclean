@@ -23,15 +23,15 @@ open Go Wide
 variable {serve : Word → State → State} {bytes : Array (BitVec 8)} {k f : Word}
 
 private theorem logMethod_at (at_ : serve f = silent) (small : bytes.size ≤ 0x100000)
-    (even : f.toNat % 2 = 0) (loaded : Constant (given (parts bytes)) (0x5de560#64 + k)
-      (Pinned.words [f])) (aligned : (0x5de560#64 + k).toNat % 8 = 0)
-    (fits : (0x5de560#64 + k).toNat + 8 ≤ 2 ^ 64) :
-    LogMethod (program serve) (given (parts bytes)) 0xa77560#64 k 0x5de560#64 logObject f where
+    (even : f.toNat % 2 = 0) (loaded : Constant (given (parts bytes)) (0x5f0840#64 + k)
+      (Pinned.words [f])) (aligned : (0x5f0840#64 + k).toNat % 8 = 0)
+    (fits : (0x5f0840#64 + k).toNat + 8 ≤ 2 ^ 64) :
+    LogMethod (program serve) (given (parts bytes)) 0xa87720#64 k 0x5f0840#64 logObject f where
   shown := ⟨by decide, by decide, fun _ _ => trivial⟩
   own := (logVar_loaded small).own
-  table := Pinned.read_words (l := [0x5de560#64, logObject]) (logVar_loaded small).mapped (i := 0)
+  table := Pinned.read_words (l := [0x5f0840#64, logObject]) (logVar_loaded small).mapped (i := 0)
     (by decide)
-  object := Pinned.read_words (l := [0x5de560#64, logObject]) (logVar_loaded small).mapped (i := 1)
+  object := Pinned.read_words (l := [0x5f0840#64, logObject]) (logVar_loaded small).mapped (i := 1)
     (by decide)
   shown' := ⟨aligned, fits, fun _ _ => trivial⟩
   own' := by
@@ -45,14 +45,14 @@ private theorem logMethod_at (at_ : serve f = silent) (small : bytes.size ≤ 0x
     leads_serve at_ .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl trivial)
 
 /-- The variable `log` has a logger. -/
-theorem logger (at_ : serve 0x2bb4a0#64 = silent) (small : bytes.size ≤ 0x100000) :
-    Logger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject 0x2bb4a0#64 :=
+theorem logger (at_ : serve 0x2bd950#64 = silent) (small : bytes.size ≤ 0x100000) :
+    Logger (program serve) (given (parts bytes)) 0xa87720#64 0x5f0840#64 logObject 0x2bd950#64 :=
   logMethod_at at_ small (by decide) (logMethod_loaded small) (by decide) (by decide)
 
 /-- It has the method `Infof`, too. -/
-theorem infoLogger (at_ : serve 0x2bb590#64 = silent) (small : bytes.size ≤ 0x100000) :
-    InfoLogger (program serve) (given (parts bytes)) 0xa77560#64 0x5de560#64 logObject
-      0x2bb590#64 :=
+theorem infoLogger (at_ : serve 0x2bda40#64 = silent) (small : bytes.size ≤ 0x100000) :
+    InfoLogger (program serve) (given (parts bytes)) 0xa87720#64 0x5f0840#64 logObject
+      0x2bda40#64 :=
   logMethod_at at_ small (by decide) (infoMethod_loaded small) (by decide) (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain.Model

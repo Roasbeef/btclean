@@ -53,12 +53,12 @@ inductive JoinPart where
 
 /-- The image of each part. -/
 def JoinPart.image : JoinPart → CodeImage
-  | .start => ⟨0x2d9b28#64, joinStartBytes⟩
-  | .save => ⟨0x2d9ba8#64, joinSaveBytes⟩
-  | .node => ⟨0x2d9c2a#64, joinNodeBytes⟩
-  | .rest => ⟨0x2d9c62#64, joinRestBytes⟩
-  | .returns => ⟨0x2d9cae#64, joinReturnsBytes⟩
-  | .parentError => ⟨0x2d9cde#64, joinParentErrorBytes⟩
+  | .start => ⟨0x2dbfb0#64, joinStartBytes⟩
+  | .save => ⟨0x2dc030#64, joinSaveBytes⟩
+  | .node => ⟨0x2dc0b2#64, joinNodeBytes⟩
+  | .rest => ⟨0x2dc0ea#64, joinRestBytes⟩
+  | .returns => ⟨0x2dc136#64, joinReturnsBytes⟩
+  | .parentError => ⟨0x2dc166#64, joinParentErrorBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

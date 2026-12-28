@@ -49,8 +49,8 @@ theorem leads_moveText (rt : Runtime G) {bytes : List UInt8} {n : Nat}
     (ready : Ready G S r m [(r 0, n)] [] G.deep 0) (size : r 1 = BitVec.ofNat 64 n)
     (small : n < 2 ^ 32) (own : Owned (reads G.p) (writes G.p) 1 (r 0, n))
     (text : Text G.base S (r 3) bytes) (len : bytes.length = n) :
-    Leads G.p G.lib ⟨0x490940#64, r, f, m, fs⟩
-      (Returned G ⟨0x490940#64, r, f, m, fs⟩ [(r 0, n)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x490d00#64, r, f, m, fs⟩
+      (Returned G ⟨0x490d00#64, r, f, m, fs⟩ [(r 0, n)] 0 fun _ heap =>
         Symbolic.Bytes heap (r 0) bytes) := by
   subst len
   refine (rt.memmove S r f m fs _ (ready.inputs ?_) size small own text.shown).mono fun s back =>
@@ -59,7 +59,7 @@ theorem leads_moveText (rt : Runtime G) {bytes : List UInt8} {n : Nat}
 
 set_option maxRecDepth 65536 in
 /-- The commitment is at `d` and the reserved value at `p`. The function goes on at
-`0x7b52f2` if the hash differs from the commitment and otherwise at `0x7b53b8`. -/
+`0x7ba052` if the hash differs from the commitment and otherwise at `0x7ba118`. -/
 theorem leads_witnessHash {post : State → Prop} (libs : WitnessLibs G S)
     (room : WitnessRoom G c) {b : BtcLean.Block} (box : BlockBoxAt G S (c.u 0) b)
     (txs_ : c.txs = b.txs.val) (at_bs : ∀ i < c.txs.length,
@@ -78,11 +78,11 @@ theorem leads_witnessHash {post : State → Prop} (libs : WitnessLibs G S)
       Away (h, 32) (witnessRanges (c.u 4)) → q 0 = h → q 3 = 32#64 →
       readLE heap (c.u 4 + 18446744073709551512#64) 8 = d →
       readLE heap (c.u 4 + 18446744073709551472#64) 8 = 32#64 →
-      Leads G.p G.lib ⟨0x7b52f2#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ba052#64, q, g, heap, fs⟩ post)
     (good : Sha256.sha256d ((Merkle.root (leaves true c.txs)).bytes ++ w.val) = v.val →
       ∀ more q g heap, WitnessState G S c more e q heap →
-      Leads G.p G.lib ⟨0x7b53b8#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b520d#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ba118#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b9f6d#64, r, f, m, fs⟩ post := by
   obtain ⟨rt, lib, mlib, digest, sort, gl, magic, types, types', type⟩ := libs
   witness_open room st
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -134,7 +134,7 @@ theorem leads_witnessHash {post : State → Prop} (libs : WitnessLibs G S)
   clear last
   xgo_run
   have before := boxes.stores
-    (m' := storeLE 8 heap (u 4 + 18446744073709551304#64) 0x7b529d#64) now.able
+    (m' := storeLE 8 heap (u 4 + 18446744073709551304#64) 0x7b9ffd#64) now.able
     (by region) (by region)
   replace boxes := id boxes
   xgo_boxes leads_doubleHashSlice (n := 64)

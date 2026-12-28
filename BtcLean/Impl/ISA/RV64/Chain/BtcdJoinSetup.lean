@@ -77,9 +77,9 @@ theorem leads_joinSetup {on : Prop} [Decidable on] (on_ : on ↔ ScriptHashOn b.
         hs₀ ds₀ hs ds ks t n m₁ last → JoinKept u p last →
       JoinSetup u (S.data (u 12 + 72#64)) b.txs.val.length on (active 3#64 l) last →
       JoinCostRegs G u (S.data (u 12 + 72#64)) b.txs.val.length 0 0 on (active 3#64 l) q →
-      Leads G.p G.lib ⟨0x2f675a#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fc2f2#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f6610#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc1a8#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id site.chain
   have own_ := node_.own

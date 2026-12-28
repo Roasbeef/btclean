@@ -33,7 +33,7 @@ theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
     (low_zero : r 46 = 0#64) (high_zero : r 47 = 0#64) (top : r 4 = sp) (thread : r 14 = G.thread)
     (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 40)] w)
     (use : Covered [(sp + 8#64, 40)] l) (inner : Covered w l) (cheap : G.fee ≤ k)
-    (format : 0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb29c39 ∧
+    (format : 0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb385b9 ∧
       (r 3).toNat ≤ 4096)
     (count : r 7 = BitVec.ofNat 64 j) (count' : r 6 = BitVec.ofNat 64 j) (few : j ≤ 8)
     (shown : Shown (reads G.p) 8 (r 1, 16 * j)) (show_ : Covered ((r 1, 16 * j) :: qs) l)
@@ -49,7 +49,7 @@ theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
         Fresh G.base m' heap [] (q 0, (q 3).toNat) ∧
           Owned (reads G.p) (writes G.p) 1 (q 0, (q 3).toNat) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4f2660#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x4f2aa0#64, r, g, m', fs⟩ post := by
   subst top
   exact leads_keep now pool (errors.sprintf S r g m' fs (qs ++ [s]) j
     (ready_pool now (pool.sub fun _ one => List.mem_singleton.mp one ▸ mem) stores link high clear

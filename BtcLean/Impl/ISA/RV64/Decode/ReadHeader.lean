@@ -89,7 +89,7 @@ theorem leads_readHeader (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decod
   field (bs.drop 36) size 32 32 as heap₂ root
   field (bs.drop 68) size 4 8 as heap₃ time
   rw [four_bytes] at code jumps ⊢
-  go_meet 0x29d0f4 [7 ↦ r 13, 6 ↦ localZone, 12 ↦ r 14] with q heap₄
+  go_meet 0x29f4c4 [7 ↦ r 13, 6 ↦ localZone, 12 ↦ r 14] with q heap₄
   go_run
   field (bs.drop 72) size 4 8 as heap₅ bits
   rw [four_join] at code jumps ⊢

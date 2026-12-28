@@ -24,7 +24,7 @@ set_option maxRecDepth 65536 in
 /-- The function adds the outputs of the transaction and returns no error. The code does this at
 two places. -/
 theorem leads_connectPut {at_ : Word} {claim : (Nat → Word) → Memory → Prop}
-    (lib : CoinRuntime G V) (gl : CoinInputs G S) (here : at_ = 0x7bfca2#64 ∨ at_ = 0x7bfecf#64)
+    (lib : CoinRuntime G V) (gl : CoinInputs G S) (here : at_ = 0x7c7142#64 ∨ at_ = 0x7c736f#64)
     (state : SpendState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 0) depth new k p bs txs hs zs (u 7)
       n t l e m)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 0, 8)] (G.deep + D) cost) (big : 184 ≤ D)

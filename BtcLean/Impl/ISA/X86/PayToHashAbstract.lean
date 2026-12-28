@@ -99,7 +99,7 @@ theorem message (h : Kept p H layout sp g depth I start first (saved op err link
   go_step text run [known% k 80 8 (op), one.2, two.2]
   exact ⟨k.get user 80 8 (by decide), one.1, two.1, k.below user deep, by dsimp only; decide, _,
     .refl, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl,
-    show here + 3277011#64 = btcdAMD64VerifyFailedBase by decide, rfl⟩
+    show here + 3320619#64 = btcdAMD64VerifyFailedBase by decide, rfl⟩
 
 /-- The routine fills in the error and asks for its interface. -/
 theorem fill (h : Kept p H layout sp g depth I start first (saved op err link) cost s.mem)
@@ -126,7 +126,7 @@ theorem fill (h : Kept p H layout sp g depth I start first (saved op err link) c
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2831936#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2873056#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The routine returns the error. -/
 theorem fail {l : Fields} (h : Kept p H layout sp g depth I start first l cost s.mem)

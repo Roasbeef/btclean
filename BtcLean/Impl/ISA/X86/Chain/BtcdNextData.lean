@@ -31,7 +31,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 8))
     (cells : Owned (reads G.p) (writes G.p) 8 (u 0, 88))
     (state : NextState G S u start d cap script.length off r m)
-    (at0 : r 0 = u 0) (at2 : r 2 = 0xfaeb20#64) (at3 : r 3 = BitVec.ofNat 64 (32 * op.toNat))
+    (at0 : r 0 = u 0) (at2 : r 2 = 0xfc3ce0#64) (at3 : r 3 = BitVec.ofNat 64 (32 * op.toNat))
     (at6 : r 6 = BitVec.ofNat 64 k) (at8 : r 8 = BitVec.ofNat 64 (cap - off))
     (at12 : r 12 = BitVec.ofNat 64 (tail.length + 1)) (at13 : r 13 = BitVec.ofNat 64 off)
     (at15 : r 15 = BitVec.ofNat 64 n) (self : readLE m (u 4 + 8#64) 8 = u 0)
@@ -46,7 +46,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (field : Script.Token.lengthFieldSize op = k)
     (read : Script.Token.read op tail =
       if n ≤ body.length then some (⟨op, body.take n⟩, body.drop n) else none) :
-    Leads G.p G.lib ⟨0x7a00c9#64, r, f, m, fs⟩ Done := by
+    Leads G.p G.lib ⟨0x7a30e9#64, r, f, m, fs⟩ Done := by
   have barrier := rt.flag
   have fail := @leads_nextFail2
   have pos : (script.drop off).length = tail.length + 1 := by rw [here]; rfl
@@ -76,13 +76,13 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
       xgo_run
       rw [narrow_ofNat, toInt_small32 large, ite_eq_left (by omega)]
       xgo_run
-      xgo_meet 0x7a01ba [0 ↦ u 0, 1 ↦ p, 3 ↦ opcodeRecord op,
+      xgo_meet 0x7a31da [0 ↦ u 0, 1 ↦ p, 3 ↦ opcodeRecord op,
         8 ↦ BitVec.ofNat 64 (cap - off - 1 - k), 15 ↦ BitVec.ofNat 64 n] with w heap
       xgo_run
       rw [narrow_ofNat, signed_small large, toNat_small (by omega), toNat_small (by omega),
         ite_eq_right (by omega)]
       xgo_run
-      xgo_meet 0x7a01ec [0 ↦ u 0, 1 ↦ p] with v heap
+      xgo_meet 0x7a320c [0 ↦ u 0, 1 ↦ p] with v heap
       xgo_run
       xgo_return
       have moved : ((((BitVec.ofNat 64 n + BitVec.ofNat 64 k).setWidth 32).setWidth 64 +

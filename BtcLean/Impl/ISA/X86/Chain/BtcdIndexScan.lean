@@ -44,7 +44,7 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexAMD
     (pool : Pool G.base S A (u 4 + 18446744073709551456#64) (flushHeld u) hs m)
     (visits : V.visits m (u 4 + 18446744073709551504#64) hs todo)
     (nodes : ∀ x ∈ todo, Shown (reads G.p) 1 (x + 112#64, 1) ∧ Within S.I (x + 112#64, 1)) :
-    Leads G.p G.lib ⟨0x7a340b#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a642b#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧
       Midway G 152 u start t.regs t.mem ∧
       Now G.base S A (u 4 + 18446744073709551456#64) (G.deep + 56) (flushRanges u) (flushHeld u)
         [] k t.mem ∧
@@ -52,8 +52,8 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexAMD
         (u 4 + 18446744073709551504#64, 96)] m t.mem ∧
       Pool G.base S A (u 4 + 18446744073709551456#64) (flushHeld u) hs t.mem ∧
       (∀ s ∈ hs, Same s m t.mem) ∧
-      ((t.pc = 0x7a3425#64 ∧ ∃ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) ∨
-        (t.pc = 0x7a34d9#64 ∧ ∀ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 = 0#64)) := by
+      ((t.pc = 0x7a6445#64 ∧ ∃ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) ∨
+        (t.pc = 0x7a64f9#64 ∧ ∀ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 = 0#64)) := by
   induction todo generalizing r g m with
   | nil =>
     have key := lib.key visits
@@ -81,7 +81,7 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexAMD
       case onward =>
         clear visits
         have pushed : Changes [(u 4 + 18446744073709551456#64, 16)] m
-            (Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551456#64) 0x7a340b#64) := by region
+            (Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551456#64) 0x7a642b#64) := by region
         have parts : Covered [(u 4 + 18446744073709551464#64, 8),
             (u 4 + 18446744073709551504#64, 96)] [(u 4 + 18446744073709551456#64, 16),
             (u 4 + 18446744073709551504#64, 96)] := by region

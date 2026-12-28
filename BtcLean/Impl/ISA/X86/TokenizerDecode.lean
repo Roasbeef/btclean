@@ -23,16 +23,16 @@ set_option maxRecDepth 16384
 /-- All 47 scanner instructions decode, its jumps land on instruction
 boundaries, and its calls target Next and the stack-growth stub. -/
 theorem scan_boundaries : checkBranches btcdAMD64ScanBase btcdAMD64Scan =
-    some (47, [Int.ofNat btcdAMD64NextBase.toNat, 0x48e880]) := by
+    some (47, [Int.ofNat btcdAMD64NextBase.toNat, 0x48ec40]) := by
   decide +kernel
 
 /-- All 304 instructions in Next decode, every jump targets an instruction
 start, and the 26 direct calls have these destinations in address order. -/
 theorem next_boundaries : checkBranches btcdAMD64NextBase btcdAMD64Next =
-    some (304, [0x490220, 0x490200, 0x490200, 0x46dbc0, 0x41de00, 0x490200, 0x46dbc0,
-      0x41de00, 0x490200, 0x490200, 0x490200, 0x41de00, 0x490200, 0x46dbc0,
-      0x41de00, 0x490200, 0x4905a0, 0x4905a0, 0x4905a0, 0x4905a0, 0x4905a0,
-      0x4883e0, 0x4905a0, 0x4905a0, 0x4905a0, 0x48e880]) := by
+    some (304, [0x4905e0, 0x4905c0, 0x4905c0, 0x46df80, 0x41e180, 0x4905c0, 0x46df80,
+      0x41e180, 0x4905c0, 0x4905c0, 0x4905c0, 0x41e180, 0x4905c0, 0x46df80,
+      0x41e180, 0x4905c0, 0x490960, 0x490960, 0x490960, 0x490960, 0x490960,
+      0x4887a0, 0x490960, 0x490960, 0x490960, 0x48ec40]) := by
   decide +kernel
 
 /-- Core's 183 GetScriptOp instructions decode through the last byte.

@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 /-- The bytes `useAVX2` and `useSHANI`. -/
-abbrev cpuFlags : Word × Nat := (16603583#64, 2)
+abbrev cpuFlags : Word × Nat := (16690111#64, 2)
 
 /-- The code and the data of the hash functions in memory. -/
 structure Program (p : Permissions) (m : Memory) : Prop where
@@ -41,9 +41,9 @@ structure Program (p : Permissions) (m : Memory) : Prop where
   /-- They are never written. -/
   cpuFixed : Fixed (writes p) cpuFlags
   /-- The function for AVX2 is not selected. -/
-  noAVX2 : readLE m 16603583#64 1 = 0#64
+  noAVX2 : readLE m 16690111#64 1 = 0#64
   /-- The function for the SHA instructions is not selected. -/
-  noSHA : readLE m 16603584#64 1 = 0#64
+  noSHA : readLE m 16690112#64 1 = 0#64
 
 variable {p : Permissions} {lib : Library} {m heap : Memory} {r : Nat → Word} {f : Flags}
   {fs : Word} {n c : Nat}
@@ -72,7 +72,7 @@ theorem leads_compress (prog : Program p m) (link : Canonical (readLE m (r 4) 8)
     (two : Apart (r 4 - 392#64, 432) (r 3, 64 * n)) (gap : Apart (r 0, 32) (r 3, 64 * n))
     (far : Apart (r 4 - 392#64, 432) (r 14 + 16#64, 8))
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem) :
-    Leads p lib ⟨9500032#64, r, f, m, fs⟩ (Returned savedGo ⟨9500032#64, r, f, m, fs⟩
+    Leads p lib ⟨9550080#64, r, f, m, fs⟩ (Returned savedGo ⟨9550080#64, r, f, m, fs⟩
       [(r 4 - 392#64, 392), (r 4 + 8#64, 32), (r 0, 32)] fun _ heap =>
         chaining heap (r 0) = rounds (chaining m (r 0)) (slice m (r 3) (64 * n))) := by
   have code := prog.methods .sha256Block

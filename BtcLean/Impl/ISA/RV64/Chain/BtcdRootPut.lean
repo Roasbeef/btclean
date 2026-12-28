@@ -67,22 +67,22 @@ macro (name := rootPutTactic) "root_put" : tactic => `(tactic| (
 
 set_option maxRecDepth 65536 in
 /-- The part where the loop asks for ids with witnesses. -/
-theorem leads_rootPut1 : RootPut 0x2eaaba#64 0x2eab62#64 := by
+theorem leads_rootPut1 : RootPut 0x2ee62a#64 0x2ee6d2#64 := by
   root_put
 
 set_option maxRecDepth 65536 in
 /-- The part where the loop asks for ids. -/
-theorem leads_rootPut2 : RootPut 0x2eaba8#64 0x2eac50#64 := by
+theorem leads_rootPut2 : RootPut 0x2ee718#64 0x2ee7c0#64 := by
   root_put
 
 set_option maxRecDepth 65536 in
 /-- The part where the last id with witnesses counts twice. -/
-theorem leads_rootPut3 : RootPut 0x2eac82#64 0x2ead2a#64 := by
+theorem leads_rootPut3 : RootPut 0x2ee7f2#64 0x2ee89a#64 := by
   root_put
 
 set_option maxRecDepth 65536 in
 /-- The part where the last id counts twice. -/
-theorem leads_rootPut4 : RootPut 0x2ead3e#64 0x2eade6#64 := by
+theorem leads_rootPut4 : RootPut 0x2ee8ae#64 0x2ee956#64 := by
   root_put
 
 end BtcLean.Impl.ISA.RV64.Chain

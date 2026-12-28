@@ -61,7 +61,7 @@ private theorem bytes_up (call : Call p r n true) : ∀ j k u heap,
     Stage p m r n true (k + (j + 1)) (put u 12 (BitVec.ofNat 64 (k + (j + 1)))) heap →
     u 5 = BitVec.ofNat 64 (j + 1) → j < 7 → u 12 = BitVec.ofNat 64 k →
     ((u 10).toNat + (j + 1)) % 8 = 0 → ((u 11).toNat + (j + 1)) % 8 = 0 →
-    Leads p lib ⟨531714#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨532458#64, u, heap⟩ (Moved r m n) := by
   intro j
   induction j with
   | zero =>
@@ -109,7 +109,7 @@ private theorem bytes_up (call : Call p r n true) : ∀ j k u heap,
 
 /-- The part of the function that chooses the size of the pieces. -/
 private theorem start_up (call : Call p r n true)
-    (stage : Stage p m r n true k u heap) : Leads p lib ⟨531684#64, u, heap⟩ (Moved r m n) := by
+    (stage : Stage p m r n true k u heap) : Leads p lib ⟨532428#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -146,7 +146,7 @@ private theorem bytes_down (call : Call p r n false) : ∀ j k u heap,
     Stage p m r n false (k + (j + 1)) (put u 12 (BitVec.ofNat 64 (k + (j + 1)))) heap →
     u 5 = BitVec.ofNat 64 (j + 1) → j < 7 → u 12 = BitVec.ofNat 64 k →
     (u 10).toNat % 8 = (j + 1) % 8 → (u 11).toNat % 8 = (j + 1) % 8 →
-    Leads p lib ⟨532116#64, u, heap⟩ (Moved r m n) := by
+    Leads p lib ⟨532860#64, u, heap⟩ (Moved r m n) := by
   intro j
   induction j with
   | zero =>
@@ -194,7 +194,7 @@ private theorem bytes_down (call : Call p r n false) : ∀ j k u heap,
 
 /-- The part of the function that chooses the size of the pieces. -/
 private theorem start_down (call : Call p r n false)
-    (stage : Stage p m r n false k u heap) : Leads p lib ⟨532090#64, u, heap⟩ (Moved r m n) := by
+    (stage : Stage p m r n false k u heap) : Leads p lib ⟨532834#64, u, heap⟩ (Moved r m n) := by
   have code := stage.code
   simp only [GoMoveRV64.image] at code
   rv_run code
@@ -230,7 +230,7 @@ overlap. -/
 theorem leads_move (code : Loaded p (GoMoveRV64.image .memmove) m) (link : (r 1).toNat % 2 = 0)
     (count : r 12 = BitVec.ofNat 64 n) (small : n < 2 ^ 63)
     (src : Shown p.readable 1 (r 11, n)) (dst : Owned p.readable p.writable 1 (r 10, n)) :
-    Leads p lib ⟨531672#64, r, m⟩ (Moved r m n) := by
+    Leads p lib ⟨532416#64, r, m⟩ (Moved r m n) := by
   have all := code
   simp only [GoMoveRV64.image] at code
   rv_run code

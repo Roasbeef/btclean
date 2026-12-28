@@ -178,7 +178,7 @@ theorem truth (k : Kept p H layout sp g depth I start first (saved ptr vm link l
   rw [ite_eq_left (by decide)]
   rv_step text run []
   exact ⟨_, .refl, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + (124#64 + (1970176 + -1916)) = btcdRV64TrueTypeBase by decide⟩
+    show here + (124#64 + (2027520 + -1060)) = btcdRV64TrueTypeBase by decide⟩
 
 /-- For a false answer the function takes the nil slice. -/
 theorem falsity (k : Kept p H layout sp g depth I start first (saved ptr vm link len) cost s.mem)
@@ -249,7 +249,7 @@ theorem pushes
   refine from_pc run.pc ?_
   rv_step text run [w160, limit, count, b.holds.table, next_count]
   refine ⟨h.load 160 (by decide) rfl, load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8190720 x at_ size room [e8]
+  rv_append code quiet text run b free main here 8247448 x at_ size room [e8]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, b⟩

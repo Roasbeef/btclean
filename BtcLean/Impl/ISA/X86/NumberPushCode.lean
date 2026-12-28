@@ -93,7 +93,7 @@ theorem asks
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2281888#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
+    show here + 2320704#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine computes the magnitude and enters the loop. -/
 theorem begins {l : Segwit.Fields} (h : Kept p H layout sp g depth I start first l cost s.mem)
@@ -318,7 +318,7 @@ theorem finish {x : Item}
   go_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free here 8627088 x ptr size room
+  go_append user code quiet text run b free here 8701296 x ptr size room
   have k := b.stage.kept
   have ret := known% k 112 8 link
   go_step text run [ret, BitVec.add_assoc]

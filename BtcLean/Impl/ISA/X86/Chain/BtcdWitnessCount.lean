@@ -75,7 +75,7 @@ theorem leads_witnessCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opco
       (mid : Midway G 56 r m q heap) (at0 : q 0 = r 0) (at3 : q 3 = r 3) (at1 : q 1 = r 1)
       (at7 : q 7 = r 7) (at6 : q 6 = BitVec.ofNat 64 key.length) (at9 : q 9 = r 9)
       (at10 : q 10 = r 10) (at11 : q 11 = r 11) :
-      Leads G.p G.lib ⟨0x796b0b#64, q, g, heap, fs⟩
+      Leads G.p G.lib ⟨0x799b2b#64, q, g, heap, fs⟩
         (Returned G ⟨btcdAMD64ScriptWitnessCountBase, r, f, m, fs⟩ [(r 4 + 8#64, 72)] (6 * G.fee)
           fun q _ => q 0 = BitVec.ofNat 64
             (countWitnessSigOps flags script key (witness.val.map (·.val)))) := by
@@ -191,7 +191,7 @@ theorem leads_witnessCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opco
                 low_same b.toNat_lt (Nat.lt_trans b.toNat_lt (by decide))
               have finish (x : Nat → Word) (g : Flags) (mid : Midway G 56 r m x heap)
                   (at0 : x 0 = q 0) (at3 : x 3 = BitVec.ofNat 64 data.length) (at1 : x 1 = q 1) :
-                  Leads G.p G.lib ⟨0x796bb8#64, x, g, heap, fs⟩
+                  Leads G.p G.lib ⟨0x799bd8#64, x, g, heap, fs⟩
                     (Returned G ⟨btcdAMD64ScriptWitnessCountBase, r, f, m, fs⟩
                       [(r 4 + 8#64, 72)] (6 * G.fee) fun q _ => q 0 = BitVec.ofNat 64
                         (witnessSigOps version program (witness.val.map (·.val)))) := by
@@ -260,7 +260,7 @@ theorem leads_witnessCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opco
       have finish (x : Nat → Word) (g : Flags) (mid : Midway G 56 r m x heap)
           (at7 : x 7 = r 7) (at6 : x 6 = BitVec.ofNat 64 key.length) (at8 : x 8 = r 8)
           (at9 : x 9 = r 9) (at10 : x 10 = r 10) (at11 : x 11 = r 11) :
-          Leads G.p G.lib ⟨0x796adc#64, x, g, heap, fs⟩
+          Leads G.p G.lib ⟨0x799afc#64, x, g, heap, fs⟩
             (Returned G ⟨btcdAMD64ScriptWitnessCountBase, r, f, m, fs⟩ [(r 4 + 8#64, 72)]
               (6 * G.fee) fun q _ => q 0 = BitVec.ofNat 64
                 (witnessSigOps version program (witness.val.map (·.val)))) := by

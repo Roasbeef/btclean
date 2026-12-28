@@ -36,7 +36,7 @@ def RunAtWith (m : Memory) (i : Nat) (sig pk : List UInt8) (signature key : Scri
   let r := Split.regs i pk
   ∃ s u, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
       r m 0xc000 (word sig.length) (word sig.length) s ∧
-    ViaConversion permissions (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ViaConversion permissions (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s 0x5000) u ∧
     PushReady live m old (window 0) (window 2) 0x5000 (r 27) 0x9000 1 pk 0 25 2 0 0 u ∧
     PushItems permissions live m old (window 2) 0xc000 sig.length [signature, key] u.mem ∧

@@ -34,7 +34,7 @@ theorem ProcessState.sanity
     (boxes : ∀ i < B.txs.val.length,
       bxs[i]? = some (S.data (S.data (x + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : B.size < 2 ^ 32) (max : BigAt G S (q 11) a len cap limit) (a₀ : q 10 = x)
-    (a₂ : q 12 = 0x5d9970#64) (a₃ : q 13 = d) (link : (q 1).toNat % 2 = 0)
+    (a₂ : q 12 = 0x5ebc50#64) (a₃ : q 13 = d) (link : (q 1).toNat % 2 = 0)
     (cheap : sanityCost G Z B.txs.val ≤ e)
     (pass : ∀ ks hs' q' heap, q' 10 = 0#64 →
       SanityVerdict limit B.header (q 14 &&& 2#64 == 0#64) times none → BodyChecked B →

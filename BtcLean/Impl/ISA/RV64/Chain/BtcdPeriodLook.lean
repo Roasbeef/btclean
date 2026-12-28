@@ -27,7 +27,7 @@ has the state of the next one, unless there is none. -/
 def PeriodStop (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (j : Nat)
     (ms : List (Word × Nat)) (c : Finmap fun _ : List (BitVec 8) => Nat) (r : Nat → Word)
     (m : Memory) (k : Nat) (s : State) : Prop :=
-  s.pc = 0x2ecc90#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
+  s.pc = 0x2f1c80#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
     s.regs 5 = back S J.a (j * J.period) ∧ s.regs 7 = BitVec.ofNat 64 j ∧ s.regs 9 = e ∧
     s.regs 10 = BitVec.ofNat 64 J.period ∧
     readLE s.mem (r 2 + 18446744073709551504#64) 8 = BitVec.ofNat 64 j ∧
@@ -38,7 +38,7 @@ def PeriodStop (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (j : N
 def PeriodMiss (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (j : Nat)
     (ms : List (Word × Nat)) (c : Finmap fun _ : List (BitVec 8) => Nat) (r : Nat → Word)
     (m : Memory) (k : Nat) (s : State) : Prop :=
-  s.pc = 0x2ecb66#64 ∧ ∃ e cap u, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
+  s.pc = 0x2f1b56#64 ∧ ∃ e cap u, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
     readLE s.mem (r 2 + 18446744073709551536#64) 8 = back S J.a (j * J.period) ∧
     readLE s.mem (r 2 + 18446744073709551560#64) 8 = back S J.a (j * J.period) + 16#64 ∧
     readLE s.mem (r 2 + 18446744073709551504#64) 8 = BitVec.ofNat 64 j ∧

@@ -65,7 +65,7 @@ theorem asks
   rv_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free1 main here 8151784 y r.second.1 r.second.2.1 r.second.2.2
+  rv_append code quiet text run b free1 main here 8208496 y r.second.1 r.second.2.1 r.second.2.2
     [r.step]
   have more : word (List.length (y :: xs)) + 1 = word (xs.length + 1 + 1) := by
     rw [List.length_cons, word, word, BitVec.ofNat_add (xs.length + 1)]
@@ -76,7 +76,7 @@ theorem asks
   rw [ite_eq_right (full_array small)]
   rv_step text run []
   exact ⟨_, .refl, _, b, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1846312#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1904016#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call the method stores the new table in the header and loads the first item. -/
 theorem renews
@@ -100,7 +100,7 @@ theorem renews
   refine ⟨h.load 136 (by decide) rfl, ?_⟩
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8151784 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8208496 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -132,7 +132,7 @@ theorem appends
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  rv_row code quiet text run b free main here 8151784 x ptr size room [r10, r11, r8, eng]
+  rv_row code quiet text run b free main here 8208496 x ptr size room [r10, r11, r8, eng]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, b⟩

@@ -176,7 +176,7 @@ theorem prologue (code : Mapped here btcdAMD64WitnessSignatureHashFunc m) (user 
     BitVec.reduceAdd]
   rw [show sp + 18446744073709551608#64 = sp - 8 by bv_decide]
   exact ⟨below user frame deep, by dsimp only; decide, _, .refl,
-    ⟨⟨(by decide : here + (112 + (7 + (5 + BitVec.ofInt 64 (-3634172)))) = _), rfl, thread, lo, hi⟩,
-      rfl⟩, (by decide : here + 2337152#64 = _)⟩
+    ⟨⟨(by decide : here + (112 + (7 + (5 + BitVec.ofInt 64 (-3645596)))) = _), rfl, thread, lo, hi⟩,
+      rfl⟩, (by decide : here + 2376032#64 = _)⟩
 
 end BtcLean.Impl.ISA.X86.Segwit

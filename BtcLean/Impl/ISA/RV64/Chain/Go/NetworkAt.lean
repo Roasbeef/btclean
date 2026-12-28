@@ -14,7 +14,7 @@ open BtcLean.Impl.ISA.Symbolic
 open BtcLean.Consensus
 
 /-- The address of the methods of a BlockChain for the interface ChainCtx. -/
-abbrev chainTable : Word := 0x5dc268#64
+abbrev chainTable : Word := 0x5ee548#64
 
 /-- The BlockChain at `a` belongs to a network with the parameters `p`. -/
 structure NetworkAt (G : Program) (S : Given) (a : Word) (p : PowParams) : Prop where

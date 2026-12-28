@@ -31,7 +31,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {src item : Word} {depth
 
 /-- The return addresses in the routine are canonical. -/
 private theorem canonical {k : Nat} (small : k ≤ 168) : (here + word k).toNat < 2 ^ 47 := by
-  have base : here.toNat = 0x78d4e0 := by decide
+  have base : here.toNat = 0x790480 := by decide
   rw [BitVec.toNat_add, base, word, BitVec.toNat_ofNat]
   omega
 

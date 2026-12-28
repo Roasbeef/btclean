@@ -72,7 +72,7 @@ theorem leads_countSpent (merkle : Linked G.p BtcdMerkleRV64.image m)
       q 8 = BitVec.ofNat 64
         (((↑B.txs : List Tx).tail.map (·.body.inputs.val.length)).take i).sum →
       (i + 1 < (↑B.txs : List Tx).length → q 5 = d + BitVec.ofNat 64 (8 * (i + 1))) →
-      Leads G.p G.lib ⟨0x2dd79e#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2dfc76#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheCountSpentBase, r, m⟩ [(r 2 + 8#64, 8)] 0 fun q _ =>
           q 10 = BitVec.ofNat 64 (spendCount B)) by
     refine loop _ 0 _ (Nat.zero_add _) ?_ ?_ ?_ ?_ ?_ ?_

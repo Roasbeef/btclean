@@ -215,9 +215,9 @@ theorem leafMessage {ptr room : Word} (user : Canonical p)
   dsimp only [TapTag.x86] at g0 g1 g2 w0 w1 w2
   x86_block text
   simp only [zeroAdd, addZero, run.stack, base, roomy]
-  rw [show leaf + (169#64 + (7#64 + 8373744)) = btcdAMD64TapLeafTagBase by decide,
-    show leaf + (169#64 + (7#64 + (7#64 + 8373745))) = btcdAMD64TapLeafTagBase + 8 by decide,
-    show leaf + (169#64 + (7#64 + (7#64 + (7#64 + 8373746)))) = btcdAMD64TapLeafTagBase + 16 by
+  rw [show leaf + (169#64 + (7#64 + 8447472)) = btcdAMD64TapLeafTagBase by decide,
+    show leaf + (169#64 + (7#64 + (7#64 + 8447473))) = btcdAMD64TapLeafTagBase + 8 by decide,
+    show leaf + (169#64 + (7#64 + (7#64 + (7#64 + 8447474)))) = btcdAMD64TapLeafTagBase + 16 by
       decide, w0, w1, w2, show word msg.length - 0 = word msg.length from BitVec.sub_zero _,
     show room - 0 = room from BitVec.sub_zero _,
     show ptr + (0 &&& (-room).sshiftRight 63) = ptr by simp]

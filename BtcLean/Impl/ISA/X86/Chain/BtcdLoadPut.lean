@@ -66,8 +66,8 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
       LoadState G S V ⟨u 4, ws, cost', start⟩ (u 4) v depth new (k - V.total n) p hs₀ hs' ks (n + 1)
         (Function.update t os[i] (some e)) heap → Midway G 80 u start q heap →
       LoadKept u v z d os.length p heap → q 1 = BitVec.ofNat 64 (i + 1) → q 0 = d →
-      q 3 = BitVec.ofNat 64 os.length → Leads G.p G.lib ⟨0x7c08c0#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c093f#64, r, g, m, fs⟩ post := by
+      q 3 = BitVec.ofNat 64 os.length → Leads G.p G.lib ⟨0x7d28a0#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c7d9f#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, other, far, coins,
     fresh, same⟩ := state
   obtain ⟨count, rows, saved, saved', total, map⟩ := kept
@@ -83,7 +83,7 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
   simp only [index_outpoint]
   xgo_run
   have was := now.stores (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m
-    (u 4 + 18446744073709551584#64) y) (u 4 + 18446744073709551528#64) 8128881#64) (by region)
+    (u 4 + 18446744073709551584#64) y) (u 4 + 18446744073709551528#64) 8158673#64) (by region)
   obtain ⟨own, shown, key⟩ := list.at_ lt was.world.still
   replace shown : Shown (reads G.p) 1 _ := shown
   generalize z + BitVec.ofNat 64 (36 * i) = b at *
@@ -105,7 +105,7 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
     have stay := bytes
     clear own' pool' bytes
     xgo_run
-    xgo_meet_keep pools 0x7c08a9 [6 ↦ y, 0] with q' last
+    xgo_meet_keep pools 0x7c7d09 [6 ↦ y, 0] with q' last
     xgo_run 128
     have store : Changes [(q 0, 8)] last (Btcd.RiscV.storeLE 8 last (q 0) y) := by region
     have kept := same_all bytes (pools.same (by region) store)

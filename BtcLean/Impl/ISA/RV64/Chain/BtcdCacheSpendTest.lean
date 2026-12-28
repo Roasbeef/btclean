@@ -28,7 +28,7 @@ abbrev cacheSpendAllHolds (x v : Word) : List (Word × Nat) :=
 spent coins, and X5 says whether the transaction is a coinbase. -/
 private abbrev Tested (G : Program) (S : Given) (A : Activation) (x v b h : Word) (depth : Nat)
     (new hs : List (Word × Nat)) (k : Nat) (m : Memory) (tx : Tx) (t : State) : Prop :=
-  t.pc = 0x2f099c#64 ∧ (t.regs 2 = x + 18446744073709551560#64 ∧ t.regs 27 = G.thread ∧
+  t.pc = 0x2f5a0c#64 ∧ (t.regs 2 = x + 18446744073709551560#64 ∧ t.regs 27 = G.thread ∧
     t.regs 5 = (if tx.Coinbase then 1#64 else 0#64) ∧ t.regs 10 = v ∧ t.regs 11 = b ∧
     t.regs 12 = h) ∧
   Now G S A (x + 18446744073709551560#64) depth (cacheSpendAllHolds x v) (cacheSpendAllHolds x v)
@@ -51,7 +51,7 @@ private theorem leads_cacheSpendPath {tx : Tx} {x v b h : Word}
     (top : r 2 = x + 18446744073709551560#64) (thread : r 27 = G.thread) (at10 : r 10 = v)
     (at11 : r 11 = b) (at12 : r 12 = h) (saved : readLE m (x + 8#64) 8 = v)
     (saved' : readLE m (x + 24#64) 8 = h) (apart : Away (x + 8#64, 24) [(v + 88#64, 8)]) :
-    Leads G.p G.lib ⟨0x2f093a#64, r, m⟩ (Tested G S A x v b h depth new hs k m tx) := by
+    Leads G.p G.lib ⟨0x2f59aa#64, r, m⟩ (Tested G S A x v b h depth new hs k m tx) := by
   delta cacheSpendAllHolds at *
   have at_ := box.msg
   have shown := at_.shown
@@ -167,8 +167,8 @@ theorem leads_cacheSpendTest {tx : Tx} {x v b h : Word} {post : State → Prop}
       Pool G S A (x + 18446744073709551560#64) (cacheSpendAllHolds x v) hs heap →
       (∀ s ∈ hs, Same s m heap) → Same (x + 18446744073709551560#64, 8) m heap →
       Same (x + 8#64, 8) m heap → Same (x + 24#64, 8) m heap → Same (v + 88#64, 8) m heap →
-      Frozen G.p m heap → Leads G.p G.lib ⟨0x2f099c#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f093a#64, r, m⟩ post := by
+      Frozen G.p m heap → Leads G.p G.lib ⟨0x2f5a0c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f59aa#64, r, m⟩ post := by
   refine ((leads_cacheSpendPath lib gl jumps code now pool deep frame args box top thread at10
     at11 at12 saved saved' apart).frozen G.keep).bind fun t both => ?_
   obtain ⟨⟨at_, ⟨one, two, three, four, five, six⟩, now, pool, bytes, a, b', c, d⟩, frozen⟩ := both

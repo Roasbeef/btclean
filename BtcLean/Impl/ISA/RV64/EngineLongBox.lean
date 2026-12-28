@@ -31,7 +31,7 @@ def LongRequest (m : Memory) (sp g : Word) (t : State) : Prop :=
   t.pc = btcdRV64ConvTBase ∧ t.regs 1 = btcdRV64NewEngineBase + 984 ∧
   t.regs 2 = sp ∧ t.regs 27 = g ∧ t.regs 10 = errorType btcdRV64ErrorITab ∧
   t.regs 11 = sp + 136 ∧ Framed m t.mem sp 296 ∧ readLE t.mem sp 8 = readLE m sp 8 ∧
-  Spend.ErrorAt t.mem (sp + 136) 13 0x5b29e3 49
+  Spend.ErrorAt t.mem (sp + 136) 13 0x5c469c 49
 
 /-- A script of more than 10,000 bytes at either loop index reaches the conversion helper. -/
 theorem requestLongError (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)

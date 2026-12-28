@@ -56,8 +56,8 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
       bs[i]? = some (S.data (S.data (r 3 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (small : ∀ tx ∈ B.txs.val, Bounded tx) (some_ : B.txs.val ≠ [])
     (few : B.txs.val.length < 2 ^ 24) (most : inCount B.txs.val.tail < 2 ^ 24) :
-    Leads G.p G.lib ⟨0x7c0c00#64, r, g, m, fs⟩
-      (Returned G ⟨0x7c0c00#64, r, g, m, fs⟩ ([(r 4 + 8#64, 16)] ++ hs)
+    Leads G.p G.lib ⟨0x7c8060#64, r, g, m, fs⟩
+      (Returned G ⟨0x7c8060#64, r, g, m, fs⟩ ([(r 4 + 8#64, 16)] ++ hs)
         (needAllCost G V M B.txs.val n)
         (NeedAllResult G S V m p bs B.txs.val hs n (t.needAll B.txs.val height))) := by
   have pool := ready.pool able apart (n := 608) (by omega) rfl

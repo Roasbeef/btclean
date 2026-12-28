@@ -45,7 +45,7 @@ def Unexpected (live : Word → Prop) (m : Memory) (sp : Word) (r : Nat → Word
   t.pc = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧
     t.regs 11 = btcdRV64ErrorITabBase ∧ t.regs 12 ≠ 0 ∧
     Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-    DisjointRead sp 296 (t.regs 12) 24 ∧ Spend.ErrorAt t.mem (t.regs 12) 63 0x5aa906 40 ∧
+    DisjointRead sp 296 (t.regs 12) 24 ∧ Spend.ErrorAt t.mem (t.regs 12) 63 0x5bc4e9 40 ∧
     Preserved live sp 296 m t.mem
 
 /-- The four allocation responses and the single error conversion

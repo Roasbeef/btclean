@@ -144,7 +144,7 @@ private def run (cache : System.FilePath) : IO Unit := do
       [(0x10000, 4443018), (0x450000, 5968944), (0xa10000, 420544)]
       btcdRV64Slot btcdRV64OpcodesBase script
     let xm := initial xi 0x400000
-      [(0x400000, 5726833), (0x977000, 6105552), (0xf4a000, 420672)]
+      [(0x400000, 5726833), (0x977000, 6179904), (0xf4a000, 420672)]
       btcdAMD64Slot btcdAMD64OpcodesBase script
     for room in [0, 16, 64, 4096] do
       let rm := enable rm btcdRV64Barrier room

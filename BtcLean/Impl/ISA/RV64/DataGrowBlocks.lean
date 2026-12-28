@@ -116,7 +116,7 @@ theorem bytes_asks
   rv_put code h text 136 (word x.bytes.length) rfl
   rv_step text run []
   exact ⟨_, .refl, _, h, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1872704#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1930424#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call a data push stores the new table in the header and loads the record again. -/
 theorem bytes_renews
@@ -144,7 +144,7 @@ theorem bytes_renews
   rw [e16]
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8178176 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8234904 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, BitVec.reduceAdd, flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -178,7 +178,7 @@ theorem bytes_appends
   have text := code.now b.stage.kept.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  rv_row code quiet text run b free main here 8178176 x ptr size room [r6, r11, eng]
+  rv_row code quiet text run b free main here 8234904 x ptr size room [r6, r11, eng]
   rv_step text 392 run []
   exact ⟨_, .refl, ⟨rfl, run.stack, run.thread⟩, b⟩
 
@@ -232,7 +232,7 @@ theorem empty_asks
   rw [ite_eq_right (full_array small)]
   rv_step text run []
   exact ⟨_, .refl, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1872704#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1930424#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call OP_0 stores the new table in the header. -/
 theorem empty_renews
@@ -259,7 +259,7 @@ theorem empty_renews
   rw [e16]
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8178176 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8234904 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, BitVec.reduceAdd, flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -288,7 +288,7 @@ theorem empty_appends
   have text := code.now b.stage.kept.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  rv_row code quiet text run b free main here 8178176 ⟨0, 0, []⟩ rfl rfl rfl [r6, r11, eng]
+  rv_row code quiet text run b free main here 8234904 ⟨0, 0, []⟩ rfl rfl rfl [r6, r11, eng]
   rv_step text 232 run []
   exact ⟨_, .refl, ⟨rfl, run.stack, run.thread⟩, b⟩
 

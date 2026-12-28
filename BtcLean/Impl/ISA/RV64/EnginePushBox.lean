@@ -41,7 +41,7 @@ theorem requestPushError (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngin
       t.pc = btcdRV64ConvTBase ∧ t.regs 1 = btcdRV64NewEngineBase + 644 ∧
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = errorType btcdRV64ErrorITab ∧
       t.regs 11 = sp + 136 ∧ Framed m t.mem sp 296 ∧ readLE t.mem sp 8 = readLE m sp 8 ∧
-      Spend.ErrorAt t.mem (sp + 136) 48 0x5a5912 35) := by
+      Spend.ErrorAt t.mem (sp + 136) 48 0x5b74ad 35) := by
   have initial : Framed m m sp 296 := fun _ _ _ => rfl
   rv_block mapped
   rw [no, ite_eq_left (by decide)]

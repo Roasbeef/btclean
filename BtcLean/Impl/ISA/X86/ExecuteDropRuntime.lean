@@ -93,7 +93,7 @@ def Dropped (protect : Word → Prop) (m : Memory) (sp fs g : Word) (t : State) 
   t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 28 0xad7d6f 46 ∧ Preserved protect sp 120 m t.mem
+  Spend.ErrorAt t.mem (t.regs 3) 28 0xae5a4f 46 ∧ Preserved protect sp 120 m t.mem
 
 /-- The helper's return and the checked DropN epilogue reach the
 Step continuation with a nonnil error and the caller's frame restored. -/
@@ -108,7 +108,7 @@ theorem DropRequest.finish (req : DropRequest heap sp fs (sp + 368) g s)
     (itab : Span protect btcdAMD64ErrorITabBase btcdAMD64ErrorITab.size)
     (read : UserSpan p.readable sp 440) (link : Span protect (sp + 112) 16)
     (saved : readLE heap (sp + 120) 8 = btcdAMD64EngineStepBase + 453) :
-    ∃ t, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start t ∧
+    ∃ t, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start t ∧
       Dropped protect heap sp fs g t := by
   obtain ⟨pc, top, thread, seg, lo, hi, ty, arg, frame, dest, base, fields⟩ := req
   rw [← arg] at fields

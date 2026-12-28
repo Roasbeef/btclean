@@ -64,7 +64,7 @@ theorem verify_code (l : b.scene.Fits) (fee need : Nat) (I : Word → Prop)
 
 /-- The engine holds the program and the witness of the input. -/
 theorem later_input (l : b.scene.Fits) (size : b.size = program.length)
-    (place : b.prog ≠ 0 ∧ b.prog.toNat + program.length ≤ 0xa61bf0) :
+    (place : b.prog ≠ 0 ∧ b.prog.toNat + program.length ≤ 0xa71c20) :
     LaterInput permissions (spot 0) b.scene.index b.prog program b.version Scene.table
       b.scene.items.length b.scene.items.length granted b.memory where
   input := input_slice l

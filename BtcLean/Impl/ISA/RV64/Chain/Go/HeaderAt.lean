@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Symbolic
 def epoch : Nat := 62135596800
 
 /-- The address of the local time zone. -/
-abbrev localZone : Word := 0xa79a60#64
+abbrev localZone : Word := 0xa89c60#64
 
 /-- The structure at `a` is this header. -/
 structure HeaderAt (G : Program) (S : Given) (a : Word) (h : BlockHeader) : Prop where

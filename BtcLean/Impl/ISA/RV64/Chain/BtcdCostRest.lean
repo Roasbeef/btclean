@@ -57,7 +57,7 @@ theorem leads_costRest (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (first : readLE heap (u 2 + 16#64) 1 = if tx.Coinbase then 1#64 else 0#64)
     (segwit : readLE heap (u 2 + 33#64) 1 = if flags.witness then 1#64 else 0#64)
     (old : ∀ s ∈ hs, Fresh G start heap hs₀ s) :
-    Leads G.p G.lib ⟨0x2f799e#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fd3ce#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost
         (CostResult G S V start p bs txs hs₀ t n
           ((t.witnessCost? flags tx).map (sum + ·)))) := by
@@ -65,7 +65,7 @@ theorem leads_costRest (lib : CoinRuntime G V) (gl : CoinInputs G S)
       CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 32 depth new k p bs txs hs t n last →
       CostKept u p last → q 2 = u 2 + 18446744073709551376#64 → q 27 = G.thread →
       q 5 = BitVec.ofNat 64 total →
-      Leads G.p G.lib ⟨0x2f79d4#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fd404#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost
           (CostResult G S V start p bs txs hs₀ t n (some total))) := by
     intro q last new k total state kept top thread at5

@@ -58,8 +58,8 @@ theorem leads_countInputs {post : State → Prop} {a d : Word} {n : Nat}
       q 1 = BitVec.ofNat 64
         (t + (xs.map fun x => sigOpCount false x.input.scriptSig.code.val).sum) →
       q 2 = a → CountsState G S u start cost k q heap →
-      Leads G.p G.lib ⟨0x7c2459#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2454#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c9999#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c9994#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i t with
   | nil =>
     obtain ⟨now, code, mid⟩ := state
@@ -108,8 +108,8 @@ theorem leads_countOutputs {post : State → Prop} {d : Word} {n : Nat}
     (next : ∀ q g heap,
       q 1 = BitVec.ofNat 64 (t + (xs.map fun x => sigOpCount false x.scriptPubKey.code.val).sum) →
       CountsState G S u start cost k q heap →
-      Leads G.p G.lib ⟨0x7c24b0#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c24ab#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c99f0#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c99eb#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i t with
   | nil =>
     obtain ⟨now, code, mid⟩ := state

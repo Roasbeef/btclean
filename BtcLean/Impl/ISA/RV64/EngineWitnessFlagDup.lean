@@ -32,7 +32,7 @@ next Step with the two original payloads and the duplicated key. -/
 def Duplicated (m : Memory) (sig hash : List UInt8) (signature key : Script.Token)
     (s t : State) : Prop :=
   let pk := Script.payToPubKeyHashScript hash
-  ∃ u, ViaConversion permissions (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+  ∃ u, ViaConversion permissions (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s 0x5000) u ∧
     PushReady live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1 pk 0 25 2 0 0 u ∧
     PushItems permissions live m old (window 2) 0xc000 sig.length [signature, key] u.mem ∧

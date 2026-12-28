@@ -8,7 +8,7 @@
 namespace BtcLean.Impl.ISA.FinalityImages
 
 /-- Linked virtual address of the btcdRV64 finality helper before load bias. -/
-def btcdRV64Entry : BitVec 64 := 0x2f3a20
+def btcdRV64Entry : BitVec 64 := 0x2f9398
 
 /-- The btcdRV64 finality instruction bytes in increasing address order. -/
 def btcdRV64 : Array (BitVec 8) := #[
@@ -28,7 +28,7 @@ def btcdRV64 : Array (BitVec 8) := #[
     0x05, 0x45, 0x67, 0x80, 0x00, 0x00]
 
 /-- Linked virtual address of the btcdAMD64 finality helper before load bias. -/
-def btcdAMD64Entry : BitVec 64 := 0x7c1640
+def btcdAMD64Entry : BitVec 64 := 0x7c8b80
 
 /-- The btcdAMD64 finality instruction bytes in increasing address order. -/
 def btcdAMD64 : Array (BitVec 8) := #[

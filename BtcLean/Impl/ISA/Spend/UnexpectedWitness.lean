@@ -65,7 +65,7 @@ The two engines are nil and neither Execute continuation runs. -/
 theorem Returned.observed (run : Returned mr mx flags i count n sig pk rv x) :
     rv.pc = 0x5000 ∧ x.pc = 0x5000 ∧ rv.regs 10 = 0 ∧ x.regs 0 = 0 ∧
     rv.regs 11 = btcdRV64ErrorITabBase ∧ x.regs 3 = btcdAMD64ErrorITabBase ∧
-    ErrorAt rv.mem (rv.regs 12) 63 0x5aa906 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xad21c8 40 ∧
+    ErrorAt rv.mem (rv.regs 12) 63 0x5bc4e9 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xadfdd2 40 ∧
     ∀ runR runX : Word → Bool,
       (if rv.regs 11 = 0 then runR (rv.regs 10) else false) = false ∧
       (if x.regs 3 = 0 then runX (x.regs 0) else false) = false := by

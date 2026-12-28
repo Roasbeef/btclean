@@ -60,8 +60,8 @@ theorem word_round (frame : Owned (reads p) (writes p) 1 (u 4 + 4#64, 64))
     (chunk : Shown (reads p) 1 (u 3, 64)) (gap : Apart (u 4 + 4#64, 64) (u 3, 64))
     (size : u 1 = BitVec.ofNat 64 n) (enough : 64 ≤ n)
     (small : n < 2 ^ 63) (lt : k < 16) (stage : WordStage p m u k q heap) :
-    Leads p lib ⟨0x774c29#64, q, g, heap, fs⟩ fun t =>
-      t.pc = 0x774c29#64 ∧ t.fsBase = fs ∧ WordStage p m u (k + 1) t.regs t.mem := by
+    Leads p lib ⟨0x777c29#64, q, g, heap, fs⟩ fun t =>
+      t.pc = 0x777c29#64 ∧ t.fsBase = fs ∧ WordStage p m u (k + 1) t.regs t.mem := by
   obtain ⟨code, q13, q12, regs, changes, words⟩ := stage
   simp only [Keeps, wordRegs, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at regs
@@ -114,12 +114,12 @@ theorem leads_words (code : blockCode.Loaded (user p) m)
     (chunk : Shown (reads p) 1 (u 3, 64)) (gap : Apart (u 4 + 4#64, 64) (u 3, 64))
     (size : u 1 = BitVec.ofNat 64 n) (enough : 64 ≤ n) (small : n < 2 ^ 63)
     (count : u 12 = 0#64) (bytes : u 13 = 0#64) :
-    Leads p lib ⟨0x774c29#64, u, f, m, fs⟩ fun t => t.pc = 0x774c65#64 ∧ t.fsBase = fs ∧
+    Leads p lib ⟨0x777c29#64, u, f, m, fs⟩ fun t => t.pc = 0x777c65#64 ∧ t.fsBase = fs ∧
       Keeps wordRegs t.regs u ∧ Changes [(u 4 + 4#64, 64)] m t.mem ∧
       ∀ j < 16, (readLE t.mem (u 4 + 4#64 + BitVec.ofNat 64 (4 * j)) 4).truncate 32 =
         blockWord m (u 3) j := by
-  have rounds : ∀ k ≤ 16, Leads p lib ⟨0x774c29#64, u, f, m, fs⟩ fun t =>
-      t.pc = 0x774c29#64 ∧ t.fsBase = fs ∧ WordStage p m u k t.regs t.mem := by
+  have rounds : ∀ k ≤ 16, Leads p lib ⟨0x777c29#64, u, f, m, fs⟩ fun t =>
+      t.pc = 0x777c29#64 ∧ t.fsBase = fs ∧ WordStage p m u k t.regs t.mem := by
     intro k
     induction k with
     | zero =>

@@ -70,7 +70,7 @@ theorem asks
   rv_put code h text 96 x.ptr rfl
   rv_step text run []
   exact ⟨_, .refl, _, h, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1886328#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1944048#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call the function stores the new table in the header and loads the record again. -/
 theorem renews
@@ -98,7 +98,7 @@ theorem renews
   rw [e16]
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8191800 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8248528 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, BitVec.reduceAdd, flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -135,7 +135,7 @@ theorem appends
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  rv_row code quiet text run b free main here 8191800 x ptr size room [r11, r10, record]
+  rv_row code quiet text run b free main here 8248528 x ptr size room [r11, r10, record]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, b⟩

@@ -65,8 +65,8 @@ structure PadStage (p : Permissions) (m : Memory) (r : Nat → Word) (msg : List
 
 /-- The function clears its arrays and computes the size of the padding. -/
 theorem leads_size (prog : Program p m) (call : DigestCall p m r fs msg) :
-    Leads p lib ⟨5868288#64, r, f, m, fs⟩ fun t =>
-      t.pc = 5868485#64 ∧ t.fsBase = fs ∧ PadStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨5866688#64, r, f, m, fs⟩ fun t =>
+      t.pc = 5866885#64 ∧ t.fsBase = fs ∧ PadStage p m r msg t.regs t.mem := by
   obtain ⟨link, df, zeroLow, zeroHigh, stack, top, args, guard, room, slot, routine, digest, stream,
     total, apart, thread⟩ := call
   have code := prog.methods .sha1CheckSum
@@ -104,8 +104,8 @@ theorem leads_size (prog : Program p m) (call : DigestCall p m r fs msg) :
 /-- The end of the padding is the length. Then Write takes the padding. -/
 theorem leads_pad (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : DigestCall p m r fs msg) (stage : PadStage p m r msg u heap) :
-    Leads p lib ⟨5868485#64, u, g, heap, fs⟩ fun t =>
-      t.pc = 5868503#64 ∧ t.fsBase = fs ∧ DigestStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨5866885#64, u, g, heap, fs⟩ fun t =>
+      t.pc = 5866903#64 ∧ t.fsBase = fs ∧ DigestStage p m r msg t.regs t.mem := by
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, slot, routine, digest, stream,
     total, apart, thread⟩ := call
   obtain ⟨prog, u4, kept, df, u0, u1, u2, u3, u8, frame, ptr, changes, zero, mark⟩ := stage
@@ -163,7 +163,7 @@ message any more. -/
 theorem leads_digest (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : DigestCall p m r fs msg) :
-    Leads p lib ⟨5868288#64, r, f, m, fs⟩ (Returned savedGo ⟨5868288#64, r, f, m, fs⟩
+    Leads p lib ⟨5866688#64, r, f, m, fs⟩ (Returned savedGo ⟨5866688#64, r, f, m, fs⟩
       [(r 0, 104), (r 4 - 408#64, 408), (r 4 + 8#64, 32)] fun _ out =>
         slice out (r 4 + 8#64) 20 = Sha1.sha1 msg) := by
   refine (leads_size prog call).bind fun ⟨_, u, g, h, _⟩ ⟨at_, base, one⟩ => ?_

@@ -67,7 +67,7 @@ theorem PushResult.condition
       Spend.pushTruth tokens = Script.castToBool token.data ∧
       PushItem p t.mem main (r 0) bytes.length (bytes.length - token.byteSize)
         (r 1).toNat (tokens.length - 1) token ∧
-      ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 (invoke s ra) u ∧
+      ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 (invoke s ra) u ∧
       PushCondition live m old fs vm main (r 5) ra (r 14)
         (sliceBase (r 0) (bytes.length - token.byteSize) (r 1).toNat token.opcode)
         (word token.data.length)

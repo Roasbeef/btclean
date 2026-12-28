@@ -23,9 +23,9 @@ open Go Wide
 
 /-- The functions that the slice calls in the runtime. -/
 private noncomputable def sliceServe (pc : Word) : State → State :=
-  if pc = 0x1d610#64 then assignKey 36
-  else if pc = 0x7a688#64 then smallMap
-  else if pc = 0x7a708#64 then mapDelete
+  if pc = 0x1d8c8#64 then assignKey 36
+  else if pc = 0x7a970#64 then smallMap
+  else if pc = 0x7a9f0#64 then mapDelete
   else access_ 36
 
 private theorem slice_maps : CoinMapLibrary (program sliceServe) coinMaps :=

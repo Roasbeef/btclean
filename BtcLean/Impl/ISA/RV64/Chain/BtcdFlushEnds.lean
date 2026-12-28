@@ -44,7 +44,7 @@ abbrev FlushEnds (G : Program) (V : IndexView) (S : Given) (u : Nat → Word) (s
 set_option maxRecDepth 65536 in
 /-- The set is empty. -/
 theorem leads_flushEmpty (lib : IndexLibrary G V) (st : FlushState G V S u start hs d ∅ e r m) :
-    FlushEnds G V S u start hs ∅ 0x2db892#64 r m := by
+    FlushEnds G V S u start hs ∅ 0x2ddd1a#64 r m := by
   obtain ⟨now, pool, marks, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
     link, frame, spill, lock, dirty, away, away'⟩ := st
   unfold FlushEnds
@@ -62,7 +62,7 @@ set_option maxRecDepth 65536 in
 /-- No node of the set has its block data. -/
 theorem leads_flushNone (rt : Runtime G) (lib : IndexLibrary G V)
     (st : FlushState G V S u start hs d K e r m) (cheap : G.fee ≤ e) :
-    FlushEnds G V S u start hs K 0x2db956#64 r m := by
+    FlushEnds G V S u start hs K 0x2dddde#64 r m := by
   obtain ⟨now, pool, -, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
     link, frame, spill, lock, dirty, away, away'⟩ := st
   unfold FlushEnds
@@ -75,7 +75,7 @@ theorem leads_flushNone (rt : Runtime G) (lib : IndexLibrary G V)
   case refine_8 =>
     go_next q heap ⟨hs', pool, fresh, marks⟩
     go_run
-    go_meet_keep pool 0x2db97e [10, 5 ↦ u 10] with v heap
+    go_meet_keep pool 0x2dde06 [10, 5 ↦ u 10] with v heap
     replace marks := lib.marks_same marks bytes
     clear bytes
     go_run
@@ -94,7 +94,7 @@ set_option maxRecDepth 65536 in
 theorem leads_flushSaved (rt : Runtime G) (lib : IndexLibrary G V)
     (st : FlushState G V S u start hs d K e r m) (cheap : G.fee ≤ e)
     (none : readLE m (u 2 + 18446744073709551496#64) 8 = 0#64) :
-    FlushEnds G V S u start hs K 0x2db916#64 r m := by
+    FlushEnds G V S u start hs K 0x2ddd9e#64 r m := by
   obtain ⟨now, pool, -, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
     link, frame, spill, lock, dirty, away, away'⟩ := st
   unfold FlushEnds
@@ -107,7 +107,7 @@ theorem leads_flushSaved (rt : Runtime G) (lib : IndexLibrary G V)
   case refine_8 =>
     go_next q heap ⟨hs', pool, fresh, marks⟩
     go_run
-    go_meet_keep pool 0x2db93e [10, 5 ↦ u 10] with v heap
+    go_meet_keep pool 0x2dddc6 [10, 5 ↦ u 10] with v heap
     replace marks := lib.marks_same marks bytes
     clear bytes
     go_run
@@ -128,7 +128,7 @@ theorem leads_flushFailed (lib : IndexLibrary G V)
     (st : FlushState G V S u start hs d K e r m)
     (some : readLE m (u 2 + 18446744073709551496#64) 8 ≠ 0#64) (fails : V.fails)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
-    FlushEnds G V S u start hs K 0x2db942#64 r m := by
+    FlushEnds G V S u start hs K 0x2dddca#64 r m := by
   obtain ⟨now, pool, marks, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
     link, frame, spill, lock, dirty, away, away'⟩ := st
   unfold FlushEnds

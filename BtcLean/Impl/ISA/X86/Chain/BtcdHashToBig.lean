@@ -34,8 +34,8 @@ theorem leads_hashToBig (rt : Runtime G) (big : BigLibrary G)
       (Returned G ⟨btcdAMD64HashToBigBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (2 * G.fee)
         fun q heap => NewBig G m heap (q 0) (number m (r 0) 32)) := by
   have flag := rt.flag
-  have own : Within S.I (0xa32580#64, 48) := type.own
-  have size : readLE S.start 0xa32580#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0xa3f640#64, 48) := type.own
+  have size : readLE S.start 0xa3f640#64 8 = 32#64 := type.read 0 8 32 (by decide)
   xgo_start 96
   xgo_run
   refine leads_have (fun heap => reversed heap (r 4 + 18446744073709551568#64) 32 =
@@ -49,7 +49,7 @@ theorem leads_hashToBig (rt : Runtime G) (big : BigLibrary G)
     number m (r 0) 32) ((Same.reversed (by region)).trans value) fun value => ?_
   xgo_call big.setBytes _ _ _ _ _ 32 with u heap ⟨len, cap, few, size, room, more, slice, limbs⟩
   xgo_run
-  xgo_meet 0x7a0784 [0, 2] with v heap
+  xgo_meet 0x7a37a4 [0, 2] with v heap
   xgo_run
   xgo_return
   refine ⟨u 0, len, cap, made _ (.tail _ (.head _)), made _ (.head _), by region, by region,

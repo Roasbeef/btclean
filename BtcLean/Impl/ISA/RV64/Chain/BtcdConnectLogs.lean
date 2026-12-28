@@ -35,7 +35,7 @@ set_option maxRecDepth 65536 in
 of the last common block. -/
 theorem leads_connectFork (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ConnectPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, sideRanges sp, 5 * G.fee, m⟩ sp depth (sideRanges sp)
       ((sp, 288) :: (sp + 296#64, 24) :: sideRanges sp) [] (5 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288))
@@ -43,19 +43,19 @@ theorem leads_connectFork (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l)) (chain' : ChainAt G S c (y :: l'))
     (node : readLE m (sp + 304#64) 8 = a) (fork : readLE m (sp + 208#64) 8 = c)
     (place : readLE m (sp + 200#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x2deca0#64, q, m⟩
-      (Reached G 0x2dee74#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e13e8#64, q, m⟩
+      (Reached G 0x2e15bc#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aad40#64, 48) := logs.three.own
-  have size : readLE S.start 0x4aad40#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb520#64, 48) := logs.three.own
+  have size : readLE S.start 0x4bb520#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -71,15 +71,15 @@ theorem leads_connectFork (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2decea [6, 10] with q₃ heap
+  go_meet 0x2e1432 [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2ded22 [6, 10] with q₅ heap
+  go_meet 0x2e146a [6, 10] with q₅ heap
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   go_run
-  go_meet 0x2ded5e [13, 10] with q₇ heap
+  go_meet 0x2ee537 [13, 10] with q₇ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4), (q₆ 10, 32)] 3 with v heap ⟨⟩
@@ -99,7 +99,7 @@ set_option maxRecDepth 65536 in
 /-- The line for a block that makes a side chain longer. -/
 theorem leads_connectSide (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ConnectPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, sideRanges sp, 5 * G.fee, m⟩ sp depth (sideRanges sp)
       ((sp, 288) :: (sp + 296#64, 24) :: sideRanges sp) [] (5 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288))
@@ -107,19 +107,19 @@ theorem leads_connectSide (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l)) (chain' : ChainAt G S c (y :: l'))
     (node : readLE m (sp + 304#64) 8 = a) (fork : readLE m (sp + 208#64) 8 = c)
     (place : readLE m (sp + 200#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x2ded8c#64, q, m⟩
-      (Reached G 0x2dee74#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e14d4#64, q, m⟩
+      (Reached G 0x2e15bc#64 sp m (sideRanges sp) (5 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aad40#64, 48) := logs.three.own
-  have size : readLE S.start 0x4aad40#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb520#64, 48) := logs.three.own
+  have size : readLE S.start 0x4bb520#64 8 = 48#64 := logs.three.read 0 8 48 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -135,15 +135,15 @@ theorem leads_connectSide (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2dedd6 [6, 10] with q₃ heap
+  go_meet 0x2e151e [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2dee0e [6, 10] with q₅ heap
+  go_meet 0x2e1556 [6, 10] with q₅ heap
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   go_run
-  go_meet 0x2dee4a [13, 10] with q₇ heap
+  go_meet 0x2e1592 [13, 10] with q₇ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4), (q₆ 10, 32)] 3 with v heap ⟨⟩

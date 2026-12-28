@@ -36,7 +36,7 @@ variable {prior tokens : List Script.Token}
 
 /-- The error code and string header are local to Step's frame. -/
 def depthStores (m : Memory) (sp : Word) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 224) 16) (sp + 232) 0x5a8a0e) (sp + 240) 38
+  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 224) 16) (sp + 232) 0x5ba5f2) (sp + 240) 38
 
 /-- Each saved word outside the frame survives the three writes. -/
 theorem depthStores_framed (m : Memory) (sp : Word) :
@@ -48,7 +48,7 @@ theorem depthStores_framed (m : Memory) (sp : Word) :
 to code 16 with the linked message address and size. -/
 theorem depthStores_fields (m : Memory) (sp : Word) :
     readLE (depthStores m sp) sp 8 = readLE m sp 8 ∧
-    Spend.ErrorAt (depthStores m sp) (sp + 224) 16 0x5a8a0e 38 := by
+    Spend.ErrorAt (depthStores m sp) (sp + 224) 16 0x5ba5f2 38 := by
   constructor
   · have same : readLE (depthStores m sp) (sp + 0) 8 = readLE m (sp + 0) 8 := by
       simp (disch := decide) only [depthStores, DisjointRead.read_field]
@@ -93,7 +93,7 @@ theorem stackExcess (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m
   rv_block first
   simp only [top, store64]
   refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
-  have second := first.afterStore 8 0x5a8a0e (gap.storeField 232 8 (by decide))
+  have second := first.afterStore 8 0x5ba5f2 (gap.storeField 232 8 (by decide))
   rv_block second
   simp only [top, store64]
   refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩

@@ -37,7 +37,7 @@ def SplitPushCalls (p : Permissions) (live : Word → Prop) (respond : State →
     (m : Memory) (old vm pair main ra g : Word) (start : State) : Prop :=
   ∃ during, DropLive live during old vm main ∧ Span during pair 48 ∧
     Runtime p respond during start ∧
-    ∀ u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u →
+    ∀ u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start u →
       u.pc = btcdRV64EngineStepBase → readLE u.mem (vm + 152) 8 = 1 →
       readLE u.mem (vm + 296) 8 = 1 →
       PushSequenceCalls p live respond m old vm main ra g u 2
@@ -47,7 +47,7 @@ locking Step with one existing item, the second conversion, and
 the final checked return with depth one. -/
 def SplitPushReturn (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (m : Memory) (old vm ra g : Word) (start : State) (verdict : Bool) : Prop :=
-  ∃ during u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u ∧
+  ∃ during u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start u ∧
     u.pc = btcdRV64EngineStepBase ∧ readLE u.mem (vm + 152) 8 = 1 ∧
     readLE u.mem (vm + 296) 8 = 1 ∧
     PushSequenceReturn p live respond m old vm ra g u 2 verdict

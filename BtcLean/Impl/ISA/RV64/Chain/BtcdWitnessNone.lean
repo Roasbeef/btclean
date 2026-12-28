@@ -25,17 +25,17 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory}
 
 set_option maxRecDepth 65536 in
 /-- The loop over the inputs of one transaction. The function goes on at
-`0x2e99a6` when an input has witness items and otherwise at `0x2e995c`. -/
+`0x2ed436` when an input has witness items and otherwise at `0x2ed3ec`. -/
 theorem leads_witnessInputs {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdWitnessRV64.image m) (still : Still S.I S.start m)
     {xs : List SegwitInput} (rows : Pointers G S (InputAt G S) (r 8) xs) {k n : Nat}
     (index : r 9 = BitVec.ofNat 64 k) (count : k + xs.length = n) (small : n < 2 ^ 63)
     (len : r 7 = BitVec.ofNat 64 n)
     (bad : ¬(∀ x ∈ xs, x.witness.val = []) → ∀ q, q 2 = r 2 → q 27 = r 27 →
-      Leads G.p G.lib ⟨0x2e99a6#64, q, m⟩ post)
+      Leads G.p G.lib ⟨0x2ed436#64, q, m⟩ post)
     (good : (∀ x ∈ xs, x.witness.val = []) → ∀ q, q 2 = r 2 → q 27 = r 27 → q 5 = r 5 →
-      q 6 = r 6 → q 11 = r 11 → Leads G.p G.lib ⟨0x2e995c#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2e9988#64, r, m⟩ post := by
+      q 6 = r 6 → q 11 = r 11 → Leads G.p G.lib ⟨0x2ed3ec#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2ed418#64, r, m⟩ post := by
   induction xs generalizing r k with
   | nil =>
     go_run 812
@@ -71,18 +71,18 @@ theorem leads_witnessInputs {post : Btcd.RiscV.State → Prop}
       rfl
 
 set_option maxRecDepth 65536 in
-/-- The loop over the transactions. The function goes on at `0x2e99a6` when a
-transaction has witness data and otherwise at `0x2e999a`. -/
+/-- The loop over the transactions. The function goes on at `0x2ed436` when a
+transaction has witness data and otherwise at `0x2ed42a`. -/
 theorem leads_witnessNone {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdWitnessRV64.image m) (still : Still S.I S.start m)
     {txs : List Tx} (rows : Pointers G S (BoxAt G S) (r 10) txs) {k n : Nat}
     (index : r 5 = BitVec.ofNat 64 k) (count : k + txs.length = n) (small : n < 2 ^ 63)
     (len : r 11 = BitVec.ofNat 64 n)
     (bad : ¬(∀ tx ∈ txs, tx.isSegWit = false) → ∀ q, q 2 = r 2 → q 27 = r 27 →
-      Leads G.p G.lib ⟨0x2e99a6#64, q, m⟩ post)
+      Leads G.p G.lib ⟨0x2ed436#64, q, m⟩ post)
     (good : (∀ tx ∈ txs, tx.isSegWit = false) → ∀ q, q 2 = r 2 → q 27 = r 27 →
-      Leads G.p G.lib ⟨0x2e999a#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2e9962#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2ed42a#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2ed3f2#64, r, m⟩ post := by
   induction txs generalizing r k with
   | nil =>
     go_run 874

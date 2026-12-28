@@ -40,7 +40,7 @@ def AtHead (p : Permissions) (P : Places) (m : Memory) (i : Nat) (v : State) : P
 /-- The state after the last block. -/
 structure AtEnd (p : Permissions) (P : Places) (m : Memory) (v : State) : Prop where
   /-- Control has reached the epilogue. -/
-  pc : v.pc = 0x3f6b42
+  pc : v.pc = 0x4002ea
   /-- The stack pointer. -/
   low : v.regs 2 = P.low
   /-- The goroutine. -/

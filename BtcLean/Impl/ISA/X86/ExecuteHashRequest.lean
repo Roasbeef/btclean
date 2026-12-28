@@ -29,7 +29,7 @@ def hashOutput (m : Memory) (sp bp vm ptr len cap : Word) (d : Nat) : Memory :=
   hashRequest (nippedWith (hashStores m sp bp vm) sp vm (sp + 392) d) sp ptr len cap
 
 /-- The linked handler calls newobject with the type pointer at
-0x9cfc40 after saving the slice actually popped from the main stack. -/
+0x9dc440 after saving the slice actually popped from the main stack. -/
 structure HashBeforeNew (p : Permissions) (sp vm ptr len cap : Word) (d : Nat)
     (s out : State) : Prop where
   /-- The checked path includes nipN's return to the same handler. -/
@@ -49,7 +49,7 @@ structure HashBeforeNew (p : Permissions) (sp vm ptr len cap : Word) (d : Nat)
   /-- The high half of XMM15 is unchanged. -/
   hi : out.regs 47 = s.regs 47
   /-- The first argument is the RIP-relative descriptor address. -/
-  arg : out.regs 0 = 0x9cfc40
+  arg : out.regs 0 = 0x9dc440
   /-- The saved words agree with the slice returned by nipN. -/
   memory : out.mem = hashOutput s.mem sp (s.regs 5) vm ptr len cap d
 

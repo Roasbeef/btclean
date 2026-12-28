@@ -49,11 +49,11 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   unfold txFrame txRanges txDepth at now
   have own₂ := site.args.spill
   go_rest 480
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have small : Within S.I (0x5e53e0#64, 2048) := tables.small.constant.own
-  have small' : Shown G.p.readable 8 (0x5e53e0#64, 2048) := tables.small.shown
+  have small : Within S.I (0x5f76a0#64, 2048) := tables.small.constant.own
+  have small' : Shown G.p.readable 8 (0x5f76a0#64, 2048) := tables.small.shown
   have barrier := rt.flag
   go_hold small
   have hold := own.pool.input small
@@ -70,12 +70,12 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   go_run 30
   obtain ⟨c, eq, few⟩ : ∃ c, b <<< 3 = BitVec.ofNat 64 c ∧ c < 2041 :=
     ⟨8 * b.toNat, by bv_omega, by omega⟩
-  rw [eq, BitVec.add_comm _ 0x5e53e0#64]
+  rw [eq, BitVec.add_comm _ 0x5f76a0#64]
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
   replace own := own.keep (hold.less (by region)) same (by region)
   have live := hold.live
-  go_keep hold site.lib.lib.sprintfFlag _ _ _ (0x5e53e0#64 + BitVec.ofNat 64 c)
+  go_keep hold site.lib.lib.sprintfFlag _ _ _ (0x5f76a0#64 + BitVec.ofNat 64 c)
     with q heap₂ ⟨short, text, _⟩
   · rv_fact
   · rw [Symbolic.read_eight]
@@ -90,7 +90,7 @@ theorem txError_flag (site : TxSite G S pool r start ws old)
   replace own := own.keep (hold.less (by region)) bytes (by region)
   replace hold := hold.cons new live
   go_run
-  go_meet_keep hold 0x2ac03a [10 ↦ v 10] with w heap₄
+  go_meet_keep hold 0x2ae40a [10 ↦ v 10] with w heap₄
   replace own := own.keep (hold.less (by region)) bytes (by region)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_
@@ -131,8 +131,8 @@ theorem leads_txFlag (site : TxSite G S pool r start ws old) {n : UInt64}
   have own₄ := site.args.self
   have own₅ := site.args.buf
   go_rest 480
-  have type : Within S.I (0x4acb00#64, 48) := tables.flag.own
-  have size : readLE S.start 0x4acb00#64 8 = 1#64 := tables.flag.read 0 8 1 (by decide)
+  have type : Within S.I (0x4bd2e0#64, 48) := tables.flag.own
+  have size : readLE S.start 0x4bd2e0#64 8 = 1#64 := tables.flag.read 0 8 1 (by decide)
   have hold := own.pool
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same => ?_

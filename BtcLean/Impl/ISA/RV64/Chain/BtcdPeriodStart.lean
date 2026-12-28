@@ -49,12 +49,12 @@ theorem leads_periodStart (libs : PeriodLibs G S V W t o g g') (code : VoteCode 
   have lock := site.lock
   have shown₁ := ask.shown
   have table' := libs.steps.libs.votes.checker
-  have slots : Shown G.p.readable 8 (0x5dd370#64, 88) := table'.shown
-  have slots' : Within S.I (0x5dd370#64, 88) := table'.constant.own
-  have forced : readLE S.start 0x5dd398#64 8 = 0x2f82a8#64 :=
-    table'.constant.read 40 8 0x2f82a8 (by decide)
-  have asked : readLE S.start 0x5dd3b8#64 8 = 0x2f83d0#64 :=
-    table'.constant.read 72 8 0x2f83d0 (by decide)
+  have slots : Shown G.p.readable 8 (0x5ef650#64, 88) := table'.shown
+  have slots' : Within S.I (0x5ef650#64, 88) := table'.constant.own
+  have forced : readLE S.start 0x5ef678#64 8 = 0x2fdcd8#64 :=
+    table'.constant.read 40 8 0x2fdcd8 (by decide)
+  have asked : readLE S.start 0x5ef698#64 8 = 0x2fde00#64 :=
+    table'.constant.read 72 8 0x2fde00 (by decide)
   have pool := ready.pool able (fun s mem => apart s mem) (n := 200) (by omega) rfl
   have ready' := ready.known
   clear ready able apart

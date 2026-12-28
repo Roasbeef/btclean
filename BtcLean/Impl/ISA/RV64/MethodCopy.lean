@@ -117,7 +117,7 @@ theorem ask (h : Kept p H layout sp g depth I start first [] 0 s.mem)
     rv_step text run [r14, stack]
     rv_put code h text 48 (word k) rfl
     rv_step text run [r10, r14, type, width (needs.type.now h.frame)]
-    have flag : here + 10621544#64 = btcdRV64Barrier := by decide
+    have flag : here + 10686880#64 = btcdRV64Barrier := by decide
     rw [flag, needs.quiet.byte h.frame, ite_eq_left (by decide)]
     refine ⟨⟨by decide, by simpa using needs.type.1.field 0 8 (by decide)⟩, ⟨Nat.mod_one _, by
       simpa using (needs.quiet.1.mono fun _ r => r.1).field 0 1 (by decide)⟩, ?_⟩

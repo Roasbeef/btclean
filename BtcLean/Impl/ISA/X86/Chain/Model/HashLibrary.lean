@@ -39,12 +39,12 @@ code. All closures that are not listed write the block header that they know. -/
 noncomputable def messageAt (m : Memory) (c : Word) : List UInt8 :=
   let code := readLE m c 8
   let p := readLE m (c + 8#64) 8
-  if code = 0x7b4dc0#64 then bytesAt m p 64
-  else if code = 0x77ac20#64 then bytesAt m p (readLE m (c + 16#64) 8).toNat
-  else if code = 0x771920#64 then Codec.encode (txAt m p).body
-  else if code = 0x77abc0#64 then
+  if code = 0x7b9b20#64 then bytesAt m p 64
+  else if code = 0x77dc80#64 then bytesAt m p (readLE m (c + 16#64) 8).toNat
+  else if code = 0x7748c0#64 then Codec.encode (txAt m p).body
+  else if code = 0x77dc20#64 then
     bytesAt m (readLE m (p + 40#64) 8) (readLE m (p + 48#64) 8).toNat
-  else if code = 0x7718c0#64 then Codec.encode (txAt m p)
+  else if code = 0x774860#64 then Codec.encode (txAt m p)
   else Codec.encode (headerAt m p)
 
 /-- `DoubleHashRaw` writes the hash of the message of the closure at RAX. -/
@@ -117,7 +117,7 @@ theorem leads_putHash (at_ : serve pc = putHash message)
     ((Sha256.sha256d_length bytes).trans_lt (by decide)) (congrArg Sha256.sha256d eq)
 
 /-- The simple library meets the contracts of the hash functions. -/
-theorem hashLibrary (at_ : serve 0x751020#64 = doubleHash) :
+theorem hashLibrary (at_ : serve 0x753d60#64 = doubleHash) :
     HashLibrary (program serve) where
   headerHash S r f m fs h ready _ code head := by
     refine leads_putHash at_ ready (by decide) ?_

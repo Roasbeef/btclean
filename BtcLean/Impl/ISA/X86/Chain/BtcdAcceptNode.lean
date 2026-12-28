@@ -54,8 +54,8 @@ theorem leads_acceptNode (rt : Runtime G) (lib : IndexLibrary G V) (types : Btcd
       Refused G m (some 41) q heap → out q heap)
     (known : ∀ q heap, T h.hash ≠ [] → statusOf S f h.hash &&& 12#64 = 0#64 → T h.hash <:+ T H →
       NodePassed q → out q heap) :
-    Leads G.p G.lib ⟨0x7a1734#64, q, g, heap, fs⟩
-      (AcceptPhase G S u g₀ m fs i v p cost e out 0x7a17d9#64
+    Leads G.p G.lib ⟨0x7a4754#64, q, g, heap, fs⟩
+      (AcceptPhase G S u g₀ m fs i v p cost e out 0x7a47f9#64
         fun a heap => a = f (hashKey h.hash) ∧
           (T h.hash ≠ [] → statusOf S f h.hash &&& 12#64 = 0#64 ∧ ¬T h.hash <:+ T H) ∧
           readLE heap (u 0 + 240#64) 8 = w₁ ∧ readLE heap (u 0 + 248#64) 8 = w₂) := by

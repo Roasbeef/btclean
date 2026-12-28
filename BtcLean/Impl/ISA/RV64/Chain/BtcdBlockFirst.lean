@@ -34,8 +34,8 @@ theorem single_slot {xs : List SegwitInput} (small : xs.length < 2 ^ 63) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- The function goes on at `0x2f4c0c` if the first transaction is a coinbase and
-otherwise at `0x2f4aa8`. -/
+/-- The function goes on at `0x2fa584` if the first transaction is a coinbase and
+otherwise at `0x2fa420`. -/
 theorem leads_sanityFirst {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary G)
     (gl : Globals G S) (room : SanityRoom G c) {tx : Tx} {rest : List Tx}
     (txs : c.txs = tx :: rest) (items : Pointers G S (BoxAt G S) a c.txs)
@@ -46,10 +46,10 @@ theorem leads_sanityFirst {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
       readLE heap (c.sp + 136#64) 8 = BitVec.ofNat 64 rest.length → q 10 = a →
       q 11 = BitVec.ofNat 64 c.txs.length → q 6 = BitVec.ofNat 64 rest.length →
       (rest ≠ [] → q 5 = a + 8#64) → q 7 = BitVec.ofNat 64 0 →
-      Leads G.p G.lib ⟨0x2f4c0c#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2fa584#64, q, heap⟩ post)
     (no : ¬tx.Coinbase → ∀ q heap, SanityState G S c more e q heap →
-      Leads G.p G.lib ⟨0x2f4aa8#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4a18#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2fa420#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa390#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
     self, msg⟩ := st
   have frame := room.frame

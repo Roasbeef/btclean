@@ -49,7 +49,7 @@ structure RejectLive (live protect : Word → Prop) (old vm : Word) : Prop where
 and the three caller links are available for the checked returns. -/
 def FalseCopy (live : Word → Prop) (m : Memory) (old vm ra g : Word) (s : State) : Prop :=
   s.pc = btcdRV64CheckErrorConditionBase + 340 ∧ s.regs 2 = base old + 208 ∧ s.regs 27 = g ∧
-  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 10 0x5ae763 44 ∧
+  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 10 0x5c03ef 44 ∧
   ErrorLinks s.mem (base old) ra ∧ readLE s.mem (vm + 296) 8 = 0 ∧
   Preserved live old 296 m s.mem
 
@@ -76,7 +76,7 @@ theorem PoppedFalse.boxSaved {prior : Memory} (obs : PoppedFalse prior (base old
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
-      10 0x5ae763 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
+      10 0x5c03ef 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, top, thread, no, nil, _, mem⟩ := obs
   dsimp only at addr top thread no nil mem
@@ -101,7 +101,7 @@ theorem PoppedFalse.boxSaved {prior : Memory} (obs : PoppedFalse prior (base old
   have arg : Span p.readable (call.regs 11) 24 := by
     rw [src, BitVec.add_assoc]
     exact read.field 232 24 (by decide)
-  have fields : Spend.ErrorAt call.mem (call.regs 11) 10 0x5ae763 44 := by
+  have fields : Spend.ErrorAt call.mem (call.regs 11) 10 0x5c03ef 44 := by
     rw [same, src]
     exact (falseStores_fields _ _).2
   obtain ⟨u, run, dest, back, g, keep, nonzero, copy⟩ :=
@@ -127,7 +127,7 @@ theorem Observed.box (obs : Observed live m old vm main ra (r 27) t)
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
-      10 0x5ae763 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
+      10 0x5c03ef 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
   obtain ⟨_, ⟨calls, _, _, _, kept⟩, popped⟩ := obs
   exact popped.boxSaved calls kept h env checks drop ctx free clear regions runtime
 

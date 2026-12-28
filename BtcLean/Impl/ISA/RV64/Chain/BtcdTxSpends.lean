@@ -38,8 +38,8 @@ theorem spendKeys_concat {o : OutPoint} {l : List OutPoint} :
 
 set_option maxRecDepth 65536 in
 /-- The loop over the inputs. The map has the keys of the inputs in `done`. The
-rest of the function goes on at `0x2f4054` when two inputs spend the same output
-and otherwise at `0x2f4090`. -/
+rest of the function goes on at `0x2f99cc` when two inputs spend the same output
+and otherwise at `0x2f9a08`. -/
 theorem leads_txSpends {post : Btcd.RiscV.State → Prop} {A : Activation} {sp tx self back : Word}
     {e N : Nat} (sets : SetLibrary G V)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 584))
@@ -47,7 +47,7 @@ theorem leads_txSpends {post : Btcd.RiscV.State → Prop} {A : Activation} {sp t
     {hs : List (Word × Nat)} {c : Nat}
     (st : TxState G S A sp tx self back (e + (V.total N - c)) r m)
     (pool : Pool G S A sp [(sp, 584), (sp + 592#64, 8)] hs m)
-    (map : V.holds 0x4d8800#64 m (sp + 408#64) ([(sp + 408#64, 48), (sp + 64#64, 328)] ++ hs)
+    (map : V.holds 0x4e91c0#64 m (sp + 408#64) ([(sp + 408#64, 48), (sp + 64#64, 328)] ++ hs)
       (done.map spendKey).toFinset c)
     (count : done.length + xs.length = n)
     (at5 : r 5 = tx)
@@ -56,10 +56,10 @@ theorem leads_txSpends {post : Btcd.RiscV.State → Prop} {A : Activation} {sp t
     (size : readLE m (sp + 56#64) 8 = BitVec.ofNat 64 n)
     (unique : done.Nodup)
     (bad : ¬(done ++ xs.map fun s => s.input.prevout).Nodup → ∀ q heap,
-      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f4054#64, q, heap⟩ post)
+      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f99cc#64, q, heap⟩ post)
     (good : (done ++ xs.map fun s => s.input.prevout).Nodup → ∀ q heap, q 5 = tx →
-      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f4090#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f402a#64, r, m⟩ post := by
+      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f9a08#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f99a2#64, r, m⟩ post := by
   induction xs generalizing r m done hs c with
   | nil =>
     obtain ⟨now, jumps, code, top, thread, link, own, arg⟩ := st

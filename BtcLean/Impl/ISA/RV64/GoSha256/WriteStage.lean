@@ -47,7 +47,7 @@ structure WriteStage (p : Permissions) (m : Memory) (r : Nat → Word) (n : Nat)
 
 /-- The state after the return. -/
 abbrev Wrote (m : Memory) (r : Nat → Word) (n : Nat) (msg : List UInt8) : State → Prop :=
-  GoReturned ⟨4139960#64, r, m⟩ (writes r) fun q heap =>
+  GoReturned ⟨4178784#64, r, m⟩ (writes r) fun q heap =>
     q 10 = BitVec.ofNat 64 n ∧ q 11 = 0 ∧ q 12 = 0 ∧
       ShaStream.At heap (r 10) (msg ++ slice m (r 11) n)
 
@@ -66,7 +66,7 @@ set_option maxRecDepth 65536
 /-- The end of the function. -/
 theorem closing (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg n u heap)
     (u8 : u 8 = BitVec.ofNat 64 n) :
-    Leads p lib ⟨4140236#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨4179060#64, u, heap⟩ (Wrote m r n msg) := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
     apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, changes, held, used, sum, variant⟩ := stage
@@ -86,7 +86,7 @@ theorem keeping (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     (u11 : k < n → u 11 = r 11 + BitVec.ofNat 64 k) (u12 : u 12 = BitVec.ofNat 64 (n - k))
     (u6 : u 6 = 64#64) (le : k ≤ n) (few : n - k < 64)
     (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨4140200#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨4179024#64, u, heap⟩ (Wrote m r n msg) := by
   have fin {u heap} := closing (lib := lib) (u := u) (heap := heap) call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
     apart, spare⟩ := call

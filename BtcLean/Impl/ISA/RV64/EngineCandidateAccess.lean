@@ -32,9 +32,9 @@ private theorem opcode (op : UInt8) :
     DataAccess permissions.readable (record btcdRV64OpcodesBase op) 1 := by
   have bound := op.toNat_lt
   have low : op.toBitVec.toNat = op.toNat := rfl
-  have atRecord : (record btcdRV64OpcodesBase op).toNat = 0xa74aa0 + op.toNat * 32 := by
+  have atRecord : (record btcdRV64OpcodesBase op).toNat = 0xa84c60 + op.toNat * 32 := by
     simp only [record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_setWidth, low]
-    change (0xa74aa0 + (op.toNat % 2 ^ 64 * 32) % 2 ^ 64) % 2 ^ 64 = _
+    change (0xa84c60 + (op.toNat % 2 ^ 64 * 32) % 2 ^ 64) % 2 ^ 64 = _
     omega
   refine ⟨Nat.mod_one _, readable ?_⟩
   rw [atRecord]

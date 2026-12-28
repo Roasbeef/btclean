@@ -37,7 +37,7 @@ structure SingleStage (p : Permissions) (m : Memory) (r : Nat → Word) (u : Nat
 
 /-- The function clears the bytes of the result. -/
 theorem leads_blank (prog : Program p m) (call : SingleCall p m r n c) :
-    Leads p lib ⟨2883192#64, r, m⟩ fun t => t.pc = 2883320#64 ∧
+    Leads p lib ⟨2892456#64, r, m⟩ fun t => t.pc = 2892584#64 ∧
       (t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
@@ -53,7 +53,7 @@ theorem leads_blank (prog : Program p m) (call : SingleCall p m r n c) :
 /-- The function makes a new digest. -/
 theorem leads_fresh (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (regs : u 10 = r 10 ∧ u 11 = r 11 ∧ u 12 = r 12) :
-    Leads p lib ⟨2883320#64, u, heap⟩ fun t => t.pc = 2883434#64 ∧
+    Leads p lib ⟨2892584#64, u, heap⟩ fun t => t.pc = 2892698#64 ∧
       (t.regs 5 = r 2 - 104#64 ∧ t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem ∧
           GoShortDigest.Stream .ripemd160 t.mem (r 2 - 104#64) [] := by
@@ -77,8 +77,8 @@ theorem leads_taken (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (empty : GoShortDigest.Stream .ripemd160 heap (r 2 - 104#64) [])
     (regs : u 5 = r 2 - 104#64 ∧ u 10 = r 10 ∧ u 11 = r 11 ∧ u 12 = r 12) :
-    Leads p lib ⟨2883434#64, u, heap⟩ fun t =>
-      t.pc = 2883446#64 ∧ SingleStage p m r t.regs t.mem ∧
+    Leads p lib ⟨2892698#64, u, heap⟩ fun t =>
+      t.pc = 2892710#64 ∧ SingleStage p m r t.regs t.mem ∧
         GoShortDigest.Stream .ripemd160 t.mem (r 2 - 104#64) (slice m (r 10) n) := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
@@ -105,8 +105,8 @@ theorem leads_local (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (held : GoShortDigest.Stream .ripemd160 heap (r 2 - 104#64) msg)
     (total : msg.length + 72 < 2 ^ 63) :
-    Leads p lib ⟨2883446#64, u, heap⟩ fun t =>
-      t.pc = 2883538#64 ∧ SingleStage p m r t.regs t.mem ∧
+    Leads p lib ⟨2892710#64, u, heap⟩ fun t =>
+      t.pc = 2892802#64 ∧ SingleStage p m r t.regs t.mem ∧
         slice t.mem (r 2 - 124#64) 20 = Ripemd160.ripemd160 msg := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
@@ -135,7 +135,7 @@ theorem leads_local (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
 /-- The hash goes to the frame of the caller. -/
 theorem leads_placed (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (bytes : slice heap (r 2 - 124#64) 20 = Ripemd160.ripemd160 msg) :
-    Leads p lib ⟨2883538#64, u, heap⟩ (GoReturned ⟨2883192#64, r, m⟩
+    Leads p lib ⟨2892802#64, u, heap⟩ (GoReturned ⟨2892456#64, r, m⟩
       [(r 2 - 600#64, 600), (r 2 + 8#64, 32)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Ripemd160.ripemd160 msg) := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
@@ -151,7 +151,7 @@ theorem leads_placed (call : SingleCall p m r n c) (stage : SingleStage p m r u 
 /-- Ripemd160 returns the hash of the message. -/
 theorem leads_single (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SingleCall p m r n c) : Leads p lib ⟨2883192#64, r, m⟩ (GoReturned ⟨2883192#64, r, m⟩
+    (call : SingleCall p m r n c) : Leads p lib ⟨2892456#64, r, m⟩ (GoReturned ⟨2892456#64, r, m⟩
       [(r 2 - 600#64, 600), (r 2 + 8#64, 32)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Ripemd160.ripemd160 (slice m (r 10) n)) := by
   refine (leads_blank prog call).bind fun ⟨_, u, h⟩ ⟨at_, regs, one⟩ => ?_

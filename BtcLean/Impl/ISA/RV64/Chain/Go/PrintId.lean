@@ -38,7 +38,7 @@ theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
     (stores : Changes w m m') (link : (r 1).toNat % 2 = 0) (top : r 2 = sp)
     (thread : r 27 = G.thread) (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 40)] w)
     (use : Covered [(sp + 8#64, 40)] l) (inner : Covered w l) (cheap : G.fee ≤ k)
-    (format : 0x450000 ≤ (r 10).toNat ∧ (r 10).toNat + (r 11).toNat ≤ 0x5f95e1 ∧
+    (format : 0x450000 ≤ (r 10).toNat ∧ (r 10).toNat + (r 11).toNat ≤ 0x60b8a1 ∧
       (r 11).toNat ≤ 4096)
     (count : r 13 = BitVec.ofNat 64 j) (count' : r 14 = BitVec.ofNat 64 j) (few : j ≤ 8)
     (shown : Shown G.p.readable 8 (r 12, 16 * j)) (show_ : Covered ((r 12, 16 * j) :: qs) l)
@@ -53,7 +53,7 @@ theorem leads_printIn {j : Nat} (errors : ErrorLibrary G)
         Fresh G m' heap [] (q 10, (q 11).toNat) ∧
           Owned G.p.readable G.p.writable 1 (q 10, (q 11).toNat) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0xcc9c8#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0xcccf0#64, r, m'⟩ post := by
   subst top
   exact leads_keep now pool (errors.sprintf S r m' (qs ++ [s]) j
     (now.ready_one pool mem stores link rfl thread sub use show_ deep cheap

@@ -82,7 +82,7 @@ theorem checkMultiSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.pars
 
 /-- The other opcodes that read the transaction, and OP_CHECKSIGADD. -/
 def checkSites : List (Nat × Word) :=
-  [(172, 0x792360), (174, 0x793540), (177, 0x78f960), (178, 0x78fc60), (186, 0x793020)]
+  [(172, 0x795380), (174, 0x796560), (177, 0x792980), (178, 0x792c80), (186, 0x796040)]
 
 /-- Every one of these opcodes does what the Script rule says, with the signature
 cache `sc` that `C` allows. -/

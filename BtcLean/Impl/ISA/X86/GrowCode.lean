@@ -206,7 +206,7 @@ theorem installs (b : Handles p H layout rs sp g depth I start first
   have quiet := (b.stage.kept.frame.read (barrier.mono fun _ x => x.2)).trans off
   have flag := user.read (barrier.mono fun _ x => x.1)
   go_step text run []
-  rw [show here + 11127664#64 = btcdAMD64Barrier by decide]
+  rw [show here + 11213104#64 = btcdAMD64Barrier by decide]
   refine ⟨flag, ?_⟩
   rw [quiet, ite_eq_left (by decide)]
   refine from_pc (a := here + 372#64) (by dsimp only; decide) ?_
@@ -278,7 +278,7 @@ theorem starts (b : Handles p H layout rs sp g depth I start first
   have quiet := (b.stage.kept.frame.read (barrier.mono fun _ x => x.2)).trans off
   have flag := user.read (barrier.mono fun _ x => x.1)
   go_step text run []
-  rw [show here + 11127664#64 = btcdAMD64Barrier by decide]
+  rw [show here + 11213104#64 = btcdAMD64Barrier by decide]
   refine ⟨flag, ?_⟩
   rw [quiet, ite_eq_left (by decide)]
   refine from_pc (a := here + 484#64) (by dsimp only; decide) ?_

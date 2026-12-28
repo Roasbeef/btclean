@@ -41,7 +41,7 @@ theorem leads_processOrphan
     (text' : Text G S u B.header.prevBlockHash.bytes)
     (parent : c.stored B.header.prevBlockHash = none) (none : P B.header.hash = none)
     (cheap : 2 * G.fee + O.cost ≤ e) :
-    Leads G.p G.lib ⟨0x2ea2da#64, q, m⟩
+    Leads G.p G.lib ⟨0x2eddba#64, q, m⟩
       (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have rt := libs.best.rt
   have lib := libs.best.index

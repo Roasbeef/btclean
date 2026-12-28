@@ -51,7 +51,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (settled : c.ahead = none) (view : c.view = some (p, B :: vs)) (inputs : c.inputs = some B)
     (passes : BlockPasses C.pow C.params (C.after vs) B)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x7a6a59#64, q, o, m, fs⟩ fun out => out.pc = 0x7a67c7#64 ∧ out.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a9af9#64, q, o, m, fs⟩ fun out => out.pc = 0x7a9867#64 ∧ out.fsBase = fs ∧
       DetachHead J (k + 1) out.regs ∧
       ∃ cs j, j ≤ c.count + B.size ∧ HoldRun G V C S H (verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with view := some (p, vs), inputs := none, count := j }
@@ -112,7 +112,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   xgo_run
   rw [ite_eq_right small]
   xgo_run
-  x_hold_meet 0x7a6ac7 [0, 2, 3, 10, 11] with q₁ heap
+  x_hold_meet 0x7a9b67 [0, 2, 3, 10, 11] with q₁ heap
   xgo_run
   rw [slot₁] at parts code ⊢
   refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧ readLE h d₁ 8 = w)
@@ -124,7 +124,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
       readLE h (d₂ + 8#64) 8 = b)
     ⟨.store (.store (.of_same (by region)) (by region) (.head _) _) (by region) (.head _) _,
       by simp only [readMemory]⟩ fun kept₂ => ?_
-  x_hold_meet 0x7a6b8c [6, 9 ↦ a, 10 ↦ x, 13, 15 ↦ u] with q₂ heap
+  x_hold_meet 0x7a9c2c [6, 9 ↦ a, 10 ↦ x, 13, 15 ↦ u] with q₂ heap
   xgo_run 320
   rw [slot₄] at parts code ⊢
   have last₂ : readLE heap (d₂ + 8#64) 8 = b := by
@@ -142,7 +142,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_
     with [cs, j, q₃, g₃, heap] ⟨le, ok⟩
   xgo_run
-  x_hold_meet 0x7a6bec [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
+  x_hold_meet 0x7a9c8c [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here
   rw [at_] at element

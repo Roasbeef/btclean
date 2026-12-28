@@ -110,7 +110,7 @@ theorem lowest
   go_step text run [r.table, r.count, many]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, b.turn k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2243232#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
+    show here + 2281632#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
 
 /-- The routine stores the length after it moved the records above the lowest
 item. -/
@@ -196,7 +196,7 @@ theorem middle
     negated (a := slots - lo.length) (by omega) (by omega), BitVec.add_comm _ main]
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, next.turn k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2243232#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
+    show here + 2281632#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
 /-- The routine stores the final length and the unchanged header after it moved
 the records above an inner item. -/
 theorem joined
@@ -223,7 +223,7 @@ theorem joined
   have k := next.stage.kept
   have w72 := known% k 72 8 (word slots)
   have w96 := known% k 96 8 main
-  have flag : here + 8626320#64 = btcdAMD64Barrier := by decide
+  have flag : here + 8700528#64 = btcdAMD64Barrier := by decide
   go_step text run [w72, next.holds.limit]
   refine ⟨k.get user 72 8 (by decide), user.write (next.owned.write.field 16 8 (by decide)), ?_⟩
   rw [store_same next.holds.limit]

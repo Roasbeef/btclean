@@ -64,7 +64,7 @@ theorem PushData.observe (bound : d < 1000)
     (drop : DropImages p live old m) (checks : CheckImages p live old m)
     (regions : DropLive live protect old vm (StackPush.slot main d))
     (runtime : Runtime p respond protect t) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v ∧
       ObservedAt live m old fs vm (r 5) ra (r 14)
         (if Script.castToBool item then 1 else 0) d v := by
   have obj := (returnedFrame h).engine

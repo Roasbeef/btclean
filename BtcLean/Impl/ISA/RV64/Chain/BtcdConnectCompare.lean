@@ -26,17 +26,17 @@ theorem leads_bestCompare (rt : Runtime G) (big : BigLibrary G) (blocks : BlockL
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 10))
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (parts : Linked G.p ConnectPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 g o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 g o f) (deep : G.deep + 512 ≤ depth)
     (chain : ChainAt G S (u 11) (h :: a))
     (root : back S (u 11) a.length = back S t (l.length - 1))
     (previous : Text G S (S.data (u 12) + 4#64) h.prevBlockHash.bytes)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : 5 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2dec5c#64, q, m⟩ fun x =>
+    Leads G.p G.lib ⟨0x2e13a4#64, q, m⟩ fun x =>
       chainWork (h :: a) ≤ chainWork l ∧ Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
         (fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧
           BestAfter G V C S m₀ heap old (u 10) i v s t l W c) x ∨
-      chainWork l < chainWork (h :: a) ∧ x.pc = 0x2dee82#64 ∧
+      chainWork l < chainWork (h :: a) ∧ x.pc = 0x2e15ca#64 ∧
         BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e x.regs x.mem := by
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site

@@ -82,7 +82,7 @@ def main():
         ["git", "status", "--porcelain", "--untracked-files=normal"], repo
     ):
         parser.error("use a clean checkout of Perennial at " + PERENNIAL)
-    env = dict(os.environ, GOTOOLCHAIN="go1.26.11", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
+    env = dict(os.environ, GOTOOLCHAIN="go1.26.12", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         goose = work / "goose"

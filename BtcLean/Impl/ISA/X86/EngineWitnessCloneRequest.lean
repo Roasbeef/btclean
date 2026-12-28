@@ -61,7 +61,7 @@ structure CloneRequest (body : TxBody) (a b : State) : Prop where
   caller : b.regs 4 = cloneSP ∧ b.regs 5 = cloneSP + 232 ∧ b.regs 14 = 0x6000 ∧
     b.fsBase = a.fsBase ∧ b.regs 46 = 0 ∧ b.regs 47 = 0
   /-- Both length words come from this transaction's input header. -/
-  args : b.regs 0 = 0x9e8660 ∧ b.regs 3 = word body.inputs.val.length ∧
+  args : b.regs 0 = 0x9f4e60 ∧ b.regs 3 = word body.inputs.val.length ∧
     b.regs 1 = word body.inputs.val.length
   /-- The actual return word names the next helper instruction. -/
   link : readLE b.mem cloneSP 8 = btcdAMD64ShallowCopyTxBase + 82

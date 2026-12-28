@@ -39,17 +39,17 @@ theorem leads_blockTooMany (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   unfold blockFrame blockRanges blockDepth txDepth at now
   unfold blockFrame blockRanges at apart
   go_rest 296
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
   have barrier := rt.flag
   go_hold limits
   go_run
   go_call rt.convT64 with v₁ heap₁ ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_call rt.sprintf _ _ _ [(v₁ 10, 8), (0x5d0d18#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
+  go_call rt.sprintf _ _ _ [(v₁ 10, 8), (0x5e2f98#64, 344)] 2 with q heap₂ ⟨short, text, _⟩
   · simp only [Nat.reduceMul]
     region
   · intro i lt
@@ -59,9 +59,9 @@ theorem leads_blockTooMany (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   go_run
   go_call rt.newObject _ _ _ 32 8 with v heap₃ ⟨new, obj, _⟩
   go_run
-  go_meet 0x2a3186 [10 ↦ v 10] with w heap₄
+  go_meet 0x2a5556 [10 ↦ v 10] with w heap₄
   go_run 414
-  refine leads_tailErrorCount.refuse lib ready (e := 6120480#64) (k := k - G.fee - G.fee - G.fee)
+  refine leads_tailErrorCount.refuse lib ready (e := 6194944#64) (k := k - G.fee - G.fee - G.fee)
     ⟨code, jumps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ ((now.stores (by region)).less
       (by unfold blockFrame blockRanges; region) (by unfold blockFrame blockRanges; region)
       (by region) le_rfl le_rfl) buf apart ?_ (by decide) (by omega) ?_ ?_ refused

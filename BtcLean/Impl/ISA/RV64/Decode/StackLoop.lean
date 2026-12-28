@@ -188,8 +188,8 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
       (by omega)) _ _ s _ (by simpa only [readPut] using got.2) (site.made own now)
   rw [ite_eq_left enough] at got
   obtain ⟨one, two⟩ := got
-  have type : Within S.I (0x498640#64, 48) := tables.bytes.own
-  have size₁ : readLE S.start 0x498640#64 8 = 24#64 :=
+  have type : Within S.I (0x4a8c40#64, 48) := tables.bytes.own
+  have size₁ : readLE S.start 0x4a8c40#64 8 = 24#64 :=
     tables.bytes.read 0 8 24 (by decide)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same₁ => ?_
@@ -209,7 +209,7 @@ theorem leads_stackStep (site : TxSite G S pool r start ws old) {i : Nat}
   simp only [List.cons_append, List.nil_append] at now
   replace hold := own.pool
   go_run
-  go_meet_keep hold 0x2acb22 [5 ↦ BitVec.ofNat 64 h, 6 ↦ e, 10 ↦ q₂ 10] with v heap₃
+  go_meet_keep hold 0x2aeef2 [5 ↦ BitVec.ofNat 64 h, 6 ↦ e, 10 ↦ q₂ 10] with v heap₃
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes fun _ => .tail _
   replace hold := own.pool

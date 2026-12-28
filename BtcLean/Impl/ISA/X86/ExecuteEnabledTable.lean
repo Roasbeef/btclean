@@ -94,7 +94,7 @@ theorem switchEntry (lo : 126 ≤ op.toNat) (hi : op.toNat ≤ 153)
       BitVec.ofNat_toNat, BitVec.setWidth_eq]
     rfl
   rw [scale, ← BitVec.add_assoc, ← BitVec.add_assoc, ← BitVec.add_assoc]
-  have base : btcdAMD64ExecuteOpcodeBase + 38#64 + 7#64 + 3676979 = btcdAMD64ExecuteTargetsBase :=
+  have base : btcdAMD64ExecuteOpcodeBase + 38#64 + 7#64 + 3722931 = btcdAMD64ExecuteTargetsBase :=
     by decide
   rw [base, switchRead table (by omega)]
   refine ⟨access.field _ _ ?_, ?_, _, .refl, rfl, rfl, rfl, rfl, ?_⟩

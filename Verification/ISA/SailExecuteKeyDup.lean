@@ -51,7 +51,7 @@ def Duplicated (m : Memory) (sig pk : List UInt8) (signature key : Script.Token)
     (s u t : State) : Prop :=
   let vm := EngineWitness.window 0
   let main := EngineWitness.window 2
-  ViaConversion policy (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+  ViaConversion policy (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s 0x5000) u ∧
     PushReady live m old vm main 0x5000 0x6000 0x9000 1 pk 0 25 2 0 0 u ∧
     PushItems policy live m old main 0xc000 sig.length [signature, key] u.mem ∧

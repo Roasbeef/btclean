@@ -66,23 +66,23 @@ private theorem leads_walk {u : Nat → Word} {t a : Word}
     (slot : readLE heap (r 4 + 24#64) 8 = r 1) (slot' : readLE heap (r 4 + 32#64) 8 = r 7)
     (one : u 0 = t) (two : u 3 = a) (three : u 1 = r 1) (four : u 7 = r 7)
     (chain : CtxAt G S t a l) :
-    Leads G.p G.lib ⟨0x7b353b#64, u, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7b829b#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64TestNetDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 32)] 0 fun q _ =>
         bitsOf (q 0) = testNetBits p l) := by
-  have shown : Shown (reads G.p) 8 (0xb04ee0#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0xb04ee0#64, 64) := tables.blockNode.constant.own
-  have nodeBits : readLE S.start 0xb04ef8#64 8 = 0x7a2720#64 :=
-    tables.blockNode.constant.read 24 8 0x7a2720 (by decide)
-  have nodeHeight : readLE S.start 0xb04f00#64 8 = 0x7a2700#64 :=
-    tables.blockNode.constant.read 32 8 0x7a2700 (by decide)
-  have nodeParent : readLE S.start 0xb04f08#64 8 = 0x7a2760#64 :=
-    tables.blockNode.constant.read 40 8 0x7a2760 (by decide)
-  have shown' : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own' : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have interval : readLE S.start 0xb06c48#64 8 = 0x7c5ee0#64 :=
-    tables.chain.constant.read 24 8 0x7c5ee0 (by decide)
-  have params : readLE S.start 0xb06c50#64 8 = 0x7c5ec0#64 :=
-    tables.chain.constant.read 32 8 0x7c5ec0 (by decide)
+  have shown : Shown (reads G.p) 8 (0xb13200#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0xb13200#64, 64) := tables.blockNode.constant.own
+  have nodeBits : readLE S.start 0xb13218#64 8 = 0x7a5740#64 :=
+    tables.blockNode.constant.read 24 8 0x7a5740 (by decide)
+  have nodeHeight : readLE S.start 0xb13220#64 8 = 0x7a5720#64 :=
+    tables.blockNode.constant.read 32 8 0x7a5720 (by decide)
+  have nodeParent : readLE S.start 0xb13228#64 8 = 0x7a5780#64 :=
+    tables.blockNode.constant.read 40 8 0x7a5780 (by decide)
+  have shown' : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own' : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have interval : readLE S.start 0xb14f68#64 8 = 0x7cd5a0#64 :=
+    tables.chain.constant.read 24 8 0x7cd5a0 (by decide)
+  have params : readLE S.start 0xb14f70#64 8 = 0x7cd580#64 :=
+    tables.chain.constant.read 32 8 0x7cd580 (by decide)
   have shown₁ : Shown (reads G.p) _ _ := net.shown
   have own₁ := net.own
   have field₁ := net.field

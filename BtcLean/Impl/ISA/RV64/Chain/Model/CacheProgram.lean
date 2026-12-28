@@ -38,10 +38,10 @@ noncomputable def cacheAssign (s : State) : State :=
 
 /-- The functions that the program for the coins adds. -/
 noncomputable def cacheTable : List (Word × (State → State)) :=
-  [(0x1d118#64, cacheFind), (0x1d390#64, cacheHas), (0x1d610#64, cacheAssign),
-    (btcdRV64CacheGetBase, sliceGet), (0x2ef468#64, slicePut),
-    (btcdRV64CacheDeleteBase, sliceDelete), (0x7a100#64, boxString), (0x2efc10#64, fetchEmpty),
-    (0x7a708#64, mapDelete)]
+  [(0x1d3d0#64, cacheFind), (0x1d648#64, cacheHas), (0x1d8c8#64, cacheAssign),
+    (btcdRV64CacheGetBase, sliceGet), (0x2f4488#64, slicePut),
+    (btcdRV64CacheDeleteBase, sliceDelete), (0x7a3e8#64, boxString), (0x2f4c78#64, fetchEmpty),
+    (0x7a9f0#64, mapDelete)]
 
 /-- The program for the coins. -/
 noncomputable def cacheProgram : Program :=

@@ -115,10 +115,10 @@ theorem enter (h : Kept p H layout sp g depth I start first [(40, 8, link)] 0 s.
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2308832#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl⟩
+    show here + 2347360#64 = btcdAMD64ByteSliceTypeBase by decide, rfl, rfl⟩
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8691920#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8766256#64 = btcdAMD64Barrier := by decide
 
 /-- After the allocation the loop starts at the top item. -/
 theorem begin (h : Kept p H layout sp g depth I start first (saved stk link n) cost s.mem)

@@ -60,7 +60,7 @@ theorem leads_parseLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     (at10 : r 10 = u 2 + 18446744073709551504#64) (text : Text G S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x2d197e#64, r, m⟩ (Returned G ⟨btcdRV64ScriptParsesBase, u, start⟩
+    Leads G.p G.lib ⟨0x2d3e16#64, r, m⟩ (Returned G ⟨btcdRV64ScriptParsesBase, u, start⟩
       [(u 2 + 8#64, 32)] (2 * G.fee) fun q _ =>
         q 10 = 0#64 ↔ Spend.Parses (script.drop off)) := by
   induction n generalizing r m off with

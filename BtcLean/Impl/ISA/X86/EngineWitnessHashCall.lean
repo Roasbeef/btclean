@@ -34,7 +34,7 @@ def HashRunAt (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scrip
   let r := Split.regs i pk
   ∃ s u w, Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
       r .unknown m 0xc000 (word sig.length) (word sig.length) s ∧
-    ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
       (invoke s 0x5000) u ∧
     CheckedTrace permissions u w ∧
     PushReady live m old 0 (window 0) (window 2) (r 5) 0x5000 (r 14) 0x9000 1 pk 1 25 3 1 1 w ∧
@@ -54,7 +54,7 @@ theorem toHashFrom {s u w : State} {m : Memory}
     (ret : Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
       (Split.regs i (Script.payToPubKeyHashScript h)) .unknown m 0xc000 (word sig.length)
       (word sig.length) s)
-    (via : ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    (via : ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
       (invoke s 0x5000) u)
     (path : CheckedTrace permissions u w)
     (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1
@@ -104,7 +104,7 @@ theorem toHash {s u w : State} {m : Memory}
     (ret : Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
       (Split.regs i (Script.payToPubKeyHashScript h)) .unknown m 0xc000 (word sig.length)
       (word sig.length) s)
-    (via : ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    (via : ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
       (invoke s 0x5000) u)
     (path : CheckedTrace permissions u w)
     (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1

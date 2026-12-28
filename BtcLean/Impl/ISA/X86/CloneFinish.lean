@@ -85,7 +85,7 @@ theorem fourth (h : Kept p H layout sp g depth I start mem
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2723008#64 = btcdAMD64TxOutTypeBase), rfl, rfl⟩
+    (by decide : here + 2763968#64 = btcdAMD64TxOutTypeBase), rfl, rfl⟩
 
 /-- The second loop starts. -/
 theorem enterOutputs (h : Kept p H layout sp g depth I start mem

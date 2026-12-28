@@ -58,8 +58,8 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat} {q : Nat �
         [(p, 8 * cap), (r 4 + 18446744073709551536#64, 80), (r 0 + 8#64, 24), (r 4, 8)] n k heap' →
       Slots heap' p l.length (fun k => back S t (l.length - 1 - k)) →
       Same (r 0 + 8#64, 24) heap heap' → Linked G.p BtcdViewAMD64.image heap' →
-      Leads G.p G.lib ⟨0x7b140e#64, q, g, heap', fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b13d3#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7b49ae#64, q, g, heap', fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b4973#64, q, g, heap, fs⟩ post := by
   have flag := rt.flag
   induction rest : l.length - i generalizing i q g heap with
   | zero =>
@@ -117,7 +117,7 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat} {q : Nat �
             congr 1
             omega
     xgo_run
-    xgo_meet 0x7b13cc [0, 1, 3, 6] with u heap₁
+    xgo_meet 0x7b496c [0, 1, 3, 6] with u heap₁
     replace slots : Slots heap₁ p l.length _ := slots.same fun x hit =>
       (show Same (p, 8 * cap) heap heap₁ by region) x (lt_of_lt_of_le hit (by dsimp only; omega))
     xgo_run 243
@@ -177,8 +177,8 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i a : Nat} {q : Nat
         heap' →
       Slots heap' p a f → Same (r 4 + 8#64, 16) heap heap' →
       Same (r 0 + 8#64, 24) heap heap' → Linked G.p BtcdViewAMD64.image heap' →
-      Leads G.p G.lib ⟨0x7b13c5#64, q, g, heap', fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b1423#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7b4965#64, q, g, heap', fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b49c3#64, q, g, heap, fs⟩ post := by
   have flag := rt.flag
   induction rest : a - i generalizing i q g heap with
   | zero =>
@@ -204,7 +204,7 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i a : Nat} {q : Nat
     xgo_run
     rw [ite_eq_right (by rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega)]
     xgo_run
-    xgo_meet 0x7b1419 [0, 1, 2, 6, 7] with u heap₁
+    xgo_meet 0x7b49b9 [0, 1, 2, 6, 7] with u heap₁
     replace slots : Slots heap₁ p i f := slots.same fun x hit =>
       (show Same (p, 8 * cap) heap heap₁ by region) x (lt_of_lt_of_le hit (by dsimp only; omega))
     xgo_run 323

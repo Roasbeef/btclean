@@ -41,7 +41,7 @@ theorem hashAllocate (mapped : Mapped btcdAMD64OpcodeHash160Base btcdAMD64Opcode
     CheckedArrives p ⟨btcdAMD64OpcodeHash160Base + 42, r, f, m, fs⟩ (fun t =>
       t.pc = btcdAMD64NewObjectBase ∧ t.regs 4 = sp + 288 ∧ t.regs 5 = r 5 ∧
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
-      t.regs 0 = 0x9cfc40 ∧ t.mem = hashRequest m sp (r 0) (r 3) (r 1)) := by
+      t.regs 0 = 0x9dc440 ∧ t.mem = hashRequest m sp (r 0) (r 3) (r 1)) := by
   x86_block mapped
   rw [ok, ite_eq_right (by decide)]
   x86_block mapped

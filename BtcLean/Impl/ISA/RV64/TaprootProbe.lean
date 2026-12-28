@@ -47,7 +47,7 @@ private theorem probeOne (mapped : Mapped here btcdRV64TaprootSignatureHash m)
   rw [place] at read ⊢
   rv_block mapped 1402 1426 1444
   refine ⟨read, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, (by decide : here +
-    (1402 + (4 + (2 + (2 + (2 + (2 + (2560000 + -606))))))) = _), rfl, rfl, rfl, ?_⟩
+    (1402 + (4 + (2 + (2 + (2 + (2 + (2621440 + -502))))))) = _), rfl, rfl, rfl, ?_⟩
   by_cases hit : readLE m ((r 6 &&& r 7) <<< 4 + (8 + r 5)) 8 = btcdRV64ShaDigestPointerTypeBase
   · refine .inl ⟨(ite_eq_left (beq_iff_eq.mpr ?_)).trans (by decide), hit⟩
     exact Eq.trans (by decide) hit.symm

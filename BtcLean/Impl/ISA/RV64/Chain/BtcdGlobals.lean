@@ -18,14 +18,14 @@ open Go
 /-- The variables have the values that the start of the program gives them. -/
 structure BtcdGlobals (G : Program) (S : Given) : Prop where
   /-- The variable `time.Local` can be read. -/
-  zone_shown : Shown G.p.readable 8 (0xa5d018#64, 8)
+  zone_shown : Shown G.p.readable 8 (0xa6d018#64, 8)
   /-- No function changes it. -/
-  zone_own : Within S.I (0xa5d018#64, 8)
+  zone_own : Within S.I (0xa6d018#64, 8)
   /-- It points to the local time zone. -/
-  zone : readLE S.start 0xa5d018#64 8 = localZone
+  zone : readLE S.start 0xa6d018#64 8 = localZone
   /-- The variable `bigOne` of the package `workmath`. -/
-  one : ∃ a d len cap, BigGlobal G S 0xa77098#64 a d len cap 1
+  one : ∃ a d len cap, BigGlobal G S 0xa87250#64 a d len cap 1
   /-- The variable `oneLsh256` of the package `workmath`. -/
-  most : ∃ a d len cap, BigGlobal G S 0xa770a0#64 a d len cap (2 ^ 256)
+  most : ∃ a d len cap, BigGlobal G S 0xa87258#64 a d len cap (2 ^ 256)
 
 end BtcLean.Impl.ISA.RV64.Chain

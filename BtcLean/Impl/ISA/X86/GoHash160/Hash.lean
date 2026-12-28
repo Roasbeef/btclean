@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 theorem leads_hash160 (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : Call p m r n c) :
-    Leads p lib ⟨7872736#64, r, f, m, fs⟩ (Returned savedGo ⟨7872736#64, r, f, m, fs⟩
+    Leads p lib ⟨7884928#64, r, f, m, fs⟩ (Returned savedGo ⟨7884928#64, r, f, m, fs⟩
       [(r 4 - 1192#64, 1192), (r 4 + 8#64, 32), (r 14 + 216#64, 1)] fun _ out =>
         slice out (r 4 + 8#64) 20 = Hash160.hash160 (slice m (r 0) n)) := by
   obtain ⟨link, df, zeroLow, zeroHigh, stack, top, args, guard, flag, room, src, count,

@@ -59,8 +59,8 @@ theorem leads_rootNext {count i : Nat} {roots : List Hash256} (fix : RootRoom G 
     (st : RootState G S c d cap count roots more e m) (top : r 2 = c.sp) (thread : r 27 = G.thread)
     (index : readLE m (c.sp + 80#64) 8 = BitVec.ofNat 64 i)
     (next : ∀ q, RootRegisters G c q → q 5 = BitVec.ofNat 64 (i + 1) →
-      Leads G.p G.lib ⟨0x2eaa98#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2eaa88#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2ee608#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2ee5f8#64, r, m⟩ post := by
   have frame := fix.frame
   have args := fix.args
   have ⟨jumps, code, sizes, now, boxes, array, away, small, at_, fit, link', self', list', len',
@@ -78,8 +78,8 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
     (index : r 5 = BitVec.ofNat 64 i)
     (next : ∀ d' cap' more' q heap, RootRegisters G c q →
       RootState G S c d' cap' c.txs.length (forest (leaves c.witness c.txs)) more' e heap →
-      Leads G.p G.lib ⟨0x2eac54#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2eaa98#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2ee7c4#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2ee608#64, r, m⟩ post := by
   have frame := fix.frame
   have args := fix.args
   have few := fix.few
@@ -119,7 +119,7 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
         (carry i (forest ((leaves c.witness c.txs).take i)) y)
         more' (idsCost G (c.txs.drop (i + 1)) + e) heap)
       (same : readLE heap (c.sp + 80#64) 8 = BitVec.ofNat 64 i) :
-      Leads G.p G.lib ⟨0x2eaa88#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2ee5f8#64, q, heap⟩ post := by
     rw [← eq, grown] at st
     exact leads_rootNext fix st top thread same fun q regs index =>
       leads_rootLoop fix (i + 1) lt st regs index next

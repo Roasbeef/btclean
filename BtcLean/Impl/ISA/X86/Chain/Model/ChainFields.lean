@@ -24,7 +24,7 @@ open BtcLean.Consensus
 /-- A BlockChain with the parameters at `c`, the clock at `t`, the index at `i` and
 the view at `v`. The two words for the last checkpoint follow these bytes. -/
 def blockChain (c t i v : Nat) (p : PowParams) : List (BitVec 8) :=
-  le 8 0 ++ (le 8 0 ++ (le 32 0 ++ (le 8 c ++ (le 8 0xb00940 ++ (le 8 t ++ (le 32 0 ++
+  le 8 0 ++ (le 8 0 ++ (le 32 0 ++ (le 8 c ++ (le 8 0xb0ec60 ++ (le 8 t ++ (le 32 0 ++
     (le 8 (p.targetTimespan / 4) ++ (le 8 (p.targetTimespan * 4) ++ (le 4 p.interval ++
       (le 36 0 ++ (le 8 i ++ (le 8 0 ++ (le 8 v ++ le 56 0)))))))))))))
 
@@ -38,7 +38,7 @@ structure ChainFields (S : Given) (b : Word) (c t i v : Nat) (p : PowParams) : P
   /-- The parameters. -/
   params : readLE S.start (b + 48#64) 8 = BitVec.ofNat 64 c
   /-- The table of the clock. -/
-  table : readLE S.start (b + 56#64) 8 = 0xb00940#64
+  table : readLE S.start (b + 56#64) 8 = 0xb0ec60#64
   /-- The clock. -/
   clock : readLE S.start (b + 64#64) 8 = BitVec.ofNat 64 t
   /-- The least duration of a period. -/

@@ -29,8 +29,8 @@ theorem leads_joinOuts {post : State → Prop} (connect : Linked G.p BtcdConnect
     (count : i + xs.length = n) (len : r 6 = BitVec.ofNat 64 n) (index : r 10 = BitVec.ofNat 64 i)
     (total : r 9 = BitVec.ofNat 64 s) (rows : Pointers G S (OutputAt G S) (r 7) xs)
     (next : ∀ q, q 9 = BitVec.ofNat 64 (s + (xs.map fun o => o.value.toNat).sum) →
-      Keeps [1, 2, 8, 27] q r → Leads G.p G.lib ⟨0x2f68ea#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2f68e6#64, r, m⟩ post := by
+      Keeps [1, 2, 8, 27] q r → Leads G.p G.lib ⟨0x2fc482#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2fc47e#64, r, m⟩ post := by
   induction xs generalizing r i s with
   | nil =>
     obtain rfl : i = n := by simpa using count
@@ -86,7 +86,7 @@ theorem leads_joinLimit {out sub : Nat} (lib : CoinRuntime G V) (gl : CoinInputs
       ¬(fees + sub < 2 ^ 63 ∧ out ≤ fees + sub) → claim q last)
     (done : fees + sub < 2 ^ 63 → out ≤ fees + sub → Leads G.p G.lib ⟨0x2f6930#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f692c#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc4c4#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   have code := state.code.connect
   go_run
@@ -127,7 +127,7 @@ theorem leads_joinAmount (lib : CoinRuntime G V) (gl : CoinInputs G S)
       q 6 = S.data (u 10 + 48#64) → q 14 = u 11 → q 15 = BitVec.ofNat 64 l.length →
       Leads G.p G.lib ⟨0x2f6930#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f68ba#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc452#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   have state' := state
   have kept' := kept

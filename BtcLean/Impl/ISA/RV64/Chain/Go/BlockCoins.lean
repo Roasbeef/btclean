@@ -121,7 +121,7 @@ theorem leads_findCoin {A : Activation} {sp : Word} {depth k : Nat}
         (∃ a, readLE heap (q 10) 8 = a ∧
           FoundCoin G S V heap (r 11) bs txs hs t n o a) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d118#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m'⟩ post := by
   have whole := coins
   obtain ⟨_, vs, rfl, ⟨ms, es, f, rfl, table⟩, ids, clear⟩ := coins
   have eq : ms ++ es ++ (boxCells bs ++ vs) ++ ks = ms ++ (es ++ (boxCells bs ++ vs) ++ ks) := by

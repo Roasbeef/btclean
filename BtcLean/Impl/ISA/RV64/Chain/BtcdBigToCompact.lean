@@ -47,7 +47,7 @@ private theorem leads_pack (code : Linked G.p BtcdWorkRV64.image heap)
     (thread' : r 27 = G.thread) (at_ : q 5 = r 10)
     (mant : q 6 = BitVec.ofNat 64 (rawMantissa z.toNat))
     (expo : q 11 = BitVec.ofNat 64 (byteLength z.toNat)) :
-    Leads G.p G.lib ⟨0x2d95a2#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2dba2a#64, q, heap⟩
       (Returned G ⟨btcdRV64BigToCompactBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q _ =>
         bitsOf (q 10) = getCompact z.toNat) := by
   have size := big.size
@@ -103,7 +103,7 @@ private theorem leads_copied (rt : Runtime G) (math : BigArithmetic G)
     (at7 : q 7 = d) (at8 : q 8 = BitVec.ofNat 64 len) (at9 : q 9 = BitVec.ofNat 64 len)
     (at10 : q 10 = u)
     (at12 : q 12 = BitVec.ofNat 64 c) :
-    Leads G.p G.lib ⟨0x2d9548#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2db9d0#64, q, heap⟩
       (Returned G ⟨btcdRV64BigToCompactBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q _ =>
         bitsOf (q 10) = getCompact z.toNat) := by
   have still := now.world.still
@@ -170,8 +170,8 @@ theorem leads_bigToCompact (rt : Runtime G) (math : BigArithmetic G)
       (Returned G ⟨btcdRV64BigToCompactBase, r, m⟩ [(r 2 + 8#64, 8)] (4 * G.fee + 1088) fun q _ =>
         bitsOf (q 10) = getCompact z.toNat) := by
   have flag := rt.flag
-  have own : Within S.I (0x4a2580#64, 48) := types.limb.own
-  have size : readLE S.start 0x4a2580#64 8 = 8#64 := types.limb.read 0 8 8 (by decide)
+  have own : Within S.I (0x4b2d20#64, 48) := types.limb.own
+  have size : readLE S.start 0x4b2d20#64 8 = 8#64 := types.limb.read 0 8 8 (by decide)
   have length := big.size
   have start := big.ptr
   have sign := big.sign

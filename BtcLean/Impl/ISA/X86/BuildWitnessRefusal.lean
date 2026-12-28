@@ -45,9 +45,9 @@ def code : Refusal → Word
 
 /-- The linked address of the message. -/
 def text : Refusal → Word
-  | unexpected => 0xad21c8
-  | malleated => 0xadf9ef
-  | wrapped => 0xadf36c
+  | unexpected => 0xadfdd2
+  | malleated => 0xaed700
+  | wrapped => 0xaed07d
 
 /-- The length of the message. -/
 def size : Refusal → Word

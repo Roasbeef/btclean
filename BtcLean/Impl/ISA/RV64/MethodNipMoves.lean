@@ -103,7 +103,7 @@ theorem lowest
   rv_put code k text 80 (word hi.length) rfl
   rv_step text run [r.table, r.count, many]
   exact ⟨_, .refl, _, b.turn k, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 1846776#64 = btcdRV64ByteSliceTypeBase by decide, r.table, rfl, r.count, many⟩
+    show here + 1904480#64 = btcdRV64ByteSliceTypeBase by decide, r.table, rfl, r.count, many⟩
 
 /-- The routine stores the length after it moved the records above the lowest
 item. -/
@@ -189,7 +189,7 @@ theorem middle
   have place : main + word (24 * lo.length) = slot main lo.length := rfl
   rv_step text run [r.slots.1, r.offsets.2, many, above, lower, keep, place]
   exact ⟨_, .refl, _, next.turn k, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 1846776#64 = btcdRV64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
+    show here + 1904480#64 = btcdRV64ByteSliceTypeBase by decide, rfl, rfl, rfl, rfl⟩
 
 /-- The routine stores the final length and the unchanged header after it moved
 the records above an inner item. -/
@@ -217,7 +217,7 @@ theorem joined
   have k := next.stage.kept
   have w80 := rv_known% k 80 8 (word slots)
   have w104 := rv_known% k 104 8 main
-  have flag : here + 8152248#64 = btcdRV64Barrier := by decide
+  have flag : here + 8208960#64 = btcdRV64Barrier := by decide
   rv_step text run [w80]
   refine ⟨k.load 80 (by decide) rfl, ⟨lined_add next.owned.lined.1 (by decide),
     next.owned.write.field 16 8 (by decide)⟩, ?_⟩

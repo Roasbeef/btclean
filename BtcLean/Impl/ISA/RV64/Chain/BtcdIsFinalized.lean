@@ -35,7 +35,7 @@ private theorem leads_finalLoop {post : Btcd.RiscV.State → Prop}
     (next : ∀ q flag, (flag = true ↔ ∀ x ∈ xs, x.input.sequence.toNat = 4294967295) →
       q 10 = flagWord flag → Keeps [1, 2, 27] q r →
       Leads G.p G.lib ⟨r 1 &&& 18446744073709551614#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2f3aa0#64, r, m⟩ post := by
+    Leads G.p G.lib ⟨0x303850#64, r, m⟩ post := by
   induction xs generalizing r i with
   | nil =>
     go_run
@@ -108,7 +108,7 @@ theorem leads_isFinalized (code : Linked G.p BtcdBlockContextRV64.image m)
       (at7 : u 7 = BitVec.ofNat 64
         (if tx.body.lockTime.toNat < 500000000 then height else time))
       (kept : Keeps [1, 2, 27] u r) : Leads G.p G.lib
-        ⟨0x2f3a7c#64, u, Btcd.RiscV.storeLE 8 m (r 2 + 40#64) (r 14)⟩
+        ⟨0x2f93f4#64, u, Btcd.RiscV.storeLE 8 m (r 2 + 40#64) (r 14)⟩
         (Returned G ⟨btcdRV64IsFinalizedBase, r, m⟩ [(r 2 + 40#64, 8)] 0 fun q _ =>
           ∃ flag, q 10 = flagWord flag ∧ (flag = true ↔ FinalAt tx height time)) := by
     have less : (BitVec.ofNat 64 tx.body.lockTime.toNat).toInt < (BitVec.ofNat 64

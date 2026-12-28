@@ -42,8 +42,8 @@ theorem leads_addCoinbase {tx : Tx} {x v b : Word} (lib : BlockLibrary G)
     (args : Owned G.p.readable G.p.writable 8 (x + 8#64, 24)) (box : BoxAt G S b tx)
     (top : r 2 = x + 18446744073709551480#64) (thread : r 27 = G.thread) (at11 : r 11 = b)
     (saved : readLE m (x + 8#64) 8 = v) (saved' : readLE m (x + 16#64) 8 = b) :
-    Leads G.p G.lib ⟨0x2f2308#64, r, m⟩ (Meet G S A (x + 18446744073709551480#64) depth
-      (addAllWrites x) (addAllHolds x v) new hs k m m 0x2f2364#64 fun q =>
+    Leads G.p G.lib ⟨0x2f7b78#64, r, m⟩ (Meet G S A (x + 18446744073709551480#64) depth
+      (addAllWrites x) (addAllHolds x v) new hs k m m 0x2f7bd4#64 fun q =>
         q 2 = x + 18446744073709551480#64 ∧ q 27 = G.thread ∧
           q 5 = (if tx.Coinbase then 1#64 else 0#64) ∧ q 11 = b) := by
   delta addAllWrites addAllHolds at *
@@ -186,7 +186,7 @@ theorem leads_addEach {body : TxBody} {d : Word} {base : Bool} {cost N : Nat}
       CoinsIn G S V last p cs' (t.putAll ⟨height, base⟩ (body.creates.drop i)) (n + j) →
       (∀ s ∈ cs', Fresh G start last cs₀ s) → (∀ s ∈ cs', Away s hs) →
       (∀ s ∈ hs, Held G (u 2 + 18446744073709551480#64) last s) → claim v last) →
-    Leads G.p G.lib ⟨0x2f2470#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f7ce0#64, q, heap⟩
       (Returned G ⟨btcdRV64CoinAddAllBase, u, start⟩ ws cost claim) := by
   induction j with
   | zero =>

@@ -55,7 +55,7 @@ theorem executeZeroKeySwitchHolding {op : UInt8}
     (nonempty : 0 < bytes.length) (size : bytes.length ≤ 10000)
     (seq : Spend.ZeroKeyPush bytes token op)
     (length : r 11 = word pk.length) (nz : r 11 ≠ 0) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
         (invoke s ra) u ∧
       PushReady live m old vm main ra (r 27) (r 10) 1 pk 0 (r 12).toNat 2 0 0 u ∧
       PushItems p live m old main script sigCap.toNat [token, ⟨op, []⟩] u.mem ∧

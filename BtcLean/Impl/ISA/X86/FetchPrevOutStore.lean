@@ -49,7 +49,7 @@ theorem stores {q idx n bp link : Word}
       btcdAMD64FetchInputPrevOut.size) := Need.some.mpr ex
   simp only [BitVec.ofNat_eq_ofNat] at table index count base back
   x86_block mapped
-  rw [show btcdAMD64FetchInputPrevOutBase + (250#64 + (7#64 + 8684271)) = btcdAMD64Barrier from rfl]
+  rw [show btcdAMD64FetchInputPrevOutBase + (250#64 + (7#64 + 8758479)) = btcdAMD64Barrier from rfl]
   rw [quiet, ite_eq_right (by decide)]
   refine ⟨flag, ?_⟩
   x86_block mapped

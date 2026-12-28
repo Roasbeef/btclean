@@ -32,7 +32,7 @@ set_option maxRecDepth 65536 in
 theorem leads_nodesReturn (code : Linked G.p BtcdBestAMD64.image heap)
     (fr : ReorgFrame G S (nodesCall u i v X cost m) u i v D L)
     (state : ReorgState G S (nodesCall u i v X cost m) u i v D L f new e r heap)
-    (at_ : pc = 0x7a49de#64 ∨ pc = 0x7a471a#64 ∨ pc = 0x7a4ace#64 ∧ r 3 = L) :
+    (at_ : pc = 0x7a79fe#64 ∨ pc = 0x7a773a#64 ∨ pc = 0x7a7aee#64 ∧ r 3 = L) :
     Leads G.p G.lib ⟨pc, r, g, heap, fs⟩ (Returned G ⟨btcdAMD64BestNodesBase, u, g', m, fs⟩
       ([(u 4 + 8#64, 16), (i + 24#64, 24), (v, 4)] ++ X) cost fun q final =>
         q 0 = D ∧ q 3 = L ∧ final = heap) := by

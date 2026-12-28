@@ -39,7 +39,7 @@ theorem invalidSingle_publicRV64 :
         t.pc = 0x5000 ∧ t.regs 2 = old + 200 ∧ t.regs 27 = 0x6000 ∧
         t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
         Text.Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-        ErrorAt t.mem (t.regs 11) 10 0x5ae763 44 ∧
+        ErrorAt t.mem (t.regs 11) 10 0x5c03ef 44 ∧
         readLE t.mem (window 0 + 296) 8 = 0 ∧ (t.regs 10 == 0) = false := by
   obtain ⟨t, path, ⟨pc, top, thread, reply, depth, _, test⟩, _⟩ :=
     RVLegacyExecute.witness invalidSingle_executeRV64 invalidSingle_fields.1.1

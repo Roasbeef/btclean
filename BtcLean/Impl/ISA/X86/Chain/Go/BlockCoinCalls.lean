@@ -44,7 +44,7 @@ theorem leads_hasCoin (lib : CoinMapLibrary G V) (now : Now G.base S A sp depth 
       Pool G.base S A sp l (hs ++ ks) heap ∧ (∀ s ∈ hs ++ ks, Same s m heap) ∧
         (q 3).setWidth 8 = (if (t o).isSome then 1#8 else 0#8) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x410de0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411140#64, r, g, m', fs⟩ post := by
   replace coins := coins.same lib fun s mem => pool.same inner stores s (List.mem_append_left _ mem)
   obtain ⟨_, vs, rfl, ⟨ms, es, f, rfl, table⟩, ids, beside⟩ := coins
   have eq : ms ++ es ++ (boxCells bs ++ vs) ++ ks = ms ++ (es ++ (boxCells bs ++ vs) ++ ks) := by

@@ -77,7 +77,7 @@ theorem pushes
   rw [ite_eq_right (by decide)]
   rv_step text run [w144, limit, count, b.holds.table, next_count]
   refine ⟨h.load 144 (by decide) rfl, load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8192296 x item.ptr item.size item.room [e8]
+  rv_append code quiet text run b free main here 8249024 x item.ptr item.size item.room [e8]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, trivial, b⟩

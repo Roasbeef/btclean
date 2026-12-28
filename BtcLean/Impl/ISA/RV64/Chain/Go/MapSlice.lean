@@ -51,8 +51,8 @@ structure MapSliceLibrary (G : Program) (W : CoinMapView) (deep : Nat) : Prop
       (f : List (BitVec 8) → Option Word) (n : Nat),
     W.holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) → Linked G.p BtcdCacheRV64.image m →
     Ready G S r m [(r 2 + 8#64, 64)] ms deep (W.total n) →
-    Leads G.p G.lib ⟨0x2ef468#64, r, m⟩
-      (Returned G ⟨0x2ef468#64, r, m⟩ ([(r 2 + 8#64, 64)] ++ ms) (W.total n) fun _ heap =>
+    Leads G.p G.lib ⟨0x2f4488#64, r, m⟩
+      (Returned G ⟨0x2f4488#64, r, m⟩ ([(r 2 + 8#64, 64)] ++ ms) (W.total n) fun _ heap =>
         ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
           W.holds heap (r 10) ms'
             (Function.update f (keyAt m (r 2 + 8#64) 36) (some (r 11))) (n + 1))
@@ -87,7 +87,7 @@ theorem leads_slicePut (lib : MapSliceLibrary G W D) (now : Now G S A sp depth w
           ∀ s ∈ ms', Fresh G A.mem heap ms s) ∧
         W.holds heap (r 10) ms' (Function.update f b (some (r 11))) (n + 1)) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2ef468#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x2f4488#64, r, m'⟩ post := by
   subst top key
   have ready := now.ready_pool pool stores link rfl thread sub use
     (qs := []) (fun _ mem => nomatch mem) deep cheap ⟨fun _ mem => (nomatch mem), trivial⟩

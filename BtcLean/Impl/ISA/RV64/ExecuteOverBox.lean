@@ -35,7 +35,7 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap : Memory} {r :
 fields and original protected reads are all still available. -/
 def OverCopy (live : Word → Prop) (m : Memory) (old vm ra g : Word) (s : State) : Prop :=
   s.pc = btcdRV64ExecuteOpcodeBase + 402 ∧ s.regs 2 = opcodeBase old ∧ s.regs 27 = g ∧
-  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 15 0x5a5886 35 ∧
+  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 15 0x5b7421 35 ∧
   OverLinks s.mem old ra ∧ OverFields s.mem vm ∧ Preserved live old 296 m s.mem
 
 /-- At the 202nd OP_NOP, Step reaches the operation limit branch
@@ -55,7 +55,7 @@ theorem SingletonReady.boxOver {buf len capacity : Word}
     (limit : pk.length ≤ 10000) (inside : 202 < pk.length) (nop : pk[202] = 97)
     (drop : DropImages p live old m) (regions : OverLive live protect old vm)
     (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5a5886 35
+    ∃ u, ViaConversion p protect respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5b7421 35
       start u ∧ OverCopy live m old vm ra (r 27) u := by
   obtain ⟨pc, top, g, data, count, _⟩ := id req
   have engine := (returnedFrame h).engine
@@ -87,7 +87,7 @@ theorem SingletonReady.boxOver {buf len capacity : Word}
   have arg : Span p.readable (call.regs 11) 24 := by
     rw [src, opcodeBase, BitVec.add_assoc]
     exact access.read.field 104 24 (by decide)
-  have fields : Spend.ErrorAt call.mem (call.regs 11) 15 0x5a5886 35 := by
+  have fields : Spend.ErrorAt call.mem (call.regs 11) 15 0x5b7421 35 := by
     rw [same, src]
     exact (overStores_fields _ _).2
   obtain ⟨u, via, dest, back, goroutine, keep, nonzero, copy⟩ :=

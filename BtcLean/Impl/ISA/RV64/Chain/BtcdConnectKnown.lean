@@ -24,8 +24,8 @@ theorem leads_bestKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C (u 1
     (code : Linked G.p BtcdIndexRV64.image m) (parts : Linked G.p ConnectPart.image m)
     (deep : G.deep + 512 ≤ depth) (mem : (u 11 + 112#64, 1) ∈ s.status)
     (run : BestRun G V C S A old u i v s t l W c depth e q m) :
-    Leads G.p G.lib ⟨0x2de89e#64, q, m⟩ fun x =>
-      x.pc = (if W (u 11) &&& 2#64 = 0#64 then 0x2de8ca#64 else 0x2dea22#64) ∧
+    Leads G.p G.lib ⟨0x2e0fe6#64, q, m⟩ fun x =>
+      x.pc = (if W (u 11) &&& 2#64 = 0#64 then 0x2e1012#64 else 0x2e116a#64) ∧
       readLE x.mem (bestFlag u) 8 = (if W (u 11) &&& 2#64 = 0#64 then 0#64 else 1#64) ∧
       BestRun G V C S A old u i v s t l W c depth e x.regs x.mem := by
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest

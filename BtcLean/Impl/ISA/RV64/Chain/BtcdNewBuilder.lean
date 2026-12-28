@@ -32,7 +32,7 @@ theorem leads_newBuilder (rt : Runtime G) (types : MerkleTypes S) (own : Builder
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24))
     (list : Shown G.p.readable 8 (r 10, 8)) (option : Shown G.p.readable 8 (c, 16))
     (count : r 11 = 1#64) (first : readLE m (r 10) 8 = c)
-    (function : readLE m c 8 = 0x2f5390#64) (size : readLE m (c + 8#64) 8 = 5#64) :
+    (function : readLE m c 8 = 0x2fad08#64) (size : readLE m (c + 8#64) 8 = 5#64) :
     Leads G.p G.lib ⟨btcdRV64NewBuilderBase, r, m⟩ (Returned G ⟨btcdRV64NewBuilderBase, r, m⟩
       [(r 2 + 8#64, 24)] (3 * G.fee + 10) fun q heap => ∃ d,
         Fresh G m heap [] (q 10, 40) ∧ Fresh G m heap [] (d, 5) ∧ Apart (q 10, 40) (d, 5) ∧
@@ -55,7 +55,7 @@ theorem leads_newBuilder (rt : Runtime G) (types : MerkleTypes S) (own : Builder
   · exact own.builder.own
   · exact own.builder.read 0 8 40 (by decide)
   go_run
-  go_meet 0x2d261a [5 ↦ v 10, 10] with w heap
+  go_meet 0x2d4ab2 [5 ↦ v 10, 10] with w heap
   go_run
   go_return
   exact ⟨v 10, made _ (.head _), made _ (.tail _ (.head _)), by region, cells, array,

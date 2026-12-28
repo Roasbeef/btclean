@@ -40,7 +40,7 @@ variable {p : Permissions} {H : GoHeap} {sp g link stk src vm main : Word}
   {rs : List (Word × Nat)}
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8691664#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8766000#64 = btcdAMD64Barrier := by decide
 
 /-- The address of the header `i` in an array, as the machine adds it up. -/
 theorem slot_index (i : Nat) : (word i + word i <<< 1) <<< 3 = word (24 * i) := by

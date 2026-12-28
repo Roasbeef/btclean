@@ -50,7 +50,7 @@ theorem checked_width (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Wor
     CheckedArrives p ⟨btcdAMD64NextBase + 48, r, f, m, fs⟩
       (AtWidth r m fs data pos bytes.length bytes[pos]) := by
   let op := bytes[pos]
-  have slot : btcdAMD64NextBase + (48#64 + (7#64 + 0x811091)) = btcdAMD64Slot := by decide
+  have slot : btcdAMD64NextBase + (48#64 + (7#64 + 0x823231)) = btcdAMD64Slot := by decide
   have byte : readLE m (data + BitVec.ofNat 64 pos) 1 = op.toBitVec.zeroExtend 64 := by
     rw [readByte, view.contents pos lt]
   x86_block mapped
@@ -182,7 +182,7 @@ theorem checked_testOne (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   refine ⟨Spend.xSlot write (by decide), ?_⟩
   have updated := mapped_store (off := 28) (n := 4) (v := BitVec.ofNat 64 pos + 1)
     text (by decide) mapped
-  have addr : btcdAMD64NextBase + (111#64 + (7#64 + 0x83603a)) = btcdAMD64Barrier := by decide
+  have addr : btcdAMD64NextBase + (111#64 + (7#64 + 0x84821a)) = btcdAMD64Barrier := by decide
   have read : DisjointRead (r 0 + 28) 4 btcdAMD64Barrier 4 := flag.storeField 28 4 (by decide)
   x86_block updated
   rw [addr, read.read_store, readFour,

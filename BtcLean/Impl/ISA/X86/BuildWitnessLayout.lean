@@ -89,7 +89,7 @@ def Returned (p : Permissions) (protect : Word → Prop) (sp : Word) (s t : Stat
   t.regs 14 = s.regs 14 ∧ t.fsBase = s.fsBase ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 63 0xad21c8 40 ∧
+  Spend.ErrorAt t.mem (t.regs 3) 63 0xadfdd2 40 ∧
   Preserved protect (frame sp) 161 s.mem t.mem ∧
   DisjointRead (frame sp) 296 (t.regs 3) 24 ∧
   Tokenizer.Storage protect (fun a => a.toNat < 2 ^ 47 ∧ p.readable a) (t.regs 3) 24
@@ -99,7 +99,7 @@ execution through the helper, with precisely one runtime response. -/
 def ViaBuild (p : Permissions) (protect : Word → Prop) (respond : State → Option State)
     (s t : State) : Prop :=
   ∃ before, Execute.ViaConversion p protect respond (btcdAMD64BuildWitnessProgramBase + 565)
-      63 0xad21c8 40 s before ∧
+      63 0xadfdd2 40 s before ∧
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t
 
 end BtcLean.Impl.ISA.X86.BuildWitness

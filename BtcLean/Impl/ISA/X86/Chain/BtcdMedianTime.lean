@@ -58,8 +58,8 @@ private theorem leads_medianLoop {post : State → Prop} {u : Nat → Word} {hea
       readLE heap' (r 4 + 18446744073709551584#64) 8 = BitVec.ofNat 64 (min 11 l.length) →
       q 1 = BitVec.ofNat 64 (min 11 l.length) →
       signedWords heap' d (min 11 l.length) = (l.take 11).map (fun h => (h.time.toNat : Int)) →
-      Leads G.p G.lib ⟨0x7a293a#64, q, g, heap', fs⟩ post) :
-    Leads G.p G.lib ⟨0x7a2924#64, u, f, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7a595a#64, q, g, heap', fs⟩ post) :
+    Leads G.p G.lib ⟨0x7a5944#64, u, f, heap, fs⟩ post := by
   induction n generalizing i u f heap with
   | zero =>
     obtain rfl : i = 11 := by omega
@@ -75,12 +75,12 @@ private theorem leads_medianLoop {post : State → Prop} {u : Nat → Word} {hea
     · rw [signedWords_same (m := heap) (by decide) (by region)]
       exact times
   | succ n ih =>
-    have shown : Shown (reads G.p) 8 (0xb04ee0#64, 64) := tables.blockNode.shown
-    have own : Within S.I (0xb04ee0#64, 64) := tables.blockNode.constant.own
-    have method : readLE S.start 0xb04f18#64 8 = 0x7a2740#64 :=
-      tables.blockNode.constant.read 56 8 0x7a2740 (by decide)
-    have method' : readLE S.start 0xb04f08#64 8 = 0x7a2760#64 :=
-      tables.blockNode.constant.read 40 8 0x7a2760 (by decide)
+    have shown : Shown (reads G.p) 8 (0xb13200#64, 64) := tables.blockNode.shown
+    have own : Within S.I (0xb13200#64, 64) := tables.blockNode.constant.own
+    have method : readLE S.start 0xb13238#64 8 = 0x7a5760#64 :=
+      tables.blockNode.constant.read 56 8 0x7a5760 (by decide)
+    have method' : readLE S.start 0xb13228#64 8 = 0x7a5780#64 :=
+      tables.blockNode.constant.read 40 8 0x7a5780 (by decide)
     have value : (BitVec.ofNat 64 i).toInt = i := toInt_small (by omega)
     xgo_resume 64
     xgo_run
@@ -157,8 +157,8 @@ theorem leads_medianTime (rt : Runtime G) (sort : SortLibrary G)
         fun q _ =>
         q 0 = 0#64 ∧ q 3 = BitVec.ofNat 64 (medianTimePast (h :: l) + epoch) ∧
           q 1 = localZone) := by
-  have own : Within S.I (0x9c8e40#64, 48) := types.int64.own
-  have size : readLE S.start 0x9c8e40#64 8 = 8#64 := types.int64.read 0 8 8 (by decide)
+  have own : Within S.I (0x9d5600#64, 48) := types.int64.own
+  have size : readLE S.start 0x9d5600#64 8 = 8#64 := types.int64.read 0 8 8 (by decide)
   xgo_start 64
   xgo_run
   xgo_call rt.makeSlice _ _ _ _ _ 8 11 11 8 with q heap ⟨fresh, slice, zeros⟩

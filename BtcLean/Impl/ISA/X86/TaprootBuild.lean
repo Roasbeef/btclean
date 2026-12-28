@@ -237,7 +237,7 @@ theorem buildFill (user : Canonical p)
   refine ⟨h.get user (by decide), fill (x := r 1) user stores mine code.2.1 text 16 8
     (by simp [Avoid]) (by decide) (fun _ => Scan.read_eight _ _ _) fun m1 stores text => ?_⟩
   x86_block text
-  rw [show build + (160#64 + (7#64 + 8629897)) = btcdAMD64Barrier by decide, off stores]
+  rw [show build + (160#64 + (7#64 + 8704105)) = btcdAMD64Barrier by decide, off stores]
   refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block text
@@ -309,7 +309,7 @@ theorem buildFill (user : Canonical p)
   refine ⟨h.get user (by decide), fill (x := w 2) user stores mine code.2.1 text 152 8
     (by simp [Avoid]) (by decide) (fun _ => Scan.read_eight _ _ _) fun m13 stores text => ?_⟩
   x86_block text
-  rw [show build + (349#64 + (7#64 + 8629708)) = btcdAMD64Barrier by decide, off stores]
+  rw [show build + (349#64 + (7#64 + 8703916)) = btcdAMD64Barrier by decide, off stores]
   refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block text

@@ -40,7 +40,7 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept) (few : vs.length < 2 ^ 64)
     (first : vs.head? = some v₀) (tip : ChainAt G S v₀ l) :
-    Leads G.p G.lib ⟨0x2ddcb0#64, q, m⟩ fun o => o.pc = 0x2dddba#64 ∧ o.regs 5 = D ∧
+    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e0292#64 ∧ o.regs 5 = D ∧
       HoldRun G V C S (H.inner sp b m) [(sp, 408), (sp + 416#64, 24)] n s t l W c d e o.regs
         o.mem ∧
       StartSlots sp (q 1) H.b D L t o.mem := by
@@ -110,7 +110,7 @@ theorem leads_verifyFork (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (few' : ws.length < 2 ^ 64) (head : q 5 = D)
     (last : vs.getLast? = some v₁) (low : ChainAt G S v₁ (h₁ :: y :: r))
     (up : ws.head? = some w₀) (high : ChainAt G S w₀ (h₂ :: y :: r)) :
-    Leads G.p G.lib ⟨0x2dddba#64, q, m⟩ fun o => o.pc = 0x2dde8e#64 ∧ o.regs 5 = D ∧
+    Leads G.p G.lib ⟨0x2e0292#64, q, m⟩ fun o => o.pc = 0x2e0366#64 ∧ o.regs 5 = D ∧
       HoldRun G V C S H [(H.sp, 408), (H.sp + 416#64, 24)] n s t l W c depth e o.regs o.mem ∧
       StartSlots H.sp back H.b D L t o.mem := by
   obtain ⟨back, chain, down, up', place⟩ := slots

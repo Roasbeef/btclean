@@ -48,11 +48,11 @@ theorem leads_versionRule {post : State → Prop} {a : Word} {v : HeaderVersionP
     (now : Now G.base S A sp depth w l n k heap) (spill : Shown (reads G.p) 8 (q 4 + 320#64, 8))
     (slot : readLE heap (q 4 + 320#64) 8 = a)
     (level : q 1 = BitVec.ofNat 64 ctx.height) (low : ctx.height < 2 ^ 31)
-    (pass : ∀ g : Flags, ¬OldVersion v ctx → Leads G.p G.lib ⟨0x7c3a68#64,
+    (pass : ∀ g : Flags, ¬OldVersion v ctx → Leads G.p G.lib ⟨0x7cafa8#64,
       put (put q 6 (BitVec.setWidth 64 ctx.header.version.toBitVec)) 2 a, g, heap, fs⟩ post)
-    (fail : ∀ g : Flags, OldVersion v ctx → Leads G.p G.lib ⟨0x7c39dc#64,
+    (fail : ∀ g : Flags, OldVersion v ctx → Leads G.p G.lib ⟨0x7caf1c#64,
       put (put q 6 (BitVec.setWidth 64 ctx.header.version.toBitVec)) 2 a, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c39ab#64, q, g, heap, fs⟩ post := by
+    Leads G.p G.lib ⟨0x7caeeb#64, q, g, heap, fs⟩ post := by
   have shown₁ : Shown (reads G.p) _ _ := head.shown
   have own₁ := head.own
   have version := head.version
@@ -66,7 +66,7 @@ theorem leads_versionRule {post : State → Prop} {a : Word} {v : HeaderVersionP
   generalize ctx.header.version.toBitVec = V at signed value pass fail
   have third : ∀ g : Flags, ¬(ctx.header.signedVersion < 2 ∧ v.bip34Height ≤ ctx.height) →
       ¬(ctx.header.signedVersion < 3 ∧ v.bip66Height ≤ ctx.height) → Leads G.p G.lib
-        ⟨0x7c39ca#64, put (put q 6 (BitVec.setWidth 64 V)) 2 a, g, heap, fs⟩ post := by
+        ⟨0x7caf0a#64, put (put q 6 (BitVec.setWidth 64 V)) 2 a, g, heap, fs⟩ post := by
     intro g first second
     xgo_run
     refine leads_branch (fun new => ?_) fun old => ?_
@@ -87,7 +87,7 @@ theorem leads_versionRule {post : State → Prop} {a : Word} {v : HeaderVersionP
           ⟨not_le.mp (value ▸ old), not_lt.mp fun less => late (Int.ofNat_lt.mpr less)⟩))
   have second : ∀ g : Flags, ¬(ctx.header.signedVersion < 2 ∧ v.bip34Height ≤ ctx.height) →
       Leads G.p G.lib
-        ⟨0x7c39c0#64, put (put q 6 (BitVec.setWidth 64 V)) 2 a, g, heap, fs⟩ post := by
+        ⟨0x7caf00#64, put (put q 6 (BitVec.setWidth 64 V)) 2 a, g, heap, fs⟩ post := by
     intro g first
     xgo_run
     refine leads_branch (fun new => ?_) fun old => ?_

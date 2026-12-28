@@ -78,8 +78,8 @@ private theorem shifted_lt {v s k n : Nat} (small : v < 2 ^ (64 * k)) (le : s â‰
     (Nat.two_pow_pos _)
 
 /-- The simple library meets the contracts of `math/big`. -/
-theorem bigLibrary (bytes : serve 0x557140#64 = setBytes) (left : serve 0x5532c0#64 = lsh)
-    (order : serve 0x54ea80#64 = cmp) :
+theorem bigLibrary (bytes : serve 0x556380#64 = setBytes) (left : serve 0x552500#64 = lsh)
+    (order : serve 0x54dcc0#64 = cmp) :
     BigLibrary (program serve) where
   setBytes S r f m fs n ready _ _ _ size small _ := by
     refine leads_giveNat bytes ready (n := n) (by omega) ?_ (reversed_lt m (r 7) n) (by omega)

@@ -38,7 +38,7 @@ theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (slots : StartSlots H.sp J.back H.b J.down J.up t m) (rooms : RoomSlots H.sp J m)
     (tip : l = (C.after c.chain).headers) (settled : c.ahead = none) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2dded4#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧ DetachHead J 0 o.regs ∧
+    Leads G.p G.lib ⟨0x2e03ac#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧ DetachHead J 0 o.regs ∧
       ∃ cs p, HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W
           { c with view := Option.some (p, c.chain), inputs := none } depth (e - 2 * G.fee) o.regs
             o.mem ∧
@@ -47,8 +47,8 @@ theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   obtain ⟨room₁, room₂, room₃, one, two, three⟩ := rooms
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,
     kept⟩ := id site
-  have type₁ : Within S.I (0x508b00#64, 48) := types.view.own
-  have size₁ : readLE S.start 0x508b00#64 8 = 40#64 := types.view.read 0 8 40 (by decide)
+  have type₁ : Within S.I (0x519b00#64, 48) := types.view.own
+  have size₁ : readLE S.start 0x519b00#64 8 = 40#64 := types.view.read 0 8 40 (by decide)
   have flag := rt.flag
   have shownD := lists.shown _ (.head _)
   have base := run.index.view.chain
@@ -63,7 +63,7 @@ theorem leads_verifyView (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   hold_call (run.scratch lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 40 8 ?_ ?_ (by decide) rfl
     rfl ?_ ?_ with [q₂, heap] ⟨own₄, zeros⟩
   go_run
-  hold_meet 0x2ddf04 [5 ↦ q₁ 10, 10] with q₃ heap
+  hold_meet 0x2e03dc [5 ↦ q₁ 10, 10] with q₃ heap
   have now₁ := lists.same fun r mem => same_all guests.2
     (fun r mem => run.quiet r (List.mem_append_right _ mem)) r (kept r mem)
   obtain ⟨start, full⟩ := now₁.one.start some (by omega)

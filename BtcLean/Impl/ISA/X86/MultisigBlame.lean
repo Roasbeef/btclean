@@ -30,8 +30,8 @@ variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp g link : Word}
 code, the error code, the offset and the length of the message, and the offset
 where the conversion returns. -/
 def faults : List (Nat × Nat × Nat × Nat × Nat) :=
-  [(262, 15, 3382239, 35, 325), (344, 17, 3320164, 22, 403), (422, 17, 3353084, 29, 485),
-    (1116, 18, 3348296, 28, 1175), (1194, 18, 3366998, 32, 1253)]
+  [(262, 15, 3426177, 35, 325), (344, 17, 3363864, 22, 403), (422, 17, 3396891, 29, 485),
+    (1116, 18, 3392074, 28, 1175), (1194, 18, 3410837, 32, 1253)]
 
 /-- The words of the frame with the new error record. -/
 abbrev faultWords (link : Word) (f : Nat × Nat × Nat × Nat × Nat) : Segwit.Fields :=
@@ -50,7 +50,7 @@ def Asked (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word �
 private theorem askOps (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (deep : 8 ≤ depth) (run : Runs (here + word 262) sp g s) :
-    Asked p H sp g depth I start first cost link (262, 15, 3382239, 35, 325) s := by
+    Asked p H sp g depth I start first cost link (262, 15, 3426177, 35, 325) s := by
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -58,19 +58,19 @@ private theorem askOps (h : Kept p H layout sp g depth I start first [(592, 8, l
   go_step text run []
   go_put user code h text 560 8 (word 15) rfl
   go_step text run []
-  go_put user code h text 568 8 (here + word 3382239) rfl
+  go_put user code h text 568 8 (here + word 3426177) rfl
   go_step text run []
   go_put user code h text 576 8 (word 35) rfl
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The error for a number of keys above 20. -/
 private theorem askMany (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (deep : 8 ≤ depth) (run : Runs (here + word 344) sp g s) :
-    Asked p H sp g depth I start first cost link (344, 17, 3320164, 22, 403) s := by
+    Asked p H sp g depth I start first cost link (344, 17, 3363864, 22, 403) s := by
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -78,19 +78,19 @@ private theorem askMany (h : Kept p H layout sp g depth I start first [(592, 8, 
   go_step text run []
   go_put user code h text 560 8 (word 17) rfl
   go_step text run []
-  go_put user code h text 568 8 (here + word 3320164) rfl
+  go_put user code h text 568 8 (here + word 3363864) rfl
   go_step text run []
   go_put user code h text 576 8 (word 22) rfl
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The error for a negative number of keys. -/
 private theorem askFew (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (deep : 8 ≤ depth) (run : Runs (here + word 422) sp g s) :
-    Asked p H sp g depth I start first cost link (422, 17, 3353084, 29, 485) s := by
+    Asked p H sp g depth I start first cost link (422, 17, 3396891, 29, 485) s := by
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -98,19 +98,19 @@ private theorem askFew (h : Kept p H layout sp g depth I start first [(592, 8, l
   go_step text run []
   go_put user code h text 560 8 (word 17) rfl
   go_step text run []
-  go_put user code h text 568 8 (here + word 3353084) rfl
+  go_put user code h text 568 8 (here + word 3396891) rfl
   go_step text run []
   go_put user code h text 576 8 (word 29) rfl
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The error for more signatures than keys. -/
 private theorem askMore (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (deep : 8 ≤ depth) (run : Runs (here + word 1116) sp g s) :
-    Asked p H sp g depth I start first cost link (1116, 18, 3348296, 28, 1175) s := by
+    Asked p H sp g depth I start first cost link (1116, 18, 3392074, 28, 1175) s := by
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -118,19 +118,19 @@ private theorem askMore (h : Kept p H layout sp g depth I start first [(592, 8, 
   go_step text run []
   go_put user code h text 560 8 (word 18) rfl
   go_step text run []
-  go_put user code h text 568 8 (here + word 3348296) rfl
+  go_put user code h text 568 8 (here + word 3392074) rfl
   go_step text run []
   go_put user code h text 576 8 (word 28) rfl
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The error for a negative number of signatures. -/
 private theorem askLess (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (deep : 8 ≤ depth) (run : Runs (here + word 1194) sp g s) :
-    Asked p H sp g depth I start first cost link (1194, 18, 3366998, 32, 1253) s := by
+    Asked p H sp g depth I start first cost link (1194, 18, 3410837, 32, 1253) s := by
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -138,13 +138,13 @@ private theorem askLess (h : Kept p H layout sp g depth I start first [(592, 8, 
   go_step text run []
   go_put user code h text 560 8 (word 18) rfl
   go_step text run []
-  go_put user code h text 568 8 (here + word 3366998) rfl
+  go_put user code h text 568 8 (here + word 3410837) rfl
   go_step text run []
   go_put user code h text 576 8 (word 32) rfl
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- Each of the five places asks for the conversion of its error. -/
 theorem askFault (h : Kept p H layout sp g depth I start first [(592, 8, link)] cost s.mem)

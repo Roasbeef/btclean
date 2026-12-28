@@ -31,7 +31,7 @@ theorem leads_nextPlain (rt : Runtime G)
     (state : NextState G S u start d cap script.length off r m)
     (at0 : r 0 = u 0) (at7 : r 7 = opcodeRecord op) (at13 : r 13 = BitVec.ofNat 64 off)
     (small : script.length < 2 ^ 31) (here : script.drop off = op :: tail) (plain : Plain op) :
-    Leads G.p G.lib ⟨0x79fea8#64, r, f, m, fs⟩ Done := by
+    Leads G.p G.lib ⟨0x7a2ec8#64, r, f, m, fs⟩ Done := by
   have barrier := rt.flag
   obtain ⟨now, code, mid, ptr, len, space, off', err⟩ := state
   have moved : (BitVec.ofNat 64 off + 1#64).setWidth 32 =

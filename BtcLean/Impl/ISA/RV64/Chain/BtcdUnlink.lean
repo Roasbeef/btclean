@@ -28,7 +28,7 @@ variable {G : Program} {S : Given} {A : Activation} {u r : Nat → Word} {m : Me
 abbrev Unlinked (G : Program) (S : Given) (A : Activation) (u : Nat → Word) (i v D L f : Word)
     (new : List (Word × Nat)) (e : Nat) (X : List (Word × Nat)) (x a : Word) (xs vs : List Word)
     (m : Memory) (t : State) : Prop :=
-  t.pc = 0x2dc9f8#64 ∧ (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
+  t.pc = 0x2dee70#64 ∧ (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
     t.regs 5 = x ∧ t.regs 8 = xs.headD 0#64 ∧ readLE t.mem (x + 32#64) 8 = a ∧
       ReorgWalk G S A u i v D L f new e X L xs vs t.regs t.mem
 
@@ -40,7 +40,7 @@ private theorem leads_relink (rt : Runtime G)
     (walk : ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) r m)
     (at_ : r 5 = x) (list : r 11 = L) (second : r 6 = xs.headD L) (home' : r 7 = L)
     (rest : r 8 = xs.headD 0#64) :
-    Leads G.p G.lib ⟨0x2dca2a#64, r, m⟩ (Unlinked G S A u i v D L f new e X x a xs vs m) := by
+    Leads G.p G.lib ⟨0x2deea2#64, r, m⟩ (Unlinked G S A u i v D L f new e X x a xs vs m) := by
   obtain ⟨now, pool⟩ := walk.take
   have top := walk.state.top
   have thread := walk.state.thread
@@ -65,11 +65,11 @@ private theorem leads_relink (rt : Runtime G)
     walk.pool.away (x, 40) (List.mem_append_right _ (.head _))
   delta reorgHolds reorgWrites at now pool lone
   go_run
-  go_meet_keep pool 0x2dca54 [5 ↦ x, 6 ↦ xs.headD L, 7 ↦ L, 8 ↦ xs.headD 0#64, 11 ↦ L]
+  go_meet_keep pool 0x2deecc [5 ↦ x, 6 ↦ xs.headD L, 7 ↦ L, 8 ↦ xs.headD 0#64, 11 ↦ L]
     with q₁ heap
   have all := bytes
   go_run
-  go_meet_keep pool 0x2dca98 [5 ↦ x, 6 ↦ xs.headD L, 8 ↦ xs.headD 0#64, 9 ↦ L, 11 ↦ L]
+  go_meet_keep pool 0x2e93a0 [5 ↦ x, 6 ↦ xs.headD L, 8 ↦ xs.headD 0#64, 9 ↦ L, 11 ↦ L]
     with q₂ heap
   replace all := same_all all bytes
   obtain ⟨rest, slot, -, off, apart, -⟩ := walk.list.pop
@@ -100,7 +100,7 @@ private theorem leads_relink (rt : Runtime G)
   · region
   · region
   have done := walk.pop now pool all writes index slots
-    (q := Btcd.RiscV.put (Btcd.RiscV.put q₂ 10 btcdRV64NodePointerTypeBase) 6 0x54a820#64)
+    (q := Btcd.RiscV.put (Btcd.RiscV.put q₂ 10 btcdRV64NodePointerTypeBase) 6 0x55bd20#64)
     (by simp only [↓readPut]) (by simp only [↓readPut]) one two count last
   refine .done ⟨rfl, done.2, empty, ?_, ?_, value, done.1⟩
   all_goals simp only [↓readPut]
@@ -113,7 +113,7 @@ theorem leads_unlink (rt : Runtime G)
     (fr : ReorgFrame G S u i v D L)
     (walk : ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) r m)
     (at_ : r 5 = x) (list : r 11 = L) :
-    Leads G.p G.lib ⟨0x2dca0e#64, r, m⟩ (Unlinked G S A u i v D L f new e X x a xs vs m) := by
+    Leads G.p G.lib ⟨0x2dee86#64, r, m⟩ (Unlinked G S A u i v D L f new e X x a xs vs m) := by
   obtain ⟨now, pool⟩ := walk.take
   have top := walk.state.top
   have thread := walk.state.thread

@@ -30,7 +30,7 @@ set_option maxRecDepth 65536 in
 private theorem leads_sideReturn (parts : Linked G.p AcceptPart.image m)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da396#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc81e#64 q m := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
   obtain ⟨link, thread', frame, spill, away, away₁, away₂, away₃, away₄, away₅⟩ := rest
@@ -46,13 +46,13 @@ private theorem leads_sideLine {c : Nat} {at_ : Word} (lib : IndexLibrary G V)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) (cheap : c ≤ e)
     (line : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q
-      m → Leads G.p G.lib ⟨at_, q, m⟩ (Reached G 0x2da396#64 (u 2 + 18446744073709551368#64) m
+      m → Leads G.p G.lib ⟨at_, q, m⟩ (Reached G 0x2dc81e#64 (u 2 + 18446744073709551368#64) m
         (logRanges (u 2 + 18446744073709551368#64)) c fun _ _ => True)) :
     Settles G V P S m₀ rs cost old u i v s D T H h at_ q m := by
   refine ((line run).frozen G.keep).bind fun t ⟨back, frozen⟩ => ?_
   dsimp only at frozen
   rv_transport frozen
-  have at_ : t.pc = 0x2da396#64 := back.at_
+  have at_ : t.pc = 0x2dc81e#64 := back.at_
   replace run := run.behind lib back cheap
   obtain ⟨_, q', heap⟩ := t
   subst at_
@@ -64,12 +64,12 @@ theorem leads_acceptSide (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (parts : Linked G.p AcceptPart.image m) (types : BtcdTypes S)
     (four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (places : HeaderSite G S (u 10) i v)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (places : HeaderSite G S (u 10) i v)
     (head : HeaderAt G S (u 11) h)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (stays : ¬Follows T H h) (known : T h.hash ≠ [])
     (cheap : 6 * G.fee ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da12a#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc5b2#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places

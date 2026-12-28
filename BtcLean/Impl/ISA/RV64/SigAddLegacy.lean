@@ -65,7 +65,7 @@ private theorem refusal_asks
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigAddBase + 916, r, m⟩ (fun t =>
       t.pc = btcdRV64ConcatString2TrampolineBase ∧
         t.regs 1 = btcdRV64OpcodeCheckSigAddBase + 938 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
-        t.regs 10 = 0 ∧ t.regs 11 = 0x5a480d ∧ t.regs 12 = 34 ∧
+        t.regs 10 = 0 ∧ t.regs 11 = 0x5b6386 ∧ t.regs 12 = 34 ∧
         t.regs 13 = readLE m (r 10 + 8) 8 ∧ t.regs 14 = readLE m (r 10 + 16) 8 ∧
         t.mem = m) := by
   refine region_enter (isa_region btcdRV64OpcodeCheckSigAdd 916 22).property image

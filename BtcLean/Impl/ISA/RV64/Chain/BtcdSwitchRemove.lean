@@ -42,7 +42,7 @@ theorem leads_switchRemove (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
       readLE m (J.two + BitVec.ofNat 64 (24 * k) + 8#64) 8) B)
     (passes : BlockPasses C.pow C.params (C.after vs) B)
     (fits : c.count + 3 * B.size + P.size ≤ T) (cheap : 3 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd8de#64 ∧
+    Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfdb6#64 ∧
       SwitchHead J p (S.data v) (k + 1) o.regs ∧ ∃ s' j, s'.status = s.status ∧ s'.dirty = ∅ ∧
         j ≤ c.count + 3 * B.size + P.size ∧ HoldRun G V C S H (switchFrame H.sp J) n s' (S.data v)
           (P.header :: a) W { c with

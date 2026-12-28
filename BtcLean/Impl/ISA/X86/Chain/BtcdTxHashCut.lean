@@ -49,7 +49,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G) {n : Word} {s
     (value : Symbolic.Bytes m n (Serialize.Codec.encode tx.body))
     (result : ∀ q heap, (∀ s ∈ new, Fresh G.base start heap [] s) →
       Stored b o c tx tx.txid q heap → out q heap) :
-    Leads G.p G.lib ⟨0x77aa72#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x77dad2#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
   hash_resume rt room st
   replace now := now.hold held
@@ -72,7 +72,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G) {n : Word} {s
   xgo_run
   refine leads_have (fun heap => Symbolic.Bytes heap o tx.txid.bytes) (by xgo_hash hash with len)
     fun hash => ?_
-  xgo_meet 0x77ab31 [1 ↦ b, 0 ↦ o] with w heap
+  xgo_meet 0x77db91 [1 ↦ b, 0 ↦ o] with w heap
   xgo_run
   xgo_return
   refine result _ _ made ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -93,7 +93,7 @@ theorem leads_txHash_cut (rt : Runtime G) (msg : MessageLibrary G) (types : Merk
     (some : carries tx = true) (small : tx.strippedSize < 2 ^ 31)
     (result : ∀ q heap, (∀ s ∈ new, Fresh G.base start heap [] s) →
       Stored b o c tx tx.txid q heap → out q heap) :
-    Leads G.p G.lib ⟨0x77a8c8#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x77d928#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
   have whole_room := room
   hash_resume rt room st
@@ -112,8 +112,8 @@ theorem leads_txHash_cut (rt : Runtime G) (msg : MessageLibrary G) (types : Merk
     rw [whole]
     simp only [List.length_append, List.length_cons, List.length_nil]
     omega
-  have type : Within S.I (0x9c8d00#64, 48) := types.byte.own
-  have width : readLE S.start 0x9c8d00#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
+  have type : Within S.I (0x9d54c0#64, 48) := types.byte.own
+  have width : readLE S.start 0x9d54c0#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
   rw [size] at enough small
   xgo_run
   xgo_call leads_txBaseSize with q heap count

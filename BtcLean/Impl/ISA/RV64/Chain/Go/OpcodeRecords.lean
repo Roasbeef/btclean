@@ -23,28 +23,28 @@ open BtcLean.Impl.ISA.Tokenizer (RecordsMapped)
 /-- The table and the type of an error of the package are in memory. -/
 structure OpcodeRecords (G : Program) (S : Given) : Prop where
   /-- The variable can be read. -/
-  slot_shown : Shown G.p.readable 8 (0xa76e88#64, 8)
+  slot_shown : Shown G.p.readable 8 (0xa87048#64, 8)
   /-- No function changes it. -/
-  slot_own : Within S.I (0xa76e88#64, 8)
+  slot_own : Within S.I (0xa87048#64, 8)
   /-- It points to the array. -/
-  slot : readLE S.start 0xa76e88#64 8 = 0xa74aa0#64
+  slot : readLE S.start 0xa87048#64 8 = 0xa84c60#64
   /-- The array can be read. -/
-  shown : Shown G.p.readable 8 (0xa74aa0#64, 8192)
+  shown : Shown G.p.readable 8 (0xa84c60#64, 8192)
   /-- No function changes it. -/
-  own : Within S.I (0xa74aa0#64, 8192)
+  own : Within S.I (0xa84c60#64, 8192)
   /-- Its bytes are those of the binary. -/
-  mapped : RecordsMapped 0xa74aa0#64 btcdRV64Opcodes S.start
+  mapped : RecordsMapped 0xa84c60#64 btcdRV64Opcodes S.start
   /-- The type `txscript.Error`. -/
   error : Constant S btcdRV64ScriptErrorTypeBase btcdRV64ScriptErrorType
 
 /-- The address of the record of an opcode. -/
-def opcodeRecord (op : UInt8) : Word := 0xa74aa0#64 + BitVec.ofNat 64 (32 * op.toNat)
+def opcodeRecord (op : UInt8) : Word := 0xa84c60#64 + BitVec.ofNat 64 (32 * op.toNat)
 
 variable {G : Program} {S : Given}
 
 /-- The record lies in the array. -/
-theorem opcodeRecord_part (op : UInt8) : Part (opcodeRecord op, 32) (0xa74aa0#64, 8192) :=
-  Part.at_ (s := (0xa74aa0#64, 8192)) _ _ (by
+theorem opcodeRecord_part (op : UInt8) : Part (opcodeRecord op, 32) (0xa84c60#64, 8192) :=
+  Part.at_ (s := (0xa84c60#64, 8192)) _ _ (by
     have := op.toNat_lt
     rw [BitVec.toNat_ofNat]
     dsimp only
@@ -72,7 +72,7 @@ private theorem fields : ∀ op : UInt8,
       ((btcdRV64Opcodes[op.toNat]! >>> 128).truncate 64) :=
   each (by unfold Named; decide +kernel)
 
-private theorem record_eq (op : UInt8) : opcodeRecord op = Tokenizer.record 0xa74aa0#64 op := by
+private theorem record_eq (op : UInt8) : opcodeRecord op = Tokenizer.record 0xa84c60#64 op := by
   rw [opcodeRecord, Tokenizer.record]
   congr 1
   apply BitVec.eq_of_toNat_eq

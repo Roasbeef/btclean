@@ -50,8 +50,8 @@ set_option maxRecDepth 65536
 /-- The copy of the digest, and the call of checkSum. -/
 theorem leads_copied (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SumCall p m r msg) : Leads p lib ⟨4140432#64, r, m⟩ fun t =>
-      t.pc = 4140856#64 ∧ CopyStage p m r msg t.regs t.mem := by
+    (call : SumCall p m r msg) : Leads p lib ⟨4179256#64, r, m⟩ fun t =>
+      t.pc = 4179680#64 ∧ CopyStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, flag, room, digest, stream, total, apart⟩ := call
   have code := prog.methods .sha256Sum
   rv_run code
@@ -72,8 +72,8 @@ set_option maxHeartbeats 1000000 in
 /-- The hash is copied behind the result of checkSum. -/
 theorem leads_hash (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : SumCall p m r msg) (stage : CopyStage p m r msg u heap) :
-    Leads p lib ⟨4140856#64, u, heap⟩ fun t =>
-      t.pc = 4140776#64 ∧ SumStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨4179680#64, u, heap⟩ fun t =>
+      t.pc = 4179600#64 ∧ SumStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, flag, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, u1, u10, ra, ptr, size, cap, held, changes⟩ := stage
   have code := prog.methods .sha256Sum
@@ -83,7 +83,7 @@ theorem leads_hash (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
   rv_run code 194
   refine (leads_duplicate (n := 4) (w := 5) (d := 11) (s := 7)
     (a := r 2 + 18446744073709551440#64) (b := r 2 + 18446744073709551400#64)
-    (exit := 4140698#64) rfl rfl (by decide) (by decide) ?_ keep ?_).bind ?_
+    (exit := 4179522#64) rfl rfl (by decide) (by decide) ?_ keep ?_).bind ?_
   · region
   · intro i lt x heap same
     have code := code.frozen same

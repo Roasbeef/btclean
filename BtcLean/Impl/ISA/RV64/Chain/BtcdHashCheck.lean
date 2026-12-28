@@ -60,16 +60,16 @@ theorem leads_hashCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
         t n last → CostKept u p last → HashLoopSaved (u 2) len j sum z y last →
       q 2 = u 2 + 18446744073709551376#64 → q 27 = G.thread →
       q 6 = BitVec.ofNat 64 (sum + inputPayToScriptHashSigOps input.input.scriptSig.code.val c) →
-      Leads G.p G.lib ⟨0x2f45e6#64, q, last⟩
+      Leads G.p G.lib ⟨0x2f9f5e#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f4668#64, q, heap⟩
+    Leads G.p G.lib ⟨0x304468#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) := by
   have shown := at_y.shown
   have own := at_y.own
   have point := saved.point
   have missing : coinOf (t.entry input.input.prevout) = none →
       ∀ q, q 2 = u 2 + 18446744073709551376#64 →
-      q 27 = G.thread → Leads G.p G.lib ⟨0x2f4746#64, q, heap⟩
+      q 27 = G.thread → Leads G.p G.lib ⟨0x2fa0be#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) :=
     fun no q top thread => hashError_missing lib gl one two small (by omega) (by omega) frame args
       away link thread' state kept top thread (by rw [point]; region) (by rw [point]; region)
@@ -117,7 +117,7 @@ theorem leads_hashCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     generalize e.coin.output.scriptPubKey.code.val = key at *
     have other (kind : isPayToScriptHash key = false) (q : Nat → Word)
         (top : q 2 = u 2 + 18446744073709551376#64) (thread : q 27 = G.thread) :
-        Leads G.p G.lib ⟨0x2f46ba#64, q, heap⟩
+        Leads G.p G.lib ⟨0x2fa032#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) := by
       go_run 94
       refine next _ heap e.coin coin ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩,

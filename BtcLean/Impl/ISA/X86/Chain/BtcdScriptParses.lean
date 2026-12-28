@@ -54,7 +54,7 @@ theorem leads_parseLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     (at0 : r 0 = u 4 + 18446744073709551496#64) (text : Text G.base S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x796e83#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x799ea3#64, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64ScriptParsesBase, u, f₀, start, fs⟩
       [(u 4 + 8#64, 32)] (2 * G.fee) fun q _ =>
         q 0 = 0#64 ↔ Spend.Parses (script.drop off)) := by
@@ -66,7 +66,7 @@ theorem leads_parseLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
   xgo_resume 224
   xgo_run
   have before := (now.stores (m' := Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551384#64)
-    0x796e88#64) (by region)).room
+    0x799ea8#64) (by region)).room
   xgo_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩

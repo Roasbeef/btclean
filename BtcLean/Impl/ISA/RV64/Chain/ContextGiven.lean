@@ -31,7 +31,7 @@ structure ContextGiven (G : Program) (C : CoinView) (S : Given) (b p : Word)
   /-- The libraries. -/
   libs : BlockContextLibs G S
   /-- The logger. -/
-  logger : ∃ t o f, Logger G S 0xa77560#64 t o f
+  logger : ∃ t o f, Logger G S 0xa87720#64 t o f
   /-- The deployment of relative lock times. -/
   delay : Deployment G S b p 2#64 (C.params.scriptFlags.checkSequenceVerifyHeight ≤ l.length)
   /-- The deployment of witnesses. -/

@@ -32,12 +32,12 @@ private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs
     (lt : i < c.txs.length) (small : c.txs[i].strippedSize < 2 ^ 31)
     (paid : idCost G c.txs[i] + 2 * G.fee ≤ e) {more : List (Word × Nat)} {r : Nat → Word}
     {g : Flags} {m : Memory} (st : FinalState G S c more e a height time i r m)
-    (bad : ¬FinalAt c.txs[i] height time → ∀ q g heap, ContextError G c f 0x7c42d1#64 q g heap fs →
-      Leads G.p G.lib ⟨0x7c42d1#64, q, g, heap, fs⟩ post)
+    (bad : ¬FinalAt c.txs[i] height time → ∀ q g heap, ContextError G c f 0x7cb831#64 q g heap fs →
+      Leads G.p G.lib ⟨0x7cb831#64, q, g, heap, fs⟩ post)
     (next : FinalAt c.txs[i] height time → ∀ q g heap,
       FinalState G S c more e a height time (i + 1) q heap →
-      Leads G.p G.lib ⟨0x7c42a0#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c42a0#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7d6300#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7d6300#64, r, g, m, fs⟩ post := by
   obtain ⟨st, list, len, level, wall, seconds, at0, at1, at2, at3⟩ := st
   context_open room st
   have one : c.txs[i]? = some c.txs[i] := List.getElem?_eq_getElem lt
@@ -68,7 +68,7 @@ private theorem leads_finalStep {post : State → Prop} (libs : BlockContextLibs
     · simp only [↓readPut, narrow_ofNat, wide_small (show height < 2 ^ 32 by omega)]
     · simp only [↓readPut, BitVec.ofNat_add]
 
-/-- The first `i` transactions are final. The function goes on at `0x7c4358` if the others
+/-- The first `i` transactions are final. The function goes on at `0x7cb8b8` if the others
 are final, too. -/
 theorem leads_contextFinal {post : State → Prop} (libs : BlockContextLibs G S)
     (room : BlockContextRoom G c) (items : Pointers G.base S (BoxAt G.base S) a c.txs)
@@ -80,13 +80,13 @@ theorem leads_contextFinal {post : State → Prop} (libs : BlockContextLibs G S)
     (st : FinalState G S c more e a height time i r m)
     (before : ∀ tx ∈ c.txs.take i, FinalAt tx height time)
     (bad : (¬∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q g heap,
-      ContextError G c f 0x7c42d1#64 q g heap fs →
-      Leads G.p G.lib ⟨0x7c42d1#64, q, g, heap, fs⟩ post)
+      ContextError G c f 0x7cb831#64 q g heap fs →
+      Leads G.p G.lib ⟨0x7cb831#64, q, g, heap, fs⟩ post)
     (good : (∀ tx ∈ c.txs, FinalAt tx height time) → ∀ q g heap,
       BlockContextState G S c more e q heap →
       readLE heap (c.u 4 + 18446744073709551464#64) 4 = BitVec.ofNat 64 height →
-      q 1 = BitVec.ofNat 64 height → Leads G.p G.lib ⟨0x7c4358#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c42a0#64, r, g, m, fs⟩ post := by
+      q 1 = BitVec.ofNat 64 height → Leads G.p G.lib ⟨0x7cb8b8#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7d6300#64, r, g, m, fs⟩ post := by
   rcases Nat.eq_or_lt_of_le le with rfl | lt
   · obtain ⟨st, list, len, level, wall, seconds, at0, at1, at2, at3⟩ := st
     context_open room st

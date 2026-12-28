@@ -40,7 +40,7 @@ theorem HoldRun.count {j : Nat} (run : HoldRun G V C S H f n s t l W c depth e q
     (cheap : C.cost T ≤ e)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 8)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = BitVec.ofNat 64 (spendCount B)) (fun _ _ => c)
-      post) : Leads G.p G.lib ⟨0x2dd748#64, q, m⟩ post :=
+      post) : Leads G.p G.lib ⟨0x2dfc20#64, q, m⟩ post :=
   run.grown lib coins (coins.count S q m s.coins c B j (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
     ⟨fun _ mem => (nomatch mem), trivial⟩) run.able spill run.coins block some code)
@@ -70,7 +70,7 @@ theorem HoldRun.store {x d : Word} (run : HoldRun G V C S H f n s t l W c depth 
         inputs := none
         spent := fun w B' => c.spent w B' ∨
           w = (readLE heap x 8, readLE heap (x + 8#64) 8) ∧ B' = B }) post) :
-    Leads G.p G.lib ⟨0x2f0a58#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f5ac8#64, q, m⟩ post := by
   subst a₂ data
   exact run.grown lib coins ((coins.store S q m s.coins c B (spendCount B) (run.ready (qs := [])
     link sub (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap) separate) run.able
@@ -97,7 +97,7 @@ theorem HoldRun.missing {x d : Word} (run : HoldRun G V C S H f n s t l W c dept
       HoldState G V S H f n { s with coins := [] } t l W depth (e - C.cost T) q' heap →
       Spares f [(q 2 + 8#64, 24), (x, 24)] m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f0a58#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f5ac8#64, q, m⟩ post := by
   subst a₂ data
   have le := (coins.mono fits).trans cheap
   exact run.toHoldState.turn lib (coins.store S q m s.coins c B (spendCount B) (run.ready

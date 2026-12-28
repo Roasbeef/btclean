@@ -65,7 +65,7 @@ theorem leads_memmove (rt : Runtime G) {u : Nat → Word} {n : Nat}
     (small : n < 2 ^ 32) (own : Owned G.p.readable G.p.writable 1 (u 10, n))
     (shown : Shown G.p.readable 1 (u 11, n)) (held : Held G (u 2) m (u 11, n))
     (apart : Apart (u 11, n) (u 10, n)) :
-    Wide.Leads G.p G.lib ⟨0x81cd8#64, u, m⟩ (Returned G ⟨0x81cd8#64, u, m⟩ [(u 10, n)] 0
+    Wide.Leads G.p G.lib ⟨0x81fc0#64, u, m⟩ (Returned G ⟨0x81fc0#64, u, m⟩ [(u 10, n)] 0
       fun _ heap => Copy m heap (u 10) (u 11) n) := by
   refine rt.memmove S u m n { ready with shown := ?_, separate := ?_ } size small own shown
   · exact List.forall_mem_singleton.mpr held

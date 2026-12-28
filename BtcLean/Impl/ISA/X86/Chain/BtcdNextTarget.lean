@@ -37,7 +37,7 @@ private theorem leads_encode (rt : Runtime G) (big : BigLibrary G) (math : BigAr
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
       (node : NodeAt G.base S v h n)
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
     (mid : Midway G 352 r m u heap)
@@ -59,7 +59,7 @@ private theorem leads_encode (rt : Runtime G) (big : BigLibrary G) (math : BigAr
     (words' : Owned (reads G.p) (writes G.p) 8 (e, 8 * cap'))
     (next : Big heap (r 4 + 18446744073709551544#64) e len' cap' y) (pos : 0 ≤ y) (few' : cap' ≤ 64)
     (target : readLE heap (r 4 + 18446744073709551464#64) 8 = b)
-    : Leads G.p G.lib ⟨0x7b3ca3#64, u, g, heap, fs⟩
+    : Leads G.p G.lib ⟨0x7b8a03#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact y.toNat ∧ q 3 = 0#64 ∧ q 1 = 0#64) := by
   xgo_resume 352
@@ -82,7 +82,7 @@ private theorem leads_limit (rt : Runtime G) (big : BigLibrary G) (math : BigAri
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
       (node : NodeAt G.base S v h n)
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
     (mid : Midway G 352 r m u heap)
@@ -105,14 +105,14 @@ private theorem leads_limit (rt : Runtime G) (big : BigLibrary G) (math : BigAri
     (next : Big heap (r 4 + 18446744073709551544#64) e len' cap' y)
     (pos : 0 ≤ y) (some : 0 < p.powLimit) (few' : cap' ≤ 64)
     (target : readLE heap (r 4 + 18446744073709551464#64) 8 = b)
-    : Leads G.p G.lib ⟨0x7b3b05#64, u, g, heap, fs⟩
+    : Leads G.p G.lib ⟨0x7b8865#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact (if p.powLimit < y.toNat then p.powLimit else y.toNat) ∧
           q 3 = 0#64 ∧ q 1 = 0#64) := by
-  have shown₂ : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0xb06c50#64 8 = 0x7c5ec0#64 :=
-    tables.chain.constant.read 32 8 0x7c5ec0 (by decide)
+  have shown₂ : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0xb14f70#64 8 = 0x7cd580#64 :=
+    tables.chain.constant.read 32 8 0x7cd580 (by decide)
   have shown₁ : Shown (reads G.p) _ _ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -212,7 +212,7 @@ private theorem leads_quotient (rt : Runtime G) (big : BigLibrary G) (math : Big
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
       (node : NodeAt G.base S v h n)
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
     (mid : Midway G 352 r m u heap)
@@ -235,14 +235,14 @@ private theorem leads_quotient (rt : Runtime G) (big : BigLibrary G) (math : Big
     (next : Big heap (r 4 + 18446744073709551544#64) e len' cap' y)
     (pos : 0 ≤ y) (some : 0 < p.powLimit) (few' : cap' ≤ 58)
     (target : readLE heap (r 4 + 18446744073709551464#64) 8 = b)
-    : Leads G.p G.lib ⟨0x7b3a69#64, u, g, heap, fs⟩
+    : Leads G.p G.lib ⟨0x7b87c9#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact (if p.powLimit < y.toNat / p.targetTimespan then p.powLimit
           else y.toNat / p.targetTimespan) ∧ q 3 = 0#64 ∧ q 1 = 0#64) := by
-  have shown₂ : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0xb06c50#64 8 = 0x7c5ec0#64 :=
-    tables.chain.constant.read 32 8 0x7c5ec0 (by decide)
+  have shown₂ : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0xb14f70#64 8 = 0x7cd580#64 :=
+    tables.chain.constant.read 32 8 0x7cd580 (by decide)
   have shown₁ : Shown (reads G.p) _ _ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -305,7 +305,7 @@ theorem leads_product (rt : Runtime G) (big : BigLibrary G) (math : BigArithmeti
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
       (node : NodeAt G.base S v h n)
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
     (mid : Midway G 352 r m u heap)
@@ -322,7 +322,7 @@ theorem leads_product (rt : Runtime G) (big : BigLibrary G) (math : BigArithmeti
     (slot : readLE heap (r 4 + 48#64) 8 = chainTable) (slot' : readLE heap (r 4 + 56#64) 8 = a)
     (pos : 0 ≤ z) (some : 0 < p.powLimit) (many : 0 < k) (small : k < 2 ^ 63) (few' : len ≤ 40)
     (base : u 0 = b) (adjusted : readLE heap (r 4 + 18446744073709551360#64) 8 = BitVec.ofNat 64 k)
-    : Leads G.p G.lib ⟨0x7b39db#64, u, g, heap, fs⟩
+    : Leads G.p G.lib ⟨0x7b873b#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact (if p.powLimit < z.toNat * k / p.targetTimespan then p.powLimit
           else z.toNat * k / p.targetTimespan) ∧ q 3 = 0#64 ∧ q 1 = 0#64) := by

@@ -27,7 +27,7 @@ variable {j : Job} {lib : Library}
 
 /-- OP_NIP. The method returns its error in RDI and RSI. -/
 theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (run : Leaves j lib 0x79be60 (stackArgs 1) 119 (· 7)) :
+    (run : Leaves j lib 0x79ee80 (stackArgs 1) 119 (· 7)) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 119 := by
   refine dispatch_call (off := 1270) (back := 1288) known ⟨by decide +kernel, by decide,
     fun v s same here code => ?_, fun sp g s runs image => ?_⟩ run
@@ -43,7 +43,7 @@ theorem dispatch_nip (known : ∀ I m, j.extra I m → Dispatches j.p I m)
       ⟨rfl, stack, thread, low, high⟩, rfl, rfl⟩
 
 /-- The block of OP_TUCK. The method takes no number. -/
-theorem tuck_site : CallBlock j 125 1435 1448 0x79c0c0 tuckArgs (· 0) := by
+theorem tuck_site : CallBlock j 125 1435 1448 0x79f0e0 tuckArgs (· 0) := by
   have back : (btcdAMD64DispatchOpcodeBase + word 1448).toNat < 2 ^ 47 := by decide
   refine ⟨by decide +kernel, back, fun v s same here code => ?_, fun sp g s runs _ =>
     ⟨by rw [runs.pc]; exact back, s, .refl, 1448, 0, by decide +kernel, runs, rfl, rfl⟩⟩
@@ -57,14 +57,14 @@ theorem tuck_site : CallBlock j 125 1435 1448 0x79c0c0 tuckArgs (· 0) := by
   dsimp only at code
   x86_block image
   rw [stack]
-  have entry : (0x79c0c0 : Word).toNat < 2 ^ 47 := by decide
+  have entry : (0x79f0e0 : Word).toNat < 2 ^ 47 := by decide
   refine ⟨by simpa using read, link, entry, _, .refl, ⟨⟨rfl, rfl, thread, low, high⟩, rfl⟩,
     ?_⟩
   exact congrArg (· + 288) rax
 
 /-- OP_TUCK. -/
 theorem dispatch_tuck (known : ∀ I m, j.extra I m → Dispatches j.p I m)
-    (run : Handles j lib 0x79c0c0 tuckArgs 125) :
+    (run : Handles j lib 0x79f0e0 tuckArgs 125) :
     Handles (j.under 112) lib btcdAMD64DispatchOpcodeBase dispatchArgs 125 :=
   dispatch_call known tuck_site run
 

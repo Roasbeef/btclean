@@ -37,7 +37,7 @@ def DepthRequest (m : Memory) (sp fs g : Word) (s : State) : Prop :=
   s.regs 46 = 0 ∧ s.regs 47 = 0 ∧ s.regs 0 = errorType btcdAMD64ErrorITab ∧
   s.regs 3 = sp + 336 ∧ Framed m s.mem sp 368 ∧
   readLE s.mem (sp + 120) 8 = btcdAMD64EngineStepBase + 1839 ∧
-  Spend.ErrorAt s.mem (sp + 336) 16 0xad0283 38
+  Spend.ErrorAt s.mem (sp + 336) 16 0xadde8e 38
 
 /-- A nil opcode error and depths 1,001 and zero take the
 stack-error branch before the next ordinal update. -/

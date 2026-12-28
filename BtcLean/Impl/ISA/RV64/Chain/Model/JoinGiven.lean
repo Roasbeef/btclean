@@ -25,13 +25,13 @@ variable {serve : Word → State → State} {D : Ledger} {V : IndexView} {S : Gi
   {bytes : Array (BitVec 8)} {e msg txs n : Nat} {new : Hash256}
 
 /-- The constants and the objects of the BlockChain. -/
-theorem join_given (update : serve 0x345d00#64 = nothing) (info : serve 0x2bb590#64 = silent)
+theorem join_given (update : serve 0x34bfc0#64 = nothing) (info : serve 0x2bda40#64 = silent)
     (small : bytes.size ≤ 0x100000) (more : Extend (given (parts bytes)) (S.keep m joinInputs))
     (page : Holds ⟨fun _ => True, m⟩ 0x0f800000
       (joinPage e D.pow D.params.genesis.header msg txs n new)) (low : e < 2 ^ 63)
     (usable : Usable D.pow) :
     BestGiven (program serve) V (S.keep m joinInputs) 0x0f800000#64 0x0f800200#64 0x0f800240#64
-      0x345bf0#64 0x345d00#64 := by
+      0x34beb0#64 0x34bfc0#64 := by
   obtain ⟨-, db, -, -, -, ⟨index, view⟩, -⟩ := page.joinChain low usable.small
   obtain ⟨table, -⟩ := page.joinIndex
   have here {k n al : Nat} (step : k % al = 0) (fit : 8 % al = 0) (le : k + n ≤ 0x1000) :
@@ -68,7 +68,7 @@ theorem join_given (update : serve 0x345d00#64 = nothing) (info : serve 0x2bb590
       own' := by rw [at_]; exact entry'.own
       method := by
         rw [at_]
-        exact Pinned.read_words (l := [0x345bf0#64]) entry'.mapped (i := 0) (by decide)
+        exact Pinned.read_words (l := [0x34beb0#64]) entry'.mapped (i := 0) (by decide)
       even := by decide }
     save := {
       shown := place
@@ -77,7 +77,7 @@ theorem join_given (update : serve 0x345d00#64 = nothing) (info : serve 0x2bb590
       own' := by rw [at_]; exact entry.own
       method := by
         rw [at_]
-        exact Pinned.read_words (l := [0x345d00#64]) entry.mapped (i := 0) (by decide)
+        exact Pinned.read_words (l := [0x34bfc0#64]) entry.mapped (i := 0) (by decide)
       even := by decide }
     first := (here (k := 0) (n := 1) (by decide) (by decide) (by decide)).toShown
     cache := (here (k := 184) (n := 8) (by decide) (by decide) (by decide)).toShown
@@ -86,7 +86,7 @@ theorem join_given (update : serve 0x345d00#64 = nothing) (info : serve 0x2bb590
 /-- The network and the chain with the genesis block. -/
 theorem join_context (state : serve deploymentBase = deployed)
     (libs : BlockContextLibs (program serve) S) {t o f : Word}
-    (logger : Logger (program serve) S 0xa77560#64 t o f) (null : ¬S.I 0#64)
+    (logger : Logger (program serve) S 0xa87720#64 t o f) (null : ¬S.I 0#64)
     (ext : Extends S (S.keep m joinInputs))
     (page : Holds ⟨fun _ => True, m⟩ 0x0f800000
       (joinPage e D.pow D.params.genesis.header msg txs n new)) (low : e < 2 ^ 63)

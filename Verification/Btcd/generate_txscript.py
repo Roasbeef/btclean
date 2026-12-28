@@ -60,7 +60,7 @@ sys.dont_write_bytecode = True
 from generate import PERENNIAL, run
 
 HERE = Path(__file__).resolve().parent
-FORK = "4024e5693afc1284a35e3e4107b7e490ab2a666c"
+FORK = "45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4"
 TXSCRIPT = "github.com/btcsuite/btcd/txscript/v2"
 SCRIPTCRYPTO = TXSCRIPT + "/internal/scriptcrypto"
 WIRE = "github.com/btcsuite/btcd/wire/v2"
@@ -440,7 +440,7 @@ def main():
         parser.error("use a clean checkout of Perennial at " + PERENNIAL)
     if run(["git", "rev-parse", FORK + "^{commit}"], fork) != FORK:
         parser.error("the btcd checkout does not contain commit " + FORK)
-    env = dict(os.environ, GOTOOLCHAIN="go1.26.11", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
+    env = dict(os.environ, GOTOOLCHAIN="go1.26.12", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         goose, proofgen, declnames = work / "goose", work / "proofgen", work / "declnames"

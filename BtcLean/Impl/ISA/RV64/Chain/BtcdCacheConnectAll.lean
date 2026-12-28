@@ -178,7 +178,7 @@ theorem leads_cacheConnectEach (rt : Runtime G) (errors : ErrorLibrary G)
       CacheConnectSlots u txs.length heap →
       q 2 = u 2 + 18446744073709551552#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 i →
       q 10 = d + BitVec.ofNat 64 (8 * i) → q 11 = BitVec.ofNat 64 txs.length →
-      Leads G.p G.lib ⟨0x2f0a9e#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2f5b0e#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheConnectAllBase, u, heap⟩
           (cacheConnectHolds (u 2) (u 10) ++ (ms ++ es ++ zs ++ (boxCells bs ++ vs)))
           (cacheTxsCost G W cost (txs.drop i) n)

@@ -44,8 +44,8 @@ theorem leads_boxHash_new (rt : Runtime G) (hashes : HashLibrary G)
     Leads G.p G.lib ⟨btcdAMD64BlockBoxHashBase, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockBoxHashBase, r, g, m, fs⟩ [(r 4 + 8#64, 8), (r 0 + 56#64, 8)]
         (2 * G.fee) (NewHash G m (r 0 + 56#64) b.header.hash)) := by
-  have own : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have flag := rt.flag
   have shown := at_.shown
   have mine := at_.own
@@ -60,7 +60,7 @@ theorem leads_boxHash_new (rt : Runtime G) (hashes : HashLibrary G)
   have len : b.header.hash.bytes.length = 32 := b.header.hash.length_val
   change Symbolic.Bytes _ _ b.header.hash.bytes at hash
   xgo_run
-  xgo_meet 0x778e5d [1 ↦ r 0, 0 ↦ q 0] with v heap
+  xgo_meet 0x77bebd [1 ↦ r 0, 0 ↦ q 0] with v heap
   xgo_run
   xgo_return
   have out : v 0 = q 0 := by with_reducible assumption

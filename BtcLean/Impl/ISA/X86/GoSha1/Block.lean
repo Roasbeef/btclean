@@ -34,7 +34,7 @@ open Wide
 
 /-- The first instructions of the block function and the end of its loop. -/
 def enterCode : CodeImage where
-  base := 0x599260
+  base := 0x598c20
   bytes := #[
     0x55, 0x48, 0x89, 0xe5, 0x48, 0x83, 0xec, 0x70, 0x48, 0x89, 0x9c, 0x24, 0x88, 0x00, 0x00, 0x00,
     0x48, 0x89, 0x84, 0x24, 0x80, 0x00, 0x00, 0x00, 0x48, 0x8d, 0x14, 0x24, 0x44, 0x0f, 0x11, 0x3a,
@@ -48,7 +48,7 @@ def enterCode : CodeImage where
 
 /-- The last instructions of the block function. -/
 def leaveCode : CodeImage where
-  base := 0x59954e
+  base := 0x598f0e
   bytes := #[
     0x89, 0x10, 0x89, 0x70, 0x04, 0x44, 0x89, 0x40, 0x08, 0x44, 0x89, 0x48, 0x0c, 0x44, 0x89, 0x50,
     0x10, 0x48, 0x83, 0xc4, 0x70, 0x5d, 0xc3]
@@ -69,13 +69,13 @@ private theorem chaining_size (m : Memory) (d : Word) : (chaining m d).size = 5 
 
 /-- The chaining words after the blocks. -/
 abbrev Compressed (m : Memory) (r : Nat → Word) (f : Flags) (fs : Word) (n : Nat) : State → Prop :=
-  Returned savedGo ⟨0x599260#64, r, f, m, fs⟩ [(r 4 - 120#64, 120), (r 4 + 8#64, 32), (r 0, 20)]
+  Returned savedGo ⟨0x598c20#64, r, f, m, fs⟩ [(r 4 - 120#64, 120), (r 4 + 8#64, 32), (r 0, 20)]
     fun _ out => chaining out (r 0) =
       ShortHash.sha1.rounds (chaining m (r 0)) (slice m (r 3) (64 * n))
 
 /-- After the last block, the function stores the chaining words and returns. -/
 private theorem closing (call : BlockCall p m r n c) (stage : BlockStage p m r n c n u heap) :
-    Leads p lib ⟨0x59954e#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
+    Leads p lib ⟨0x598f0e#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
   obtain ⟨link, -, stack, top, args, count, cap, fits, small, state, chunk, one, two, gap⟩ := call
   obtain ⟨code, u4, u0, -, -, -, kept, df, base, spill, words, changes⟩ := stage
   have code := leave_loaded code
@@ -99,8 +99,8 @@ private theorem closing (call : BlockCall p m r n c) (stage : BlockStage p m r n
 private theorem step (call : BlockCall p m r n c) (lt : i < n)
     (stage : BlockStage p m r n c i u heap) {post : State → Prop}
     (next : ∀ q g out, BlockStage p m r n c (i + 1) q out →
-      Leads p lib ⟨0x5992e0#64, q, g, out, fs⟩ post) :
-    Leads p lib ⟨0x5992e0#64, u, g, heap, fs⟩ post := by
+      Leads p lib ⟨0x598ca0#64, q, g, out, fs⟩ post) :
+    Leads p lib ⟨0x598ca0#64, u, g, heap, fs⟩ post := by
   obtain ⟨link, -, stack, top, args, count, cap, fits, small, state, chunk, one, two, gap⟩ := call
   obtain ⟨code, u4, u0, u3, u1, u7, kept, df, base, spill, words, changes⟩ := stage
   replace u3 := u3 lt
@@ -169,7 +169,7 @@ private theorem step (call : BlockCall p m r n c) (lt : i < n)
 /-- The loop over the blocks. -/
 private theorem loop (call : BlockCall p m r n c) : ∀ left i u g heap, i + left = n →
     BlockStage p m r n c i u heap →
-    Leads p lib ⟨0x5992e0#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
+    Leads p lib ⟨0x598ca0#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
   intro left
   induction left with
   | zero =>
@@ -186,7 +186,7 @@ private theorem loop (call : BlockCall p m r n c) : ∀ left i u g heap, i + lef
 
 /-- The block function compresses the blocks of the message into the chaining words. -/
 theorem leads_block (code : blockCode.Loaded (user p) m) (call : BlockCall p m r n c) :
-    Leads p lib ⟨0x599260#64, r, f, m, fs⟩ (Compressed m r f fs n) := by
+    Leads p lib ⟨0x598c20#64, r, f, m, fs⟩ (Compressed m r f fs n) := by
   have start {u g heap} := loop (lib := lib) (f := f) (fs := fs) call n 0 u g heap (Nat.zero_add n)
   obtain ⟨link, df, stack, top, args, count, cap, fits, small, state, chunk, one, two, gap⟩ := call
   have enter := enter_loaded code

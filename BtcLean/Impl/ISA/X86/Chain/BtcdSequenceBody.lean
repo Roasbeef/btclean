@@ -61,7 +61,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       LockState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 7) a depth 0 p bs txs hs ks t n last →
       SequenceLockAt last a (t.lockOf on l tx) → (∀ s ∈ hs ++ ks, Same s heap last) → q 0 = a →
       q 3 = 0#64 → claim q last) :
-    Leads G.p G.lib ⟨0x7a4284#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a72a4#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64ConnectSequenceBase, u, g₀, start, fs⟩ ws cost claim) := by
   have spends : tx.body.inputs.val = (slots tx).map (·.input) := (slots_inputs tx).symm
   have known' (no : ¬tx.Coinbase) : ∀ x ∈ slots tx, (t.entry x.input.prevout).isSome ∧
@@ -73,7 +73,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       (state : LockState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 7) a depth k p bs txs hs ks t n
         heap') (mid : Midway G 224 u start q heap') (lock : SequenceLockAt heap' a (-1, -1))
       (same : ∀ s ∈ hs ++ ks, Same s heap heap') (at0 : q 0 = a) :
-      Leads G.p G.lib ⟨0x7a433e#64, q, g, heap', fs⟩
+      Leads G.p G.lib ⟨0x7a735e#64, q, g, heap', fs⟩
         (Returned G ⟨btcdAMD64ConnectSequenceBase, u, g₀, start, fs⟩ ws cost claim) := by
     have state' := state
     obtain ⟨⟨⟨-, connect⟩, -⟩, now, pool, coins⟩ := state
@@ -124,7 +124,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       (state : LockState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 7) a depth k p bs txs hs ks t n
         heap') (lock : SequenceLockAt heap' a (-1, -1)) (mid : Midway G 224 u start q heap')
       (same : ∀ s ∈ hs ++ ks, Same s heap heap') (at0 : q 0 = a) (at1 : q 1 = 1#64) :
-      Leads G.p G.lib ⟨0x7a430d#64, q, g, heap', fs⟩
+      Leads G.p G.lib ⟨0x7a732d#64, q, g, heap', fs⟩
         (Returned G ⟨btcdAMD64ConnectSequenceBase, u, g₀, start, fs⟩ ws cost claim) := by
     have state' := state
     obtain ⟨⟨⟨-, connect⟩, -⟩, now, pool, coins⟩ := state
@@ -138,7 +138,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
         heap') (held : LockSaved u a p heap') (lock : SequenceLockAt heap' a (-1, -1))
       (mid : Midway G 224 u start q heap') (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (at0 : q 0 = a) (at1 : q 1 = 0#64) (at7 : q 7 = S.data (u 1)) :
-      Leads G.p G.lib ⟨0x7a430d#64, q, g, heap', fs⟩
+      Leads G.p G.lib ⟨0x7a732d#64, q, g, heap', fs⟩
         (Returned G ⟨btcdAMD64ConnectSequenceBase, u, g₀, start, fs⟩ ws cost claim) := by
     obtain ⟨⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, header⟩, now, pool, coins⟩ := state
     obtain ⟨node_, tx_, view_, lock_, map⟩ := held

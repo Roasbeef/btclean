@@ -18,7 +18,7 @@ open Go Wide
 variable {serve : Word → State → State}
 
 /-- The simple library meets the contracts of the script tokenizer. -/
-theorem tokenLibrary (three : serve 0x81b50#64 = barrier) (join : serve 0x67e68#64 = print) :
+theorem tokenLibrary (three : serve 0x81e38#64 = barrier) (join : serve 0x68150#64 = print) :
     TokenLibrary (program serve) where
   barrier3 := leads_barrier three (by decide)
   concat4 S r m ready _ _ _ _ _ _ _ :=

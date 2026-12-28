@@ -187,7 +187,7 @@ def Arguments (m : Memory) (r : Nat → Word) (sp fs : Word) (s : State) : Prop 
   s.regs 0 = errorType btcdAMD64ErrorITab ∧ s.regs 3 = sp + 128 ∧
   Framed m s.mem sp 296 ∧ readLE s.mem (sp + 0#64) 8 = btcdAMD64NewEngineBase + 223 ∧
   readLE s.mem (sp + 192#64) 8 = r 5 ∧ readLE s.mem (sp + 200#64) 8 = readLE m (sp + 200#64) 8 ∧
-  readLE s.mem (sp + 128#64) 8 = 10 ∧ readLE s.mem (sp + 136#64) 8 = 0xad607b ∧
+  readLE s.mem (sp + 128#64) 8 = 10 ∧ readLE s.mem (sp + 136#64) 8 = 0xae3d2e ∧
   readLE s.mem (sp + 144#64) 8 = 44
 
 /-- From the linked entry, two empty scripts reach the runtime with

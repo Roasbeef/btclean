@@ -35,7 +35,7 @@ theorem continuing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
     (u11 : k < n → u 11 = r 11 + BitVec.ofNat 64 k) (u12 : u 12 = BitVec.ofNat 64 (n - k))
     (u13 : u 13 = BitVec.ofNat 64 (c - k)) (u7 : u 7 = 64#64) (le : k ≤ n)
     (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨1362058#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨1360314#64, u, heap⟩ (Wrote m r n msg) := by
   have small := call.small
   have fits := call.fits
   have code := stage.prog.methods .sha1Write
@@ -100,7 +100,7 @@ theorem advance (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     (u6 : u 6 = BitVec.ofNat 64 k) (u7 : u 7 = 64#64)
     (s13 : readLE heap (r 2 + 32#64) 8 = BitVec.ofNat 64 c)
     (le : k ≤ n) (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨1362018#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨1360274#64, u, heap⟩ (Wrote m r n msg) := by
   have small := call.small
   have fits := call.fits
   have code := stage.prog.methods .sha1Write
@@ -128,7 +128,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     (s13 : readLE heap (r 2 + 32#64) 8 = BitVec.ofNat 64 c) (some : 0 < msg.length % 64)
     (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨ msg.length % 64 + k < 64 ∧ k = n)
     (new : slice heap (r 10 + 20#64 + BitVec.ofNat 64 (msg.length % 64)) k = slice m (r 11) k) :
-    Leads p lib ⟨1361974#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨1360230#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := advance (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
     apart, spare⟩ := call
@@ -185,7 +185,7 @@ theorem filling (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     (u11 : u 11 = r 10 + 20#64)
     (u5 : u 5 = r 10 + (20#64 + BitVec.ofNat 64 (msg.length % 64))) (some : 0 < msg.length % 64)
     (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨ msg.length % 64 + k < 64 ∧ k = n) :
-    Leads p lib ⟨1361940#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨1360196#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := filled (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
     apart, spare⟩ := call
@@ -225,7 +225,7 @@ set_option maxHeartbeats 1000000 in
 theorem leads_write (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : WriteCall p m r n c msg) :
-    Leads p lib ⟨1361792#64, r, m⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨1360048#64, r, m⟩ (Wrote m r n msg) := by
   have first {u heap} := continuing (k := 0) (u := u) (heap := heap) keep call
   have fill {k u heap} := filling (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, big, stream, total,
@@ -238,11 +238,11 @@ theorem leads_write (prog : Program p m)
   have held : Held .sha1 m (r 10) (msg ++ slice m (r 11) 0) := by
     rw [slice_none, List.append_nil]
     exact stream.held
-  have flag : Shown p.readable 1 (11122643#64, 1) := prog.flag
-  have off : readLE m 11122643#64 1 = 0#64 := prog.off
-  have one : Apart (r 2 - 160#64, 160) (11122643#64, 1) :=
+  have flag : Shown p.readable 1 (11188723#64, 1) := prog.flag
+  have off : readLE m 11188723#64 1 = 0#64 := prog.off
+  have one : Apart (r 2 - 160#64, 160) (11188723#64, 1) :=
     apart_fixed prog.flagFixed stack.write .refl .refl
-  have two : Apart (r 2 + 8#64, 32) (11122643#64, 1) :=
+  have two : Apart (r 2 + 8#64, 32) (11188723#64, 1) :=
     apart_fixed prog.flagFixed args.write .refl .refl
   rv_run code
   refine leads_branch (fun _ => ?_) fun no => absurd (room.small (by decide)) no

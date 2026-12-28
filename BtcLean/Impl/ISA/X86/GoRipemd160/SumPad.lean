@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 theorem leads_mark (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : SumCall p m r msg) {z : Nat} (split : 1 + z = GoDigest.padSize msg.length) :
-    Leads p lib ⟨7817440#64, r, f, m, fs⟩ fun t => t.pc = 7817671#64 ∧ t.fsBase = fs ∧
+    Leads p lib ⟨7829728#64, r, f, m, fs⟩ fun t => t.pc = 7829959#64 ∧ t.fsBase = fs ∧
       SumFrame p m r t.regs t.mem ∧
         readLE t.mem (r 4 - 144#64) 8 = BitVec.ofNat 64 msg.length ∧
           GoShortDigest.Stream .ripemd160 t.mem (r 4 - 136#64)
@@ -128,7 +128,7 @@ theorem leads_length (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (
     (split : 1 + z = GoDigest.padSize msg.length)
     (held : GoShortDigest.Stream .ripemd160 heap (r 4 - 136#64)
       (msg ++ 128 :: List.replicate z 0)) :
-    Leads p lib ⟨7817671#64, u, g, heap, fs⟩ fun t => t.pc = 7817742#64 ∧ t.fsBase = fs ∧
+    Leads p lib ⟨7829959#64, u, g, heap, fs⟩ fun t => t.pc = 7830030#64 ∧ t.fsBase = fs ∧
       SumFrame p m r t.regs t.mem ∧
         GoShortDigest.Stream .ripemd160 t.mem (r 4 - 136#64)
           (msg ++ Core.ShortHash.ripemd160.padding msg.length) := by

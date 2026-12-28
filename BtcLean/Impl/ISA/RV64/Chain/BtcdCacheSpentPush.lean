@@ -58,8 +58,8 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
         (cacheSpendHolds (u 2) v) (hs ++ [(h, 24), (d, 40 * N)]) last →
       (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) room N →
       (∀ s ∈ cacheSpendSlots (u 2) v, Same s m last) →
-      Leads G.p G.lib ⟨0x2f07c2#64, q, last⟩ post) :
-    Leads G.p G.lib ⟨0x2f0798#64, r, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f5832#64, q, last⟩ post) :
+    Leads G.p G.lib ⟨0x2fd9d0#64, r, heap⟩ post := by
   delta cacheSpendHolds cacheSpendSlots at *
   have still := now.world.still
   have skirts := now.skirts
@@ -131,8 +131,8 @@ theorem leads_cacheSpentPush (rt : Runtime G)
         (cacheSpendHolds (u 2) v) (hs ++ [(h, 24), (d, 40 * N)]) last →
       (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) room N →
       (∀ s ∈ cacheSpendSlots (u 2) v, Same s m last) →
-      Leads G.p G.lib ⟨0x2f07c2#64, q, last⟩ post) :
-    Leads G.p G.lib ⟨0x2f06d0#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f5832#64, q, last⟩ post) :
+    Leads G.p G.lib ⟨0x2f5740#64, r, m⟩ post := by
   delta cacheSpendHolds cacheSpendSlots at *
   have flag := rt.flag
   have still := now.world.still
@@ -199,8 +199,8 @@ theorem leads_cacheSpentPush (rt : Runtime G)
   have part : Part (d + BitVec.ofNat 64 (40 * l.length), 40) (d, 40 * N) :=
     spent_part (by omega) small
   have own := spent_owned (i := l.length) (by omega) small slice.cells
-  have type_ : Within S.I (0x531f80#64, 48) := type.own
-  have size : readLE S.start 0x531f80#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have type_ : Within S.I (0x543220#64, 48) := type.own
+  have size : readLE S.start 0x543220#64 8 = 40#64 := type.read 0 8 40 (by decide)
   have saved₁ : readLE mid (u 2 + 18446744073709551592#64) 8 = a :=
     ((slots (u 2 + 18446744073709551592#64, 8) (by simp)).read (by region)).trans saved
   go_run

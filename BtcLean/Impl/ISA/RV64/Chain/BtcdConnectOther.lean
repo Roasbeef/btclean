@@ -29,7 +29,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
     (elem : Constant S btcdRV64ElementTypeBase btcdRV64ElementType)
     (closure : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
     (output : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
-    (logger : InfoLogger G S 0xa77560#64 g₁ o₁ f₁)
+    (logger : InfoLogger G S 0xa87720#64 g₁ o₁ f₁)
     (code : Linked G.p BtcdBestRV64.image m) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (locks : Linked G.p BtcdLockRV64.image m) (index : Linked G.p BtcdIndexRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
@@ -47,7 +47,7 @@ theorem leads_bestOther (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLib
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t (C.after c.chain).headers W c depth e
       q m)
     (cheap : chosenCost G V C c.count s.dirty.card (B :: bs) c.chain ≤ e) :
-    Leads G.p G.lib ⟨0x2dec5c#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e13a4#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       fun q heap => ∃ s' t' W' c', BestChosen G V C S m₀ old u i v k s c W (B :: bs)
         (chosenCount C c.count (B :: bs) c.chain) q heap s' t' W' c') := by
   have bound := chosenCount_switch C c.count (B :: bs) c.chain

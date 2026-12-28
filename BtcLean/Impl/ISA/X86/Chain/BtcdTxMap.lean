@@ -37,11 +37,11 @@ theorem leads_txMap {post : State → Prop} {a : Word} {e cost : Nat} (lib : Blo
     (next : ∀ q g heap, q 0 = a → q 1 = S.data (a + 8#64) → q 2 = BitVec.ofNat 64 n → q 3 = 0#64 →
       readLE heap (r₀ 4 + 18446744073709551408#64) 8 = BitVec.ofNat 64 n →
       readLE heap (r₀ 4 + 18446744073709551600#64) 8 = S.data (a + 8#64) →
-      V.holds 0x9ffb60#64 heap (r₀ 4 + 18446744073709551432#64)
+      V.holds 0xa0c540#64 heap (r₀ 4 + 18446744073709551432#64)
         [(r₀ 4 + 18446744073709551432#64, 48), (r₀ 4 + 18446744073709551072#64, 328)] ∅ 0 →
       TxState G S r₀ m₀ cost a e q heap →
-      Leads G.p G.lib ⟨0x7c1dca#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c1cf8#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c930a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c9238#64, r, f, m, fs⟩ post := by
   obtain ⟨now, code, mid, own, arg⟩ := st
   xgo_resume 584
   xgo_run

@@ -45,7 +45,7 @@ theorem leads_verify (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibr
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (size : s.dirty.card + ws.length ≤ N) (fits : c.count + switchCount xs + switchCount ys ≤ T)
     (cheap : openCost G vs.length ws.length + verifyCost G V C T N vs.length ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2ddcb0#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
+    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
       ∃ J s' c' e', J = ⟨D, L, ds, ls, vs, ws, J.one, J.two, J.three, q 1⟩ ∧
         e ≤ e' + (openCost G vs.length ws.length + verifyCost G V C T N vs.length ws.length) ∧
         ((VerifyResult J o.regs ∧ VerifyPassed G V C S H J (verifyArrays J ++ f)

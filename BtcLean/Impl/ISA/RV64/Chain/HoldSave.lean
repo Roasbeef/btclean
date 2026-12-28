@@ -28,7 +28,7 @@ theorem HoldRun.save (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : 
     (separate : Apart (q 2 + 8#64, 24) (q 11, 16))
     (spill : Owned G.p.readable G.p.writable 8 (q 2 + 8#64, 24))
     (object : Shown G.p.readable 8 (q 11, 16)) (arg : q 10 = readLE S.start (H.b + 40#64) 8)
-    (one : readLE m (q 11) 8 = 0x2d9e30#64) (two : readLE m (q 11 + 8#64) 8 = x)
+    (one : readLE m (q 11) 8 = 0x2dc2b8#64) (two : readLE m (q 11 + 8#64) 8 = x)
     (block : c.blocks x B j) (new : c.stored B.header.hash = none)
     (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 24)] s t l W (c.count + B.size) depth
@@ -46,7 +46,7 @@ theorem HoldRun.notice (run : HoldRun G V C S H f n s t (C.after c.chain).header
     (sub : Covered [(H.sp + 8#64, 32), (H.b + 124#64, 24)] f)
     (separate : Apart (H.sp + 8#64, 32) (H.b + 124#64, 24))
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 8#64, 32))
-    (arg : q 10 = H.b) (kind : q 11 = 0#64) (type : q 12 = 0x544360#64)
+    (arg : q 10 = H.b) (kind : q 11 = 0#64) (type : q 12 = 0x555860#64)
     (lock : LockAt m (H.b + 124#64) 0#64 0#64 0#64) (settled : c.ahead = none)
     (block : c.blocks (q 13) B j) (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T)
     (cheap : C.cost T ≤ e)
@@ -54,7 +54,7 @@ theorem HoldRun.notice (run : HoldRun G V C S H f n s t (C.after c.chain).header
       HoldRun G V C S H f n { s with coins := cs } t (C.after c.chain).headers W
         { c with count := k } depth (e - C.cost T) q' heap →
       Spares f [(H.sp + 8#64, 32), (H.b + 124#64, 24)] m heap → Frozen G.p m heap →
-      Leads G.p G.lib ⟨q 1, q', heap⟩ post) : Leads G.p G.lib ⟨0x2e9b38#64, q, m⟩ post := by
+      Leads G.p G.lib ⟨q 1, q', heap⟩ post) : Leads G.p G.lib ⟨0x2ed5c8#64, q, m⟩ post := by
   have le := coins.mono fits
   have top := run.top
   obtain ⟨one, two, three, far⟩ := run.fixed sub

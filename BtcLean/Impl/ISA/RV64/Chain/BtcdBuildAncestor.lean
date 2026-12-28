@@ -28,8 +28,8 @@ theorem leads_findAncestor {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdHeaderRV64.image m) (still : Still S.I S.start m) {t : Nat}
     (chain : ChainAt G S (r 5) l) (lt : t < l.length) (goal : r 6 = BitVec.ofNat 64 t)
     (next : ∀ q, q 5 = back S (r 5) (l.length - 1 - t) → Keeps [1, 2, 10, 27] q r →
-      Leads G.p G.lib ⟨0x2dad10#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2dad36#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2dd198#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2dd1be#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -142,7 +142,7 @@ theorem leads_buildAncestor (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.i
   have q10 : q 10 = r 10 := by rw [kept 10 (by simp)]; simp only [↓readPut]
   have q27 : q 27 = G.thread := by rw [kept 27 (by simp)]; simp only [↓readPut]
   go_run
-  go_meet 0x2dad2c [5, 10] with v heap
+  go_meet 0x2dd1b4 [5, 10] with v heap
   go_run
   go_return
   exact read_eight ..

@@ -325,7 +325,7 @@ theorem fetchKeep (code : Linked p I start (fetch, btcdRV64FetchPrevOuts)) {cell
   refine ⟨h.get (by decide), h.get (by decide), ?_⟩
   rw [ite_eq_right (by rw [small]; simpa using lt)]
   rv_window text ex
-  rw [show fetch + 8201216#64 = btcdRV64Barrier by decide, flag.2 _ h.locals.frame,
+  rw [show fetch + 8257944#64 = btcdRV64Barrier by decide, flag.2 _ h.locals.frame,
     ite_eq_left (by decide)]
   simp only [h.stack, a2]
   have kept := h.forget (l' := (128, 8, cell) :: loopFields link itab obj n q)

@@ -43,7 +43,7 @@ theorem requestPushError (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEng
       Framed m s.mem sp 296 ∧ readLE s.mem sp 8 = btcdAMD64NewEngineBase + 775 ∧
       readLE s.mem (sp + 192) 8 = readLE m (sp + 192) 8 ∧
       readLE s.mem (sp + 200) 8 = readLE m (sp + 200) 8 ∧
-      Spend.ErrorAt s.mem (sp + 128) 48 0xacd1ab 35) := by
+      Spend.ErrorAt s.mem (sp + 128) 48 0xadad6d 35) := by
   have initial : Framed m m sp 296 := fun _ _ _ => rfl
   x86_block mapped
   rw [no, ite_eq_left (by decide)]

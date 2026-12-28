@@ -35,19 +35,19 @@ noncomputable def assign (s : State) : State := if s.regs 0 = nodesType then add
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
-  [(0x421c20#64, newObject), (0x4901e0#64, barrier), (0x490200#64, barrier),
-    (0x490220#64, barrier), (0x490240#64, barrier), (0x490260#64, barrier),
-    (0x4223c0#64, silent), (0x48adc0#64, makeSlice), (0x41de00#64, box), (0x41de80#64, box),
-    (0x41df80#64, boxWord 4), (0x485e20#64, boxWord 8), (0x490940#64, move),
-    (0x4f2660#64, print), (0x557140#64, setBytes), (0x5532c0#64, lsh), (0x54ea80#64, cmp),
-    (0x54ecc0#64, bytes), (0x550b40#64, rsh), (0x54dde0#64, add), (0x54e460#64, div),
-    (0x54e1a0#64, mul), (0x751020#64, doubleHash), (0x7b4440#64, adjustedTime),
-    (0x4037a0#64, equal), (0x489340#64, random), (0x485f40#64, boxSlice),
-    (0x5d9ce0#64, sortWords), (0x77d420#64, silent), (0x77d560#64, silent),
-    (0x410b20#64, findIn), (0x4110e0#64, assign), (0x4126a0#64, markIn), (0x486580#64, smallMap),
-    (0x422300#64, startIn), (0x422360#64, nextIn), (0x486b80#64, copySlice),
-    (0x82d380#64, nothing), (0x410de0#64, findKey), (0x46dbc0#64, print),
-    (0x750f60#64, sliceHash), (0x48aea0#64, grow), (0x587d20#64, digest),
+  [(0x421fa0#64, newObject), (0x4905a0#64, barrier), (0x4905c0#64, barrier),
+    (0x4905e0#64, barrier), (0x490600#64, barrier), (0x490620#64, barrier),
+    (0x422780#64, silent), (0x48b180#64, makeSlice), (0x41e180#64, box), (0x41e200#64, box),
+    (0x41e300#64, boxWord 4), (0x4861e0#64, boxWord 8), (0x490d00#64, move),
+    (0x4f2aa0#64, print), (0x556380#64, setBytes), (0x552500#64, lsh), (0x54dcc0#64, cmp),
+    (0x54df00#64, bytes), (0x54fd80#64, rsh), (0x54d020#64, add), (0x54d6a0#64, div),
+    (0x54d3e0#64, mul), (0x753d60#64, doubleHash), (0x7b91a0#64, adjustedTime),
+    (0x4037a0#64, equal), (0x489700#64, random), (0x486300#64, boxSlice),
+    (0x5d96a0#64, sortWords), (0x780480#64, silent), (0x7805c0#64, silent),
+    (0x410e80#64, findIn), (0x411440#64, assign), (0x412a00#64, markIn), (0x486940#64, smallMap),
+    (0x422680#64, startIn), (0x4226e0#64, nextIn), (0x486f40#64, copySlice),
+    (0x835540#64, nothing), (0x411140#64, findKey), (0x46df80#64, print),
+    (0x753ca0#64, sliceHash), (0x48b260#64, grow), (0x5876e0#64, digest),
     (deploymentBase, deployed)]
 
 /-- The program with this library. -/

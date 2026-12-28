@@ -72,16 +72,16 @@ inductive NextPart where
 
 /-- The image of each part. -/
 def NextPart.image : NextPart → CodeImage
-  | .early => ⟨0x2e80d0#64, nextEarlyBytes⟩
-  | .span => ⟨0x2e822c#64, nextSpanBytes⟩
-  | .product => ⟨0x2e82d2#64, nextProductBytes⟩
-  | .quotient => ⟨0x2e8348#64, nextQuotientBytes⟩
-  | .limit => ⟨0x2e83aa#64, nextLimitBytes⟩
-  | .height => ⟨0x2e8482#64, nextHeightBytes⟩
-  | .old => ⟨0x2e8516#64, nextOldBytes⟩
-  | .new => ⟨0x2e85b8#64, nextNewBytes⟩
-  | .times => ⟨0x2e8646#64, nextTimesBytes⟩
-  | .rest => ⟨0x2e8738#64, nextRestBytes⟩
+  | .early => ⟨0x2ebb60#64, nextEarlyBytes⟩
+  | .span => ⟨0x2ebcbc#64, nextSpanBytes⟩
+  | .product => ⟨0x2ebd62#64, nextProductBytes⟩
+  | .quotient => ⟨0x2ebdd8#64, nextQuotientBytes⟩
+  | .limit => ⟨0x2ebe3a#64, nextLimitBytes⟩
+  | .height => ⟨0x2ebf12#64, nextHeightBytes⟩
+  | .old => ⟨0x2ebfa6#64, nextOldBytes⟩
+  | .new => ⟨0x2ec048#64, nextNewBytes⟩
+  | .times => ⟨0x2ec0d6#64, nextTimesBytes⟩
+  | .rest => ⟨0x2ec1c8#64, nextRestBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

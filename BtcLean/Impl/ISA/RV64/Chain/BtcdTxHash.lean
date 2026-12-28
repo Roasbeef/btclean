@@ -40,8 +40,8 @@ theorem leads_txHash_plain (rt : Runtime G) (msg : MessageLibrary G)
     Leads G.p G.lib ⟨btcdRV64TxHashBase, r, m⟩
       (Returned G ⟨btcdRV64TxHashBase, r, m⟩ [(r 2 + 8#64, 8), (r 10 + 8#64, 8)] (2 * G.fee)
         (NewHash G m (r 10 + 8#64) tx.txid)) := by
-  have own : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have flag := rt.flag
   go_start 240
   go_run
@@ -67,7 +67,7 @@ theorem leads_txHash_plain (rt : Runtime G) (msg : MessageLibrary G)
   go_copy heap
   replace hash := hash.copy len.le copy
   go_run
-  go_meet 0x2b9036 [5 ↦ r 10, 10 ↦ q 10] with v heap
+  go_meet 0x2bb4b6 [5 ↦ r 10, 10 ↦ q 10] with v heap
   go_run
   go_return
   have out : v 10 = q 10 := by with_reducible assumption
@@ -131,7 +131,7 @@ theorem leads_txHash_whole (rt : Runtime G) (msg : MessageLibrary G)
     (none : carries tx = false) (small : tx.strippedSize < 2 ^ 32)
     (result : ∀ q heap, (∀ s ∈ new, Fresh G start heap [] s) → Stored b o f tx tx.txid q heap →
       out q heap) :
-    Leads G.p G.lib ⟨0x2b91d8#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2bb658#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   unfold hashRanges at now
   obtain ⟨frame, spill, obj, fa, sa, oa, ga⟩ := room
   have barrier := rt.flag
@@ -166,7 +166,7 @@ theorem leads_txHash_whole (rt : Runtime G) (msg : MessageLibrary G)
   go_copy heap
   replace hash := hash.copy len.le copy
   go_run
-  go_meet 0x2b9264 [5 ↦ b, 10 ↦ o] with w heap
+  go_meet 0x2bb6e4 [5 ↦ b, 10 ↦ o] with w heap
   go_run
   go_return
   refine result _ _ made ⟨?_, ?_, ?_, ?_, ?_⟩

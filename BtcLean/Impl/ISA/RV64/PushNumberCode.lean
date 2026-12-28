@@ -320,7 +320,7 @@ theorem appendSlice {vm main : Word} {d slots : Nat}
   simp only [place, shift, store64]
   row_store write align
   row_store write align
-  have addr : site + (104#64 + (8151040 + 1638)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (104#64 + (8208384 + 1006)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 296#64) (word (d + 1)))
       (StackPush.slot main d + 8) (r 6)) (StackPush.slot main d + 16) (r 7))
       btcdRV64Barrier 4 = 0 :=

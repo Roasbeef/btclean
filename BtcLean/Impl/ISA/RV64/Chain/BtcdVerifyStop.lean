@@ -30,7 +30,7 @@ private theorem leads_failFrom (lib : IndexLibrary G V) (coins : CoinLibrary G V
       FailSlots H.sp H.b J.back x m → StoreLater s s' → s'.dirty.card + left ≤ N →
       HoldRun G V C S H (verifyFrame H.sp J) n s' t l (raise W ((J.ws.take i).drop k) 8#64) c depth
         e q m → q 5 = cursor J.ls i → left * V.total N ≤ e →
-      Leads G.p G.lib ⟨0x2de622#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
+      Leads G.p G.lib ⟨0x2e0afa#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
         o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧ o.regs 18 = x ∧ ∃ s'' q'',
           StoreLater s s'' ∧ s''.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s'' t l
             (raise W (J.ws.drop k) 8#64) c depth (e - left * V.total N) q'' o.mem := by
@@ -90,7 +90,7 @@ theorem leads_failLoop (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
       depth e q m)
     (here : J.ws[k]? = some v) (few : s.dirty.card + (J.ws.length - k) ≤ N)
     (cheap : (J.ws.length - k) * V.total N ≤ e) :
-    Leads G.p G.lib ⟨0x2de54c#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
+    Leads G.p G.lib ⟨0x2e0a24#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
       o.regs 27 = G.thread ∧ o.regs 9 = ruleErrorTable ∧ o.regs 18 = q 11 ∧ ∃ s' q',
         StoreLater s s' ∧ s'.dirty.card ≤ N ∧ HoldRun G V C S H (verifyFrame H.sp J) n s' t l
           (refuse W J.ws k v) c depth (e - (J.ws.length - k) * V.total N) q' o.mem := by

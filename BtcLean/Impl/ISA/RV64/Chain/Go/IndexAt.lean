@@ -39,8 +39,8 @@ variable {G : Program} {S : Given} {V : IndexView} {r : Nat → Word} {m : Memor
 theorem IndexLibrary.look (lib : IndexLibrary G V) (index : IndexAt G V S a f n)
     (ready : Ready G S r m [(r 2 + 8#64, 24)] [(r 12, 32)] G.deep 0) (type : r 10 = nodesType)
     (map : r 11 = readLE S.start (a + 48#64) 8) (shown : Shown G.p.readable 1 (r 12, 32)) :
-    Leads G.p G.lib ⟨0x1d118#64, r, m⟩
-      (Returned G ⟨0x1d118#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m⟩
+      (Returned G ⟨0x1d3d0#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         Shown G.p.readable 8 (q 10, 8) ∧ readLE heap (q 10) 8 = f (keyAt m (r 12) 32)) := by
   obtain ⟨ms, nodes, own⟩ := index.map
   have more := ready.inputs own

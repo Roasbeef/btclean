@@ -36,7 +36,7 @@ def GoEmptySignatureAt (flags : Flags) (tx : Tx) (i : Nat) (input : TxIn) (coin 
     ∃ mr mx, UnexpectedWitness.Returned mr mx flags i tx.body.inputs.val.length
       (tx.inputWitness i).length sig pk rv x ∧
       rv.regs 10 = 0 ∧ x.regs 0 = 0 ∧
-      ErrorAt rv.mem (rv.regs 12) 63 0x5aa906 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xad21c8 40 ∧
+      ErrorAt rv.mem (rv.regs 12) 63 0x5bc4e9 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xadfdd2 40 ∧
       (rv.regs 11 == 0) = ok ∧ (x.regs 3 == 0) = ok
   else
     ∃ mr mx a b r g r₁ r₂ r₃ x₁ x₂ x₃ z w rl rr xl xr,

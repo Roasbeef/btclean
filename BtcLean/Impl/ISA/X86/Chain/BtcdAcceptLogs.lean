@@ -33,26 +33,26 @@ set_option maxRecDepth 65536 in
 /-- The line with the hash of a block on top of the header chain. -/
 theorem leads_logDirect (rt : Runtime G)
     (parts : Linked G.p BtcdAcceptAMD64.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j)
+    (logger : Logger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m₀ rs [] (G.deep + 816 + 256) cost) (mid : Midway G 248 u m₀ q m)
     (now : Now G.base S ⟨u 4 + 18446744073709551360#64, logRanges u, 3 * G.fee, m⟩
       (u 4 + 18446744073709551360#64) (G.deep + 816) (logRanges u)
       ((u 4 + 18446744073709551360#64, 256) :: (u 4, 8) :: logRanges u) [] (3 * G.fee) m)
     (chain : ChainAt G.base S a (x :: l))
     (node : readLE m (u 4 + 18446744073709551512#64) 8 = a) :
-    Leads G.p G.lib ⟨0x7a190d#64, q, g, m, fs⟩ (Arrived G 0x7a1992#64 fs
+    Leads G.p G.lib ⟨0x7a492d#64, q, g, m, fs⟩ (Arrived G 0x7a49b2#64 fs
       (u 4 + 18446744073709551360#64) 248 u m₀ m (logRanges u) (3 * G.fee)) := by
   have flag := rt.flag
-  have own : Within S.I (0x9d1e60#64, 48) := logs.one.own
-  have size : readLE S.start 0x9d1e60#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x9de660#64, 48) := logs.one.own
+  have size : readLE S.start 0x9de660#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ : Shown (reads G.p) _ _ := logger.shown
   have own₃ := logger.own
   have shown₄ : Shown (reads G.p) _ _ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xfb1620#64 8 = t := logger.table
-  have object : readLE S.start 0xfb1628#64 8 = o := logger.object
+  have methods : readLE S.start 0xfc67d0#64 8 = t := logger.table
+  have object : readLE S.start 0xfc67d8#64 8 = o := logger.object
   have method := logger.method
   have canon := logger.canonical
   have shown₁ : Shown (reads G.p) _ _ := chain.1.shown
@@ -66,7 +66,7 @@ theorem leads_logDirect (rt : Runtime G)
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   xgo_run
-  xgo_meet 0x7a1966 [0, 7] with q₃ heap
+  xgo_meet 0x7a4986 [0, 7] with q₃ heap
   xgo_run
   xgo_call logger.call _ _ _ _ _ [(q₂ 0, 32)] 1 with q₄ heap ⟨⟩
   · change Shown (reads G.p) 8 (_, 16)
@@ -82,7 +82,7 @@ set_option maxRecDepth 65536 in
 theorem leads_logSwitch (rt : Runtime G)
     (parts : Linked G.p BtcdAcceptAMD64.image m) (types : BtcdTypes S)
     (four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType)
-    (logger : InfoLogger G S 0xfb1620#64 t o j)
+    (logger : InfoLogger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m₀ rs [] (G.deep + 816 + 256) cost) (mid : Midway G 248 u m₀ q m)
     (now : Now G.base S ⟨u 4 + 18446744073709551360#64, logRanges u, 6 * G.fee, m⟩
       (u 4 + 18446744073709551360#64) (G.deep + 816) (logRanges u)
@@ -90,19 +90,19 @@ theorem leads_logSwitch (rt : Runtime G)
     (chain : ChainAt G.base S a (x :: l)) (chain' : ChainAt G.base S c (y :: l'))
     (node : readLE m (u 4 + 18446744073709551512#64) 8 = a)
     (tip : readLE m (u 4 + 18446744073709551488#64) 8 = c) :
-    Leads G.p G.lib ⟨0x7a1d0a#64, q, g, m, fs⟩ (Arrived G 0x7a1e58#64 fs
+    Leads G.p G.lib ⟨0x7a4d2a#64, q, g, m, fs⟩ (Arrived G 0x7a4e78#64 fs
       (u 4 + 18446744073709551360#64) 248 u m₀ m (logRanges u) (6 * G.fee)) := by
   have flag := rt.flag
-  have own : Within S.I (0x9d2100#64, 48) := four.own
-  have size : readLE S.start 0x9d2100#64 8 = 64#64 := four.read 0 8 64 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x9de900#64, 48) := four.own
+  have size : readLE S.start 0x9de900#64 8 = 64#64 := four.read 0 8 64 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ : Shown (reads G.p) _ _ := logger.shown
   have own₃ := logger.own
   have shown₄ : Shown (reads G.p) _ _ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xfb1620#64 8 = t := logger.table
-  have object : readLE S.start 0xfb1628#64 8 = o := logger.object
+  have methods : readLE S.start 0xfc67d0#64 8 = t := logger.table
+  have object : readLE S.start 0xfc67d8#64 8 = o := logger.object
   have method := logger.method
   have canon := logger.canonical
   have shown₁ : Shown (reads G.p) _ _ := chain.1.shown
@@ -119,19 +119,19 @@ theorem leads_logSwitch (rt : Runtime G)
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   xgo_run
-  xgo_meet 0x7a1d61 [0, 2] with q₃ heap
+  xgo_meet 0x7a4d81 [0, 2] with q₃ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   xgo_run
-  xgo_meet 0x7a1da1 [0, 2] with q₅ heap
+  xgo_meet 0x7a4dc1 [0, 2] with q₅ heap
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   xgo_run
-  xgo_meet 0x7a1dec [0, 2] with q₇ heap
+  xgo_meet 0x7a4e0c [0, 2] with q₇ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₈ heap ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   xgo_run
-  xgo_meet 0x7a1e2c [0, 7] with q₉ heap
+  xgo_meet 0x7a4e4c [0, 7] with q₉ heap
   xgo_run
   xgo_call logger.call _ _ _ _ _ [(q₂ 0, 32), (q₄ 0, 4), (q₆ 0, 32), (q₈ 0, 4)] 4 with v heap ⟨⟩
   · change Shown (reads G.p) 8 (_, 64)
@@ -152,7 +152,7 @@ of the last common block. -/
 theorem leads_logFork (rt : Runtime G)
     (parts : Linked G.p BtcdAcceptAMD64.image m) (types : BtcdTypes S)
     (four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType)
-    (logger : InfoLogger G S 0xfb1620#64 t o j)
+    (logger : InfoLogger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m₀ rs [] (G.deep + 816 + 256) cost) (mid : Midway G 248 u m₀ q m)
     (now : Now G.base S ⟨u 4 + 18446744073709551360#64, logRanges u, 6 * G.fee, m⟩
       (u 4 + 18446744073709551360#64) (G.deep + 816) (logRanges u)
@@ -161,19 +161,19 @@ theorem leads_logFork (rt : Runtime G)
     (node : readLE m (u 4 + 18446744073709551512#64) 8 = a)
     (fork : readLE m (u 4 + 18446744073709551528#64) 8 = c)
     (place : readLE m (u 4 + 18446744073709551520#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x7a1a48#64, q, g, m, fs⟩ (Arrived G 0x7a1ce2#64 fs
+    Leads G.p G.lib ⟨0x7a4a68#64, q, g, m, fs⟩ (Arrived G 0x7a4d02#64 fs
       (u 4 + 18446744073709551360#64) 248 u m₀ m (logRanges u) (6 * G.fee)) := by
   have flag := rt.flag
-  have own : Within S.I (0x9d2100#64, 48) := four.own
-  have size : readLE S.start 0x9d2100#64 8 = 64#64 := four.read 0 8 64 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x9de900#64, 48) := four.own
+  have size : readLE S.start 0x9de900#64 8 = 64#64 := four.read 0 8 64 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ : Shown (reads G.p) _ _ := logger.shown
   have own₃ := logger.own
   have shown₄ : Shown (reads G.p) _ _ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xfb1620#64 8 = t := logger.table
-  have object : readLE S.start 0xfb1628#64 8 = o := logger.object
+  have methods : readLE S.start 0xfc67d0#64 8 = t := logger.table
+  have object : readLE S.start 0xfc67d8#64 8 = o := logger.object
   have method := logger.method
   have canon := logger.canonical
   have shown₁ : Shown (reads G.p) _ _ := chain.1.shown
@@ -190,19 +190,19 @@ theorem leads_logFork (rt : Runtime G)
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   xgo_run
-  xgo_meet 0x7a1a9f [0, 2] with q₃ heap
+  xgo_meet 0x7a4abf [0, 2] with q₃ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   xgo_run
-  xgo_meet 0x7a1adf [0, 2] with q₅ heap
+  xgo_meet 0x7a4aff [0, 2] with q₅ heap
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   xgo_run
-  xgo_meet 0x7a1b23 [0, 2] with q₇ heap
+  xgo_meet 0x7a4b43 [0, 2] with q₇ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₈ heap ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   xgo_run
-  xgo_meet 0x7a1b63 [0, 7] with q₉ heap
+  xgo_meet 0x7a4b83 [0, 7] with q₉ heap
   xgo_run
   xgo_call logger.call _ _ _ _ _ [(q₂ 0, 32), (q₄ 0, 4), (q₆ 0, 32), (q₈ 0, 4)] 4 with v heap ⟨⟩
   · change Shown (reads G.p) 8 (_, 64)
@@ -223,7 +223,7 @@ set_option maxRecDepth 65536 in
 theorem leads_logExtend (rt : Runtime G)
     (parts : Linked G.p BtcdAcceptAMD64.image m) (types : BtcdTypes S)
     (four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType)
-    (logger : InfoLogger G S 0xfb1620#64 t o j)
+    (logger : InfoLogger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m₀ rs [] (G.deep + 816 + 256) cost) (mid : Midway G 248 u m₀ q m)
     (now : Now G.base S ⟨u 4 + 18446744073709551360#64, logRanges u, 6 * G.fee, m⟩
       (u 4 + 18446744073709551360#64) (G.deep + 816) (logRanges u)
@@ -232,19 +232,19 @@ theorem leads_logExtend (rt : Runtime G)
     (node : readLE m (u 4 + 18446744073709551512#64) 8 = a)
     (fork : readLE m (u 4 + 18446744073709551528#64) 8 = c)
     (place : readLE m (u 4 + 18446744073709551520#64) 8 = c + 16#64) :
-    Leads G.p G.lib ⟨0x7a1b94#64, q, g, m, fs⟩ (Arrived G 0x7a1ce2#64 fs
+    Leads G.p G.lib ⟨0x7a4bb4#64, q, g, m, fs⟩ (Arrived G 0x7a4d02#64 fs
       (u 4 + 18446744073709551360#64) 248 u m₀ m (logRanges u) (6 * G.fee)) := by
   have flag := rt.flag
-  have own : Within S.I (0x9d2100#64, 48) := four.own
-  have size : readLE S.start 0x9d2100#64 8 = 64#64 := four.read 0 8 64 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x9de900#64, 48) := four.own
+  have size : readLE S.start 0x9de900#64 8 = 64#64 := four.read 0 8 64 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ : Shown (reads G.p) _ _ := logger.shown
   have own₃ := logger.own
   have shown₄ : Shown (reads G.p) _ _ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xfb1620#64 8 = t := logger.table
-  have object : readLE S.start 0xfb1628#64 8 = o := logger.object
+  have methods : readLE S.start 0xfc67d0#64 8 = t := logger.table
+  have object : readLE S.start 0xfc67d8#64 8 = o := logger.object
   have method := logger.method
   have canon := logger.canonical
   have shown₁ : Shown (reads G.p) _ _ := chain.1.shown
@@ -261,19 +261,19 @@ theorem leads_logExtend (rt : Runtime G)
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   xgo_run
-  xgo_meet 0x7a1bf2 [0, 2] with q₃ heap
+  xgo_meet 0x7a4c12 [0, 2] with q₃ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   xgo_run
-  xgo_meet 0x7a1c32 [0, 2] with q₅ heap
+  xgo_meet 0x7a4c52 [0, 2] with q₅ heap
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with q₆ heap ⟨fresh₃, obj₃, copy'⟩
   xgo_run
-  xgo_meet 0x7a1c76 [0, 2] with q₇ heap
+  xgo_meet 0x7a4c96 [0, 2] with q₇ heap
   xgo_run
   xgo_call rt.convT32 _ _ _ _ _ with q₈ heap ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   xgo_run
-  xgo_meet 0x7a1cb6 [0, 7] with q₉ heap
+  xgo_meet 0x7a4cd6 [0, 7] with q₉ heap
   xgo_run
   xgo_call logger.call _ _ _ _ _ [(q₂ 0, 32), (q₄ 0, 4), (q₆ 0, 32), (q₈ 0, 4)] 4 with v heap ⟨⟩
   · change Shown (reads G.p) 8 (_, 64)

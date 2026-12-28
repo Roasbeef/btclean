@@ -37,7 +37,7 @@ theorem cloneOutput {tx : Word}
     CheckedArrives p ⟨btcdAMD64ShallowCopyTxBase + 82, r, f, m, fs⟩ (fun t =>
       t.pc = btcdAMD64MakeSliceBase ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
-      t.regs 0 = 0x9e86c0 ∧ t.regs 3 = readLE m (tx + 40) 8 ∧
+      t.regs 0 = 0x9f4ec0 ∧ t.regs 3 = readLE m (tx + 40) 8 ∧
       t.regs 1 = readLE m (tx + 40) 8 ∧
       t.mem = storeLE 8 (storeLE 8 (storeLE 8 m (sp + 224) (r 0)) (sp + 56)
         (readLE m (tx + 40) 8)) sp (btcdAMD64ShallowCopyTxBase + 122)) := by

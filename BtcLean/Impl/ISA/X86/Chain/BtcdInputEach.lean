@@ -62,9 +62,9 @@ theorem leads_inputEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Co
       InputKept u height p last → Midway G 336 u start q last → (∀ s ∈ hs, Same s heap last) →
       q 0 = u 0 → q 9 = BitVec.ofNat 64 total →
       readLE last (u 4 + 18446744073709551384#64) 8 = BitVec.ofNat 64 total →
-      Leads G.p G.lib ⟨0x7c4f1b#64, q, g, last, fs⟩
+      Leads G.p G.lib ⟨0x7cc55b#64, q, g, last, fs⟩
         (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x7c4a29#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cc069#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64ConnectInputsBase, u, g₀, start, fs⟩ ws cost claim) := by
   induction r with
   | zero =>
@@ -120,7 +120,7 @@ theorem leads_inputEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Co
       readLE mid (u 4 + 18446744073709551384#64) 8 = BitVec.ofNat 64 sum ∧
       readLE mid (u 4 + 18446744073709551368#64) 8 = BitVec.ofNat 64 j ∧
       readLE mid (u 4 + 18446744073709551400#64) 8 = y ∧
-      readLE mid (u 4 + 18446744073709551272#64) 8 = 0x7c4a78#64 ∧
+      readLE mid (u 4 + 18446744073709551272#64) 8 = 0x7cc0b8#64 ∧
       readLE mid (u 4) 8 = readLE start (u 4) 8 ∧
       readLE mid (u 4 + 18446744073709551608#64) 8 = u 5)
       ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, by region, by copy_halves 9,

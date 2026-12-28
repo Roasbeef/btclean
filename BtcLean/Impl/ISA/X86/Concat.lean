@@ -35,11 +35,11 @@ def ConcatArgs (m : Memory) (sp bp g lo hi : Word) (op : UInt8) (why : PushFailu
     (cur : Nat → Word) : Prop :=
   let ptr := record btcdAMD64OpcodesBase op
   cur 4 = sp - 8 ∧ cur 5 = bp ∧ cur 14 = g ∧ cur 46 = lo ∧ cur 47 = hi ∧
-  cur 0 = 0 ∧ cur 3 = 0xaaf96f ∧ cur 1 = 7 ∧
+  cur 0 = 0 ∧ cur 3 = 0xabd3e7 ∧ cur 1 = 7 ∧
   cur 7 = readLE m (ptr + 8) 8 ∧ cur 6 = readLE m (ptr + 16) 8 ∧
-  cur 8 = (match why with | .payload => 0xacd1ce | _ => 0xacf344) ∧
+  cur 8 = (match why with | .payload => 0xadad90 | _ => 0xadcf4e) ∧
   cur 9 = (match why with | .payload => 35 | _ => 37) ∧
-  cur 10 = 0xab5029 ∧ cur 11 = 13
+  cur 10 = 0xac2aa8 ∧ cur 11 = 13
 
 /-- The linked CALL enters concatstring4 with all arguments and pushes
 the matching return address. The frame and goroutine are preserved. -/

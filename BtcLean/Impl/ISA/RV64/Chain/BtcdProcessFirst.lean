@@ -31,8 +31,8 @@ theorem leads_processFirst
     (deep' : C.deep + 40 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24)) (arg : q 10 = p)
     (text : Text G S p K.bytes) (fits : c.count ≤ N) (cheap : 8 * G.fee + C.cost N ≤ e) :
-    Leads G.p G.lib ⟨0x2ea04a#64, q, m⟩ fun o =>
-      (o.pc = 0x2ea0e2#64 ∧ c.stored K = none ∧ P K = none ∧
+    Leads G.p G.lib ⟨0x2edb2a#64, q, m⟩ fun o =>
+      (o.pc = 0x2edbc2#64 ∧ c.stored K = none ∧ P K = none ∧
         ProcessLater G V C O S H s t W c depth (e - (8 * G.fee + C.cost N)) back x fl p B j bxs ms
           os f T k P o) ∨
       (c.stored K ≠ none ∨ P K ≠ none) ∧

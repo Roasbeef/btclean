@@ -22,21 +22,21 @@ open Tokenizer
 
 /-- The RV64 address, x86-64 address and common length of each linked error message. -/
 def message : DerFailure → Word × Word × Word
-  | .tooShort => (0x5a58cc, 0xacd165, 35)
-  | .tooLong => (0x5a58ef, 0xacd188, 35)
-  | .sequenceTag => (0x5aca44, 0xad4306, 42)
-  | .sequenceLength => (0x5a093e, 0xac81d7, 31)
-  | .missingSTag => (0x5af474, 0xad6d8c, 45)
-  | .missingSLength => (0x5a7a16, 0xacf28b, 37)
-  | .totalLength => (0x5a7a3b, 0xacf2b0, 37)
-  | .rTag => (0x5ae7bb, 0xad60d3, 44)
-  | .emptyR => (0x5a7a60, 0xacf2d5, 37)
-  | .negativeR => (0x5a47c9, 0xacc062, 34)
-  | .paddedR => (0x5b2981, 0xada299, 49)
-  | .sTag => (0x5ae7e7, 0xad60ff, 44)
-  | .emptyS => (0x5a7a85, 0xacf2fa, 37)
-  | .negativeS => (0x5a47eb, 0xacc084, 34)
-  | .paddedS => (0x5b29b2, 0xada2ca, 49)
+  | .tooShort => (0x5b7467, 0xadad27, 35)
+  | .tooLong => (0x5b748a, 0xadad4a, 35)
+  | .sequenceTag => (0x5be651, 0xae1f3a, 42)
+  | .sequenceLength => (0x5b2456, 0xad5d16, 31)
+  | .missingSTag => (0x5c112d, 0xae4a6c, 45)
+  | .missingSLength => (0x5b95f9, 0xadce95, 37)
+  | .totalLength => (0x5b961e, 0xadceba, 37)
+  | .rTag => (0x5c0447, 0xae3d86, 44)
+  | .emptyR => (0x5b9643, 0xadcedf, 37)
+  | .negativeR => (0x5b6342, 0xad9c02, 34)
+  | .paddedR => (0x5c463a, 0xae7f79, 49)
+  | .sTag => (0x5c0473, 0xae3db2, 44)
+  | .emptyS => (0x5b9668, 0xadcf04, 37)
+  | .negativeS => (0x5b6364, 0xad9c24, 34)
+  | .paddedS => (0x5c466b, 0xae7faa, 49)
 
 /-- The three fields of the concrete error the checker passes to the runtime. -/
 def localError (m : Memory) (sp ptr : Word) (fault : DerFailure) : Memory :=

@@ -36,7 +36,7 @@ set_option maxRecDepth 65536 in
 /-- The code that prints the timespans. It is the last part of the function. -/
 private theorem leads_logTimespans (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
-    (tables : BtcdTables G S) (types : LogTypes S) (logger : Logger G S 0xa77560#64 t o f)
+    (tables : BtcdTables G S) (types : LogTypes S) (logger : Logger G S 0xa87720#64 t o f)
     (net : NetworkAt G S a p)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
@@ -48,16 +48,16 @@ private theorem leads_logTimespans (rt : Runtime G) (jumps : Linked G.p BtcdJump
     (back : readLE heap (r 2 + 18446744073709551248#64) 8 = r 1)
     (slot : readLE heap (r 2 + 48#64) 8 = chainTable) (slot' : readLE heap (r 2 + 56#64) 8 = a)
     (word : readLE heap (r 2 + 18446744073709551308#64) 4 = w) :
-    Leads G.p G.lib ⟨0x2e8646#64, u, heap⟩
+    Leads G.p G.lib ⟨0x2ec0d6#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         q 10 = w ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aad40#64, 48) := types.three.own
-  have size : readLE S.start 0x4aad40#64 8 = 48#64 := types.three.read 0 8 48 (by decide)
-  have shown' : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own' : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
+  have own : Within S.I (0x4bb520#64, 48) := types.three.own
+  have size : readLE S.start 0x4bb520#64 8 = 48#64 := types.three.read 0 8 48 (by decide)
+  have shown' : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own' : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
   have shown₁ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -70,8 +70,8 @@ private theorem leads_logTimespans (rt : Runtime G) (jumps : Linked G.p BtcdJump
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   go_run
   go_run
@@ -79,15 +79,15 @@ private theorem leads_logTimespans (rt : Runtime G) (jumps : Linked G.p BtcdJump
   go_run
   go_call rt.convT64 _ _ _ with u₁ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2e8692 [6, 10] with u₂ heap
+  go_meet 0x2ec122 [6, 10] with u₂ heap
   go_run
   go_call rt.convT64 _ _ _ with u₃ heap ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   go_run
-  go_meet 0x2e86c6 [6, 10] with u₄ heap
+  go_meet 0x2ec156 [6, 10] with u₄ heap
   go_run
   go_call rt.convT64 _ _ _ with u₅ heap ⟨some₃, held₃, unseen₃, box₃, value₃⟩
   go_run
-  go_meet 0x2e86fe [13, 10] with u₆ heap
+  go_meet 0x2ec18e [13, 10] with u₆ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(u₁ 10, 8), (u₃ 10, 8), (u₅ 10, 8)] 3 with v heap ⟨⟩
@@ -110,7 +110,7 @@ private theorem leads_logNew (rt : Runtime G) (big : BigLibrary G)
     (jumps : Linked G.p BtcdJumpsRV64.image heap) (work : Linked G.p BtcdWorkRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)] [] (11 * G.fee) heap)
@@ -121,18 +121,18 @@ private theorem leads_logNew (rt : Runtime G) (big : BigLibrary G)
     (back : readLE heap (r 2 + 18446744073709551248#64) 8 = r 1)
     (slot : readLE heap (r 2 + 48#64) 8 = chainTable) (slot' : readLE heap (r 2 + 56#64) 8 = a)
     (word : readLE heap (r 2 + 18446744073709551308#64) 4 = w) :
-    Leads G.p G.lib ⟨0x2e85b0#64, u, heap⟩
+    Leads G.p G.lib ⟨0x2ec040#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         q 10 = w ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := types.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := types.two.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := types.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := types.two.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have still := now.world.still
   have skirts := now.skirts
@@ -145,7 +145,7 @@ private theorem leads_logNew (rt : Runtime G) (big : BigLibrary G)
   go_call rt.convT32 _ _ _ with u₁ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   replace value : Big heap (q 10) d len cap _ := value.same (by region) (by region)
   go_run
-  go_meet 0x2e860e [5 ↦ q 10, 10, 13] with u₂ heap
+  go_meet 0x2ec09e [5 ↦ q 10, 10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(u₁ 10, 4), (q 10, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
@@ -170,7 +170,7 @@ private theorem leads_logOld (rt : Runtime G) (big : BigLibrary G)
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)] []
@@ -187,26 +187,26 @@ private theorem leads_logOld (rt : Runtime G) (big : BigLibrary G)
     (slot : readLE heap (r 2 + 48#64) 8 = chainTable) (slot' : readLE heap (r 2 + 56#64) 8 = a)
     (target : readLE heap (r 2 + 18446744073709551472#64) 8 = b)
     (word : readLE heap (r 2 + 18446744073709551308#64) 4 = w) :
-    Leads G.p G.lib ⟨0x2e8516#64, u, heap⟩
+    Leads G.p G.lib ⟨0x2ebfa6#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         q 10 = w ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := types.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := types.two.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := types.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := types.two.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := node.shown
   have own₁ := node.own
   have bits := node.bits
-  have shown₂ : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own₂ : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeBits : readLE S.start 0x5db860#64 8 = 0x2dad80#64 :=
-    tables.blockNode.constant.read 24 8 0x2dad80 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own₂ : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeBits : readLE S.start 0x5edb40#64 8 = 0x2dd208#64 :=
+    tables.blockNode.constant.read 24 8 0x2dd208 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -215,7 +215,7 @@ private theorem leads_logOld (rt : Runtime G) (big : BigLibrary G)
   go_run
   go_call rt.convT32 _ _ _ with u₁ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2e8578 [5 ↦ b, 10, 13] with u₂ heap
+  go_meet 0x2ec008 [5 ↦ b, 10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(u₁ 10, 4), (b, 32), (d, 8 * cap)] 2 with v' heap ⟨⟩
@@ -241,7 +241,7 @@ theorem leads_logHeight (rt : Runtime G) (big : BigLibrary G)
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)] []
@@ -257,26 +257,26 @@ theorem leads_logHeight (rt : Runtime G) (big : BigLibrary G)
     (last : readLE heap (r 2 + 8#64) 8 = nodeTable) (last' : readLE heap (r 2 + 16#64) 8 = v)
     (slot : readLE heap (r 2 + 48#64) 8 = chainTable) (slot' : readLE heap (r 2 + 56#64) 8 = a)
     (target : readLE heap (r 2 + 18446744073709551472#64) 8 = b)
-    : Leads G.p G.lib ⟨0x2e8482#64, u, heap⟩
+    : Leads G.p G.lib ⟨0x2ebf12#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = bitsOf (u 10) ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aab60#64, 48) := types.one.own
-  have size : readLE S.start 0x4aab60#64 8 = 16#64 := types.one.read 0 8 16 (by decide)
+  have own : Within S.I (0x4bb340#64, 48) := types.one.own
+  have size : readLE S.start 0x4bb340#64 8 = 16#64 := types.one.read 0 8 16 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := node.shown
   have own₁ := node.own
   have height := node.height
-  have shown₂ : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own₂ : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeHeight : readLE S.start 0x5db868#64 8 = 0x2dad70#64 :=
-    tables.blockNode.constant.read 32 8 0x2dad70 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own₂ : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeHeight : readLE S.start 0x5edb48#64 8 = 0x2dd1f8#64 :=
+    tables.blockNode.constant.read 32 8 0x2dd1f8 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -285,7 +285,7 @@ theorem leads_logHeight (rt : Runtime G) (big : BigLibrary G)
   go_run
   go_call rt.convT32 _ _ _ with u₁ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2e84ec [10, 13] with u₂ heap
+  go_meet 0x2ebf7c [10, 13] with u₂ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(u₁ 10, 4)] 1 with v' heap ⟨⟩

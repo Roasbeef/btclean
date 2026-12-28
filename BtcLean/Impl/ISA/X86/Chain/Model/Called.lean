@@ -29,9 +29,9 @@ structure Called (S : Given) (r : Nat → Word) (m : Memory) (l : List (BitVec 8
   /-- The types of the arguments of a log line. -/
   logTypes : LogTypes S
   /-- The logger. -/
-  logger : Logger simple S 0xfb1620#64 logTable logObject 0x77d420#64
+  logger : Logger simple S 0xfc67d0#64 logTable logObject 0x780480#64
   /-- Its method `Infof`. -/
-  info : InfoLogger simple S 0xfb1620#64 logTable logObject 0x77d560#64
+  info : InfoLogger simple S 0xfc67d0#64 logTable logObject 0x7805c0#64
   /-- The type of four arguments of a log line. -/
   four : Constant S btcdAMD64FourValuesTypeBase btcdAMD64FourValuesType
   /-- The type of a pointer to a node. -/

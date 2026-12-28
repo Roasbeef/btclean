@@ -26,7 +26,7 @@ def random (s : State) : State := back s s.regs s.mem
 
 /-- The simple library meets these contracts. -/
 theorem blockLibrary {serve : Word → State → State} (eq : serve 0x4037a0#64 = equal)
-    (any : serve 0x489340#64 = random) : BlockLibrary (program serve) where
+    (any : serve 0x489700#64 = random) : BlockLibrary (program serve) where
   memequal S r f m fs n ready size small _ _ := by
     refine leads_back eq rfl ready .refl ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_
     have : (r 1).toNat = n := by

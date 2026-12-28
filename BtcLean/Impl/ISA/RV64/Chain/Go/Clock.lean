@@ -25,8 +25,8 @@ structure Clock (G : Program) (p : Word) (times : Nat → Prop) : Prop where
   /-- `AdjustedTime` returns a time without nanoseconds. -/
   adjustedTime : ∀ (S : Given) (r : Nat → Word) (m : Memory),
     Ready G S r m [(r 2 + 8#64, 8)] [] G.deep G.fee → r 10 = p →
-    Leads G.p G.lib ⟨0x2e8a80#64, r, m⟩
-      (Returned G ⟨0x2e8a80#64, r, m⟩ [(r 2 + 8#64, 8)] G.fee fun q _ => ∃ now, times now ∧
+    Leads G.p G.lib ⟨0x2ec510#64, r, m⟩
+      (Returned G ⟨0x2ec510#64, r, m⟩ [(r 2 + 8#64, 8)] G.fee fun q _ => ∃ now, times now ∧
         now < 2 ^ 40 ∧ q 10 = 0#64 ∧ q 11 = BitVec.ofNat 64 (now + epoch) ∧ q 12 = localZone)
 
 end BtcLean.Impl.ISA.RV64.Go

@@ -40,7 +40,7 @@ theorem lookup_selects_width (r : Nat → Word) (m : Memory) (data : Word)
     (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase) :
     Arrives ⟨btcdRV64NextBase + 74, r, m⟩ (AtWidth r m data pos bytes.length bytes[pos]) := by
   let op := bytes[pos]
-  have slot : btcdRV64NextBase + (74#64 + (0x79e000 + 0x416)) = btcdRV64Slot := by decide
+  have slot : btcdRV64NextBase + (74#64 + (0x7ac000 + 0x13e)) = btcdRV64Slot := by decide
   have byte : readLE m (data + BitVec.ofNat 64 pos) 1 = op.toBitVec.zeroExtend 64 := by
     rw [readByte, view.contents pos lt]
   rv_block mapped

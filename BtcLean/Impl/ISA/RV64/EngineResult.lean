@@ -65,7 +65,7 @@ def Rejected (protect : Word → Prop) (m : Memory) (r : Nat → Word)
   t.regs 10 = 0 ∧ t.regs 11 = btcdRV64ErrorITabBase ∧ t.regs 12 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 12) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 12) 10 0x5ae763 44 ∧
+  Spend.ErrorAt t.mem (t.regs 12) 10 0x5c03ef 44 ∧
   (∀ a n, Span protect a n → DisjointRead sp 296 a n → readLE t.mem a n = readLE m a n) ∧
   ∀ execute : Word → Bool, (if t.regs 11 = 0 then execute (t.regs 10) else false) = verdict
 
@@ -115,7 +115,7 @@ theorem returns_empty {flags : BtcLean.Script.Flags} {coins : List Coin}
   obtain ⟨t, response, resumes, copy⟩ :=
     runtime s path pc callee ty inputAccess
   refine ⟨s, t, path, pc, callee, response, ?_⟩
-  have value : Spend.ErrorAt s.mem (s.regs 11) 10 0x5ae763 44 := by
+  have value : Spend.ErrorAt s.mem (s.regs 11) 10 0x5c03ef 44 := by
     rw [obj]
     unfold Spend.ErrorAt
     rw [BitVec.add_assoc, BitVec.add_assoc]

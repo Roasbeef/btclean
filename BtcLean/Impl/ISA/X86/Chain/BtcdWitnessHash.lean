@@ -37,11 +37,11 @@ theorem leads_wireWitness {post : State → Prop} {d : Word}
     (rows : Pointers G.base S (InputAt G.base S) (d + BitVec.ofNat 64 i <<< 3) xs)
     (none : (xs.any fun s => !s.witness.val.isEmpty) = false →
       ∀ q g, Keeps [0, 4, 5, 14, 46, 47, 48] q r →
-        Leads G.p G.lib ⟨0x76a634#64, q, g, m, fs⟩ post)
+        Leads G.p G.lib ⟨0x76d5d4#64, q, g, m, fs⟩ post)
     (some : (xs.any fun s => !s.witness.val.isEmpty) = true →
       ∀ q g, Keeps [0, 4, 5, 14, 46, 47, 48] q r →
-        Leads G.p G.lib ⟨0x76a5e2#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x76a5d0#64, r, f, m, fs⟩ post := by
+        Leads G.p G.lib ⟨0x76d582#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x76d570#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f i with
   | nil =>
     obtain rfl : i = n := by simpa using count

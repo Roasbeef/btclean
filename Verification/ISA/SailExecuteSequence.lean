@@ -55,7 +55,7 @@ def PairedRun (i count : Nat) (bytes : List UInt8) (tokens : List Script.Token)
       PairedExcess ram live m r old vm main 0x5000 bytes tokens s t ∧
       ∃ protect u, Execute.DepthLive live protect old vm ∧
         PairedConversion ram DepthText protect respond (btcdRV64EngineStepBase + 1284)
-          16 0x5a8a0e 38 t u ∧
+          16 0x5ba5f2 38 t u ∧
         PairedReturnIn ram DepthText u (Execute.DepthRejected live m old vm main
           0x5000 (r 27) bytes.length verdict)
 

@@ -27,13 +27,13 @@ theorem blockError_root (rt : Runtime G) (gl : Globals G S) (types : BtcdTypes S
     (room : SanityRoom G c) (st : SanityState G S c more (4 * G.fee) q heap)
     (own : Within S.I (h, 32)) (shown : Shown (reads G.p) 1 (h, 32))
     (at_ : readLE heap (c.u 4 + 18446744073709551464#64) 8 = h) :
-    Leads G.p G.lib ⟨0x7c2fc5#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7ca505#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>
         q 0 = ruleErrorTable) := by
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have type' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   sanity_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -63,11 +63,11 @@ theorem blockError_double (rt : Runtime G) (gl : Globals G S) (room : SanityRoom
     (shown : Shown (reads G.p) 1 (h, 32))
     (far : Away (h, 32) (sanityRanges (c.u 4)))
     (at_ : readLE heap (c.u 4 + 18446744073709551472#64) 8 = h) :
-    Leads G.p G.lib ⟨0x7c310e#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7ca64e#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>
         q 0 = ruleErrorTable) := by
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   sanity_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c

@@ -39,7 +39,7 @@ theorem sha256_copy (code : Linked p I start (btcdAMD64OpSha256Base, btcdAMD64Op
 /-- OP_SHA256 pushes the array. -/
 theorem sha256_push (code : Linked p I start (btcdAMD64OpSha256Base, btcdAMD64OpSha256))
     (user : Canonical p) : PushStep p H I start btcdAMD64OpSha256Base 168 32 208 := by
-  x86_digest_push 168 160 208 btcdAMD64OpSha256Base 8667376
+  x86_digest_push 168 160 208 btcdAMD64OpSha256Base 8741584
 
 /-- OP_SHA256 has the shape of a hash opcode. -/
 theorem sha256_code (code : Linked p I start (btcdAMD64OpSha256Base, btcdAMD64OpSha256))
@@ -70,7 +70,7 @@ theorem hash256_copy (code : Linked p I start (btcdAMD64OpHash256Base, btcdAMD64
 /-- OP_HASH256 pushes the array. -/
 theorem hash256_push (code : Linked p I start (btcdAMD64OpHash256Base, btcdAMD64OpHash256))
     (user : Canonical p) : PushStep p H I start btcdAMD64OpHash256Base 168 32 208 := by
-  x86_digest_push 168 160 208 btcdAMD64OpHash256Base 8666480
+  x86_digest_push 168 160 208 btcdAMD64OpHash256Base 8740688
 
 /-- OP_HASH256 has the shape of a hash opcode. -/
 theorem hash256_code (code : Linked p I start (btcdAMD64OpHash256Base, btcdAMD64OpHash256))

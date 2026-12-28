@@ -53,12 +53,12 @@ inductive InitPart where
 
 /-- The image of each part. -/
 def InitPart.image : InitPart → CodeImage
-  | .start => ⟨0x2da6f0#64, initStartBytes⟩
-  | .hashes => ⟨0x2da730#64, initHashesBytes⟩
-  | .time => ⟨0x2da7de#64, initTimeBytes⟩
-  | .fields => ⟨0x2da89c#64, initFieldsBytes⟩
-  | .barrier => ⟨0x2da918#64, initBarrierBytes⟩
-  | .moves => ⟨0x2da93a#64, initMovesBytes⟩
+  | .start => ⟨0x2dcb78#64, initStartBytes⟩
+  | .hashes => ⟨0x2dcbb8#64, initHashesBytes⟩
+  | .time => ⟨0x2dcc66#64, initTimeBytes⟩
+  | .fields => ⟨0x2dcd24#64, initFieldsBytes⟩
+  | .barrier => ⟨0x2dcda0#64, initBarrierBytes⟩
+  | .moves => ⟨0x2dcdc2#64, initMovesBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

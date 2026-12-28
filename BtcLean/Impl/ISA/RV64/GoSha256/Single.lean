@@ -39,8 +39,8 @@ structure SingleStage (p : Permissions) (m : Memory) (r : Nat → Word) (n : Nat
 /-- A new digest takes the bytes. -/
 theorem leads_taken (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SingleCall p m r n c) : Leads p lib ⟨1305552#64, r, m⟩ fun t =>
-      t.pc = 1305726#64 ∧ SingleStage p m r n t.regs t.mem := by
+    (call : SingleCall p m r n c) : Leads p lib ⟨1303808#64, r, m⟩ fun t =>
+      t.pc = 1303982#64 ∧ SingleStage p m r n t.regs t.mem := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
     apart, spare⟩ := call
   have code := prog.methods .sha256Single
@@ -51,7 +51,7 @@ theorem leads_taken (prog : Program p m)
     absurd (room.large (k := 64) (by decide) (by decide)) no
   rv_run code 54
   refine (leads_clear (n := 4) (d := 5) (a := r 2 + 8#64)
-    (exit := 1305644#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 1303900#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -86,7 +86,7 @@ set_option maxHeartbeats 1000000 in
 /-- The hash of the digest is copied to the frame of the caller. -/
 theorem leads_finished (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : SingleCall p m r n c) (stage : SingleStage p m r n u heap) :
-    Leads p lib ⟨1305726#64, u, heap⟩ (GoReturned ⟨1305552#64, r, m⟩
+    Leads p lib ⟨1303982#64, u, heap⟩ (GoReturned ⟨1303808#64, r, m⟩
       [(r 2 - 720#64, 720), (r 2 + 8#64, 56), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 32 = Sha256.sha256 (slice m (r 10) n)) := by
   obtain ⟨link, stack, args, guard, flag, room, src, count, cap, fits, small, total,
@@ -96,7 +96,7 @@ theorem leads_finished (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen
   have sum := prog.methods .sha256SumJump
   rv_run code 180
   refine (leads_clear (n := 4) (d := 11) (a := r 2 + 18446744073709551464#64)
-    (exit := 1305770#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 1304026#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -118,7 +118,7 @@ theorem leads_finished (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen
   rv_run code 242
   refine (leads_duplicate (n := 4) (w := 5) (d := 7) (s := 8)
     (a := r 2 + 8#64) (b := r 2 + 18446744073709551464#64)
-    (exit := 1305866#64) rfl rfl (by decide) (by decide) ?_ keep ?_).bind ?_
+    (exit := 1304122#64) rfl rfl (by decide) (by decide) ?_ keep ?_).bind ?_
   · region
   · intro i lt x heap same
     have code := code.frozen same
@@ -136,7 +136,7 @@ theorem leads_finished (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen
 /-- Sum256 returns the hash of the message. -/
 theorem leads_single (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SingleCall p m r n c) : Leads p lib ⟨1305552#64, r, m⟩ (GoReturned ⟨1305552#64, r, m⟩
+    (call : SingleCall p m r n c) : Leads p lib ⟨1303808#64, r, m⟩ (GoReturned ⟨1303808#64, r, m⟩
       [(r 2 - 720#64, 720), (r 2 + 8#64, 56), (r 27 + 216#64, 1)] fun _ out =>
         slice out (r 2 + 8#64) 32 = Sha256.sha256 (slice m (r 10) n)) := by
   refine (leads_taken prog keep call).bind fun ⟨_, u, h⟩ ⟨at_, stage⟩ => ?_

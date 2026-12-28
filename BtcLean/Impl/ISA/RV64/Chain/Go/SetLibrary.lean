@@ -39,8 +39,8 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
     (r 10, k, g) ∈ setTypes → V.holds (r 10) m (r 11) ms K c →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, k) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, k) →
-    Leads G.p G.lib ⟨0x1d390#64, r, m⟩
-      (Returned G ⟨0x1d390#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q _ =>
+    Leads G.p G.lib ⟨0x1d648#64, r, m⟩
+      (Returned G ⟨0x1d648#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q _ =>
         q 11 = if keyAt m (r 12) k ∈ K then 1#64 else 0#64)
   /-- `mapassign` adds the key at X12 to the map at X11. The result points to
   the empty value of the key. -/
@@ -49,8 +49,8 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
     (r 10, k, g) ∈ setTypes → V.holds (r 10) m (r 11) ms K c →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, k) :: ms) G.deep (V.total (K.card + 1) - c) →
     (∀ s ∈ ms, Able G S s) → Away (r 12, k) ms → Shown G.p.readable 1 (r 12, k) →
-    Leads G.p G.lib ⟨0x1d610#64, r, m⟩
-      (Returned G ⟨0x1d610#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total (K.card + 1) - c)
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m⟩
+      (Returned G ⟨0x1d8c8#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (V.total (K.card + 1) - c)
         fun q heap => ∃ new c', V.holds (r 10) heap (r 11) (ms ++ new)
             (insert (keyAt m (r 12) k) K) c' ∧ c ≤ c' ∧
           G.heap.room m ≤ G.heap.room heap + (c' - c) ∧ (∀ s ∈ new, Fresh G m heap [] s) ∧

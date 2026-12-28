@@ -37,7 +37,7 @@ error ten after the earlier conversion for DropN. -/
 def ProofOutcome (m : Memory) (verdict : Bool) (result t : State) : Prop :=
   ∃ before,
     (if verdict then ViaConversion permissions (prior 5) respond
-        (btcdRV64DropNBase + 82) 28 0x5b0457 46 result before
+        (btcdRV64DropNBase + 82) 28 0x5c2110 46 result before
      else ViaErrors permissions (prior 5) (prior 5) respond result before) ∧
     (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep permissions before t ∧
     PushReturned live m old (window 0) 0x5000 0x6000 0 verdict t ∧

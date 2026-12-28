@@ -31,7 +31,7 @@ set_option maxRecDepth 32768
 abbrev here : Word := btcdAMD64OpcodeHash160Base
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8666896#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8741104#64 = btcdAMD64Barrier := by decide
 
 /-- The frame of the routine and its argument slots. -/
 abbrev layout : Layout := ⟨104, 40⟩
@@ -89,7 +89,7 @@ theorem save (h : Kept p H layout sp g depth I start first [(144, 8, vm), (104, 
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2350176#64 = btcdAMD64DigestTypeBase by decide⟩
+    show here + 2389056#64 = btcdAMD64DigestTypeBase by decide⟩
 
 /-- The opcode asks for the hash of the item. -/
 theorem ask (h : Kept p H layout sp g depth I start first (saved ptr room vm link len) cost s.mem)

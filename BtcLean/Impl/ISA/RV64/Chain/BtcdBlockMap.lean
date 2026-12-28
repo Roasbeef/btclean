@@ -27,18 +27,18 @@ theorem leads_sanityMap {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary G
     (st : SanityState G S c more (e + G.fee) r m) (slots_ : SanitySlots c a m)
     (next : ∀ q heap, SanityState G S c more e q heap → SanitySlots c a heap → q 5 = a →
       q 6 = a → q 7 = BitVec.ofNat 64 0 →
-      V.holds 0x4dbee0#64 heap (c.sp + 528#64) [(c.sp + 528#64, 48), (c.sp + 144#64, 272)] ∅ 0 →
-      Leads G.p G.lib ⟨0x2f4ea6#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4d88#64, r, m⟩ post := by
+      V.holds 0x4ec8a0#64 heap (c.sp + 528#64) [(c.sp + 528#64, 48), (c.sp + 144#64, 272)] ∅ 0 →
+      Leads G.p G.lib ⟨0x2fa81e#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa700#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
     self, msg⟩ := st
   obtain ⟨one_slot, two_slot⟩ := slots_
   have frame := room.frame
   have still := now.world.still
   have skirts := now.skirts
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.limitsShown
-  have ctrl : readLE S.start 0x5d08f8#64 8 = 0x8080808080808080#64 :=
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.limitsShown
+  have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.limits.read 136 8 0x8080808080808080 (by decide)
   go_run
   rw [ite_eq_right (by simp)]

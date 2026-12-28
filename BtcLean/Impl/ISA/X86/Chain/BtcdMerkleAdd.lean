@@ -40,7 +40,7 @@ theorem leads_addPush (room : AddRoom G u start s d cap)
     (fit : roots.length < cap)
     (result : ∀ q heap, (∀ r ∈ new, Fresh G.base start heap [] r) →
       StoreAt heap s d cap (n + 1) (y :: roots) → out q heap) :
-    Leads G.p G.lib ⟨0x7b6b64#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x7bb984#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
   add_resume room st
   have part := slot_part (d := d) fit (by omega)
@@ -107,7 +107,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (enough : moveCost G cap (roots.length + 1) ≤ k)
     (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
       StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
-    Leads G.p G.lib ⟨0x7b6b05#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x7bb925#64, r, f, m, fs⟩
       (Returned G ⟨pc, u, g, start, fs⟩ writes_ cost out) := by
   have whole := room
   add_resume room st
@@ -127,8 +127,8 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   rw [ite_eq_right (fits.not.mpr more)]
   rw [moveCost, ite_eq_left (by omega)] at enough
   obtain rfl : cap = roots.length := by omega
-  have type : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have width : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have type : Within S.I (0xa17480#64, 48) := types.hash.own
+  have width : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   xgo_run
   refine leads_have (fun heap => Roots heap d roots) (roots'.same le_rfl (by omega) (by region))
     fun roots' => ?_
@@ -137,7 +137,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   replace roots' := roots'.copy le_rfl copy
   clear copy
   xgo_run
-  xgo_meet 0x7b6b53 [0, 2, 3] with v heap
+  xgo_meet 0x7bb973 [0, 2, 3] with v heap
   xgo_run 356
   refine leads_addPush (S := S) (new := [(q 0, 32 * cap')]) (k := 0) (y := y)
     ⟨frame, below, by xtx_fact, link, thread, ⟨low_zero, high_zero⟩, store, mine, args,

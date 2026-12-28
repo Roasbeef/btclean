@@ -34,25 +34,25 @@ set_option maxRecDepth 65536 in
 /-- The line about the last common block. -/
 theorem leads_switchForkLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p SwitchPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, lineRanges sp, 4 * G.fee, m⟩ sp depth (lineRanges sp)
       ((sp, 248) :: lineRanges sp) [] (4 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 248)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (slot : readLE m (sp + 160#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2dda7a#64, q, m⟩
-      (Reached G 0x2ddb26#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2dff52#64, q, m⟩
+      (Reached G 0x2dfffe#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := logs.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := logs.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -65,11 +65,11 @@ theorem leads_switchForkLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.i
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2ddac4 [6, 10] with q₃ heap
+  go_meet 0x2dff9c [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2ddafc [13, 10] with q₅ heap
+  go_meet 0x2dffd4 [13, 10] with q₅ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4)] 2 with v heap ⟨⟩
@@ -87,23 +87,23 @@ set_option maxRecDepth 65536 in
 /-- The line about the old tip. It passes a pointer to the hash. -/
 theorem leads_switchOldLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p SwitchPart.image m) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, lineRanges sp, 3 * G.fee, m⟩ sp depth (lineRanges sp)
       ((sp, 248) :: lineRanges sp) [] (3 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 248)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (slot : readLE m (sp + 120#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2ddb26#64, q, m⟩
-      (Reached G 0x2ddbc0#64 sp m (lineRanges sp) (3 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2dfffe#64, q, m⟩
+      (Reached G 0x2ea610#64 sp m (lineRanges sp) (3 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := logs.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := logs.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -114,11 +114,11 @@ theorem leads_switchOldLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_call rt.newObject _ _ _ 32 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   replace now := now.input (r := (a + 16#64, 32)) (own₁.part (by region))
   go_run
-  go_meet 0x2ddb5e [6, 7, 10] with q₃ heap
+  go_meet 0x2e0036 [6, 7, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2ddb96 [13, 10] with q₅ heap
+  go_meet 0x2e006e [13, 10] with q₅ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(a + 16#64, 32), (q₄ 10, 4)] 2 with v heap ⟨⟩
@@ -136,25 +136,25 @@ set_option maxRecDepth 65536 in
 /-- The line about the new tip. -/
 theorem leads_switchNewLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p SwitchPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, lineRanges sp, 4 * G.fee, m⟩ sp depth (lineRanges sp)
       ((sp, 248) :: lineRanges sp) [] (4 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 248)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (slot : readLE m (sp + 152#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2ddbc0#64, q, m⟩
-      (Reached G 0x2ddc70#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2ea610#64, q, m⟩
+      (Reached G 0x2eae38#64 sp m (lineRanges sp) (4 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := logs.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := logs.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -167,11 +167,11 @@ theorem leads_switchNewLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2ddc0e [6, 10] with q₃ heap
+  go_meet 0x2e00e6 [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₁, held₁, unseen₁, box₁, value₁⟩
   go_run
-  go_meet 0x2ddc46 [13, 10] with q₅ heap
+  go_meet 0x2e011e [13, 10] with q₅ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32), (q₄ 10, 4)] 2 with v heap ⟨⟩

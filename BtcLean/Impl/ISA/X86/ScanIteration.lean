@@ -29,7 +29,7 @@ private theorem zeroAdd (w : Word) : 0 + w = w := BitVec.zero_add w
 private theorem addZero (w : Word) : w + 0 = w := BitVec.add_zero w
 
 private theorem flagsAddress (v : Word) :
-    btcdAMD64ScanBase + (100#64 + (5#64 + (3#64 + (7#64 + (0x7ba42d + v))))) =
+    btcdAMD64ScanBase + (100#64 + (5#64 + (3#64 + (7#64 + (0x7cc40d + v))))) =
       btcdAMD64SuccessBase + v := by
   simp only [← BitVec.add_assoc]
   rfl

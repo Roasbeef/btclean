@@ -54,8 +54,8 @@ theorem leads_repeatAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl :
               (t, t.missing (createdBy B.txs.val)) heap) := by
   have pool := ready.pool able apart (n := 320) (by omega) rfl
   have ready' := ready.known
-  have own : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have own : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   have enough : 5 * G.fee + 72 * B.txs.val.length ≤ repeatCost G V C t B.txs.val n n' := by
     unfold repeatCost
     omega

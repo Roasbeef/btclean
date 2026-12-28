@@ -46,7 +46,7 @@ theorem leads_spentPush (rt : Runtime G)
     (args : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 32)) (mem : (a, 40) ∈ hs)
     (entry : CoinEntryAt G.base S m a e) (slice : SpentSlice G.base S m h d l (n + 1) N)
     (at2 : r 2 = a) (at8 : r 8 = h) (list : readLE m (u 4 + 32#64) 8 = h) :
-    Leads G.p G.lib ⟨0x7bfd2b#64, r, g, m, fs⟩ fun t => t.pc = 0x7bfe4a#64 ∧ t.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7c71cb#64, r, g, m, fs⟩ fun t => t.pc = 0x7c72ea#64 ∧ t.fsBase = fs ∧
       SpentPushed G S u start ws cost depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
   delta connectTxWrites connectTxHolds at *
   have flag := rt.flag
@@ -114,8 +114,8 @@ theorem leads_spentPush (rt : Runtime G)
     spent_part (by omega) small
   have own : Owned (reads G.p) (writes G.p) 8 _ :=
     spent_owned (i := l.length) (by omega) small slice.cells
-  have type_ : Within S.I (0xa595c0#64, 48) := type.own
-  have size : readLE S.start 0xa595c0#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have type_ : Within S.I (0xa66880#64, 48) := type.own
+  have size : readLE S.start 0xa66880#64 8 = 40#64 := type.read 0 8 40 (by decide)
   have at_ : d + ((BitVec.ofNat 64 (l.length + 1) + BitVec.ofNat 64 (l.length + 1) <<< 2) <<< 3 +
       18446744073709551576#64) = d + BitVec.ofNat 64 (40 * l.length) := by
     rw [BitVec.ofNat_add, BitVec.ofNat_mul]

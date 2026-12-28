@@ -36,7 +36,7 @@ def OverBack (protect : Word → Prop) (m : Memory) (sp fs g : Word) (t : State)
   t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 15 0xacd11f 35 ∧ Preserved protect sp 112 m t.mem
+  Spend.ErrorAt t.mem (t.regs 3) 15 0xadace1 35 ∧ Preserved protect sp 112 m t.mem
 
 /-- The helper's return and the opcode return reach the
 Step continuation with a nonnil error and the caller's frame restored. -/
@@ -52,7 +52,7 @@ theorem OverRequest.finish {vm : Word} (req : OverRequest heap sp fs vm g s)
     (read : UserSpan p.readable sp 440) (link : Span protect (sp + 112) 16)
     (base : readLE (storeLE 8 heap (vm + 376) 202) (sp + 112) 8 = sp + 368)
     (saved : readLE (storeLE 8 heap (vm + 376) 202) (sp + 120) 8 = btcdAMD64EngineStepBase + 331) :
-    ∃ t, ViaConversion p protect respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xacd11f 35 start t ∧
+    ∃ t, ViaConversion p protect respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xadace1 35 start t ∧
       OverBack protect (storeLE 8 heap (vm + 376) 202) sp fs g t := by
   obtain ⟨pc, top, thread, seg, lo, hi, ty, arg, frame, dest, fields⟩ := req
   rw [← arg] at fields

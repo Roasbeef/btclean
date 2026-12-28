@@ -31,14 +31,14 @@ theorem leads_uniqueInsert {post : State → Prop} (sets : SetLibrary G V) (room
     (value : Symbolic.Bytes m h x.bytes)
     (next : ∀ ms taken q g heap,
       UniqueState G S V c a N (insert (hashKey x) K) more ms taken e q heap → q 0 = i + 1#64 →
-      Leads G.p G.lib ⟨0x7c30b2#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c3089#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca5f2#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca5c9#64, r, f, m, fs⟩ post := by
   obtain ⟨st, ⟨one_slot, two_slot⟩, pool, cross, map⟩ := state
   sanity_open room st
   have own : Held G.base (c.u 4 + 18446744073709551032#64) m (h, 32) := boxes.held _ mem
   have away := boxes.away _ mem
   xgo_run
-  replace map : V.holds 0xa03240#64 (storeLE 8 m (c.u 4 + 18446744073709551032#64) 0x7c30a5#64)
+  replace map : V.holds 0xa0fc20#64 (storeLE 8 m (c.u 4 + 18446744073709551032#64) 0x7ca5e5#64)
       (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4) ++ ms) K taken := by
     unique_map sets pool map at [(c.u 4 + 18446744073709551032#64, 8)]
   refine leads_insertBox sets now boxes pool cross (n := 32) (g := 272) (ps := mapRanges (c.u 4))

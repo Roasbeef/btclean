@@ -51,7 +51,7 @@ theorem lookup_selects_width (r : Nat → Word) (f : Flags) (m : Memory) (fs dat
     Arrives ⟨btcdAMD64NextBase + 48, r, f, m, fs⟩
       (AtWidth r m fs data pos bytes.length bytes[pos]) := by
   let op := bytes[pos]
-  have slot : btcdAMD64NextBase + (48#64 + (7#64 + 0x811091)) = btcdAMD64Slot := by decide
+  have slot : btcdAMD64NextBase + (48#64 + (7#64 + 0x823231)) = btcdAMD64Slot := by decide
   have byte : readLE m (data + BitVec.ofNat 64 pos) 1 = op.toBitVec.zeroExtend 64 := by
     rw [readByte, view.contents pos lt]
   x86_block mapped

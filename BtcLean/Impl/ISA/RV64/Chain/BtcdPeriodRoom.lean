@@ -24,7 +24,7 @@ variable {G : Program} {S : Given} {V : IndexView} {W : StateView} {J : PeriodSi
 def PeriodRoom (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (v : Word) (j : Nat)
     (ms : List (Word × Nat)) (c : Finmap fun _ : List (BitVec 8) => Nat) (r : Nat → Word)
     (m : Memory) (k : Nat) (s : State) : Prop :=
-  s.pc = 0x2ecbda#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧ j < cap ∧
+  s.pc = 0x2f1bca#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧ j < cap ∧
     s.regs 5 = 1#64 ∧ s.regs 6 = BitVec.ofNat 64 cap ∧ s.regs 9 = e ∧
     s.regs 11 = BitVec.ofNat 64 (j + 1) ∧
     readLE s.mem (r 2 + 18446744073709551536#64) 8 = v
@@ -38,11 +38,11 @@ private theorem leads_periodGrow (libs : PeriodLibs G S V W t o g g')
     (place : readLE heap (r 2 + 18446744073709551544#64) 8 = e)
     (mark : readLE heap (r 2 + 18446744073709551499#64) 1 = 1#64) (full : cap = j)
     (at6 : q 6 = BitVec.ofNat 64 cap) (at11 : q 11 = BitVec.ofNat 64 (j + 1)) :
-    Leads G.p G.lib ⟨0x2ecbc0#64, q, heap⟩ (PeriodRoom G S W J v j ms c r m k) := by
+    Leads G.p G.lib ⟨0x2f1bb0#64, q, heap⟩ (PeriodRoom G S W J v j ms c r m k) := by
   subst full
   period_open facts libs run
-  have type : Within S.I (0x54a820#64, 48) := libs.pointer.own
-  have width : readLE S.start 0x54a820#64 8 = 8#64 := libs.pointer.read 0 8 8 (by decide)
+  have type : Within S.I (0x55bd20#64, 48) := libs.pointer.own
+  have width : readLE S.start 0x55bd20#64 8 = 8#64 := libs.pointer.read 0 8 8 (by decide)
   have was := pool
   go_run
   go_keep pool libs.msg.growSlice _ _ _ 8 cap 1 cap 8 with q₁ heap
@@ -71,7 +71,7 @@ theorem leads_periodRoom (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
     (place : readLE heap (r 2 + 18446744073709551544#64) 8 = e)
     (mark : readLE heap (r 2 + 18446744073709551499#64) 1 = u)
     (used : u = 0#64 ∧ j = 0 ∧ cap = 0 ∨ u = 1#64) :
-    Leads G.p G.lib ⟨0x2ecb7c#64, q, heap⟩ (PeriodRoom G S W J v j ms c r m k) := by
+    Leads G.p G.lib ⟨0x2f1b6c#64, q, heap⟩ (PeriodRoom G S W J v j ms c r m k) := by
   have run' := run
   period_open facts libs run
   have fits : (BitVec.ofNat 64 cap).toNat < (BitVec.ofNat 64 j + 1#64).toNat ↔ cap ≤ j := by
@@ -119,7 +119,7 @@ theorem leads_periodRoom (libs : PeriodLibs G S V W t o g g') (facts : PeriodFac
         omega
       have grow : ∀ u : Nat → Word, u 2 = r 2 + 18446744073709551416#64 → u 27 = G.thread →
           u 6 = BitVec.ofNat 64 cap → u 11 = BitVec.ofNat 64 (j + 1) →
-          Leads G.p G.lib ⟨0x2ecbc0#64, u, heap⟩ (PeriodRoom G S W J v j ms c r m k) :=
+          Leads G.p G.lib ⟨0x2f1bb0#64, u, heap⟩ (PeriodRoom G S W J v j ms c r m k) :=
         fun u at2 at27 at6 at11 => leads_periodGrow libs facts
           { run' with top := at2, thread := at27 } lt node place mark
           (by have := room.1; omega) at6 at11

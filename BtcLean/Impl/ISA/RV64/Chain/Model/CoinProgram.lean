@@ -22,10 +22,10 @@ open Go
 
 /-- The functions for the coins. -/
 noncomputable def coinTable (D : Ledger) : List (Word × (State → State)) :=
-  [(0x2f6538#64, checkCoins D), (0x2dd748#64, countCoins D), (0x2f0a58#64, nothing),
-    (0x2dcaf8#64, connectCoins), (0x345bf0#64, viewCoins), (0x2b7490#64, hashCoins D),
-    (0x2f3460#64, nothing), (0x2f29f8#64, nothing), (0x2f26f0#64, nothing),
-    (0x2dd0d0#64, removeCoins), (0x2e9b38#64, nothing)]
+  [(0x2fc0d0#64, checkCoins D), (0x2dfc20#64, countCoins D), (0x2f5ac8#64, nothing),
+    (0x2def70#64, connectCoins), (0x34beb0#64, viewCoins), (0x2b9910#64, hashCoins D),
+    (0x2f8c90#64, nothing), (0x2f8268#64, nothing), (0x2f7f60#64, nothing),
+    (0x2df5a0#64, removeCoins), (0x2ed5c8#64, nothing)]
 
 /-- The function at an address. -/
 noncomputable def coinServe (D : Ledger) (pc : Word) : State → State :=
@@ -49,13 +49,13 @@ theorem coined_box : BoxLibrary (coinServe D) :=
     rfl⟩
 
 /-- It meets the contracts for saving a block. -/
-theorem coined_save : SaveLibrary (coined D) indexMaps (ledger D) b 0x345d00#64 :=
+theorem coined_save : SaveLibrary (coined D) indexMaps (ledger D) b 0x34bfc0#64 :=
   saveLibrary rfl rfl
 
 /-- One program meets all contracts that btcd's connectBestChain needs. -/
 theorem coined_library : Runtime (coined D) ∧ BigLibrary (coined D) ∧ BlockLibrary (coined D) ∧
     IndexLibrary (coined D) indexMaps ∧ CoinLibrary (coined D) indexMaps (ledger D) b ∧
-      UndoLibrary (coined D) indexMaps (ledger D) b 0x345bf0#64 :=
+      UndoLibrary (coined D) indexMaps (ledger D) b 0x34beb0#64 :=
   ⟨runtime rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl, bigLibrary rfl rfl rfl,
     blockLibrary rfl rfl, coined_index, coinLibrary coined_index rfl rfl rfl rfl,
     undoLibrary rfl rfl rfl rfl rfl rfl⟩

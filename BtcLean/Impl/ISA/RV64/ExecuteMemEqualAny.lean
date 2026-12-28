@@ -607,7 +607,7 @@ theorem equalScalar (mapped : Mapped btcdRV64MemEqualBase btcdRV64MemEqual m)
 /-! ## The whole routine -/
 
 /-- The byte that says whether the processor has vector instructions. -/
-def vectorFlag : Word := btcdRV64MemEqualBase + (18 + (0xa8a000 + -0x261))
+def vectorFlag : Word := btcdRV64MemEqualBase + (18 + (0xa9a000 + -0x41))
 
 /-- From its entry, the routine reaches its exit with a zero counter exactly
 if the two ranges agree. -/

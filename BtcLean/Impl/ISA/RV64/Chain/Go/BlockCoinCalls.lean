@@ -35,7 +35,7 @@ theorem leads_hasCoin (lib : CoinMapLibrary G V) (now : Now G S A sp depth w l n
       Pool G S A sp l (hs ++ ks) heap ∧ (∀ s ∈ hs ++ ks, Same s m heap) ∧
         q 11 = (if (t o).isSome then 1#64 else 0#64) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d390#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d648#64, r, m'⟩ post := by
   obtain ⟨_, vs, rfl, ⟨ms, es, f, rfl, table⟩, ids, clear⟩ := coins
   have eq : ms ++ es ++ (boxCells bs ++ vs) ++ ks = ms ++ (es ++ (boxCells bs ++ vs) ++ ks) := by
     simp only [List.append_assoc]

@@ -65,7 +65,7 @@ theorem leads_addPush (room : AddRoom G (u 2) s d cap)
     (fit : roots.length < cap)
     (result : ∀ q heap, (∀ r ∈ new, Fresh G start heap [] r) →
       StoreAt heap s d cap (n + 1) (y :: roots) → out q heap) :
-    Leads G.p G.lib ⟨0x2ea99e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2ee50e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   unfold storeRanges at now
   obtain ⟨frame, store, array, args, fa, sa, aa, few⟩ := room
   have still := now.world.still
@@ -131,7 +131,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
     (enough : moveCost G cap (roots.length + 1) ≤ k)
     (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
       StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
-    Leads G.p G.lib ⟨0x2ea952#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2ee4c2#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   have whole := room
   obtain ⟨frame, store, array, args, fa, sa, aa, small⟩ := room
   obtain ⟨data, len, size, leaves, roots'⟩ := at_
@@ -153,8 +153,8 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   rw [ite_eq_right (fits.not.mpr more)]
   rw [moveCost, ite_eq_left (by omega)] at enough
   obtain rfl : cap = roots.length := by omega
-  have type : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have width : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have type : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have width : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   unfold storeRanges at now
   go_run
   go_call msg.growSlice _ _ _ 32 roots.length 1 roots.length 8 with q heap
@@ -162,7 +162,7 @@ theorem leads_addAppend (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdT
   replace roots' := roots'.copy le_rfl copy
   clear copy
   go_run
-  go_meet 0x2ea996 [5, 10, 11] with v heap
+  go_meet 0x2ee506 [5, 10, 11] with v heap
   go_run 534
   refine leads_addPush (new := [(q 10, 32 * cap')]) (k := 0)
     ⟨frame, store, mine, args, by region, by region, by region, by omega⟩ code (by go_state)

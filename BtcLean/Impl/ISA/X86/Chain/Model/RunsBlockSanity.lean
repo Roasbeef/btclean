@@ -60,12 +60,12 @@ theorem runs_blockSanity (b : BtcLean.Block) (limit : Nat) (less : limit < 2 ^ 2
     omega
   obtain ⟨S, r, bs, args, call⟩ := exists_boxed b limit less [] (by omega) small
     (fun k => if k = 0 then 0x0f001000#64 else if k = 3 then 0x0f001068#64 else
-      if k = 1 then 0xb00940#64 else if k = 7 then BitVec.ofNat 64 now else flags)
+      if k = 1 then 0xb0ec60#64 else if k = 7 then BitVec.ofNat 64 now else flags)
     (spill := 40) (depth := 592 + 584) (by decide) (by decide)
     ((sanityCost_le few scripts sum).trans (by decide))
   have one : r 0 = 0x0f001000#64 := args 0 (by decide)
   have two : r 3 = 0x0f001068#64 := args 3 (by decide)
-  have three : r 1 = 0xb00940#64 := args 1 (by decide)
+  have three : r 1 = 0xb0ec60#64 := args 1 (by decide)
   have four : r 7 = BitVec.ofNat 64 now := args 7 (by decide)
   have five : r 6 = flags := args 6 (by decide)
   have libs := call.libs (r 7)

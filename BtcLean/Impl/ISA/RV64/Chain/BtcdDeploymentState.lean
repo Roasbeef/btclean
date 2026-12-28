@@ -81,8 +81,8 @@ theorem leads_deploymentState (libs : PeriodLibs G S V W t o g g') (code : VoteC
     rw [BitVec.ofNat_mul, BitVec.add_assoc]
   rw [entry]
   generalize readLE S.start (r 10 + 48#64) 8 + 208#64 + BitVec.ofNat 64 (48 * id) = d at fork ⊢
-  have type : Within S.I (0x550260#64, 48) := libs.steps.libs.votes.asked.own
-  have width : readLE S.start 0x550260#64 8 = 16#64 :=
+  have type : Within S.I (0x561880#64, 48) := libs.steps.libs.votes.asked.own
+  have width : readLE S.start 0x561880#64 8 = 16#64 :=
     libs.steps.libs.votes.asked.read 0 8 16 (by decide)
   rw [value, ite_eq_right (by omega)]
   go_run

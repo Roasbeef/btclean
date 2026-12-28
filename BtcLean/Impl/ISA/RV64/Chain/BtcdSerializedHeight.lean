@@ -44,8 +44,8 @@ theorem leads_serializedHeight (libs : HeightLibs G S)
     Leads G.p G.lib ⟨btcdRV64SerializedHeightBase, r, m⟩
       (Returned G ⟨btcdRV64SerializedHeightBase, r, m⟩ [(r 2 + 8#64, 16)] (11 * G.fee + 34)
         fun q _ => Verdict (coinbaseHeightPrefix h <+: first.scriptSig.code.val) (q 10)) := by
-  have type : Within S.I (0x51b560#64, 48) := libs.gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := libs.gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
   have rt := libs.rt
   go_start 104
   go_run

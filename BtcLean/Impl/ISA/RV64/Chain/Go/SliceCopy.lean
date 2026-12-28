@@ -27,8 +27,8 @@ def SliceCopy (G : Program) : Prop :=
     r 12 = BitVec.ofNat 64 room → r 14 = BitVec.ofNat 64 n → n ≤ room → room < 2 ^ 32 →
     e * n < 2 ^ 32 → Owned G.p.readable G.p.writable 8 (r 11, e * n) →
     Shown G.p.readable 8 (r 13, e * n) →
-    Leads G.p G.lib ⟨0x7aa98#64, r, m⟩
-      (Returned G ⟨0x7aa98#64, r, m⟩ [(r 2 + 8#64, 40), (r 11, e * n)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x7ad80#64, r, m⟩
+      (Returned G ⟨0x7ad80#64, r, m⟩ [(r 2 + 8#64, 40), (r 11, e * n)] 0 fun _ heap =>
         Copy m heap (r 11) (r 13) (e * n))
 
 end BtcLean.Impl.ISA.RV64.Go

@@ -88,8 +88,8 @@ theorem leads_repeatEach {post : State → Prop} (lib : CoinRuntime G V) (gl : C
       readLE heap (u 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 l'.length →
       readLE heap (u 2 + 18446744073709551544#64) 8 = d →
       RepeatHead G (u 2) a d txs.length l'.length room txs.length q →
-      Leads G.p G.lib ⟨0x2f5e88#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f5d54#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x305c78#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2fb774#64, q, heap⟩ post := by
   induction r with
   | zero =>
     intro i q heap hs new l d room eq le state kept array regs done

@@ -19,7 +19,7 @@ open Go Wide
 variable {serve : Word → State → State}
 
 /-- The simple library meets the contract of the script tokenizer. -/
-theorem tokenLibrary (join : serve 0x46dbc0#64 = print) : TokenLibrary (program serve) where
+theorem tokenLibrary (join : serve 0x46df80#64 = print) : TokenLibrary (program serve) where
   concat4 S r f m fs ready _ _ _ _ _ _ _ :=
     leads_back join rfl ready (Grows.refl.le (Nat.zero_le _)) ⟨rfl, rfl, rfl, rfl, rfl⟩
       ⟨Nat.zero_le _, fun _ hit => absurd hit (Nat.not_lt_zero _),

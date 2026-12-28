@@ -68,8 +68,8 @@ theorem old_fresh {r : Nat → Word} {rs l old : List (Word × Nat)} {depth cost
 
 /-- The simple functions meet all contracts for the coins. -/
 theorem coinLibrary (library : IndexLibrary (program serve) indexMaps)
-    (check : serve 0x2f6538#64 = checkCoins D) (count : serve 0x2dd748#64 = countCoins D)
-    (store : serve 0x2f0a58#64 = nothing) (connect : serve 0x2dcaf8#64 = connectCoins) :
+    (check : serve 0x2fc0d0#64 = checkCoins D) (count : serve 0x2dfc20#64 = countCoins D)
+    (store : serve 0x2f5ac8#64 = nothing) (connect : serve 0x2def70#64 = connectCoins) :
     CoinLibrary (program serve) indexMaps (ledger D) b where
   mono _ _ le := by
     change 8 * (_ + 1) ≤ 8 * (_ + 1)

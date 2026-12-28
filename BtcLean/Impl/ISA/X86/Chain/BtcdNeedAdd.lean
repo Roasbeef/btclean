@@ -60,8 +60,8 @@ theorem leads_needAdd {e : Nat} {post : State → Prop} (lib : CoinRuntime G V)
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room l heap →
       NeedLoop (u 4) a z txs.length i count j heap → q 0 = d →
       q 3 = BitVec.ofNat 64 l.length → q 1 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x7c0da7#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c0e49#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8207#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c82a9#64, r, g, m, fs⟩ post := by
   obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp one
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, other, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state

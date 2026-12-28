@@ -31,10 +31,10 @@ variable {G : Program} {S : Given} {c : SanityCall}
 set_option maxRecDepth 65536 in
 /-- A transaction has witness data, but there is no commitment. -/
 theorem witnessError_data (rt : Runtime G) (gl : Globals G S) (room : WitnessRoom G c) :
-    WitnessError G S c 0x7b55e4#64 := by
+    WitnessError G S c 0x7ba344#64 := by
   intro more q heap f g fs st
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   witness_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -55,10 +55,10 @@ theorem witnessError_data (rt : Runtime G) (gl : Globals G S) (room : WitnessRoo
 set_option maxRecDepth 65536 in
 /-- The witness of the coinbase has several items or none. -/
 theorem witnessError_count (rt : Runtime G) (gl : Globals G S) (room : WitnessRoom G c) :
-    WitnessError G S c 0x7b5470#64 := by
+    WitnessError G S c 0x7ba1d0#64 := by
   intro more q heap f g fs st
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   witness_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -77,12 +77,12 @@ theorem witnessError_count (rt : Runtime G) (gl : Globals G S) (room : WitnessRo
 set_option maxRecDepth 65536 in
 /-- The witness item of the coinbase does not have 32 bytes. -/
 theorem witnessError_size (rt : Runtime G) (gl : Globals G S) (room : WitnessRoom G c) :
-    WitnessError G S c 0x7b53c5#64 := by
+    WitnessError G S c 0x7ba125#64 := by
   intro more q heap f g fs st
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have numbers : Within S.I (0xaf5e00#64, 2048) := gl.numbers
-  have numbers' : Shown (reads G.p) 8 (0xaf5e00#64, 2048) := gl.numbersShown
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have numbers : Within S.I (0xb04068#64, 2048) := gl.numbers
+  have numbers' : Shown (reads G.p) 8 (0xb04068#64, 2048) := gl.numbersShown
   witness_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -91,7 +91,7 @@ theorem witnessError_size (rt : Runtime G) (gl : Globals G S) (room : WitnessRoo
   xgo_run
   xgo_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   xgo_run
-  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf5e00#64, 2048)] 2 with v heap ⟨short, text, own⟩
+  xgo_call rt.sprintf _ _ _ _ _ [(v 0, 8), (0xb04068#64, 2048)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   xgo_run
@@ -110,11 +110,11 @@ theorem witnessError_mismatch (rt : Runtime G) (sort : SortLibrary G) (gl : Glob
     (far : Away (h, 32) (witnessRanges (c.u 4))) (at0 : q 0 = h) (at3 : q 3 = 32#64)
     (data : readLE heap (c.u 4 + 18446744073709551512#64) 8 = d)
     (len : readLE heap (c.u 4 + 18446744073709551472#64) 8 = 32#64) :
-    Leads G.p G.lib ⟨0x7b52f2#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7ba052#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CheckWitnessBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>
         q 0 = ruleErrorTable) := by
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   witness_open room st
   clear boxes room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c

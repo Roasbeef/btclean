@@ -34,7 +34,7 @@ theorem ripemd_copy (code : Linked p I start (btcdAMD64OpRipemd160Base, btcdAMD6
 /-- OP_RIPEMD160 pushes the array. -/
 theorem ripemd_push (code : Linked p I start (btcdAMD64OpRipemd160Base, btcdAMD64OpRipemd160))
     (user : Canonical p) : PushStep p H I start btcdAMD64OpRipemd160Base 104 20 129 := by
-  x86_digest_push 104 96 144 btcdAMD64OpRipemd160Base 8668272
+  x86_digest_push 104 96 144 btcdAMD64OpRipemd160Base 8742480
 
 /-- OP_RIPEMD160 has the shape of a hash opcode. -/
 theorem ripemd_code (code : Linked p I start (btcdAMD64OpRipemd160Base, btcdAMD64OpRipemd160))
@@ -60,7 +60,7 @@ theorem hash160_copy (code : Linked p I start (btcdAMD64OpcodeHash160Base, btcdA
 /-- OP_HASH160 pushes the array. -/
 theorem hash160_push (code : Linked p I start (btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160))
     (user : Canonical p) : PushStep p H I start btcdAMD64OpcodeHash160Base 104 20 129 := by
-  x86_digest_push 104 96 144 btcdAMD64OpcodeHash160Base 8666896
+  x86_digest_push 104 96 144 btcdAMD64OpcodeHash160Base 8741104
 
 /-- OP_HASH160 has the shape of a hash opcode. -/
 theorem hash160_code (code : Linked p I start (btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160))

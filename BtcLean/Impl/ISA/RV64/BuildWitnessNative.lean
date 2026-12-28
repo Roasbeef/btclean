@@ -141,7 +141,7 @@ theorem storeProgram
     (vm + 408) (r 13)) vm 440 := two.write (by decide)
   have code3 := three.mapped safe mapped
   rv_block code3
-  have place : btcdRV64BuildWitnessProgramBase + (512#64 + (8204288 + 1536)) =
+  have place : btcdRV64BuildWitnessProgramBase + (512#64 + (8261632 + 1024)) =
       btcdRV64Barrier := rfl
   rw [place, three _ _ away, off, ite_eq_left (by decide)]
   refine ⟨flag, ?_⟩

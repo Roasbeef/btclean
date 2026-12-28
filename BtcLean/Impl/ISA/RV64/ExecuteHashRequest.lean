@@ -55,7 +55,7 @@ structure HashRequest (p : Permissions) (sp vm g value len cap : Word)
   /-- The goroutine is unchanged. -/
   thread : w.regs 27 = g
   /-- The descriptor argument is the address computed in the handler. -/
-  descriptor : w.regs 10 = 0x4a8940
+  descriptor : w.regs 10 = 0x4b9120
   /-- The spills contain the same payload header as the pop result. -/
   mem : w.mem = requestMemory s.mem sp vm (s.regs 1) value len cap d
 

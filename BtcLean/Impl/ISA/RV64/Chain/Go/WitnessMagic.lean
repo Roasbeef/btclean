@@ -17,13 +17,13 @@ open BtcLean.Impl.ISA.Symbolic BlockRules
 /-- The variable has the six bytes of the header. -/
 structure WitnessMagic (G : Program) (S : Given) : Prop where
   /-- The variable can be read. -/
-  shown : Shown G.p.readable 8 (0xa61a90#64, 24)
+  shown : Shown G.p.readable 8 (0xa71ac0#64, 24)
   /-- No function changes it. -/
-  own : Within S.I (0xa61a90#64, 24)
+  own : Within S.I (0xa71ac0#64, 24)
   /-- The pointer. -/
-  data : readLE S.start 0xa61a90#64 8 = 0xa10e8c#64
+  data : readLE S.start 0xa71ac0#64 8 = 0xa10e8c#64
   /-- The length. -/
-  size : readLE S.start 0xa61a98#64 8 = 6#64
+  size : readLE S.start 0xa71ac8#64 8 = 6#64
   /-- The bytes. -/
   text : Text G S 0xa10e8c#64 commitmentHeader
 

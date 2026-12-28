@@ -66,7 +66,7 @@ theorem asks
   go_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free1 here 8625712 y r.second.1 r.second.2.1 r.second.2.2
+  go_append user code quiet text run b free1 here 8699920 y r.second.1 r.second.2.1 r.second.2.2
   have more : word (List.length (y :: xs)) + 1 = word (xs.length + 1 + 1) := by
     rw [List.length_cons, word, word, BitVec.ofNat_add (xs.length + 1)]
     rfl
@@ -78,7 +78,7 @@ theorem asks
   have h := b.stage.kept
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, b,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2242624#64 = GoElement.bytes.base by decide⟩
+    show here + 2281024#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call the method stores the new table in the header and loads the first item. -/
 theorem renews
@@ -100,7 +100,7 @@ theorem renews
   go_step text run [known% h 128 8 stk, r1]
   refine ⟨h.get user 128 8 (by decide), ?_⟩
   refine b.store user code header mine 16 8 rfl (by decide) fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8625712 = btcdAMD64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8699920 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, Quiet.now quiet b.kept.frame, ite_eq_left (by decide)]
   refine ⟨Canonical.read user (by
@@ -134,7 +134,7 @@ theorem appends
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_row user code quiet text run b free here 8625712 x ptr size room [r0, r3, eng]
+  go_row user code quiet text run b free here 8699920 x ptr size room [r0, r3, eng]
   have k := b.stage.kept
   have ret := known% k 120 8 link
   go_step text run [ret, BitVec.add_assoc]

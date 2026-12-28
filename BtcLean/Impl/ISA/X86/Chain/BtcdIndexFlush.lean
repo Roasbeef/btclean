@@ -28,7 +28,7 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
     (type : Constant S btcdAMD64FlushClosureTypeBase btcdAMD64FlushClosureType)
     (st : FlushState G V S u start hs d K e r m) (cheap : 3 * G.fee ≤ e) (nodes : Nodes G.base S K)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
-    FlushEnds G V S u g₀ start fs hs K 0x7a3425#64 r g m := by
+    FlushEnds G V S u g₀ start fs hs K 0x7a6445#64 r g m := by
   obtain ⟨ready, mid, now, pool, marks, set, taken, arg, spot, locks, code, spill, lock,
     dirty⟩ := st
   unfold FlushEnds
@@ -36,19 +36,19 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
   delta flushRanges flushHeld at now pool
   have ready₀ := ready
   have ⟨dbShown, dbOwn, tableShown, tableOwn, method, canon, _⟩ := db
-  have size : readLE S.start 0xa1d120#64 8 = 16#64 := type.read 0 8 16 (by decide)
-  have shape : Within S.I (0xa1d120#64, 48) := type.own
+  have size : readLE S.start 0xa29de0#64 8 = 16#64 := type.read 0 8 16 (by decide)
+  have shape : Within S.I (0xa29de0#64, 48) := type.own
   have barrier := rt.flag
   xgo_run
   have live := (pool.stores
-    (m' := Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551456#64) 0x7a3431#64) now.able
+    (m' := Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551456#64) 0x7a6451#64) now.able
       (by region)).live
   xgo_keep pool rt.newObject _ _ _ _ _ 16 8 with q heap ⟨fresh, object, zeros⟩
   replace pool := pool.cons fresh live
   replace marks := lib.marks_same marks bytes
   clear live bytes zeros
   xgo_run
-  xgo_meet_keep pool 0x7a345e [0, 1 ↦ u 0] with v heap
+  xgo_meet_keep pool 0x7a647e [0, 1 ↦ u 0] with v heap
   replace marks := lib.marks_same marks bytes
   clear bytes
   xgo_run

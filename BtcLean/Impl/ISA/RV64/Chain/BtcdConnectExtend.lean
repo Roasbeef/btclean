@@ -47,7 +47,7 @@ theorem leads_bestExtend (rt : Runtime G) (lib : IndexLibrary G V)
     (genesis : B.header.hash ≠ C.params.genesis.header.hash)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : extendCost G V C c.count s.dirty.card B ≤ e) :
-    Leads G.p G.lib ⟨0x2de89e#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e0fe6#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       (BestExtended G V C S m₀ old u i v s t l W c B)) := by
   have mono (n : Nat) (le : n ≤ c.count + 4 * B.size) := coins.mono le
   have one := mono (c.count + B.size) (by omega)

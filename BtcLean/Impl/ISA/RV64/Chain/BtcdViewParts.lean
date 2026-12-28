@@ -51,7 +51,7 @@ theorem leads_viewStore (rt : Runtime G) {q : Nat → Word} {heap : Memory} {p' 
     (size : readLE heap (r 10 + 16#64) 8 = BitVec.ofNat 64 l.length)
     (room : readLE heap (r 10 + 24#64) 8 = BitVec.ofNat 64 cap')
     (slots : Slots heap p' l.length (oldNodes S t₀ l₀)) :
-    Leads G.p G.lib ⟨0x2e648a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2e8c4a#64, q, heap⟩
       (Returned G ⟨btcdRV64ViewFillBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 8#64, 24), (p, 8 * cap)]
         cost fun _ heap =>
           ∃ p' cap', ViewIn G S heap (r 10) p' (r 11) cap' l ∧ cap' < 2 ^ 30 ∧
@@ -107,7 +107,7 @@ theorem leads_viewCopy (rt : Runtime G) (copy : SliceCopy G) {q : Nat → Word} 
     (saved₁ : readLE heap (r 2 + 8#64) 8 = r 10) (saved : readLE heap (r 2 + 16#64) 8 = r 11)
     (len : readLE heap (r 2 + 18446744073709551592#64) 8 = BitVec.ofNat 64 (h + 1))
     (room' : readLE heap (r 2 + 18446744073709551600#64) 8 = BitVec.ofNat 64 c) :
-    Leads G.p G.lib ⟨0x2e641a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2e8bda#64, q, heap⟩
       (Returned G ⟨btcdRV64ViewFillBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 8#64, 24), (p, 8 * cap)]
         cost fun _ heap =>
           ∃ p' cap', ViewIn G S heap (r 10) p' (r 11) cap' l ∧ cap' < 2 ^ 30 ∧
@@ -119,8 +119,8 @@ theorem leads_viewCopy (rt : Runtime G) (copy : SliceCopy G) {q : Nat → Word} 
   have flag := rt.flag
   have still := now.world.still
   have skirts := now.skirts
-  have own : Within S.I (0x54a820#64, 48) := type.own
-  have size₁ : readLE S.start 0x54a820#64 8 = 8#64 := type.read 0 8 8 (by decide)
+  have own : Within S.I (0x55bd20#64, 48) := type.own
+  have size₁ : readLE S.start 0x55bd20#64 8 = 8#64 := type.read 0 8 8 (by decide)
   have part := words_part p fits
   have part' := words_part a (show l₀.length ≤ c by omega)
   have source := words_shown array.toShown fits
@@ -138,7 +138,7 @@ theorem leads_viewCopy (rt : Runtime G) (copy : SliceCopy G) {q : Nat → Word} 
       region
   have whole := words_part a above
   go_run
-  go_meet 0x2e6468 [2, 6 ↦ r 10, 7 ↦ a, 27] with v₁ mem₁
+  go_meet 0x2e8c28 [2, 6 ↦ r 10, 7 ↦ a, 27] with v₁ mem₁
   replace slots : Slots mem₁ a (h + 1) _ := slots.same fun x hit =>
     (show Same (a, 8 * c) mem mem₁ by region) x (whole x hit)
   go_run 226
@@ -184,7 +184,7 @@ theorem leads_viewGrow (rt : Runtime G) (copy : SliceCopy G) {q : Nat → Word} 
     (_node : q 11 = r 11) (back_ : readLE heap (r 2 + 18446744073709551544#64) 8 = r 1)
     (saved : readLE heap (r 2 + 16#64) 8 = r 11)
     (len : q 6 = BitVec.ofNat 64 (h + 1)) (len' : q 5 = BitVec.ofNat 64 h) (more : cap < h + 1) :
-    Leads G.p G.lib ⟨0x2e63fc#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2e8bbc#64, q, heap⟩
       (Returned G ⟨btcdRV64ViewFillBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 8#64, 24), (p, 8 * cap)]
         (G.fee + 2 * (8 * c)) fun _ heap =>
           ∃ p' cap', ViewIn G S heap (r 10) p' (r 11) cap' l ∧ cap' < 2 ^ 30 ∧
@@ -198,8 +198,8 @@ theorem leads_viewGrow (rt : Runtime G) (copy : SliceCopy G) {q : Nat → Word} 
   have still := now.world.still
   have skirts := now.skirts
   go_run
-  have own : Within S.I (0x54a820#64, 48) := type.own
-  have size₁ : readLE S.start 0x54a820#64 8 = 8#64 := type.read 0 8 8 (by decide)
+  have own : Within S.I (0x55bd20#64, 48) := type.own
+  have size₁ : readLE S.start 0x55bd20#64 8 = 8#64 := type.read 0 8 8 (by decide)
   have next' : BitVec.ofNat 64 h + 1009#64 = BitVec.ofNat 64 c := by
     rw [big]
     exact (BitVec.ofNat_add _ _).symm
@@ -241,7 +241,7 @@ theorem leads_viewKeep (rt : Runtime G) {q : Nat → Word} {heap : Memory} {h : 
     (saved : readLE heap (r 2 + 16#64) 8 = r 11)
     (len : q 6 = BitVec.ofNat 64 (h + 1)) (len' : q 8 = BitVec.ofNat 64 (h + 1))
     (space : q 7 = BitVec.ofNat 64 cap) (enough : h + 1 ≤ cap) :
-    Leads G.p G.lib ⟨0x2e63e8#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2e8ba8#64, q, heap⟩
       (Returned G ⟨btcdRV64ViewFillBase, r, m⟩ [(r 2 + 8#64, 16), (r 10 + 8#64, 24), (p, 8 * cap)]
         (G.fee + 2 * (8 * (h + 1009))) fun _ heap =>
           ∃ p' cap', ViewIn G S heap (r 10) p' (r 11) cap' l ∧ cap' < 2 ^ 30 ∧

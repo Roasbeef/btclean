@@ -21,16 +21,16 @@ open BtcLean.Impl.ISA.Symbolic
 open Go Wide
 
 /-- The table of the methods of a database of the package `ffldb`. -/
-abbrev databaseTable : Word := 0x5db888#64
+abbrev databaseTable : Word := 0x5edb68#64
 
 variable {serve : Word → State → State} {S : Given} {V : IndexView} {i : Word}
 
 /-- The index at `i` has a database. -/
-theorem database (at_ : serve 0x345d00#64 = nothing)
+theorem database (at_ : serve 0x34bfc0#64 = nothing)
     (method : Constant S updateMethod.1 updateMethod.2) (even : i.toNat % 8 = 0)
     (fits : i.toNat + 16 ≤ 2 ^ 64) (own : Within S.I (i, 16))
     (table : readLE S.start i 8 = databaseTable) :
-    Database (program serve) V S i 0x345d00#64 where
+    Database (program serve) V S i 0x34bfc0#64 where
   shown := ⟨even, fits, fun _ _ => trivial⟩
   own := own
   shown' := by
@@ -41,7 +41,7 @@ theorem database (at_ : serve 0x345d00#64 = nothing)
     exact method.own
   method := by
     rw [table]
-    exact Pinned.read_words (l := [0x345d00#64]) method.mapped (i := 0) (by decide)
+    exact Pinned.read_words (l := [0x34bfc0#64]) method.mapped (i := 0) (by decide)
   even := by decide
   update _ _ _ _ _ _ _ _ _ _ _ _ :=
     leads_serve at_ .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl

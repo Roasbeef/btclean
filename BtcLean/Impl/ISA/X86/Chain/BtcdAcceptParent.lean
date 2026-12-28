@@ -54,7 +54,7 @@ theorem leads_askParent (rt : Runtime G) (lib : IndexLibrary G V) (types : BtcdT
     (bad : ∀ q heap, T h.prevBlockHash ≠ [] → statusOf S f h.prevBlockHash &&& 12#64 ≠ 0#64 →
       Refused G m (some 41) q heap → out q heap) :
     Leads G.p G.lib ⟨btcdAMD64AcceptHeaderBase, r, g, m, fs⟩
-      (AcceptPhase G S r g m fs i v (f (hashKey h.prevBlockHash)) cost cost out 0x7a1708#64
+      (AcceptPhase G S r g m fs i v (f (hashKey h.prevBlockHash)) cost cost out 0x7a4728#64
         fun _ heap => T h.prevBlockHash ≠ [] ∧ statusOf S f h.prevBlockHash &&& 12#64 = 0#64 ∧
           readLE heap (r 0 + 240#64) 8 = w₁ ∧ readLE heap (r 0 + 248#64) 8 = w₂) := by
   have ready₀ := ready

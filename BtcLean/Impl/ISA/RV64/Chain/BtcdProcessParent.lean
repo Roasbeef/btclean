@@ -31,11 +31,11 @@ theorem leads_processParent
     (slot : readLE m (H.sp + 112#64) 8 = S.data x)
     (text : Text G S (S.data x + 4#64) B.header.prevBlockHash.bytes) (fits : c.count ≤ N)
     (cheap : 2 * G.fee + C.cost N ≤ e) :
-    Leads G.p G.lib ⟨0x2ea1ac#64, q, m⟩ fun o =>
+    Leads G.p G.lib ⟨0x2edc8c#64, q, m⟩ fun o =>
       ProcessLater G V C O S H s t W c depth (e - (2 * G.fee + C.cost N)) back x fl p B j bxs
           ms os f T k P o ∧
-        (o.pc = 0x2ea1c6#64 ∧ c.stored B.header.prevBlockHash ≠ none ∨
-          o.pc = 0x2ea2da#64 ∧ c.stored B.header.prevBlockHash = none ∧
+        (o.pc = 0x2edca6#64 ∧ c.stored B.header.prevBlockHash ≠ none ∨
+          o.pc = 0x2eddba#64 ∧ c.stored B.header.prevBlockHash = none ∧
             readLE o.mem (H.sp + 120#64) 8 = S.data x + 4#64) := by
   have lib := libs.best.index
   have coins := libs.best.coins

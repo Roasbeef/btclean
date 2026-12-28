@@ -68,7 +68,7 @@ error 28 and preserves the caller chain and the nil stack item. -/
 def NopDropped (p : Permissions) (live protect : Word → Prop) (respond : State → Option State)
     (m : Memory) (old fs vm main bp ra g : Word) (start : State) : Prop :=
     ∃ u heap, ViaConversion p protect respond (btcdAMD64DropNBase + 76)
-        28 0xad7d6f 46 start u ∧
+        28 0xae5a4f 46 start u ∧
       Dropped protect heap (child old) fs g u ∧
       StepData live m old vm main bp ra 0 0 0 1 u.mem
 
@@ -82,7 +82,7 @@ theorem DropAt.afterLive {v : State} {next : Word} {current : Memory}
     (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
     (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
     (free : StackClear live old) (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u ∧
       Dropped protect (beforeDropAt current (child old) vm next) (child old) fs (r 14) u ∧
       ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
         DisjointRead (vm + 160) 8 a n → readLE u.mem a n = readLE current a n := by
@@ -109,7 +109,7 @@ theorem DropAt.afterItem {buf len capacity : Word} {v : State} {next : Word} {cu
     (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
     (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
     (free : StackClear live old) (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u ∧
       Dropped protect (beforeDropAt current (child old) vm next) (child old) fs (r 14) u ∧
       ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
         DisjointRead (vm + 160) 8 a n → readLE u.mem a n = readLE current a n := by
@@ -146,7 +146,7 @@ theorem zeroNopDropped (ret : Returned p live respond old fs vm pair main alt r 
     (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
     (size : r 3 = 2) (ra : Word) (runtime : Runtime p respond protect (invoke s ra)) :
     ∃ u heap, ViaConversion p protect respond (btcdAMD64DropNBase + 76)
-        28 0xad7d6f 46 (invoke s ra) u ∧
+        28 0xae5a4f 46 (invoke s ra) u ∧
       Dropped protect heap (child old) fs (r 14) u ∧
       StepData live m old vm main (r 5) ra 0 0 0 1 u.mem := by
   obtain ⟨_, t, path, req⟩ :=

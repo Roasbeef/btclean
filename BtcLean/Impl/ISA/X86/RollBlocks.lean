@@ -74,7 +74,7 @@ theorem pushes
   go_step text run [w104, b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨h.get user 104 8 (by decide), load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free here 8622896 x item.ptr item.size item.room
+  go_append user code quiet text run b free here 8697104 x item.ptr item.size item.room
   have k := b.stage.kept
   have ret := known% k 96 8 link
   go_step text run [ret, BitVec.add_assoc]

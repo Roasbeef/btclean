@@ -38,7 +38,7 @@ theorem leads_rootMethod {d : Word} (rt : Runtime G) (msg : MessageLibrary G)
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (back : readLE m (u 2 + 18446744073709551464#64) 8 = u 1)
     (at_ : StoreAt m (u 2 + 18446744073709551584#64) d cap 0 [])
-    (ret : r 1 = 0x2e93f0#64) (top : r 2 = u 2 + 18446744073709551464#64)
+    (ret : r 1 = 0x2ece80#64) (top : r 2 = u 2 + 18446744073709551464#64)
     (thread : r 27 = G.thread) (self : r 10 = u 2 + 18446744073709551584#64) (list : r 11 = a)
     (len : r 12 = BitVec.ofNat 64 txs.length) (flag : r 14 = if witness then 1#64 else 0#64)
     (small : cap ≤ 311) (enough : storeCost G cap txs ≤ k)
@@ -79,7 +79,7 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
     (types' : MerkleTypes S) (st : CalcFrame G S u start writes cost bs txs hs [] k m)
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (top : r 2 = u 2 + 18446744073709551464#64) (thread : r 27 = G.thread)
-    (type : r 10 = 0x4e33c0#64) (none : r 11 = 0#64) (size : r 12 = BitVec.ofNat 64 cap)
+    (type : r 10 = 0x4f4000#64) (none : r 11 = 0#64) (size : r 12 = BitVec.ofNat 64 cap)
     (small : cap ≤ 311) (enough : G.fee + 2 * (32 * cap) + storeCost G cap txs ≤ k)
     (list : readLE m (u 2 + 40#64) 8 = a)
     (len : readLE m (u 2 + 48#64) 8 = BitVec.ofNat 64 txs.length)
@@ -89,14 +89,14 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
     (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (a + BitVec.ofNat 64 (8 * i))))
     (pos : 0 < txs.length) (few : txs.length < 2 ^ 62)
     (short : ∀ tx ∈ txs, tx.strippedSize < 2 ^ 31 ∧ (Codec.encode tx).length < 2 ^ 32) :
-    Leads G.p G.lib ⟨0x2e93d2#64, r, m⟩ (Returned G ⟨entry, u, start⟩ writes cost fun _ heap =>
+    Leads G.p G.lib ⟨0x2ece62#64, r, m⟩ (Returned G ⟨entry, u, start⟩ writes cost fun _ heap =>
       ∃ new, NewCaches G start hs bs txs new heap ∧
         Symbolic.Bytes heap (u 2 + 8#64) (Merkle.root (leaves witness txs)).bytes) := by
   obtain ⟨jumps, code, sizes, now, boxes, frame, args, back⟩ := st
   have still := now.world.still
   have skirts := now.skirts
-  have own : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have width : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have width : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   go_run
   have arg : r 2 + 8#64 = u 2 + 18446744073709551472#64 := by
     rw [top]

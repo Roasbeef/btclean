@@ -44,8 +44,8 @@ theorem leads_strippedSizes {post : State → Prop} {r₀ : Nat → Word} {m₀ 
         [(r₀ 4 + 18446744073709551560#64, 56)]
         [(r₀ 4 + 18446744073709551560#64, 56), (r₀ 4, 8)] [] 0 heap →
       Linked G.p BtcdSizesAMD64.image heap →
-      Leads G.p G.lib ⟨0x75e83a#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x75e835#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7617da#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7617d5#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i t with
   | nil =>
     xgo_resume 48
@@ -114,8 +114,8 @@ theorem leads_fullSizes {post : State → Prop} {r₀ : Nat → Word} {m₀ : Me
         [(r₀ 4 + 18446744073709551560#64, 56)]
         [(r₀ 4 + 18446744073709551560#64, 56), (r₀ 4, 8)] [] 0 heap →
       Linked G.p BtcdSizesAMD64.image heap →
-      Leads G.p G.lib ⟨0x75e77a#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x75e775#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x76171a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x761715#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i t with
   | nil =>
     xgo_resume 48

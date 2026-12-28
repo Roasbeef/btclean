@@ -55,8 +55,8 @@ theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V
       NeedLoop (u 2) a txs.length i count j y heap →
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 10 = d →
       q 11 = BitVec.ofNat 64 (CoinTable.need txs height i (t, l) s.input.prevout).2.length →
-      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f32b4#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f32da#64, r, m⟩ post := by
+      q 12 = BitVec.ofNat 64 room → Leads G.p G.lib ⟨0x2f8b14#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8b3a#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, other, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨back, saved, saved', list', count', room', map', at_b⟩ := kept
@@ -108,7 +108,7 @@ theorem leads_needInput {e : Nat} {post : State → Prop} (lib : CoinRuntime G V
     go_run
     have load (none : origin txs i s.input.prevout = none) (q : Nat → Word)
         (top : q 2 = u 2 + 18446744073709551008#64) (thread : q 27 = G.thread) :
-        Leads G.p G.lib ⟨0x2f3340#64, q, heap⟩ post := by
+        Leads G.p G.lib ⟨0x2f8ba0#64, q, heap⟩ post := by
       have result : CoinTable.need txs height i (t, l) s.input.prevout =
           (t, if (t s.input.prevout).isSome then l else l ++ [s.input.prevout]) := by
         unfold CoinTable.need

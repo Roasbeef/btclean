@@ -182,7 +182,7 @@ theorem pushes
   rw [ite_eq_right (by decide)]
   rv_step text run [r6, limit, count, b.holds.table, next_count]
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8191432 x ptr size room [e8, r8]
+  rv_append code quiet text run b free main here 8248160 x ptr size room [e8, r8]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, b⟩
@@ -207,7 +207,7 @@ theorem complains (b : Stage p H layout rs sp g depth I start first [(0, 8, link
   rv_put code k text 120 (word 31) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, k, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 2422246#64 + 866#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2483552#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The function returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)
@@ -223,7 +223,7 @@ theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)]
   refine from_pc run.pc ?_
   rv_step text run []
   refine ⟨k.load 168 (by decide) rfl, ?_⟩
-  have table : here + (3188040 : Word) = btcdRV64ErrorITabBase := by decide
+  have table : here + (3252800 : Word) = btcdRV64ErrorITabBase := by decide
   rv_step text run [table]
   rv_step text run [back, even, table]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial⟩

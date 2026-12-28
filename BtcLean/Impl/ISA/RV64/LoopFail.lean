@@ -135,13 +135,13 @@ private theorem return_fills : Fills 880 910 := by error_fill 880 30
 
 private theorem return_ends : Ends 910 920 := by error_end 910 10
 
-private theorem reserved_asks : AsksTwo 1708 1730 0x5a5863 35 := by error_two 1708 22
+private theorem reserved_asks : AsksTwo 1708 1730 0x5b73fe 35 := by error_two 1708 22
 
 private theorem reserved_fills : Fills 1730 1752 := by error_fill 1730 22
 
 private theorem reserved_ends : Ends 1752 1762 := by error_end 1752 10
 
-private theorem invalid_asks : AsksTwo 3134 3156 0x5a480d 34 := by error_two 3134 22
+private theorem invalid_asks : AsksTwo 3134 3156 0x5b6386 34 := by error_two 3134 22
 
 private theorem invalid_fills : Fills 3156 3178 := by error_fill 3156 22
 

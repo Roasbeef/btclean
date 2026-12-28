@@ -71,8 +71,8 @@ theorem annexReturn
         ((frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
     rv_window text ex
     first
-      | rw [show btcdRV64KeyPathWithAnnexBase + (8155242#64 + -938) = btcdRV64Barrier by decide]
-      | rw [show btcdRV64ScriptPathWithAnnexBase + 8153128#64 = btcdRV64Barrier by decide]
+      | rw [show btcdRV64KeyPathWithAnnexBase + (8212586#64 + -1570) = btcdRV64Barrier by decide]
+      | rw [show btcdRV64ScriptPathWithAnnexBase + 8209840#64 = btcdRV64Barrier by decide]
     refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
     rw [off, ite_eq_left (by decide)]
     rv_window text ex

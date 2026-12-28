@@ -127,7 +127,7 @@ theorem lateStore (user : Canonical p) (code : Linked p I start engineCode)
   have a1 := (h2.ready.locals.frame.read (flag.mono fun _ h => h.2)).trans quiet
   dsimp only at a1
   x86_block text
-  rw [show btcdAMD64NewEngineBase + (2127#64 + (7#64 + 8688378)) = btcdAMD64Barrier from rfl, a1,
+  rw [show btcdAMD64NewEngineBase + (2127#64 + (7#64 + 8762714)) = btcdAMD64Barrier from rfl, a1,
     ite_eq_left (by decide)]
   refine ⟨user.read (flag.mono fun _ h => h.1), ?_⟩
   x86_block text
@@ -227,7 +227,7 @@ theorem lateReturn (user : Canonical p) (code : Linked p I start engineCode)
   have a0 : readLE s.mem (sp + 176) 8 = vm := h.ready.know (176, 8, _) (by simp)
   have a1 := (h.ready.locals.frame.read (flag.mono fun _ h => h.2)).trans quiet
   x86_block text
-  rw [show btcdAMD64NewEngineBase + (2412#64 + (7#64 + 8688093)) = btcdAMD64Barrier from rfl, a1,
+  rw [show btcdAMD64NewEngineBase + (2412#64 + (7#64 + 8762429)) = btcdAMD64Barrier from rfl, a1,
     ite_eq_right (by decide)]
   refine ⟨user.read (flag.mono fun _ h => h.1), ?_⟩
   x86_block text

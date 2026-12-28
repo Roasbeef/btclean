@@ -24,7 +24,7 @@ def hashCost (G : Program) (txs : List Tx) : Nat := (txs.map (idCost G)).sum
 
 set_option maxRecDepth 65536 in
 /-- The map has the ids of the first `i` transactions. The function goes on at
-`0x2f4ed8` if two ids are equal and otherwise at `0x2f4f28`. -/
+`0x2fa850` if two ids are equal and otherwise at `0x304a48`. -/
 theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
     (sets : SetLibrary G V) (msg_ : MessageLibrary G) (types : BtcdTypes S)
     (types' : MerkleTypes S) (room : SanityRoom G c)
@@ -37,7 +37,7 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
     (slots_ : SanitySlots c a m)
     (pool : Pool G S c.A c.sp [(c.sp, 576), (c.sp + 584#64, 40)] ms m)
     (cross : ∀ s ∈ ms, Away s (boxCells c.bs ++ (c.hs ++ more)))
-    (map : V.holds 0x4dbee0#64 m (c.sp + 528#64)
+    (map : V.holds 0x4ec8a0#64 m (c.sp + 528#64)
       ([(c.sp + 528#64, 48), (c.sp + 144#64, 272)] ++ ms)
       (((c.txs.take i).map Tx.txid).map hashKey).toFinset taken)
     (at5 : r 5 = a + BitVec.ofNat 64 (8 * i)) (at6 : r 6 = a) (at7 : r 7 = BitVec.ofNat 64 i)
@@ -45,11 +45,11 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
     (bad : ¬(c.txs.map Tx.txid).Nodup → ∀ more h q heap, SanityState G S c more e q heap →
       Held G c.sp heap (h, 32) → Shown G.p.readable 1 (h, 32) →
       Away (h, 32) [(c.sp, 576), (c.sp + 584#64, 40)] → readLE heap (c.sp + 440#64) 8 = h →
-      Leads G.p G.lib ⟨0x2f4ed8#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2fa850#64, q, heap⟩ post)
     (good : (c.txs.map Tx.txid).Nodup → ∀ more q heap, SanityState G S c more e q heap →
       SanitySlots c a heap → q 6 = a → q 8 = BitVec.ofNat 64 c.txs.length →
-      Leads G.p G.lib ⟨0x2f4f28#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4ea6#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x304a48#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa81e#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
     self, msg⟩ := st
   obtain ⟨one_slot, two_slot⟩ := slots_
@@ -81,7 +81,7 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
       ((by region : Part (c.sp + 8#64, 8) (c.sp, 576)) x hit)
   go_run
   refine (fun call => call _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact))
-    (?_ : ∀ u : Nat → Word, u 1 = 0x2f4eba#64 → u 2 = c.sp → u 27 = G.thread → u 10 = S.data p →
+    (?_ : ∀ u : Nat → Word, u 1 = 0x2fa832#64 → u 2 = c.sp → u 27 = G.thread → u 10 = S.data p →
       Leads G.p G.lib ⟨btcdRV64TxHashBase, u, _⟩ post)
   intro u ret top thread at10
   have map := pool.map sets map (w := [(c.sp + 136#64, 8), (c.sp + 520#64, 8)])
@@ -104,7 +104,7 @@ theorem leads_sanityUnique {post : Btcd.RiscV.State → Prop} (rt : Runtime G)
   rw [show idCost G c.txs[i] + hashCost G (c.txs.drop (i + 1)) + e + (V.total N - taken) -
     idCost G c.txs[i] = hashCost G (c.txs.drop (i + 1)) + e + (V.total N - taken) by omega] at now
   generalize at_h : q 10 = h at *
-  have map : V.holds 0x4dbee0#64 heap (c.sp + 528#64)
+  have map : V.holds 0x4ec8a0#64 heap (c.sp + 528#64)
       ([(c.sp + 528#64, 48), (c.sp + 144#64, 272)] ++ ms)
       (((c.txs.take i).map Tx.txid).map hashKey).toFinset taken := by
     refine sets.same map fun s mem => ?_

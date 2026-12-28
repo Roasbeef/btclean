@@ -92,7 +92,7 @@ theorem leaveFetch {q len cap : Word} (mapped : Mapped btcdAMD64NewEngineBase bt
   have two := one.write (off := 120) (v := cap) (width := 8) (by decide)
   have code := two.mapped safe mapped
   x86_block code
-  rw [show btcdAMD64NewEngineBase + (2233#64 + (7#64 + 8688272)) = btcdAMD64Barrier from rfl,
+  rw [show btcdAMD64NewEngineBase + (2233#64 + (7#64 + 8762608)) = btcdAMD64Barrier from rfl,
     two _ _ away, off, ite_eq_left (by decide)]
   refine ⟨flag, ?_⟩
   x86_block code

@@ -38,12 +38,12 @@ theorem Program.frozen (h : Program p m) (keep : Frozen p m heap) : Program p he
 theorem leads_copy (prog : Program p m) (link : (r 1).toNat % 2 = 0)
     (count : r 12 = BitVec.ofNat 64 n) (small : n < 2 ^ 63)
     (src : Shown p.readable 1 (r 11, n)) (dst : Owned p.readable p.writable 1 (r 10, n)) :
-    Leads p lib ⟨3707824#64, r, m⟩ (GoReturned ⟨3707824#64, r, m⟩ [(r 10, n)] fun _ heap =>
+    Leads p lib ⟨3733528#64, r, m⟩ (GoReturned ⟨3733528#64, r, m⟩ [(r 10, n)] fun _ heap =>
       Copy m heap (r 10) (r 11) n) := by
   have code := prog.methods .fipsMoveJump
   have move := prog.move
   rv_run code
-  exact (GoMove.leads_move (r := Btcd.RiscV.put r 31 533424#64) move link count small src
+  exact (GoMove.leads_move (r := Btcd.RiscV.put r 31 530456#64) move link count small src
     dst).mono fun t done => ⟨done.pc, done.top, done.routine, done.changes, done.out⟩
 
 end BtcLean.Impl.ISA.RV64.GoSha256

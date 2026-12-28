@@ -83,7 +83,7 @@ private theorem leads_cacheSpendFresh (lib : MapSliceLibrary G W D)
       CoinsAt G S' W last (v + 24#64) ms' es f'
         (if e.fresh then Function.update t o none else t) n →
       claim q last) :
-    Leads G.p G.lib ⟨0x2f07d8#64, r, m⟩
+    Leads G.p G.lib ⟨0x2f5848#64, r, m⟩
       (Returned G ⟨btcdRV64CacheSpendBase, u, start⟩ ws cost claim) := by
   delta cacheSpendHolds at *
   have still := now.world.still
@@ -184,7 +184,7 @@ theorem leads_cacheSpendEnd (lib : MapSliceLibrary G W D)
         (cacheSpendHolds (u 2) v) (ms' ++ ks) last →
       CoinsAt G S' W last (v + 24#64) ms' es f' (t.consume o) n →
       claim q last) :
-    Leads G.p G.lib ⟨0x2f07c2#64, r, m⟩
+    Leads G.p G.lib ⟨0x2f5832#64, r, m⟩
       (Returned G ⟨btcdRV64CacheSpendBase, u, start⟩ ws cost claim) := by
   have still := now.world.still
   have skirts := now.skirts

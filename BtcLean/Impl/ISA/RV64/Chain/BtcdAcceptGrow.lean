@@ -34,7 +34,7 @@ def AcceptGrown (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given
     (rs : List (Word × Nat)) (cost : Nat) (old : List (Word × Nat)) (u : Nat → Word) (i v p : Word)
     (s : HeaderStore) (T : Hash256 → List BlockHeader) (status : Hash256 → Word) (H : Hash256)
     (h : BlockHeader) (e : Nat) (t : State) : Prop :=
-  t.pc = 0x2da048#64 ∧ ∃ N s', (∀ r ∈ N, Fresh G m₀ t.mem [] r) ∧
+  t.pc = 0x2dc4d0#64 ∧ ∃ N s', (∀ r ∈ N, Fresh G m₀ t.mem [] r) ∧
     (∀ r ∈ s'.ranges, Away r N) ∧ (∀ r ∈ s'.ranges, Fresh G m₀ t.mem old r) ∧
     Extends S (S.keep t.mem N) ∧ (∀ x, G.heap.live m₀ x → G.heap.live t.mem x) ∧
     (∀ K, T K ≠ [] → statusOf (S.keep t.mem N) s'.node K = status K) ∧
@@ -54,7 +54,7 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     (parts : Linked G.p AcceptPart.image m)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (known : T h.hash ≠ []) (cheap : k ≤ e) :
-    Leads G.p G.lib ⟨0x2da014#64, q, m⟩
+    Leads G.p G.lib ⟨0x2dc49c#64, q, m⟩
       (AcceptGrown G V P S m₀ rs cost old u i v p s T (statusOf S s.node) H h k) := by
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
@@ -115,7 +115,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
     (up : T h.prevBlockHash ≠ []) (new : T h.hash = []) (heads : HeaderTree P (growTree T h))
     (low : (T h.prevBlockHash).length + 1 < 2 ^ 31)
     (cheap : 11 * G.fee + (V.total s.count + V.total s.dirty.card) ≤ e) :
-    Leads G.p G.lib ⟨0x2da014#64, q, m⟩
+    Leads G.p G.lib ⟨0x2dc49c#64, q, m⟩
       (AcceptGrown G V P S m₀ rs cost old u i v (s.node (hashKey h.prevBlockHash)) s
         (growTree T h) (Function.update (statusOf S s.node) h.hash 16#64) H h
         (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
@@ -125,8 +125,8 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   obtain ⟨link, thread', frame, spill, away, away₁, away₂, away₃, away₄, away₅⟩ := rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := places
   delta acceptRanges at now pool away
-  have type : Within S.I (0x55d080#64, 48) := types.blockNode.own
-  have size : readLE S.start 0x55d080#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
+  have type : Within S.I (0x56e900#64, 48) := types.blockNode.own
+  have size : readLE S.start 0x56e900#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   have up' := store.tree.chain h.prevBlockHash

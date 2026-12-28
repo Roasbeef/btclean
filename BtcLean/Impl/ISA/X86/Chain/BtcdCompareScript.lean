@@ -53,11 +53,11 @@ private theorem leads_scriptDiffers {q : Nat → Word} {g : Flags} {heap : Memor
       (G.deep + 352) [(r 4 + 18446744073709551488#64, 128), (r 4 + 8#64, 24)]
       [(r 4 + 18446744073709551488#64, 128), (r 4 + 8#64, 24), (r 4, 8)] [] (3 * G.fee) heap)
     (mid : Midway G 120 r m q heap) (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 24)) :
-    Leads G.p G.lib ⟨0x7c36a4#64, q, g, heap, fs⟩ (Returned G
+    Leads G.p G.lib ⟨0x7cabe4#64, q, g, heap, fs⟩ (Returned G
       ⟨btcdAMD64CompareScriptBase, r, f, m, fs⟩ [(r 4 + 8#64, 24)] cost
         fun q _ => q 0 = ruleErrorTable) := by
-  have type : Within S.I (0xa42ba0#64, 48) := gl.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
   xgo_resume 120
   xgo_run
   xgo_call rt.convT32 with v heap ⟨some, held, unseen, box, value⟩

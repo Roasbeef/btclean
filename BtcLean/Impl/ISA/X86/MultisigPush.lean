@@ -46,7 +46,7 @@ theorem askOne (h : Kept p H layout sp g depth I start first l cost s.mem)
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2361536#64 = GoType.one.base by decide⟩
+    show here + 2400416#64 = GoType.one.base by decide⟩
 
 /-- The opcode stores the byte one in the new object. -/
 theorem storeOne (h : Kept p H layout sp g depth I start first l cost s.mem)
@@ -132,7 +132,7 @@ theorem append (b : Stage p H layout rs sp g depth I start first l cost s.mem)
   go_step text run [top_slot n, ← BitVec.add_assoc, r1, r2]
   refine b.store user code (slot.after e2.grown) mine.2 16 8 rfl (by decide)
     fun m3 eq3 b e3 text => ?_
-  have quiet : readLE m3 (here + 8661424#64) 4 = 0 :=
+  have quiet : readLE m3 (here + 8735632#64) 4 = 0 :=
     barrier_at ▸ (b.kept.frame.read (flag.1.mono fun _ h => h.2)).trans flag.2
   go_step text run [quiet]
   refine ⟨barrier_at ▸ user.read (flag.1.mono fun _ h => h.1), ?_⟩

@@ -54,7 +54,7 @@ theorem PairedExcess.reject {protect : Word → Prop}
     (box : DepthImages p live old m) (regions : DepthLive live protect old vm)
     (runtime : NewEngine.Runtime p respond protect (invoke s ra)) (link : ra &&& ~~~1 = ra) :
     ∃ u, PairedConversion p DepthText protect respond (btcdRV64EngineStepBase + 1284)
-      16 0x5a8a0e 38 t u ∧
+      16 0x5ba5f2 38 t u ∧
       PairedReturnIn p DepthText u (DepthRejected live m old vm main ra (r 27) bytes.length
         false) := by
   obtain ⟨_, _, _, _, _, _, _, _, _, run, _, _, last, done, _⟩ := path

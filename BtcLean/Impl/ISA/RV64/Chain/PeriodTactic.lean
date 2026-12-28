@@ -47,14 +47,14 @@ macro (name := periodOpenTactic) "period_open " facts:ident ppSpace libs:ident p
      have $(id `cache) := ($facts).shown
      have $(id `cache') := ($facts).own
      have $(id `cached) := ($facts).map
-     have $(id `slots) : Shown ($(id `G)).p.readable 8 (0x5dd370#64, 88) := ($votes).checker.shown
-     have $(id `slots') : Within ($(id `S)).I (0x5dd370#64, 88) := ($votes).checker.constant.own
-     have $(id `forced) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5dd398#64 8 =
-         0x2f82a8#64 := ($votes).checker.constant.read 40 8 0x2f82a8 (by decide)
-     have $(id `started) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5dd3a8#64 8 =
-         0x2f8338#64 := ($votes).checker.constant.read 56 8 0x2f8338 (by decide)
-     have $(id `asked) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5dd3b8#64 8 =
-         0x2f83d0#64 := ($votes).checker.constant.read 72 8 0x2f83d0 (by decide)))
+     have $(id `slots) : Shown ($(id `G)).p.readable 8 (0x5ef650#64, 88) := ($votes).checker.shown
+     have $(id `slots') : Within ($(id `S)).I (0x5ef650#64, 88) := ($votes).checker.constant.own
+     have $(id `forced) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5ef678#64 8 =
+         0x2fdcd8#64 := ($votes).checker.constant.read 40 8 0x2fdcd8 (by decide)
+     have $(id `started) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5ef688#64 8 =
+         0x2fdd68#64 := ($votes).checker.constant.read 56 8 0x2fdd68 (by decide)
+     have $(id `asked) : BtcLean.Impl.Btcd.RiscV.readLE ($(id `S)).start 0x5ef698#64 8 =
+         0x2fde00#64 := ($votes).checker.constant.read 72 8 0x2fde00 (by decide)))
 
 /-- Prove a fact about a register or about the memory. -/
 macro (name := periodSideTactic) "period_side" : tactic =>

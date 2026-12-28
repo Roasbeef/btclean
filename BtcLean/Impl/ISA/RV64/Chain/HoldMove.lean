@@ -173,7 +173,7 @@ theorem HoldRun.remove {p : Word} {a : List BlockHeader} {vs : List BtcLean.Bloc
         count := k } depth (e - C.cost T) q' heap →
       Spares f [holdArgs H.sp] m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2dd0d0#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2df5a0#64, q, m⟩ post := by
   subst a₁ a₃ tip
   have le := (coins.mono fits).trans cheap
   refine run.toHoldState.move args (by decide) ((undo.remove S q m H.i H.v s.array _ s.room a
@@ -209,7 +209,7 @@ theorem HoldRun.connect {x : Word} (run : HoldRun G V C S H f n s t l W c depth 
         count := k } depth (e - C.cost T) q' heap →
       Spares f [holdArgs H.sp] m heap → Frozen G.p m heap →
       Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2dcaf8#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2def70#64, q, m⟩ post := by
   subst a₁
   have le := (coins.mono fits).trans cheap
   refine run.toHoldState.move args (by decide) ((coins.connect S q m H.i H.v s.array t _ s.room l

@@ -174,7 +174,7 @@ theorem runs_calcMerkleRoot (witness : Bool) (txs : List Tx) (filled : txs ≠ [
   refine ⟨simple, _, S.start, boxList txs.length, (leads_calcMerkleRoot (witness := witness)
     simple_runtime simple_messageLibrary (BtcdTypes.extend (types_loaded small') more)
     (MerkleTypes.extend (merkleTypes_loaded small') more)
-    ⟨show 0x5c73a2 % 1 = 0 by decide, show 0x5c73a2 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩
+    ⟨show 0x5d95e6 % 1 = 0 by decide, show 0x5d95e6 + 256 ≤ 2 ^ 64 by decide, fun _ _ => trivial⟩
     ((jumps_linked small').frozen frozen) ((merkle_linked small').frozen frozen)
     ((sizes_linked small').frozen frozen) ready
     ⟨⟨show 0x28000008 % 8 = 0 by decide, show 0x28000008 + 64 ≤ 2 ^ 64 by decide,

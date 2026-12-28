@@ -32,7 +32,7 @@ set_option maxRecDepth 65536 in
 /-- Both log lines of a side chain lead to the same return. -/
 private theorem leads_stayReturn (parts : Linked G.p ConnectPart.image m)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m) :
-    BestStays G V C S m₀ rs cost old u i v s t l W c 0x2dee74#64 q m := by
+    BestStays G V C S m₀ rs cost old u i v s t l W c 0x2e15bc#64 q m := by
   obtain ⟨⟨now, pool, fresh, rest, top, thread, ⟨back, chain, node, block, previous, slow⟩,
     index⟩, coins⟩ := run
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := rest
@@ -47,13 +47,13 @@ private theorem leads_stayLine {k : Nat} {at_ : Word} (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C (u 10)) (parts : Linked G.p ConnectPart.image m)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m) (cheap : k ≤ e)
     (line : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m →
-      Leads G.p G.lib ⟨at_, q, m⟩ (Reached G 0x2dee74#64 (u 2 + 18446744073709551328#64) m
+      Leads G.p G.lib ⟨at_, q, m⟩ (Reached G 0x2e15bc#64 (u 2 + 18446744073709551328#64) m
         (sideRanges (u 2 + 18446744073709551328#64)) k fun _ _ => True)) :
     BestStays G V C S m₀ rs cost old u i v s t l W c at_ q m := by
   refine ((line run).frozen G.keep).bind fun t ⟨back, frozen⟩ => ?_
   dsimp only at frozen
   rv_transport frozen
-  have at_ : t.pc = 0x2dee74#64 := back.at_
+  have at_ : t.pc = 0x2e15bc#64 := back.at_
   replace run := run.behind lib coins back cheap
   obtain ⟨_, q', heap⟩ := t
   subst at_
@@ -64,13 +64,13 @@ set_option maxRecDepth 65536 in
 theorem leads_bestSide (rt : Runtime G) (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C (u 10)) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
-    (types : BtcdTypes S) (logs : LogTypes S) (logger : InfoLogger G S 0xa77560#64 g o f)
+    (types : BtcdTypes S) (logs : LogTypes S) (logger : InfoLogger G S 0xa87720#64 g o f)
     (deep : G.deep + 512 ≤ depth) (chain : ChainAt G S (u 11) (h :: a))
     (root : back S (u 11) a.length = back S t (l.length - 1))
     (previous : Text G S (S.data (u 12) + 4#64) h.prevBlockHash.bytes)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : 5 * G.fee ≤ e) :
-    BestStays G V C S m₀ rs cost old u i v s t l W c 0x2dec78#64 q m := by
+    BestStays G V C S m₀ rs cost old u i v s t l W c 0x2e13c0#64 q m := by
   obtain ⟨link, thread', site, off, frame, spill, away, away₁, away₂, away₃⟩ := run.rest
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := site
   delta bestRanges at away

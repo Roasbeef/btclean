@@ -75,12 +75,12 @@ theorem leads_spendNext
       SpendState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 0) depth new k p bs txs hs zs (u 7) n
         (t.spend o) l e heap → Midway G 176 u start q heap →
       SpendSlots u height len d p (i + 1) q heap →
-      Leads G.p G.lib ⟨0x7bfce6#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7bfe4a#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7186#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c72ea#64, r, g, m, fs⟩ post := by
   unfold FoundCoin at found
   rw [entry] at found
   obtain ⟨mem, here, set⟩ := found
-  refine leads_then (at_ := 0x7bfcb4#64) (out := fun q heap =>
+  refine leads_then (at_ := 0x7c7154#64) (out := fun q heap =>
     Midway G 176 u start q heap ∧ q 8 = r 8 ∧ Changes [(a, 40)] m heap ∧
       CoinEntryAt G.base S heap a c.spend) (leads_spendMark state.code.coins mid here
         (state.pool.away _ (List.mem_append_left _ mem)) at2) ?_
@@ -134,14 +134,14 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
         (t.spendAll ((xs.drop i).map (·.input.prevout)))
         (l ++ t.taken ((xs.drop i).map (·.input.prevout))) e heap →
       Midway G 176 u start q heap → SpendSlots u height xs.length d p xs.length q heap →
-      Leads G.p G.lib ⟨0x7bfecf#64, q, g, heap, fs⟩
+      Leads G.p G.lib ⟨0x7c736f#64, q, g, heap, fs⟩
         (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim)) →
     (∀ q last t' l', (¬∀ x ∈ xs.drop i, (t.entry x.input.prevout).isSome) → q 0 ≠ 0#64 →
       Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551432#64)
         (connectTxHolds (u 4) (u 0)) (hs ++ zs) last →
       BlockCoins G.base S V last p bs txs hs t' n → SpentAt G.base S last (u 7) zs l' e →
       claim q last) →
-    Leads G.p G.lib ⟨0x7bfce6#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c7186#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim) := by
   induction j with
   | zero =>
@@ -224,7 +224,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
               zs (u 7) n t (l ++ [e'.coin]) (j + e) last) (mid : Midway G 176 u start q last)
             (same : ∀ s ∈ hs, Same s heap' last) (kept : SpendKept u height xs.length d p last)
             (slot : readLE last (u 4 + 18446744073709551504#64) 8 = BitVec.ofNat 64 i)
-            (at2 : q 2 = c) (at8 : q 8 = u 7) : Leads G.p G.lib ⟨0x7bfe4a#64, q, g, last, fs⟩
+            (at2 : q 2 = c) (at8 : q 8 = u 7) : Leads G.p G.lib ⟨0x7c72ea#64, q, g, last, fs⟩
               (Returned G ⟨btcdAMD64CoinConnectBase, u, g₀, start, fs⟩ ws cost claim) := by
           refine leads_spendNext state ready' big mid low far entry (found.same same) kept args slot
             at2 at8 fun q g heap state mid slots => ih (i + 1) q g heap _ _ (by omega) state mid
@@ -247,7 +247,7 @@ theorem leads_spendEach {xs : List SegwitInput} {e : Nat} {claim : (Nat → Word
           all_goals simp only [↓readPut]
         · rw [ite_eq_right slice.some]
           rw [show j + 1 + e = j + e + 1 by omega] at slice
-          refine leads_then (at_ := 0x7bfe4a#64) (out := SpentPushed G S u start ws cost depth new
+          refine leads_then (at_ := 0x7c72ea#64) (out := SpentPushed G S u start ws cost depth new
             hs k (u 7) y (l ++ [e'.coin]) (j + e) N heap' c) (leads_spentPush lib.rt gl.spent code
               ready' big (by xgo_midway) now pool.split.1 pool.split.2 far deep args mem here' slice
               ?_ ?_ kept.list) fun q g last pushed frozen => ?_

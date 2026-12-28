@@ -85,7 +85,7 @@ theorem leads_findBox (lib : SetLibrary G V) (now : Now G S A sp depth w l new k
         Pool G S A sp l ms heap ∧ V.holds (r 10) heap (r 11) (ps ++ ms) K c ∧
           q 11 = (if b ∈ K then 1#64 else 0#64) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d390#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d648#64, r, m'⟩ post := by
   refine leads_find lib (now.with_boxes boxes) (pool.beside cross) type map
     (stores.mono fun _ => List.mem_append_left _) link top thread deep (covered_left sub)
     (covered_left use) (covered_left own) key bytes shown far
@@ -120,7 +120,7 @@ theorem leads_insertBox (lib : SetLibrary G V)
           V.holds (r 10) heap (r 11) (ps ++ ms') (insert b K) c' ∧
             Shown G.p.readable 1 (q 10, 1) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d610#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m'⟩ post := by
   refine leads_insert lib (now.with_boxes boxes) (pool.beside cross) type map few
     (stores.mono fun _ => List.mem_append_left _) link top thread deep (covered_left sub)
     (covered_left use) key bytes shown far near nearer

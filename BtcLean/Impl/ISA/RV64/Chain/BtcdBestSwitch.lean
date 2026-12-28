@@ -52,7 +52,7 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (elem : Constant S btcdRV64ElementTypeBase btcdRV64ElementType)
     (closure : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
     (output : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
-    (logger : InfoLogger G S 0xa77560#64 g₁ o₁ f₁)
+    (logger : InfoLogger G S 0xa87720#64 g₁ o₁ f₁)
     (code : Linked G.p BtcdBestRV64.image m) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (locks : Linked G.p BtcdLockRV64.image m) (index : Linked G.p BtcdIndexRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p ConnectPart.image m)
@@ -71,7 +71,7 @@ theorem leads_bestSwitch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : bestSwitchCost G V C T N s.dirty.card (l.length - j) (a.length - j) ≤ e) :
-    Leads G.p G.lib ⟨0x2dee82#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e15ca#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       (BestSwitched G V C S m₀ old u i v s t l W c ys F (a.length - j) T)) := by
   unfold bestSwitchCost at cheap
   have rest := run.rest

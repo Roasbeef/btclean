@@ -38,7 +38,7 @@ theorem leads_verifyRoom (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ H.kept) (few : 24 * vs.length ≤ 2 ^ 32)
     (few' : 8 * ws.length ≤ 2 ^ 32) (head : q 5 = D)
     (cheap : 3 * G.fee + 64 * vs.length + 16 * ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2dde8e#64, q, m⟩ fun o => o.pc = 0x2dded4#64 ∧ ∃ one two three,
+    Leads G.p G.lib ⟨0x2e0366#64, q, m⟩ fun o => o.pc = 0x2e03ac#64 ∧ ∃ one two three,
       HoldRun G V C S H (verifyFrame H.sp ⟨D, L, ds, ls, vs, ws, one, two, three, back⟩)
         ((three, 8 * ws.length) :: (two, 24 * vs.length) :: (one, 8 * vs.length) :: n) s t l W c
           depth (e - (3 * G.fee + 64 * vs.length + 16 * ws.length)) o.regs o.mem ∧
@@ -59,10 +59,10 @@ theorem leads_verifyRoom (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     exact ⟨by rw [now₁.one.size, now₁.one.values.length_eq],
       by rw [now₁.two.size, now₁.two.values.length_eq]⟩
   obtain ⟨full, full'⟩ := sizes run.quiet
-  have type₁ : Within S.I (0x544360#64, 48) := types.block.own
-  have type₂ : Within S.I (0x499900#64, 48) := types.spent.own
-  have size₁ : readLE S.start 0x544360#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
-  have size₂ : readLE S.start 0x499900#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
+  have type₁ : Within S.I (0x555860#64, 48) := types.block.own
+  have type₂ : Within S.I (0x4a9f00#64, 48) := types.spent.own
+  have size₁ : readLE S.start 0x555860#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
+  have size₂ : readLE S.start 0x4a9f00#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
   hold_facts
   go_run
   hold_call (run.scratch lib coins ?_ ?_ ?_).slice rt lib coins ?_ deep 8 vs.length ?_ ?_ ?_ ?_

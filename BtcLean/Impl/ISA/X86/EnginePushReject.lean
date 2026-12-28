@@ -33,7 +33,7 @@ def ViaPushBox (p : Permissions) (respond : State → Option State)
     Mapped btcdAMD64ConvTBase btcdAMD64ConvT s.mem ∧
     s.regs 4 = sp ∧ UserSpan p.readable sp 8 ∧ readLE s.mem sp 8 = btcdAMD64NewEngineBase + 775 ∧
     s.regs 0 = errorType btcdAMD64ErrorITab ∧ s.regs 3 = sp + 128 ∧
-    UserSpan p.readable (s.regs 3) 24 ∧ Spend.ErrorAt s.mem (s.regs 3) 48 0xacd1ab 35 ∧
+    UserSpan p.readable (s.regs 3) 24 ∧ Spend.ErrorAt s.mem (s.regs 3) 48 0xadad6d 35 ∧
     respond s = some stop
 
 /-- The constructor has returned a nil engine, the linked error table
@@ -46,7 +46,7 @@ def PushRejected (live : Word → Prop) (m : Memory) (r : Nat → Word)
   t.regs 0 = 0 ∧ t.regs 3 = btcdAMD64ErrorITabBase ∧ t.regs 1 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 1) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 1) 48 0xacd1ab 35 ∧ Preserved live sp 296 m t.mem ∧
+  Spend.ErrorAt t.mem (t.regs 1) 48 0xadad6d 35 ∧ Preserved live sp 296 m t.mem ∧
   ∀ execute : Word → Bool, (if t.regs 3 = 0 then execute (t.regs 0) else false) = verdict
 
 variable {p : Permissions} {live protect : Word → Prop} {m : Memory} {r : Nat → Word}

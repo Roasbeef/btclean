@@ -35,8 +35,8 @@ theorem leads_uniqueId {post : State → Prop} (rt : Runtime G)
       readLE heap (c.u 4 + 18446744073709551168#64) 8 = BitVec.ofNat 64 i →
       (q 0, 32) ∈ c.hs ++ more → Shown (reads G.p) 1 (q 0, 32) →
       Symbolic.Bytes heap (q 0) c.txs[i].txid.bytes →
-      Leads G.p G.lib ⟨0x7c30e5#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c30b2#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca625#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca5f2#64, r, f, m, fs⟩ post := by
   obtain ⟨st, ⟨one_slot, two_slot⟩, pool, cross, map⟩ := state
   sanity_open room st
   have one : c.txs[i]? = some c.txs[i] := List.getElem?_eq_getElem lt
@@ -57,8 +57,8 @@ theorem leads_uniqueId {post : State → Prop} (rt : Runtime G)
       x other ((by region : Part (c.u 4 + 18446744073709551040#64, 8)
         (c.u 4 + 18446744073709551032#64, 584)) x hit)
   xgo_run
-  replace map : V.holds 0xa03240#64 (storeLE 8 (storeLE 8 m (c.u 4 + 18446744073709551168#64)
-      (BitVec.ofNat 64 i)) (c.u 4 + 18446744073709551032#64) 0x7c30e5#64)
+  replace map : V.holds 0xa0fc20#64 (storeLE 8 (storeLE 8 m (c.u 4 + 18446744073709551168#64)
+      (BitVec.ofNat 64 i)) (c.u 4 + 18446744073709551032#64) 0x7ca625#64)
       (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4) ++ ms) K taken := by
     unique_map sets pool map at [(c.u 4 + 18446744073709551168#64, 8),
       (c.u 4 + 18446744073709551032#64, 8)]

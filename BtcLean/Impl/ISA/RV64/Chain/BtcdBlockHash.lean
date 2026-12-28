@@ -63,8 +63,8 @@ theorem leads_blockHashNew (rt : Runtime G) (hashes : HashLibrary G)
         Fresh G m heap [] (q 10, 32) ∧ Owned G.p.readable G.p.writable 1 (q 10, 32) ∧
           readLE heap (r 10 + 56#64) 8 = q 10 ∧ Symbolic.Bytes heap (q 10) h.hash.bytes) := by
   have flag := rt.flag
-  have type₁ : Within S.I (0x4e33c0#64, 48) := type.own
-  have size₁ : readLE S.start 0x4e33c0#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have type₁ : Within S.I (0x4f4000#64, 48) := type.own
+  have size₁ : readLE S.start 0x4f4000#64 8 = 32#64 := type.read 0 8 32 (by decide)
   go_start 136
   go_run
   go_call rt.newObject _ _ _ 32 1 with q heap ⟨new, obj, zeros⟩
@@ -86,7 +86,7 @@ theorem leads_blockHashNew (rt : Runtime G) (hashes : HashLibrary G)
   replace hash := hash.copy h.hash.2.le copy
   clear copy
   go_run
-  go_meet 0x2b7604 [5 ↦ r 10, 10 ↦ q 10] with u heap
+  go_meet 0x2b9a84 [5 ↦ r 10, 10 ↦ q 10] with u heap
   go_run
   go_return
   exact ⟨made _ (.head _), obj, by simp only [readMemory], hash.same h.hash.2 (by region)⟩

@@ -32,8 +32,8 @@ theorem leads_rootSize {G : Program} {m start : Memory} {u r : Nat → Word} {f 
     {post : State → Prop} (code : Linked G.p BtcdMerkleAMD64.image m)
     (mid : Midway G 152 u start r m)
     (next : ∀ q g cap, Midway G 152 u start q m → q 1 = BitVec.ofNat 64 cap → cap ≤ 64 →
-      Leads G.p G.lib ⟨0x7b4e90#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b4e6b#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7b9bf0#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b9bcb#64, r, f, m, fs⟩ post := by
   obtain ⟨top_now, base_now, thread_now, low_now, high_now, forward_now, back, saved⟩ := mid
   xgo_run 112
   generalize r 3 + 18446744073709551615#64 = x

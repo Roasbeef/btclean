@@ -36,19 +36,19 @@ noncomputable def assign (s : State) : State := if s.regs 10 = nodesType then ad
 
 /-- The functions of the library. -/
 noncomputable def table : List (Word × (State → State)) :=
-  [(0x29c90#64, newObject), (0x81b30#64, barrier), (0x81b40#64, barrier), (0x81b60#64, barrier),
-    (0x2a2a8#64, silent),
-    (0x7e078#64, makeSlice), (0x26b98#64, box), (0x26be8#64, box), (0x26ca8#64, boxWord 4),
-    (0x7a0a0#64, boxWord 8), (0x81cd8#64, move), (0xcc9c8#64, print), (0x11bf30#64, setBytes),
-    (0x119ce8#64, lsh), (0x116d68#64, cmp), (0x116f30#64, bytes), (0x118240#64, rsh),
-    (0x1164c0#64, add), (0x1169e0#64, div), (0x1167e0#64, mul), (0x299510#64, doubleHash),
-    (0x2e8a80#64, adjustedTime), (0x12570#64, equal), (0x7c9d8#64, random),
-    (0x1d390#64, findKey), (0x1d610#64, assign), (0x7a180#64, boxSlice),
-    (0x1754d8#64, sortWords), (0x2bb4a0#64, silent),
-    (0x2993a8#64, sliceHash), (0x7e128#64, grow), (0x81b50#64, barrier), (0x67e68#64, print),
-    (0x1d118#64, findIn), (0x1ea78#64, markIn), (0x7a688#64, smallMap), (0x2a218#64, startIn),
-    (0x2a260#64, nextIn), (0x7aa98#64, copySlice), (0x2bb590#64, silent), (0x345d00#64, nothing),
-    (0x13ebd0#64, digest), (0x81b70#64, barrier), (deploymentBase, deployed)]
+  [(0x29f40#64, newObject), (0x81e18#64, barrier), (0x81e28#64, barrier), (0x81e48#64, barrier),
+    (0x2a590#64, silent),
+    (0x7e360#64, makeSlice), (0x26e48#64, box), (0x26e98#64, box), (0x26f58#64, boxWord 4),
+    (0x7a388#64, boxWord 8), (0x81fc0#64, move), (0xcccf0#64, print), (0x11b458#64, setBytes),
+    (0x119210#64, lsh), (0x116290#64, cmp), (0x116458#64, bytes), (0x117768#64, rsh),
+    (0x1159e8#64, add), (0x115f08#64, div), (0x115d08#64, mul), (0x29b8e0#64, doubleHash),
+    (0x2ec510#64, adjustedTime), (0x12570#64, equal), (0x7ccc0#64, random),
+    (0x1d648#64, findKey), (0x1d8c8#64, assign), (0x7a468#64, boxSlice),
+    (0x174e08#64, sortWords), (0x2bd950#64, silent),
+    (0x29b778#64, sliceHash), (0x7e410#64, grow), (0x81e38#64, barrier), (0x68150#64, print),
+    (0x1d3d0#64, findIn), (0x1ed30#64, markIn), (0x7a970#64, smallMap), (0x2a4c8#64, startIn),
+    (0x2a510#64, nextIn), (0x7ad80#64, copySlice), (0x2bda40#64, silent), (0x34bfc0#64, nothing),
+    (0x13e500#64, digest), (0x81e58#64, barrier), (deploymentBase, deployed)]
 
 /-- The program with this library. -/
 noncomputable def simple : Program := program fun pc => (table.lookup pc).getD id

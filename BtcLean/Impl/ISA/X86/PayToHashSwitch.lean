@@ -143,6 +143,6 @@ theorem extend (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, b, e,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2314432#64 = GoElement.bytes.base by decide⟩
+    show here + 2352960#64 = GoElement.bytes.base by decide⟩
 
 end BtcLean.Impl.ISA.X86.PayToHash.Tail

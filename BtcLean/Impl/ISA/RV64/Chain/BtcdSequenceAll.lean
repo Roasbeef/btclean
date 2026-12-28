@@ -62,8 +62,8 @@ theorem leads_calcLock (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
   have rt := lib.rt
   have own' := node.1.own
   have shown' := node.1.shown
-  have type : Within S.I (0x508d80#64, 48) := gl.lock.own
-  have size : readLE S.start 0x508d80#64 8 = 16#64 := gl.lock.read 0 8 16 (by decide)
+  have type : Within S.I (0x519d80#64, 48) := gl.lock.own
+  have size : readLE S.start 0x519d80#64 8 = 16#64 := gl.lock.read 0 8 16 (by decide)
   clear ready able apart
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩ := code
   go_start 224

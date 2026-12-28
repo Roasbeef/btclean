@@ -43,7 +43,7 @@ theorem leads_verifyOpen (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (store : StoreSite G S H.b g) (cache : Shown G.p.readable 8 (H.b + 184#64, 8))
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (cheap : openCost G vs.length ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2ddcb0#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧ ∃ one two three cs p,
+    Leads G.p G.lib ⟨0x2e0188#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧ ∃ one two three cs p,
       VerifySite G S (H.inner sp b m) g ⟨D, L, ds, ls, vs, ws, one, two, three, q 1⟩ ∧
       DetachHead ⟨D, L, ds, ls, vs, ws, one, two, three, q 1⟩ 0 o.regs ∧
       HoldRun G V C S (H.inner sp b m)

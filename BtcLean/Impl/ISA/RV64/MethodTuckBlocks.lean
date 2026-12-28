@@ -129,7 +129,7 @@ theorem pushes
   refine b.pushRoom w free code rfl rfl fun _ w text => ?_
   have k := w.stage.kept
   have w120 := rv_known% k 120 8 x.ptr
-  have flag : here + 8151784#64 = btcdRV64Barrier := by decide
+  have flag : here + 8208496#64 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [BitVec.reduceNeg, flag, quiet.now k.frame]
   rw [ite_eq_right (by decide)]
@@ -162,12 +162,12 @@ theorem ends
   rv_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free1 main here 8151784 y r.second.1 r.second.2.1 r.second.2.2
+  rv_append code quiet text run b free1 main here 8208496 y r.second.1 r.second.2.1 r.second.2.2
     [r.step]
   rv_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free2 main here 8151784 x r.first.1 r.first.2.1 r.first.2.2
+  rv_append code quiet text run b free2 main here 8208496 x r.first.1 r.first.2.1 r.first.2.2
     [r.step]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]

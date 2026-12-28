@@ -225,9 +225,9 @@ theorem tweakMessage (user : Canonical p)
   dsimp only [TapTag.x86] at g0 g1 g2 w0 w1 w2
   x86_block text
   simp only [zeroAdd, run.stack, a1]
-  rw [show tweak + (357#64 + (7#64 + 8492244)) = btcdAMD64TapTweakTagBase by decide,
-    show tweak + (357#64 + (7#64 + (7#64 + 8492245))) = btcdAMD64TapTweakTagBase + 8 by decide,
-    show tweak + (357#64 + (7#64 + (7#64 + (7#64 + 8492246)))) = btcdAMD64TapTweakTagBase + 16 by
+  rw [show tweak + (357#64 + (7#64 + 8566100)) = btcdAMD64TapTweakTagBase by decide,
+    show tweak + (357#64 + (7#64 + (7#64 + 8566101))) = btcdAMD64TapTweakTagBase + 8 by decide,
+    show tweak + (357#64 + (7#64 + (7#64 + (7#64 + 8566102)))) = btcdAMD64TapTweakTagBase + 16 by
       decide, w0, w1, w2]
   refine ⟨g0, g1, g2, h.get user (by decide), put user h.locals code 152 8 (of_decide_eq_true rfl)
     (by decide) (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_⟩

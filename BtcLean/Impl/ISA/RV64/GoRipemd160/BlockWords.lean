@@ -77,8 +77,8 @@ theorem word_round (frame : Owned p.readable p.writable 8 (u 2 + 8#64, 64))
     (chunk : Shown p.readable 1 (u 11, 64)) (gap : Apart (u 2 + 8#64, 64) (u 11, 64))
     (slots : u 5 = u 2 + 8#64) (size : u 12 = BitVec.ofNat 64 n) (enough : 64 ≤ n)
     (small : n < 2 ^ 63) (lt : k < 16) (stage : WordStage p m u k q heap) :
-    Leads p lib ⟨2833974#64, q, heap⟩ fun t =>
-      t.pc = 2833974#64 ∧ WordStage p m u (k + 1) t.regs t.mem := by
+    Leads p lib ⟨2843254#64, q, heap⟩ fun t =>
+      t.pc = 2843254#64 ∧ WordStage p m u (k + 1) t.regs t.mem := by
   obtain ⟨code, q16, q17, regs, changes, words⟩ := stage
   simp only [wordRegs, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true] at regs
@@ -161,12 +161,12 @@ theorem leads_words (code : blockCode.Loaded p m)
     (chunk : Shown p.readable 1 (u 11, 64)) (gap : Apart (u 2 + 8#64, 64) (u 11, 64))
     (slots : u 5 = u 2 + 8#64) (size : u 12 = BitVec.ofNat 64 n) (enough : 64 ≤ n)
     (small : n < 2 ^ 63) (bytes : u 16 = 0#64) (count : u 17 = 0#64) :
-    Leads p lib ⟨2833974#64, u, m⟩ fun t => t.pc = 2834044#64 ∧ t.regs 18 = 16#64 ∧
+    Leads p lib ⟨2843254#64, u, m⟩ fun t => t.pc = 2843324#64 ∧ t.regs 18 = 16#64 ∧
       (∀ j ∈ wordRegs, t.regs j = u j) ∧ Changes [(u 2 + 8#64, 64)] m t.mem ∧
       ∀ j < 16, (readLE t.mem (u 2 + 8#64 + BitVec.ofNat 64 (4 * j)) 4).truncate 32 =
         blockWord m (u 11) j := by
-  have rounds : ∀ k ≤ 16, Leads p lib ⟨2833974#64, u, m⟩ fun t =>
-      t.pc = 2833974#64 ∧ WordStage p m u k t.regs t.mem := by
+  have rounds : ∀ k ≤ 16, Leads p lib ⟨2843254#64, u, m⟩ fun t =>
+      t.pc = 2843254#64 ∧ WordStage p m u k t.regs t.mem := by
     intro k
     induction k with
     | zero =>

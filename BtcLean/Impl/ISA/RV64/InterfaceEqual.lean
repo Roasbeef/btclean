@@ -56,7 +56,7 @@ theorem code_run (b : On [] cost s.mem)
       btcdRV64ErrorStringPointerTypeBase :=
     (readText (by decide +kernel) (table.now b.kept.frame) 8 8 (by decide +kernel)).trans
       (by decide +kernel)
-  have equal : readLE _ (btcdRV64ErrorStringPointerTypeBase + 24) 8 = 0x5cce88 :=
+  have equal : readLE _ (btcdRV64ErrorStringPointerTypeBase + 24) 8 = 0x5df0c8 :=
     (readText (by decide +kernel) (type.now b.kept.frame) 24 8 (by decide +kernel)).trans
       (by decide +kernel)
   have flag : readLE _ (btcdRV64ErrorStringPointerTypeBase + 20) 1 = 0x29 :=

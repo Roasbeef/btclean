@@ -29,9 +29,9 @@ set_option maxRecDepth 65536
 theorem leads_ask (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : SumCall p m r msg) (ptr : r 11 = 0#64) (size : r 12 = 0#64) (cap : r 13 = 0#64) :
-    Leads p lib ⟨4140432#64, r, m⟩ fun t => t.pc = 516392#64 ∧ t.regs 1 = 4140814#64 ∧
+    Leads p lib ⟨4179256#64, r, m⟩ fun t => t.pc = 517136#64 ∧ t.regs 1 = 4179638#64 ∧
       t.regs 10 = 0#64 ∧ t.regs 11 = 32#64 ∧ t.regs 12 = 0#64 ∧ t.regs 13 = 32#64 ∧
-      t.regs 14 = 4856384#64 ∧ SumStage p m r msg t.regs t.mem := by
+      t.regs 14 = 4923872#64 ∧ SumStage p m r msg t.regs t.mem := by
   refine (leads_copied prog keep call).bind fun ⟨_, u, h⟩ ⟨at_, one⟩ => ?_
   cases at_
   refine (leads_hash keep call one).bind fun ⟨pc, u, h⟩ ⟨at_, two⟩ => ?_
@@ -57,7 +57,7 @@ theorem leads_grown (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (stage : SumStage p heap r msg u heap) (new : u 10 = o)
     (dst : Owned p.readable p.writable 1 (o, 32))
     (gap : List.Pairwise Apart [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (o, 32)]) :
-    Leads p lib ⟨4140814#64, u, heap⟩ (GoReturned ⟨4140432#64, r, heap⟩
+    Leads p lib ⟨4179638#64, u, heap⟩ (GoReturned ⟨4179256#64, r, heap⟩
       [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (o, 32)] fun q out =>
         q 10 = o ∧ q 11 = u 11 ∧ q 12 = u 12 ∧ slice out o 32 = Sha256.sha256 msg) := by
   obtain ⟨link, stack, args, guard, flag, room, digest, stream, total, -⟩ := call

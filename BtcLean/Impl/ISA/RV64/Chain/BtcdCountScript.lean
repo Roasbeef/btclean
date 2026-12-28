@@ -41,7 +41,7 @@ theorem leads_countLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     (text : Text G S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x2d133e#64, r, m⟩ (Returned G ⟨btcdRV64CountScriptBase, u, start⟩
+    Leads G.p G.lib ⟨0x2d37d6#64, r, m⟩ (Returned G ⟨btcdRV64CountScriptBase, u, start⟩
       [(u 2 + 8#64, 32)] (2 * G.fee) fun q _ =>
         q 10 = BitVec.ofNat 64 (c + sigOpCountFrom accurate previous (script.drop off))) := by
   induction n generalizing r m off c previous with

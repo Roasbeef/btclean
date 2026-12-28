@@ -62,8 +62,8 @@ private theorem read_byte (m out : Memory) (a b : Word) :
 private theorem step (call : WriteCall p m r n c msg) (now : FillStage p m r n c msg k i u heap)
     (lt : i < k) (le : k ≤ n) (size : msg.length % 64 + k ≤ 64) {post : State → Prop}
     (next : ∀ q out, FillStage p m r n c msg k (i + 1) q out →
-      Leads p lib ⟨2832956#64, q, out⟩ post) :
-    Leads p lib ⟨2832956#64, u, heap⟩ post := by
+      Leads p lib ⟨2842236#64, q, out⟩ post) :
+    Leads p lib ⟨2842236#64, u, heap⟩ post := by
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
     apart, spare⟩ := call
   obtain ⟨⟨prog, u2, u27, ra, ptr, size', changes, held, used, sum⟩, u5, u6, u10, u11, u12, u13,
@@ -118,9 +118,9 @@ private theorem step (call : WriteCall p m r n c msg) (now : FillStage p m r n c
 /-- The loop ends with all bytes in the buffer. -/
 theorem leads_fill (call : WriteCall p m r n c msg) (le : k ≤ n)
     (size : msg.length % 64 + k ≤ 64) {post : State → Prop}
-    (next : ∀ q out, FillStage p m r n c msg k k q out → Leads p lib ⟨2832982#64, q, out⟩ post) :
+    (next : ∀ q out, FillStage p m r n c msg k k q out → Leads p lib ⟨2842262#64, q, out⟩ post) :
     ∀ left i u heap, i + left = k → FillStage p m r n c msg k i u heap →
-      Leads p lib ⟨2832956#64, u, heap⟩ post := by
+      Leads p lib ⟨2842236#64, u, heap⟩ post := by
   intro left
   induction left with
   | zero =>

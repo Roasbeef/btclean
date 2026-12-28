@@ -457,9 +457,9 @@ private def image : Image where
   byteSliceType := btcdRV64ByteSliceTypeBase
   errorTable := btcdRV64ErrorITabBase
   errorType := errorType btcdRV64ErrorITab
-  limitMessage := 0x5a5886
-  depthMessage := 0x5a8a0e
-  witnessMessage := 0x5aa906
+  limitMessage := 0x5b7421
+  depthMessage := 0x5ba5f2
+  witnessMessage := 0x5bc4e9
 
 private def entry (index flags : Word) : Nat → Word
   | 1 => 0x5000
@@ -619,9 +619,9 @@ private def image : Image where
   byteSliceType := btcdAMD64ByteSliceTypeBase
   errorTable := btcdAMD64ErrorITabBase
   errorType := errorType btcdAMD64ErrorITab
-  limitMessage := 0xacd11f
-  depthMessage := 0xad0283
-  witnessMessage := 0xad21c8
+  limitMessage := 0xadace1
+  depthMessage := 0xadde8e
+  witnessMessage := 0xadfdd2
 
 private def entry (index flags : Word) : Nat → Word
   | 0 => 0x1000

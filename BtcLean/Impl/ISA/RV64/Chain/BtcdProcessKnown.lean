@@ -35,11 +35,11 @@ theorem leads_processLook
     (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24)) (arg : q 10 = p)
     (text : Text G S p K.bytes) (fits : c.count ≤ N) (cheap : 6 * G.fee + C.cost N ≤ e) :
-    Leads G.p G.lib ⟨0x2ea04a#64, q, m⟩ fun o => ∃ cs j', j' ≤ c.count ∧
+    Leads G.p G.lib ⟨0x2edb2a#64, q, m⟩ fun o => ∃ cs j', j' ≤ c.count ∧
       ProcessRun G V C S H n { s with coins := cs } t l W { c with count := j' } depth
         (e - (6 * G.fee + C.cost N)) back x fl p B j o.regs o.mem ∧
-      (o.pc = 0x2ea0c2#64 ∧ c₀.stored K = none ∨
-        o.pc = 0x2ea5fe#64 ∧ c₀.stored K ≠ none ∧ ProcessRefused H.sp o.mem) := by
+      (o.pc = 0x2edba2#64 ∧ c₀.stored K = none ∨
+        o.pc = 0x2ee0de#64 ∧ c₀.stored K ≠ none ∧ ProcessRefused H.sp o.mem) := by
   have rt := libs.best.rt
   have lib := libs.best.index
   have coins := libs.best.coins

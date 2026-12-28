@@ -48,7 +48,7 @@ theorem StageIn.bytes
   have text := code.now frame
   have ex := code.1
   dsimp only at text ex
-  rw [show btcdRV64BufferBytesTrampolineBase + (0#64 + (-1892352 + -1056)) &&& ~~~1 =
+  rw [show btcdRV64BufferBytesTrampolineBase + (0#64 + (-1900544 + -1424)) &&& ~~~1 =
     btcdRV64BufferBytesBase by decide]
   have bound := frame.bound
   have guard := frame.guard

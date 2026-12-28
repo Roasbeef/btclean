@@ -26,7 +26,7 @@ set_option maxRecDepth 65536 in
 /-- The method of the structure compares the heights. -/
 theorem leads_checkerForced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (code : Linked G.p BtcdDeploymentRV64.image m) (logs : LogTypes S)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (ready : Ready G S r m [(r 2 + 8#64, 24)] [] (G.deep + 72) (4 * G.fee))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24)) (fork : ForkAt G S (r 10) b F)
     (chain : ChainAt G S (r 12) l) :
@@ -34,14 +34,14 @@ theorem leads_checkerForced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.i
       (Returned G ⟨btcdRV64CheckerForcedBase, r, m⟩ [(r 2 + 8#64, 24)] (4 * G.fee) fun q _ =>
         q 10 = if F.Forced l then 1#64 else 0#64) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := logs.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := logs.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := fork.shown
   have own₁ := fork.own
@@ -89,11 +89,11 @@ theorem leads_checkerForced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.i
   go_run
   go_call rt.convT32 _ _ _ with q₂ heap ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   go_run
-  go_meet 0x2f74ac [6, 10] with q₃ heap
+  go_meet 0x2fcedc [6, 10] with q₃ heap
   go_run
   go_call rt.convT32 _ _ _ with q₄ heap ⟨some₄, held₄, unseen₄, box₄, value₄⟩
   go_run
-  go_meet 0x2f74e2 [13, 10] with q₅ heap
+  go_meet 0x2fcf12 [13, 10] with q₅ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 4), (q₄ 10, 4)] 2 with q₆ heap ⟨⟩
@@ -113,7 +113,7 @@ set_option maxRecDepth 65536 in
 /-- `ForceActive` says if the fork is on for the block behind the node at X11. -/
 theorem leads_forced (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (code : Linked G.p BtcdDeploymentRV64.image m) (logs : LogTypes S)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (ready : Ready G S r m [(r 2 + 8#64, 16)] [(r 10, 16)] (G.deep + 72 + 32) (4 * G.fee))
     (ask : CheckerAt G m (r 10) d b)
     (fork : ForkAt G S d b F) (chain : ChainAt G S (r 11) l) :

@@ -39,11 +39,11 @@ private theorem leads_releasePut (pools : ScriptPools G pool) {u : Nat → Word}
     (two : Apart (r 2 + 18446744073709551560#64, 56) (d, 8 * cap))
     (three : Apart (r 2 + 8#64, 8) (a, 72)) (four : Apart (r 2 + 8#64, 8) (d, 8 * cap))
     (five : Apart (a, 72) (d, 8 * cap))
-    (u1 : u 1 = 2739784#64)
+    (u1 : u 1 = 2748952#64)
     (u2 : u 2 = r 2 + 18446744073709551560#64) (u27 : u 27 = G.thread)
     (u10 : u 10 = arenaPool) (u11 : u 11 = arenaType) (u12 : u 12 = a)
     (back : readLE heap (r 2 + 18446744073709551560#64) 8 = r 1) :
-    Leads G.p G.lib ⟨0x8a768#64, u, heap⟩
+    Leads G.p G.lib ⟨0x8aa50#64, u, heap⟩
       (Gave G ⟨btcdRV64ArenaReleaseBase, r, m⟩ ws [(a, 72), (d, 8 * cap)] cost
         fun _ _ => True) := by
   have both : Now G S _ _ _ ([(r 2 + 18446744073709551560#64, 56), (r 2 + 8#64, 8)] ++
@@ -112,7 +112,7 @@ private theorem leads_releaseLoop (rt : Runtime G) (pools : ScriptPools G pool)
     go_run
     rw [ite_eq_left ((count_le (by omega) (by omega)).mpr le_rfl)]
     go_run
-    go_meet 0x29ce1a [10 ↦ a] with q heap₁
+    go_meet 0x29f1ea [10 ↦ a] with q heap₁
     go_run
     refine leads_releasePut pools code ready (now.stores ?_) (by omega) ?_ off off' one two three
       four five ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -155,7 +155,7 @@ private theorem leads_releaseLoop (rt : Runtime G) (pools : ScriptPools G pool)
     rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
     go_run
     rw [shift]
-    go_meet_keep owned 0x29cda2 [5 ↦ d + BitVec.ofNat 64 (8 * j), 6 ↦ BitVec.ofNat 64 j, 12 ↦ a]
+    go_meet_keep owned 0x29f172 [5 ↦ d + BitVec.ofNat 64 (8 * j), 6 ↦ BitVec.ofNat 64 j, 12 ↦ a]
       with q₂ heap₂
     go_run 84
     have behind : Apart (d + BitVec.ofNat 64 (8 * j), 8)

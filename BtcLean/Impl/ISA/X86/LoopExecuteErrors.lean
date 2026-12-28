@@ -89,7 +89,7 @@ macro (name := executeEnd) "execute_end" : tactic => `(tactic| (
     ⟨rfl, rfl, run.thread, run.low, run.high⟩⟩))
 
 private theorem disabled_asks : AsksTwo btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode
-    executeLayout 49 76 0xacd0d9 35 := by execute_ask
+    executeLayout 49 76 0xadac9b 35 := by execute_ask
 
 private theorem disabled_fills : Fills btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode
     executeLayout 76 112 40 := by execute_fill
@@ -97,7 +97,7 @@ private theorem disabled_fills : Fills btcdAMD64ExecuteOpcodeBase btcdAMD64Execu
 private theorem disabled_ends : ExecuteEnds 112 := by execute_end
 
 private theorem reserved_asks : AsksTwo btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode
-    executeLayout 140 167 0xacd0fc 35 := by execute_ask
+    executeLayout 140 167 0xadacbe 35 := by execute_ask
 
 private theorem reserved_fills : Fills btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode
     executeLayout 167 203 40 := by execute_fill

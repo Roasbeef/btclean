@@ -27,12 +27,12 @@ theorem leads_acceptDirect (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (parts : Linked G.p AcceptPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
     (type : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType)
-    (logger : Logger G S 0xa77560#64 t o f) (places : HeaderSite G S (u 10) i v)
+    (logger : Logger G S 0xa87720#64 t o f) (places : HeaderSite G S (u 10) i v)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 4 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da07a#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc502#64 q m := by
   have chain := run.store.tree.chain h.hash
   obtain ⟨x, l, eq⟩ := List.exists_cons_of_ne_nil known
   rw [eq] at chain
@@ -42,7 +42,7 @@ theorem leads_acceptDirect (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
   · simpa only [BitVec.add_assoc, addLiterals] using node
   · dsimp only at frozen
     rv_transport frozen
-    have at_ : t.pc = 0x2da0f2#64 := back.at_
+    have at_ : t.pc = 0x2dc57a#64 := back.at_
     have next := run.behind lib back (by omega)
     obtain ⟨_, q', heap⟩ := t
     subst at_
@@ -56,12 +56,12 @@ theorem leads_acceptSwitch (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
     (parts : Linked G.p AcceptPart.image m) (types : BtcdTypes S)
     (four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType)
     (type : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (places : HeaderSite G S (u 10) i v)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (places : HeaderSite G S (u 10) i v)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da3a6#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc82e#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
@@ -101,7 +101,7 @@ theorem leads_acceptSwitch (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLib
   · simp only [BitVec.add_assoc, addLiterals, readMemory]
   · dsimp only at frozen
     rv_transport frozen
-    have at_ : t.pc = 0x2da4da#64 := back.at_
+    have at_ : t.pc = 0x2dc962#64 := back.at_
     replace final := final.behind lib back (by omega)
     obtain ⟨_, q', heap⟩ := t
     subst at_

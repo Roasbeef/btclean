@@ -23,7 +23,7 @@ def wordRegs : List Nat := [2, 6, 8, 9, 10]
 def blockShapes : List Shape := passShapes 0x70 []
 
 /-- The state before the rounds of a block. -/
-def loopStart : Snapshot := passStart 0x5992ea 0x70 wordRegs []
+def loopStart : Snapshot := passStart 0x598caa 0x70 wordRegs []
 
 /-- The rounds of one block. -/
 def blockStages : List (Stage Snapshot) := [
@@ -40,7 +40,7 @@ theorem news_eq : Sha1.compressRun setting.table (names 1 5) (names 6 16) = .ok 
 noncomputable def run : PassRun where
   code := blockCode
   table := setting.table
-  entry := 0x5992ea
+  entry := 0x598caa
   frame := 0x70
   words := wordRegs
   olds := [.reg 13, .reg 15, .reg 12, .reg 11, .slot 0x40]

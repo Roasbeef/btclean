@@ -17,7 +17,7 @@ structure ClockAt (G : Program) (S : Given) (b c : Word) (times : Nat → Prop) 
   /-- No function changes the interface value. -/
   own : Within S.I (b + 56#64, 16)
   /-- The table of its methods. -/
-  table : readLE S.start (b + 56#64) 8 = 0xb00940#64
+  table : readLE S.start (b + 56#64) 8 = 0xb0ec60#64
   /-- The object. -/
   object : readLE S.start (b + 64#64) 8 = c
   /-- The clock. -/

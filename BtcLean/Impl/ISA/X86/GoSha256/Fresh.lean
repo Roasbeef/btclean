@@ -31,10 +31,10 @@ set_option maxRecDepth 65536
 theorem leads_ask (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : SumCall p m r msg) (ptr : r 3 = 0#64) (size : r 1 = 0#64) (cap : r 7 = 0#64) :
-    Leads p lib ⟨9498080#64, r, f, m, fs⟩ fun t => t.pc = 4763296#64 ∧ t.fsBase = fs ∧
-      readLE t.mem (r 4 - 232#64) 8 = 9498501#64 ∧ t.regs 4 = r 4 - 232#64 ∧
+    Leads p lib ⟨9548128#64, r, f, m, fs⟩ fun t => t.pc = 4764256#64 ∧ t.fsBase = fs ∧
+      readLE t.mem (r 4 - 232#64) 8 = 9548549#64 ∧ t.regs 4 = r 4 - 232#64 ∧
       t.regs 0 = 0#64 ∧ t.regs 3 = 32#64 ∧ t.regs 1 = 0#64 ∧ t.regs 7 = 32#64 ∧
-      t.regs 6 = 10259712#64 ∧ SumStage p m r msg (put t.regs 4 (r 4 - 224#64)) t.mem := by
+      t.regs 6 = 10310848#64 ∧ SumStage p m r msg (put t.regs 4 (r 4 - 224#64)) t.mem := by
   refine (leads_hash prog keep call).bind fun ⟨_, u, g, h, _⟩ ⟨at_, base, u3, stage⟩ => ?_
   dsimp only at at_ base u3 stage
   subst at_ base
@@ -60,7 +60,7 @@ theorem leads_grown (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (u
     (dst : Owned (reads p) (writes p) 1 (o, 32))
     (gap : List.Pairwise Apart [(r 4 - 864#64, 904), (o, 32)])
     (back : readLE heap (r 4) 8 = readLE m (r 4) 8) :
-    Leads p lib ⟨9498501#64, u, g, heap, fs⟩ (Returned savedGo ⟨9498080#64, r, f, heap, fs⟩
+    Leads p lib ⟨9548549#64, u, g, heap, fs⟩ (Returned savedGo ⟨9548128#64, r, f, heap, fs⟩
       [(r 4 - 864#64, 864), (r 4 + 8#64, 32), (o, 32)] fun q out =>
         q 0 = o ∧ q 3 = u 3 ∧ q 1 = u 1 ∧ slice out o 32 = Sha256.sha256 msg) := by
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, flag, room, digest, stream, total,

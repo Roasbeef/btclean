@@ -54,7 +54,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     (ready : Ready G S r m [(r 2 + 8#64, 40), (r 10 + 72#64, 32)] [] (G.deep + 584 + 576)
       (firstCost G V b.txs.val))
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40)) (box : NewBlockAt G S m (r 10) b)
-    (max : BigAt G S (r 11) d len cap limit) (source : r 12 = 0x5d9970#64) (clock : r 13 = p)
+    (max : BigAt G S (r 11) d len cap limit) (source : r 12 = 0x5ebc50#64) (clock : r 13 = p)
     (size : b.size < 2 ^ 32) :
     Leads G.p G.lib ⟨btcdRV64BlockSanityBase, r, m⟩ (Returned G ⟨btcdRV64BlockSanityBase, r, m⟩
       [(r 2 + 8#64, 40), (r 10 + 72#64, 32)] (firstCost G V b.txs.val)

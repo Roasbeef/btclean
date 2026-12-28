@@ -95,13 +95,13 @@ theorem asks (h : Kept p H layout sp g depth I start first [] cost s.mem)
       ((BitVec.zero_sub v).trans (ite_eq_left neg).symm)
     rv_step text run []
     exact ⟨_, .refl, _, h, ⟨⟨by dsimp only; decide, rfl, run.thread⟩, rfl, rfl⟩,
-      show here + 1885288#64 = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
+      show here + 1943408#64 = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
   rw [ite_eq_left (by simpa using neg)]
   rv_step text run [arg]
   rv_put code h text 104 (if v.toInt < 0 then -v else v) (ite_eq_right neg).symm
   rv_step text run []
   exact ⟨_, .refl, _, h, ⟨⟨by dsimp only; decide, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + 1885288#64 = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
+    show here + 1943408#64 = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine writes the encoding of the number to its buffer. -/
 theorem fills
@@ -171,7 +171,7 @@ theorem grows
   rv_put code h text 96 (word x.cap) rfl
   rv_step text run []
   exact ⟨_, .refl, _, h, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 1847400#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1905104#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call PushInt stores the new table in the header and loads the record again. -/
 theorem renews
@@ -196,7 +196,7 @@ theorem renews
   refine ⟨h.load 128 (by decide) rfl, ?_⟩
   refine b.poke code header cover 16 rfl (by decide) (lined_add lined (by decide))
     fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8152872 = btcdRV64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8209584 = btcdRV64Barrier := by decide
   rv_step text run []
   simp only [flag, Quiet.now quiet b.kept.frame]
   rw [ite_eq_left (by decide)]
@@ -230,7 +230,7 @@ theorem appends
   have text := code.now h.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  rv_row code quiet text run b free main here 8152872 x ptr size room [r10, r11, r9]
+  rv_row code quiet text run b free main here 8209584 x ptr size room [r10, r11, r9]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, b⟩
@@ -255,7 +255,7 @@ theorem ends
   rv_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8152872 x ptr size room []
+  rv_append code quiet text run b free main here 8209584 x ptr size room []
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, b⟩

@@ -30,7 +30,7 @@ private theorem leads_stepBegin {q : Nat → Word} {heap : Memory} (libs : StepL
     (run : StepRun G S d b i r q m heap (21 * G.fee + 176))
     (alive : ¬(F.speedy = false ∧ (F.checker period threshold).endTime ≤
       (medianTimePast (h :: y :: l) : Int))) :
-    Leads G.p G.lib ⟨0x2ec5ea#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f1692#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (deploymentStep (F.checker period threshold) F.speedy
@@ -48,7 +48,7 @@ private theorem leads_stepBegin {q : Nat → Word} {heap : Memory} (libs : StepL
   by_cases begun : (F.checker period threshold).beginTime ≤ (medianTimePast (h :: y :: l) : Int)
   · rw [ite_eq_left begun]
     rw [ite_eq_left (SoftFork.begin_le.mp begun)] at answer
-    step_log 0x5e53e0#64 0x5e53e8#64
+    step_log 0x5f76a0#64 0x5f76a8#64
     go_run
     go_return
     exact ⟨rfl, trivial, free⟩
@@ -93,7 +93,7 @@ theorem leads_stepDefined (libs : StepLibs G S V t o g g') (code : VoteCode G m)
       fork with q₂ heap ⟨answer, unlocked⟩
     rw [ite_eq_left ((SoftFork.end_le below).mp dead.2)] at answer
     replace free := unlocked
-    step_log 0x5e53e0#64 0x5e5400#64
+    step_log 0x5f76a0#64 0x5f76c0#64
     go_run
     go_return
     exact ⟨by rw [deploymentStep, ite_eq_left dead]; rfl, trivial, free⟩

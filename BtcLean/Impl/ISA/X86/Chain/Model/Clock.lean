@@ -27,7 +27,7 @@ def adjustedTime (s : State) : State :=
 variable {serve : Word → State → State}
 
 /-- The object at `p` shows one time. -/
-theorem clock (at_ : serve 0x7b4440#64 = adjustedTime) (p : Word) :
+theorem clock (at_ : serve 0x7b91a0#64 = adjustedTime) (p : Word) :
     Clock (program serve) p (· = p.toNat % 2 ^ 40) where
   adjustedTime S r f m fs ready object := by
     subst object

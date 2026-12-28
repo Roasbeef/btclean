@@ -425,7 +425,7 @@ macro "check_two " start:num len:num : tactic => `(tactic| (
   exact ⟨name, size, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩))
 
 /-- The message for a disabled opcode. -/
-theorem disabled_asks : AsksTwo 188 210 0x5a5840 35 := by check_two 188 22
+theorem disabled_asks : AsksTwo 188 210 0x5b73db 35 := by check_two 188 22
 
 /-- Its error value. -/
 theorem disabled_fills : Fills 210 232 := by loop_fill 210 22
@@ -434,7 +434,7 @@ theorem disabled_fills : Fills 210 232 := by loop_fill 210 22
 theorem disabled_ends : Ends 232 := by loop_end 232 20
 
 /-- The message for OP_VERIF and OP_VERNOTIF. -/
-theorem reserved_asks : AsksTwo 270 292 0x5a5863 35 := by check_two 270 22
+theorem reserved_asks : AsksTwo 270 292 0x5b73fe 35 := by check_two 270 22
 
 /-- Its error value. -/
 theorem reserved_fills : Fills 292 314 := by loop_fill 292 22

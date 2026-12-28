@@ -66,8 +66,8 @@ theorem leads_rootNext {count i : Nat} {roots : List Hash256} (fix : RootRoom G 
     (st : RootState G S c d cap count roots more e m) (mid : Midway G 88 c.u c.start r m)
     (index : readLE m (c.u 4 + 18446744073709551600#64) 8 = BitVec.ofNat 64 i)
     (next : ∀ q g, Midway G 88 c.u c.start q m → RootRegisters c q →
-      q 7 = BitVec.ofNat 64 (i + 1) → Leads G.p G.lib ⟨0x7b6c31#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6c04#64, r, f, m, fs⟩ post := by
+      q 7 = BitVec.ofNat 64 (i + 1) → Leads G.p G.lib ⟨0x7bba51#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bba24#64, r, f, m, fs⟩ post := by
   root_open fix st mid
   xgo_run 113
   refine next _ _ (by xgo_midway) ⟨by xtx_fact, by xtx_fact, by xtx_fact, by xtx_fact, ?_⟩
@@ -84,8 +84,8 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
     (regs : RootRegisters c r) (index : r 7 = BitVec.ofNat 64 i)
     (next : ∀ d' cap' more' q g heap, Midway G 88 c.u c.start q heap → RootRegisters c q →
       RootState G S c d' cap' c.txs.length (forest (leaves c.witness c.txs)) more' e heap →
-      Leads G.p G.lib ⟨0x7b6cf3#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6c31#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7bbb13#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bba51#64, r, f, m, fs⟩ post := by
   have few := fix.few
   have ⟨store', result, list', len', flag'⟩ := regs
   have old := st
@@ -130,7 +130,7 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
         (carry i (forest ((leaves c.witness c.txs).take i)) y)
         more' (idsCost G (c.txs.drop (i + 1)) + e) heap)
       (same : readLE heap (c.u 4 + 18446744073709551600#64) 8 = BitVec.ofNat 64 i) :
-      Leads G.p G.lib ⟨0x7b6c04#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7bba24#64, q, g, heap, fs⟩ post := by
     rw [← eq, grown] at st
     exact leads_rootNext fix st mid same fun q g mid regs index =>
       leads_rootLoop fix (i + 1) lt st mid regs index next
@@ -142,7 +142,7 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
   · rw [ite_eq_left (by decide)]
     xgo_run
     rw [item_shift]
-    refine leads_rootAsk (h := c.txs[i].txid) (back := 0x7b6cb5#64) fix
+    refine leads_rootAsk (h := c.txs[i].txid) (back := 0x7bbad5#64) fix
       (old.locals fix code sizes (by region)) (by xgo_midway) (by xtx_fact) (by xgo_side) one
       (by xtx_fact) (.inl ⟨rfl, rfl⟩) ?_
     intro new q g heap mid st shown far value same
@@ -157,7 +157,7 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
     · subst first
       xgo_run
       refine leads_rootAdd (y := 0) (e := idsCost G (c.txs.drop (0 + 1)) + e)
-        (back := 0x7b6ca7#64) fix ((old.cheaper (by omega)).locals fix code sizes (by region))
+        (back := 0x7bbac7#64) fix ((old.cheaper (by omega)).locals fix code sizes (by region))
         (by xgo_midway) (by xtx_fact) (by xtx_fact) (by xgo_side)
         (zero_words ?_ ?_ ?_ ?_) filled (by decide) ?_
       iterate 4
@@ -178,7 +178,7 @@ theorem leads_rootLoop {d : Word} {cap : Nat} {more : List (Word × Nat)} {m : M
     rw [flag', w, ite_eq_right (by decide)]
     xgo_run
     rw [item_shift]
-    refine leads_rootAsk (h := c.txs[i].wtxid) (back := 0x7b6c58#64) fix
+    refine leads_rootAsk (h := c.txs[i].wtxid) (back := 0x7bba78#64) fix
       (old.locals fix code sizes (by region)) (by xgo_midway) (by xtx_fact) (by xgo_side) one
       (by xtx_fact) (.inr ⟨rfl, rfl⟩) ?_
     intro new q g heap mid st shown far value same

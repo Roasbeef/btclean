@@ -249,7 +249,7 @@ theorem methodFill (user : Canonical p)
     (stores.writes.read (mine.spare (quiet.1.mono fun _ h => h.2))).trans
       ((h.locals.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
   x86_block text
-  rw [show method + (120#64 + (7#64 + 8629297)) = btcdAMD64Barrier by decide, off]
+  rw [show method + (120#64 + (7#64 + 8703505)) = btcdAMD64Barrier by decide, off]
   refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block text

@@ -30,7 +30,7 @@ def witnessCall (r : Nat → Word) (m : Memory) (bs : List Word) (txs : List Tx)
   hs := hs
 
 set_option maxRecDepth 65536 in
-/-- The function returns to `0x2e9678` from the search for a commitment. -/
+/-- The function returns to `0x2ed108` from the search for a commitment. -/
 theorem leads_witnessEntry {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary G)
     (gl : Globals G S) (magic : WitnessMagic G S) (code : WitnessCode G m)
     (ready : Ready G S r m ([(r 2 + 8#64, 8)] ++ boxCells bs) hs (G.deep + 504 + 304) cost)
@@ -42,7 +42,7 @@ theorem leads_witnessEntry {post : Btcd.RiscV.State → Prop} (lib : BlockLibrar
       readLE heap ((witnessCall r m bs b.txs.val hs cost).sp + 224#64) 8 =
         S.data (S.data (r 10 + 72#64)) →
       ReturnsCommitment G S q tx.recordedWitnessCommitment? →
-      Leads G.p G.lib ⟨0x2e9678#64, q, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2ed108#64, q, heap⟩ post) :
     Leads G.p G.lib ⟨btcdRV64CheckWitnessBase, r, m⟩ post := by
   obtain ⟨jumps, code, merkle, sizes⟩ := code
   have entered := ready.enter_boxes (d := G.deep + 504) (n := 304) caches (by omega) (by decide) rfl

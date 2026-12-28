@@ -51,8 +51,8 @@ theorem leads_pastMedian (libs : VoteLibs G S V) (code : VoteCode G m)
   have before : Text G S (r 11 + 4#64) h.prevBlockHash.bytes := head.previous
   have parent := tree.chain h.prevBlockHash
   have some : f (hashKey h.prevBlockHash) ≠ 0#64 := parent.nil_iff.not.mpr known
-  have type : Within S.I (0x55d080#64, 48) := types.blockNode.own
-  have size : readLE S.start 0x55d080#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
+  have type : Within S.I (0x56e900#64, 48) := types.blockNode.own
+  have size : readLE S.start 0x56e900#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
   go_start 192
   go_run 54
   go_copy heap

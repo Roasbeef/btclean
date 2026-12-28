@@ -156,7 +156,7 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual),
     (btcdRV64ScanBase, btcdRV64Scan),
     (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
-    (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0),
+    (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64ConcatString4Base, btcdRV64ConcatString4),
     (btcdRV64BufferGrowBase, btcdRV64BufferGrow),
     (btcdRV64BufferGrowSliceBase, btcdRV64BufferGrowSlice),

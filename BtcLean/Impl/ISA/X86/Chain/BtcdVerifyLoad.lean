@@ -40,7 +40,7 @@ theorem leads_verifyLoad (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (here : J.vs[k]? = some v) (block : SwitchBlock G.base C S c.stored v B a)
     (head : DetachHead J k q)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T + 3 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x7a67c7#64, q, o, m, fs⟩ fun out => out.pc = 0x7a68e9#64 ∧ out.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a9867#64, q, o, m, fs⟩ fun out => out.pc = 0x7a9989#64 ∧ out.fsBase = fs ∧
       ∃ x z w cs j,
       j ≤ c.count + B.size ∧ HoldRun G V C S H ((z, 16) :: (x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with
@@ -60,12 +60,12 @@ theorem leads_verifyLoad (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   have shown := (lists.shown _ (.tail _ (.tail _ (List.mem_append_left _ (mem_elements mem)))))
   have away := run.clear _ (kept _ (.tail _ (.tail _ (List.mem_append_left _ (mem_elements mem)))))
   obtain ⟨-, type, value⟩ := elem
-  have type₁ : Within S.I (0xa6bb40#64, 48) := types.block.own
-  have type₂ : Within S.I (0x9f5940#64, 48) := types.error.own
-  have type₃ : Within S.I (0xa405a0#64, 48) := types.load.own
-  have size₁ : readLE S.start 0xa6bb40#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
-  have size₂ : readLE S.start 0x9f5940#64 8 = 16#64 := types.error.read 0 8 16 (by decide)
-  have size₃ : readLE S.start 0xa405a0#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
+  have type₁ : Within S.I (0xa79060#64, 48) := types.block.own
+  have type₂ : Within S.I (0xa02320#64, 48) := types.error.own
+  have type₃ : Within S.I (0xa4d520#64, 48) := types.load.own
+  have size₁ : readLE S.start 0xa79060#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
+  have size₂ : readLE S.start 0xa02320#64 8 = 16#64 := types.error.read 0 8 16 (by decide)
+  have size₃ : readLE S.start 0xa4d520#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
   have flag := rt.flag
   x_hold_facts
   xgo_run
@@ -81,7 +81,7 @@ theorem leads_verifyLoad (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   x_hold_call (run.enter lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
     ?_ ?_ (by decide) rfl rfl ?_ with [q₃, g₃, heap] ⟨own₆, zeros₃⟩
   xgo_run
-  x_hold_meet 0x7a6892 [1 ↦ q₁ 0, 2 ↦ v, 0] with q₄ heap
+  x_hold_meet 0x7a9932 [1 ↦ q₁ 0, 2 ↦ v, 0] with q₄ heap
   obtain ⟨shown₁, input₁, shown₂, input₂, method, low⟩ := id store
   xgo_run
   x_hold_call (run.enter lib coins (by region) ?_ ?_).load (x := q₁ 0) (y := v)
@@ -91,7 +91,7 @@ theorem leads_verifyLoad (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
   obtain ⟨w, pointer⟩ : ∃ w, readLE heap (q₁ 0) 8 = w := ⟨_, rfl⟩
   simp only [pointer, after_length] at run
   xgo_run
-  x_hold_meet 0x7a68da [1 ↦ q₂ 0, 0 ↦ 0#64, 3] with q₆ heap
+  x_hold_meet 0x7a997a [1 ↦ q₂ 0, 0 ↦ 0#64, 3] with q₆ heap
   xgo_run
   refine .done ⟨rfl, rfl, q₁ 0, q₂ 0, w, cs, j, le, (run.stores lib coins ?_ ?_).less
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ (.tail _ mem)), .refl⟩) ?_,

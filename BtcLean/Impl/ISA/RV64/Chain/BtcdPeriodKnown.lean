@@ -26,7 +26,7 @@ the function knows the state of the period `n`. -/
 def PeriodForward (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (j n : Nat)
     (ms : List (Word × Nat)) (c : Finmap fun _ : List (BitVec 8) => Nat) (r : Nat → Word)
     (m : Memory) (k : Nat) (s : State) : Prop :=
-  s.pc = 0x2ecd4e#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
+  s.pc = 0x2f1d3e#64 ∧ ∃ e cap, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
     s.regs 5 = BitVec.ofNat 64 (stateCode (periodState J.F J.period J.threshold J.chain n)) ∧
     s.regs 6 = BitVec.ofNat 64 n + 18446744073709551615#64 ∧ s.regs 9 = e ∧
     s.regs 10 = BitVec.ofNat 64 J.period ∧

@@ -146,7 +146,7 @@ theorem alloc (b : On [(0, 8, link)] cost s.mem)
   refine from_pc (a := newJump.1) (by dsimp only; decide) ?_
   refine new_stub.hop jump b.kept.frame fun x => ?_
   exact ⟨_, .refl, b, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 2402064#64 = btcdRV64SingleTypeBase by decide⟩
+    show here + 2461568#64 = btcdRV64SingleTypeBase by decide⟩
 
 /-- The function copies the digest to the new hash. -/
 theorem fill {src size room : Word}

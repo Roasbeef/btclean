@@ -62,8 +62,8 @@ theorem leads_repeatWrite {post : State → Prop} {q : Nat → Word} {heap : Mem
       RepeatKept u txs.length p c heap → RepeatBody (u 2) a i tx heap →
       NeedAt G A d room (l ++ [o]) heap →
       RepeatRegs G (u 2) d tx (l ++ [o]).length room (j + 1) q →
-      Leads G.p G.lib ⟨0x2f5e5a#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f5dfa#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fb81a#64, q, heap⟩ post := by
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool, cache,
     other, far, off, coins, same, fresh⟩ := state
   obtain ⟨back, chain, saved, count, map, cached⟩ := kept

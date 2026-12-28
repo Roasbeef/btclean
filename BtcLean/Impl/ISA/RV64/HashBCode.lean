@@ -64,7 +64,7 @@ theorem alloc (b : On [] cost s.mem) (code : Linked p I start (here, btcdRV64Has
   refine from_pc (a := newJump.1) (by dsimp only; decide) ?_
   refine new_stub.hop jump b.kept.frame fun x => ?_
   exact ⟨_, .refl, b, ⟨⟨rfl, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + 2160160#64 = btcdRV64Bytes32TypeBase by decide⟩
+    show here + 2218544#64 = btcdRV64Bytes32TypeBase by decide⟩
 
 /-- The function hashes its argument. -/
 theorem digest (b : On (saved ptr len cap link) cost s.mem)

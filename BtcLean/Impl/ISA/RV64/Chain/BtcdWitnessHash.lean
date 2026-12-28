@@ -32,10 +32,10 @@ theorem leads_wireWitness {post : Btcd.RiscV.State → Prop}
     (len : r 6 = BitVec.ofNat 64 n) (index : r 7 = BitVec.ofNat 64 i)
     (rows : Pointers G S (InputAt G S) (r 5) xs)
     (none : (xs.any fun s => !s.witness.val.isEmpty) = false →
-      ∀ q, Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2ab5e8#64, q, m⟩ post)
+      ∀ q, Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2ad9b8#64, q, m⟩ post)
     (some : (xs.any fun s => !s.witness.val.isEmpty) = true →
-      ∀ q, Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2ab52a#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ab518#64, r, m⟩ post := by
+      ∀ q, Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2ad8fa#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2ad8e8#64, r, m⟩ post := by
   induction xs generalizing r i with
   | nil =>
     obtain rfl : i = n := by simpa using count

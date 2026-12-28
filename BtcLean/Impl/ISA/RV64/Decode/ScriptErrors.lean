@@ -79,11 +79,11 @@ theorem scriptError_large (rt : Runtime G) (lib : DecodeLibrary G) (tables : Dec
   unfold scriptRanges at ready now
   unfold Arena.free at ready now
   go_rest 176
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
   have barrier := rt.flag
   go_hold name
   go_hold limits
@@ -93,7 +93,7 @@ theorem scriptError_large (rt : Runtime G) (lib : DecodeLibrary G) (tables : Dec
   go_run
   go_call rt.convT64 with v₂ heap₂ ⟨some₂, held₂, unseen₂, box₂, value₂⟩
   go_run
-  go_call rt.sprintf _ _ _ [(v₁ 10, 16), (r 17, n), (v₂ 10, 8), (0x5d0d18#64, 344)] 3
+  go_call rt.sprintf _ _ _ [(v₁ 10, 16), (r 17, n), (v₂ 10, 8), (0x5e2f98#64, 344)] 3
     with q heap ⟨short, text, own⟩
   · go_args
   · intro i lt
@@ -108,7 +108,7 @@ theorem scriptError_large (rt : Runtime G) (lib : DecodeLibrary G) (tables : Dec
   go_run
   go_call rt.newObject _ _ _ 32 8 with v heap ⟨new, obj, _⟩
   go_run
-  go_meet 0x2ad7d4 [10 ↦ v 10] with w heap₃
+  go_meet 0x2afba4 [10 ↦ v 10] with w heap₃
   go_run
   go_return
   have after := now.stores (m' := storeLE 8 heap₃ (v 10 + 16#64) (w 5)) (by region)
@@ -131,8 +131,8 @@ theorem scriptError_full (rt : Runtime G) (lib : DecodeLibrary G) (tables : Deco
   unfold scriptRanges at ready now
   unfold Arena.free at ready now
   go_rest 176
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
   have self := arena.self
   have barrier := rt.flag
@@ -160,7 +160,7 @@ theorem scriptError_full (rt : Runtime G) (lib : DecodeLibrary G) (tables : Deco
   go_run
   go_call rt.newObject _ _ _ 32 8 with v heap ⟨new, obj, _⟩
   go_run
-  go_meet 0x2ad8bc [10 ↦ v 10] with w heap₄
+  go_meet 0x2afc8c [10 ↦ v 10] with w heap₄
   go_run
   go_return
   have after := now.stores (m' := storeLE 8 heap₄ (v 10 + 16#64) (w 5)) (by region)

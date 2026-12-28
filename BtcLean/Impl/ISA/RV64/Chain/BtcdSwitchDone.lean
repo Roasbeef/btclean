@@ -27,7 +27,7 @@ set_option maxRecDepth 65536 in
 /-- The function writes three log lines and returns without an error. -/
 theorem leads_switchDone (rt : Runtime G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t₁ o₁ f₁) (jumps : Linked G.p BtcdJumpsRV64.image m)
+    (logger : InfoLogger G S 0xa87720#64 t₁ o₁ f₁) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p SwitchPart.image m) (deep : G.deep + 512 ≤ depth)
     (site : SwitchSite G S H g J) (slots : SwitchSlots H.sp back' H.b p t J m)
     (run : HoldRun G V C S H (switchFrame H.sp J) n s x l W c depth e q m)
@@ -35,7 +35,7 @@ theorem leads_switchDone (rt : Runtime G) (lib : IndexLibrary G V)
     (fork : f ≠ 0#64 → ∃ y₁ a, ChainAt G S f (y₁ :: a)) (old : ChainAt G S t (y₂ :: b))
     (tip : l = y₃ :: l.tail)
     (even : back'.toNat % 2 = 0) (cheap : 11 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 10 = 0#64 ∧
+    Leads G.p G.lib ⟨0x2dfeaa#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 10 = 0#64 ∧
       o.regs 11 = 0#64 ∧ o.regs 2 = H.sp + 248#64 ∧ o.regs 27 = G.thread ∧ ∃ q',
         HoldRun G V C S H (switchFrame H.sp J) n s x l W c depth (e - 11 * G.fee) q' o.mem := by
   obtain ⟨back, chain', down, up, old', place, size₂, size, size₃, one, two, three⟩ := slots

@@ -62,9 +62,9 @@ theorem leads_hashEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Coi
       CostState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 12) 24 depth new k p bs txs hs t n last →
       CostKept u p last →
       HashLoopRegs G u d xs.length xs.length (sum + t.hashSum (xs.drop j)) q →
-      Leads G.p G.lib ⟨0x2f47e4#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fa15c#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f45fa#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9f72#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) := by
   induction r with
   | zero =>

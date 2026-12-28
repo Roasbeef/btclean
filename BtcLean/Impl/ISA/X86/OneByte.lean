@@ -106,7 +106,7 @@ theorem testOne (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   rw [cursor, narrow pos (by omega), bump, narrow _ (by omega), ← bump]
   have updated := mapped_store (off := 28) (n := 4) (v := BitVec.ofNat 64 pos + 1)
     text (by decide) mapped
-  have addr : btcdAMD64NextBase + (111#64 + (7#64 + 0x83603a)) = btcdAMD64Barrier := by decide
+  have addr : btcdAMD64NextBase + (111#64 + (7#64 + 0x84821a)) = btcdAMD64Barrier := by decide
   have read : DisjointRead (r 0 + 28) 4 btcdAMD64Barrier 4 := flag.storeField 28 4 (by decide)
   x86_block updated
   rw [addr, read.read_store, readFour,

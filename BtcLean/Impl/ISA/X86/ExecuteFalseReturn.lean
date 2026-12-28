@@ -38,7 +38,7 @@ def RejectedAt (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
   t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 10 0xad607b 44 ∧ readLE t.mem (vm + 296) 8 = word d ∧
+  Spend.ErrorAt t.mem (t.regs 3) 10 0xae3d2e 44 ∧ readLE t.mem (vm + 296) 8 = word d ∧
   Preserved live old 296 m t.mem ∧ (t.regs 0 == 0) = verdict
 
 /-- The public method has returned the copied ErrEvalFalse value.
@@ -103,9 +103,9 @@ theorem FalseCopy.finish (copy : FalseCopy live m old fs vm bp ra g t)
 box the ignored DropN error and the returned ErrEvalFalse value. -/
 def ViaErrors (p : Permissions) (during finalLive : Word → Prop)
     (respond : State → Option State) (start stop : State) : Prop :=
-  ∃ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start t ∧
+  ∃ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start t ∧
     ViaConversion p finalLive respond (btcdAMD64CheckErrorConditionBase + 381)
-      10 0xad607b 44 t stop
+      10 0xae3d2e 44 t stop
 
 /-- The main item lies outside the shared stack. Both reached calls
 return copies and preserve the live bytes for the corresponding call.
@@ -116,7 +116,7 @@ def ZeroCalls (p : Permissions) (live during finalLive : Word → Prop)
   DisjointRead main 24 (child old) 440 ∧
   DropLive live during old vm main ∧ RejectLive live finalLive old vm ∧
   Runtime p respond during start ∧
-  ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start t →
+  ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start t →
     Observed live m old fs vm bp ra g 0 t → Runtime p respond finalLive t
 
 /-- With an engine returned for a single OP_0 and an empty unlocking

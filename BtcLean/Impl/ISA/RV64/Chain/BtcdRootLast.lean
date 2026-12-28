@@ -31,11 +31,11 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
     (st : RootState G S c d cap c.txs.length (forest (leaves c.witness c.txs)) more
       (idsCost G c.txs + e) m) (regs : RootRegisters G c r)
     (one : ∀ q, RootState G S c d cap c.txs.length [h] more (idsCost G c.txs + e) m → q 2 = c.sp →
-      q 27 = G.thread → q 10 = c.s → Leads G.p G.lib ⟨0x2eadec#64, q, m⟩ post)
+      q 27 = G.thread → q 10 = c.s → Leads G.p G.lib ⟨0x2ee95c#64, q, m⟩ post)
     (many : ∀ d' cap' n roots more' q heap, n % 2 = 0 → n ≤ 2 ^ 62 → Level n roots h →
       RootState G S c d' cap' n roots more' e heap → q 2 = c.sp → q 27 = G.thread → q 10 = c.s →
-      Leads G.p G.lib ⟨0x2eaf0c#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2eac54#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2eea7c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2ee7c4#64, r, m⟩ post := by
   have frame := fix.frame
   have args := fix.args
   have own := fix.store
@@ -92,7 +92,7 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
       (thread : q 27 = G.thread)
       (st : RootState G S c d' cap' (c.txs.length + 1) (carry c.txs.length
         (leaf c.witness n c.txs[n] :: rest) y) more' e heap) :
-      Leads G.p G.lib ⟨0x2eade6#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2ee956#64, q, heap⟩ post := by
     have code := st.code
     have self := st.self
     rw [← eq] at st

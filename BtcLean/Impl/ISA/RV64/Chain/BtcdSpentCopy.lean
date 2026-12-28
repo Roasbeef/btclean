@@ -86,7 +86,7 @@ theorem leads_spentCopy (code : Linked G.p BtcdCoinsRV64.image heap)
     (top : r 2 = x + 18446744073709551432#64) (thread : r 27 = G.thread) (at6 : r 6 = h)
     (at11 : r 11 = d + BitVec.ofNat 64 (40 * l.length))
     (at12 : r 12 = x + 18446744073709551536#64) :
-    Leads G.p G.lib ⟨0x2f2652#64, r, heap⟩ fun t => t.pc = 0x2f267c#64 ∧
+    Leads G.p G.lib ⟨0x2f7ec2#64, r, heap⟩ fun t => t.pc = 0x2f7eec#64 ∧
       SpentPushed G S A x v depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
   delta connectTxWrites connectTxHolds connectTxSlots at *
   have still := now.world.still

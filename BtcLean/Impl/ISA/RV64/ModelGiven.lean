@@ -144,7 +144,7 @@ theorem check_given (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
     barrier := ⟨given_seen (Low.held (by unfold Low; decide)), L.barrier.2.2⟩
     apart := fun j lt => by
       have at_ : (spot 0).toNat = 0x4000000 := by decide
-      have low : btcdRV64Barrier.toNat = 0xa9bd00 := by decide
+      have low : btcdRV64Barrier.toNat = 0xaabf20 := by decide
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     cache := .none signing.bare <| memory_word (k := 11) (by decide)

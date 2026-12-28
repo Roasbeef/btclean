@@ -42,7 +42,7 @@ theorem leads_addData (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleT
   xgo_run
   rw [ite_eq_right (count_ne_zero (by omega) some)]
   xgo_run
-  refine leads_shared 0x797796#64 (fun u heap => Midway G 80 r m u heap ∧ u 0 = r 0 ∧ u 3 = r 3 ∧
+  refine leads_shared 0x79a7b6#64 (fun u heap => Midway G 80 r m u heap ∧ u 0 = r 0 ∧ u 3 = r 3 ∧
     u 1 = BitVec.ofNat 64 n) (fun u g ⟨mid, at0, at3, at1⟩ => ?_) fun finish => ?_
   · have small : (BitVec.ofNat 64 n).toInt = n := by
       rw [BitVec.toInt_eq_toNat_of_lt] <;> simp only [BitVec.toNat_ofNat] <;> omega

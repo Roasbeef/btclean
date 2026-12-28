@@ -35,11 +35,11 @@ theorem leads_bestCheck (rt : Runtime G) (lib : IndexLibrary G V)
     (passes : BlockPasses C.pow C.params (C.after c.chain) B)
     (genesis : B.header.hash ≠ C.params.genesis.header.hash)
     (a₀ : q 10 = u 10) (a₁ : q 11 = u 11) (a₂ : q 12 = u 12) (a₃ : q 13 = p) (a₄ : q 14 = 0#64)
-    (link : q 1 = 0x2de962#64) (known : readLE m (bestFlag u) 8 = f)
+    (link : q 1 = 0x2e10aa#64) (known : readLE m (bestFlag u) 8 = f)
     (run : BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v s t l W c depth e q m)
     (cheap : C.cost (c.count + B.size) + V.total s.dirty.card + 3 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2f6538#64, q, m⟩ fun x => ∃ hs cs k, k ≤ c.count + B.size ∧
-      (C.accepts (C.after c.chain) B ∧ x.pc = 0x2dea22#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
+    Leads G.p G.lib ⟨0x2fc0d0#64, q, m⟩ fun x => ∃ hs cs k, k ≤ c.count + B.size ∧
+      (C.accepts (C.after c.chain) B ∧ x.pc = 0x2e116a#64 ∧ readLE x.mem (bestFlag u) 8 = f ∧
         BestRun G V C S ⟨u 2, rs, cost, m₀⟩ old u i v
           { s with marks := hs, dirty := ∅, coins := cs } t l (withFlag W (u 11) 2#64)
           { c with view := some (p, B :: c.chain), inputs := none, count := k } depth

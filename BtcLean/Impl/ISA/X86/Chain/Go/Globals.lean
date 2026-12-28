@@ -23,14 +23,14 @@ structure Globals (G : Program) (S : Given) : Prop where
   /-- The type `RuleError`. -/
   ruleError : Constant S btcdAMD64RuleErrorTypeBase btcdAMD64RuleErrorType
   /-- The table of small numbers. -/
-  numbers : Within S.I (0xaf5e00#64, 2048)
+  numbers : Within S.I (0xb04068#64, 2048)
   /-- It can be read. -/
-  numbersShown : Shown (reads G.p) 8 (0xaf5e00#64, 2048)
+  numbersShown : Shown (reads G.p) 8 (0xb04068#64, 2048)
   /-- The limits in the messages. -/
   limits : Within S.I (0xaf8000#64, 1024)
   /-- They can be read. -/
   limitsShown : Shown (reads G.p) 8 (0xaf8000#64, 1024)
   /-- The variable `zeroHash`. -/
-  zeroHash : Text G.base S 0xfd60e0#64 (List.replicate 32 0)
+  zeroHash : Text G.base S 0xfeb2e0#64 (List.replicate 32 0)
 
 end BtcLean.Impl.ISA.X86.Go

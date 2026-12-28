@@ -180,7 +180,7 @@ theorem runs_blockAccept (D : Ledger) (B : BtcLean.Block) (place : D.place = 0x0
   have accept := (accept_linked small').frozen code
   have best := (best_linked small').frozen code
   obtain ⟨rt, big, blocks, lib, coins, undo⟩ := coined_library (D := D) (b := 0x0f800000#64)
-  have libs : BestLibs (coined D) indexMaps (ledger D) 0x0f800000#64 0x345bf0#64 0x345d00#64 :=
+  have libs : BestLibs (coined D) indexMaps (ledger D) 0x0f800000#64 0x34beb0#64 0x34bfc0#64 :=
     ⟨rt, big, blocks, lib, coins, undo, coined_save, id, fun _ _ _ => trivial, limit⟩
   have given_ := join_given (V := indexMaps) (serve := coinServe D) rfl rfl small' more page low
     usable

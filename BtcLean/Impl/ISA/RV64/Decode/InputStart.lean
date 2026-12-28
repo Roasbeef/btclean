@@ -77,11 +77,11 @@ theorem leads_inputStart (site : TxSite G S pool r start ws old) {c : Nat}
     exact fail (by omega) _ _ s W (by simpa only [readPut] using got.2) (site.made own now)
   rw [ite_eq_left enough] at got
   obtain ⟨one, two⟩ := got
-  have type₁ : Within S.I (0x532940#64, 48) := tables.input.own
-  have type₂ : Within S.I (0x4c1240#64, 48) := tables.inputPointer.own
-  have size₁ : readLE S.start 0x532940#64 8 = 96#64 :=
+  have type₁ : Within S.I (0x543be0#64, 48) := tables.input.own
+  have type₂ : Within S.I (0x4d1a20#64, 48) := tables.inputPointer.own
+  have size₁ : readLE S.start 0x543be0#64 8 = 96#64 :=
     tables.input.read 0 8 96 (by decide)
-  have size₂ : readLE S.start 0x4c1240#64 8 = 8#64 :=
+  have size₂ : readLE S.start 0x4d1a20#64 8 = 8#64 :=
     tables.inputPointer.read 0 8 8 (by decide)
   go_run
   refine leads_hold hold now (by region) (by region) fun hold now same₁ => ?_
@@ -114,7 +114,7 @@ theorem leads_inputStart (site : TxSite G S pool r start ws old) {c : Nat}
   unfold txFrame txRanges at now
   replace hold := own.pool
   go_run
-  go_meet_keep hold 0x2ac20a [5 ↦ BitVec.ofNat 64 c, 6 ↦ r 10, 10 ↦ q₃ 10] with v heap
+  go_meet_keep hold 0x2ae5da [5 ↦ BitVec.ofNat 64 c, 6 ↦ r 10, 10 ↦ q₃ 10] with v heap
   replace own := own.keep hold bytes (by region)
   replace saved := same_next saved bytes
     fun _ mem => .tail _ (.tail _ mem)

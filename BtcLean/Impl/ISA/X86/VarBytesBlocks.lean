@@ -61,7 +61,7 @@ variable {p : Permissions} {H : GoHeap} {sp g b link : Word} {a : Input} {depth 
   {I : Word → Prop} {start : Memory} {s : State}
 
 /-- The instruction names the channel by its distance. -/
-theorem cell_at : here + 8747832#64 = btcdAMD64BinarySerializer := by decide
+theorem cell_at : here + 8822104#64 = btcdAMD64BinarySerializer := by decide
 
 /-- The instruction names the deferred function by its distance. -/
 theorem defer_at : here + 512#64 = btcdAMD64WriteVarBytesDeferBase := by decide
@@ -148,7 +148,7 @@ theorem miss (h : Kept p H layout sp g depth I start s.mem (saved a link) 0 s.me
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2554240#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
+    show here + 2593184#64 = btcdAMD64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine uses the new slice. -/
 theorem made (h : Kept p H layout sp g depth I start s.mem (saved a link) 0 s.mem)

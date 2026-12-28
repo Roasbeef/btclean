@@ -28,20 +28,20 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {m : Memory} {r : Nat → Word} {f : Flags} {fs : Word}
 
-private theorem last_pc : last.pc = 0x5992a2 := by decide +kernel
+private theorem last_pc : last.pc = 0x598c62 := by decide +kernel
 
 /-- The rounds of one block. -/
 theorem leads_pass (code : blockCode.Loaded (user p) m)
     (frame : Owned (reads p) (writes p) 1 (r 4, 112)) (chunk : Shown (reads p) 1 (r 3, 64))
     (gap : Apart (r 4, 112) (r 3, 64)) {s : Array UInt32} (size : s.size = 5)
     (words : ∀ k < 5, (r (word k)).truncate 32 = s[k]!.toBitVec) :
-    Leads p lib ⟨0x5992ea#64, r, f, m, fs⟩ fun w => w.pc = 0x5992a2#64 ∧ w.fsBase = fs ∧
+    Leads p lib ⟨0x598caa#64, r, f, m, fs⟩ fun w => w.pc = 0x598c62#64 ∧ w.fsBase = fs ∧
       Changes [(r 4, 112)] m w.mem ∧ Keeps keptRegs w.regs r ∧
       (∀ k < 4, (w.regs (nth 0 k [13, 15, 12, 11])).truncate 32 = s[k]!.toBitVec) ∧
       (readLE w.mem (r 4 + 64#64) 4).truncate 32 = s[4]!.toBitVec ∧
       ∀ k < 5, (ShortHash.sha1.rounds s (slice m (r 3) 64))[k]!.toBitVec =
         s[k]!.toBitVec + (w.regs (word k)).truncate 32 := by
-  have call : PassCall run p ⟨0x5992ea#64, r, f, m, fs⟩ :=
+  have call : PassCall run p ⟨0x598caa#64, r, f, m, fs⟩ :=
     ⟨rfl, code, frame, chunk, gap, fun _ mem => absurd mem List.not_mem_nil,
       fun _ _ _ at_ => by simp [run] at at_⟩
   have same (k : Nat) (lt : k < 5) : nth 0 k run.words = word k := by
@@ -58,12 +58,12 @@ theorem leads_pass (code : blockCode.Loaded (user p) m)
   · have := old 4 (by decide)
     change (readLE w.mem (w.regs 4 + 64#64) 4).truncate 32 = _ at this
     rwa [show w.regs 4 = r 4 from kept 4 (by decide)] at this
-  · have hs : Words setting.table (assignment run ⟨0x5992ea#64, r, f, m, fs⟩) s (names 1 5) := by
+  · have hs : Words setting.table (assignment run ⟨0x598caa#64, r, f, m, fs⟩) s (names 1 5) := by
       refine names_words run.opens (by decide) (by decide) (by decide) size fun j lt => ?_
       change ite _ _ _ = _
       rw [ite_eq_left (by change 1 + j ≤ 5; omega), Nat.add_sub_cancel_left, same j lt]
       exact words j lt
-    have hb : Words setting.table (assignment run ⟨0x5992ea#64, r, f, m, fs⟩)
+    have hb : Words setting.table (assignment run ⟨0x598caa#64, r, f, m, fs⟩)
         (block (ShortHash.sha1.words (slice m (r 3) 64)) 0) (names 6 16) := by
       refine names_words run.opens (by decide) (by decide) (by decide) (block_size _ _)
         fun j lt => ?_

@@ -88,7 +88,7 @@ theorem leads_indexAdd (rt : Runtime G) (lib : IndexLibrary G V)
     clear own own'
     simp only [List.cons_append, List.nil_append] at now pools
     go_run
-    go_meet_keep pools 0x2db1a4 [10, 12 ↦ r 11] with u heap
+    go_meet_keep pools 0x2dd62c [10, 12 ↦ r 11] with u heap
     obtain ⟨own, own'⟩ := pools.split
     replace marks := lib.marks_same marks fun s mem => bytes s (List.mem_append_right _ mem)
     replace nodes := fun heap' v (same : ∀ s ∈ rest, Same s heap heap') at_ =>

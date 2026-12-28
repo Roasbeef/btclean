@@ -30,7 +30,7 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (coins : CoinLibrary G V C H.b) (undo : UndoLibrary G V C H.b g) (types : SwitchTypes S)
     (types' : BtcdTypes S) (logs : LogTypes S)
     (type : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
-    (logger : InfoLogger G S 0xa77560#64 t₁ o₁ f₁)
+    (logger : InfoLogger G S 0xa87720#64 t₁ o₁ f₁)
     (jumps : Linked G.p BtcdJumpsRV64.image m) (views : Linked G.p BtcdViewRV64.image m)
     (starts : Linked G.p SwitchPart.image m) (parts : Linked G.p VerifyPart.image m)
     (code : Linked G.p C.code m) (locks : Linked G.p BtcdLockRV64.image m)
@@ -50,7 +50,7 @@ theorem leads_reorganize (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (size : s.dirty.card + ws.length ≤ N)
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
     (cheap : reorganizeCost G V C T N vs.length ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2dd7b8#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
+    Leads G.p G.lib ⟨0x2dfc90#64, q, m⟩ fun o => o.pc = q 1 ∧ (∀ r ∈ b, Same r m o.mem) ∧
       ((o.regs 10 = 0#64 ∧ o.regs 11 = 0#64 ∧ Passing C ys F ws.length ∧ ∃ x s' c',
         SwitchDone G V C S H ws f n s (raise W ws 2#64) c ys F depth T x s' c'
           (e - reorganizeCost G V C T N vs.length ws.length) o.regs o.mem) ∨

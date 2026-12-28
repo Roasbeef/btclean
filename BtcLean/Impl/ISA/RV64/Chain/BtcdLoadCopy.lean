@@ -38,16 +38,16 @@ theorem leads_loadCopy {i len : Nat} {e : CoinEntry} {post : State → Prop}
       q 2 = u 2 + 18446744073709551536#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 i → q 6 = y →
       readLE heap (u 2 + 18446744073709551576#64) 8 = BitVec.ofNat 64 i →
       readLE heap (u 2 + 18446744073709551608#64) 8 = d →
-      Leads G.p G.lib ⟨0x2f2f6a#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f2f10#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f87ca#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8770#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, other, far, coins,
     fresh, same⟩ := state
   obtain ⟨back, count, saved, saved', total, map⟩ := kept
   delta loadWrites loadHolds at *
   have still := now.world.still
   have skirts := now.skirts
-  have size : readLE S.start 0x531ec0#64 8 = 40#64 := gl.entry.read 0 8 40 (by decide)
-  have own_ : Within S.I (0x531ec0#64, 48) := gl.entry.own
+  have size : readLE S.start 0x543160#64 8 = 40#64 := gl.entry.read 0 8 40 (by decide)
+  have own_ : Within S.I (0x543160#64, 48) := gl.entry.own
   have rt := lib.rt
   have barrier := rt.flag
   go_run
@@ -64,7 +64,7 @@ theorem leads_loadCopy {i len : Nat} {e : CoinEntry} {post : State → Prop}
   have all := bytes
   clear bytes
   go_run
-  go_meet_keep pools 0x2f2f50 [5 ↦ a, 8, 10 ↦ y 10] with q' last
+  go_meet_keep pools 0x2f87b0 [5 ↦ a, 8, 10 ↦ y 10] with q' last
   replace all := same_all all bytes
   have before := entry
   replace entry := entry.same (bytes _ (List.mem_append_right _ mem))

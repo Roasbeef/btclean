@@ -15,10 +15,10 @@ open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64.Go (ChainAt Given)
 
 /-- The address of the methods of a node for the interface HeaderCtx. -/
-abbrev nodeTable : Word := 0xb04ee0#64
+abbrev nodeTable : Word := 0xb13200#64
 
 /-- The address of the methods of a BlockChain for the interface ChainCtx. -/
-abbrev chainTable : Word := 0xb06c30#64
+abbrev chainTable : Word := 0xb14f50#64
 
 /-- The interface value with the words `t` and `a` holds the last block of a
 chain. It is nil for the empty chain. -/

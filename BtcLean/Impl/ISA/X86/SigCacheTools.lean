@@ -35,10 +35,10 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The linked type of the map from signature hashes to entries. -/
-abbrev mapType : Word := 0xa00860
+abbrev mapType : Word := 0xa0d240
 
 /-- The linked type of an entry. -/
-abbrev entryType : Word := 0xa31e00
+abbrev entryType : Word := 0xa3eec0
 
 /-- The bytes from the stack pointer of Exists to the end of its arguments. -/
 abbrev seen : Nat := 232

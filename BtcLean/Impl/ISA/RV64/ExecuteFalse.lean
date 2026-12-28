@@ -28,7 +28,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word}
 
 /-- The error object in the local condition frame. -/
 def falseStores (m : Memory) (sp : Word) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 24) 10) (sp + 32) 0x5ae763) (sp + 40) 44
+  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 24) 10) (sp + 32) 0x5c03ef) (sp + 40) 44
 
 /-- The three error stores preserve every read outside the frame. -/
 theorem falseStores_framed (m : Memory) (sp : Word) :
@@ -40,7 +40,7 @@ theorem falseStores_framed (m : Memory) (sp : Word) :
 offset 24 contain ErrEvalFalse and its linked string header. -/
 theorem falseStores_fields (m : Memory) (sp : Word) :
     readLE (falseStores m sp) sp 8 = readLE m sp 8 ∧
-    Spend.ErrorAt (falseStores m sp) (sp + 24) 10 0x5ae763 44 := by
+    Spend.ErrorAt (falseStores m sp) (sp + 24) 10 0x5c03ef 44 := by
   constructor
   · have same : readLE (falseStores m sp) (sp + 0) 8 = readLE m (sp + 0) 8 := by
       simp (disch := decide) only [falseStores, DisjointRead.read_field]
@@ -79,7 +79,7 @@ theorem requestFalse
   rv_block first
   simp only [top, store64]
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
-  have second := first.afterStore 8 0x5ae763 (safe.storeField 32 8 (by decide))
+  have second := first.afterStore 8 0x5c03ef (safe.storeField 32 8 (by decide))
   rv_block second
   simp only [top, store64]
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩

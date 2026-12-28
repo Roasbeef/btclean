@@ -37,7 +37,7 @@ theorem leads_pushFront (rt : Runtime G)
     (fr : ReorgFrame G S u i v D L)
     (walk : ReorgWalk G S A u i v D L f new (e + G.fee) X L xs vs r m)
     (now_ : readLE m (u 2 + 18446744073709551576#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2dc794#64, r, m⟩ fun t => t.pc = 0x2dc770#64 ∧ ∃ x,
+    Leads G.p G.lib ⟨0x2dec0c#64, r, m⟩ fun t => t.pc = 0x2debe8#64 ∧ ∃ x,
       ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) t.regs t.mem ∧ t.regs 5 = a ∧
         (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem := by
   obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
@@ -47,8 +47,8 @@ theorem leads_pushFront (rt : Runtime G)
   have still := now.world.still
   delta reorgHolds reorgWrites at now pool
   have first := list.first
-  have size : readLE S.start 0x533cc0#64 8 = 40#64 := elem.read 0 8 40 (by decide)
-  have own : Within S.I (0x533cc0#64, 48) := elem.own
+  have size : readLE S.start 0x544f60#64 8 = 40#64 := elem.read 0 8 40 (by decide)
+  have own : Within S.I (0x544f60#64, 48) := elem.own
   have some : xs.headD L ≠ 0#64 := by
     cases xs with
     | nil => exact some₂
@@ -70,16 +70,16 @@ theorem leads_pushFront (rt : Runtime G)
   have all := bytes
   clear bytes
   go_run
-  go_meet_keep pool 0x2dc808 [5 ↦ a, 10] with q₁ heap
+  go_meet_keep pool 0x2dec80 [5 ↦ a, 10] with q₁ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2dc828 [5 ↦ a, 6 ↦ L, 10] with q₂ heap
+  go_meet_keep pool 0x2e9130 [5 ↦ a, 6 ↦ L, 10] with q₂ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2dc850 [5 ↦ a, 6 ↦ L, 8 ↦ xs.headD L, 10] with q₃ heap
+  go_meet_keep pool 0x2e9158 [5 ↦ a, 6 ↦ L, 8 ↦ xs.headD L, 10] with q₃ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2dc75e [5 ↦ a, 6 ↦ L, 7 ↦ xs.headD L, 10] with q₄ heap
+  go_meet_keep pool 0x2debd6 [5 ↦ a, 6 ↦ L, 7 ↦ xs.headD L, 10] with q₄ heap
   replace all := same_all all bytes
   obtain ⟨rest, slot, parts, off, apart, grown⟩ := list.front (x := y 10)
     (away_cons (by region) fun s mem => near s (List.mem_append_right _ mem))
@@ -130,12 +130,12 @@ theorem leads_attachStep (rt : Runtime G)
     (at_ : r 5 = a) (fork : r 10 = f) (some : a ≠ 0#64) (other : a ≠ f)
     (mem : (a + 112#64, 1) ∈ X) (seen : Shown G.p.readable 1 (a + 112#64, 1))
     (own : Within S.I (a, 8)) (shown : Shown G.p.readable 8 (a, 8)) :
-    Leads G.p G.lib ⟨0x2dc776#64, r, m⟩ fun t =>
+    Leads G.p G.lib ⟨0x2debee#64, r, m⟩ fun t =>
       (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
-        (readLE m (a + 112#64) 1 &&& 12#64 = 0#64 ∧ t.pc = 0x2dc776#64 ∧ t.regs 10 = f ∧
+        (readLE m (a + 112#64) 1 &&& 12#64 = 0#64 ∧ t.pc = 0x2debee#64 ∧ t.regs 10 = f ∧
             t.regs 5 = readLE S.start a 8 ∧
             (∃ x, ReorgWalk G S A u i v D L f new e X L (x :: xs) (a :: vs) t.regs t.mem) ∨
-          readLE m (a + 112#64) 1 &&& 12#64 ≠ 0#64 ∧ t.pc = 0x2dca0e#64 ∧ t.regs 11 = L ∧
+          readLE m (a + 112#64) 1 &&& 12#64 ≠ 0#64 ∧ t.pc = 0x2dee86#64 ∧ t.regs 11 = L ∧
             t.regs 5 = xs.headD 0#64 ∧
             ReorgWalk G S A u i v D L f new (e + G.fee) X L xs vs t.regs t.mem) := by
   obtain ⟨⟨now, top, thread, -, slots⟩, pool, list, far, owned, fresh⟩ := id walk
@@ -231,12 +231,12 @@ theorem leads_attach (rt : Runtime G)
       Shown G.p.readable 1 (back S a j + 112#64, 1)) (d : Nat) (sum : k + d = n)
     (walk : ReorgWalk G S A u i v D L f new (e + d * G.fee) X L xs (climb S a k) r m)
     (at_ : r 5 = back S a k) (fork : r 10 = f) (before : ∀ j < k, Clean m (back S a j)) :
-    Leads G.p G.lib ⟨0x2dc776#64, r, m⟩ fun t =>
+    Leads G.p G.lib ⟨0x2debee#64, r, m⟩ fun t =>
       (∀ s ∈ X, Same s m t.mem) ∧ Same (D, 48) m t.mem ∧
-        ((∀ j < n, Clean m (back S a j)) ∧ t.pc = 0x2dc8b8#64 ∧
+        ((∀ j < n, Clean m (back S a j)) ∧ t.pc = 0x2ded30#64 ∧
             (∃ ys, ReorgWalk G S A u i v D L f new e X L ys (climb S a n) t.regs t.mem) ∨
           ∃ j < n, ¬Clean m (back S a j) ∧ (∀ i < j, Clean m (back S a i)) ∧
-            t.pc = 0x2dca0e#64 ∧ t.regs 11 = L ∧ ∃ ys, t.regs 5 = ys.headD 0#64 ∧
+            t.pc = 0x2dee86#64 ∧ t.regs 11 = L ∧ ∃ ys, t.regs 5 = ys.headD 0#64 ∧
               ReorgWalk G S A u i v D L f new e X L ys (climb S a j) t.regs t.mem) := by
   induction d generalizing k xs r m with
   | zero =>

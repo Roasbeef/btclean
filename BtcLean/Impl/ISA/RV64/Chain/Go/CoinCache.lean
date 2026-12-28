@@ -46,8 +46,8 @@ structure CacheLibrary (G : Program) (C : CacheView) : Prop where
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32) →
     C.holds S m (r 10) cs U n → OutPointsAt G S (r 11) os →
     r 12 = BitVec.ofNat 64 os.length → os ≠ [] →
-    Leads G.p G.lib ⟨0x2efc10#64, r, m⟩
-      (Returned G ⟨0x2efc10#64, r, m⟩ ([(r 2 + 8#64, 32)] ++ cs)
+    Leads G.p G.lib ⟨0x2f4c78#64, r, m⟩
+      (Returned G ⟨0x2f4c78#64, r, m⟩ ([(r 2 + 8#64, 32)] ++ cs)
         (os.length * C.cost (n + os.length)) fun q heap =>
           q 11 = BitVec.ofNat 64 os.length ∧ q 13 = 0#64 ∧ ∃ cs' new,
             (∀ s ∈ cs', Fresh G m heap cs s) ∧ (∀ s ∈ new, Fresh G m heap [] s) ∧

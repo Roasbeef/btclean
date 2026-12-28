@@ -36,7 +36,7 @@ theorem leads_lastLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (push : isPushOnly (script.drop off))
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x2d151a#64, r, m⟩ (Returned G ⟨btcdRV64ScriptLastPushBase, u, start⟩
+    Leads G.p G.lib ⟨0x2d39b2#64, r, m⟩ (Returned G ⟨btcdRV64ScriptLastPushBase, u, start⟩
       [(u 2 + 8#64, 32)] (2 * G.fee) fun q _ => LastPush d script (script.drop off) last q) := by
   induction n generalizing r m off last with
   | zero => omega

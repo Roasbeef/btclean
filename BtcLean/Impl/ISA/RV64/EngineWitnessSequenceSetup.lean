@@ -46,11 +46,11 @@ theorem lookup {n : Nat} (size : n ≤ 10000) (op : UInt8) :
     readable fit, ?_⟩
   have bound := op.toBitVec.isLt
   have address : (record btcdRV64OpcodesBase op + 24).toNat =
-      0xa74aa0 + op.toBitVec.toNat * 32 + 24 := by
+      0xa84c60 + op.toBitVec.toNat * 32 + 24 := by
     rw [record, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_mul,
       BitVec.toNat_setWidth_of_le (by decide), show (32 : Word).toNat = 32 from rfl,
       show (24 : Word).toNat = 24 from rfl,
-      show btcdRV64OpcodesBase.toNat = 0xa74aa0 from rfl]
+      show btcdRV64OpcodesBase.toNat = 0xa84c60 from rfl]
     omega
   exact ⟨by rw [address]; omega, readable (by rw [address]; omega)⟩
 

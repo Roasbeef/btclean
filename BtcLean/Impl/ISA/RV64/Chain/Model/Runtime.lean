@@ -137,16 +137,16 @@ private theorem leads_boxWord (at_ : serve pc = boxWord n) (dvd : 8 % n = 0) (so
   · rw [readLE_toNat _ _ small]
     exact number_bytes bytes
 
-private theorem leads_move (at_ : serve 0x81cd8#64 = move) {S : Given} {r : Nat → Word}
+private theorem leads_move (at_ : serve 0x81fc0#64 = move) {S : Given} {r : Nat → Word}
     {m : Memory} {rs l : List (Word × Nat)} {depth : Nat} (size : r 12 = BitVec.ofNat 64 n)
     (ready : Ready (program serve) S r m ((r 10, n) :: rs) l depth 0) (small : n < 2 ^ 32) :
-    Leads (program serve).p (program serve).lib ⟨0x81cd8#64, r, m⟩
-      (Returned (program serve) ⟨0x81cd8#64, r, m⟩ ((r 10, n) :: rs) 0 fun _ heap =>
+    Leads (program serve).p (program serve).lib ⟨0x81fc0#64, r, m⟩
+      (Returned (program serve) ⟨0x81fc0#64, r, m⟩ ((r 10, n) :: rs) 0 fun _ heap =>
         ∀ i < n, heap (r 10 + BitVec.ofNat 64 i) = m (r 11 + BitVec.ofNat 64 i)) := by
   have eq : (r 12).toNat = n := by
     rw [size, BitVec.toNat_ofNat]
     omega
-  have grows : Grows (r 2) ((r 10, n) :: rs) 0 m (move ⟨0x81cd8#64, r, m⟩).mem := by
+  have grows : Grows (r 2) ((r 10, n) :: rs) 0 m (move ⟨0x81fc0#64, r, m⟩).mem := by
     refine .stores (serve := serve) (S := S) (w := [(r 10, n)]) (fun x off => ?_)
       (fun s mem => ?_) fun s mem => ?_
     · refine ite_eq_right ?_
@@ -164,14 +164,14 @@ private theorem leads_move (at_ : serve 0x81cd8#64 = move) {S : Given} {r : Nat 
   rw [ite_eq_left (by rw [BitVec.toNat_ofNat]; omega)]
 
 /-- The simple library meets the contracts of the runtime. -/
-theorem runtime (new : serve 0x29c90#64 = newObject) (one : serve 0x81b30#64 = barrier)
-    (two : serve 0x81b40#64 = barrier) (three : serve 0x81b50#64 = barrier)
-    (four : serve 0x81b60#64 = barrier) (five : serve 0x81b70#64 = barrier)
-    (moved : serve 0x2a2a8#64 = silent)
-    (slice : serve 0x7e078#64 = makeSlice) (conv : serve 0x26b98#64 = box)
-    (noptr : serve 0x26be8#64 = box) (conv32 : serve 0x26ca8#64 = boxWord 4)
-    (conv64 : serve 0x7a0a0#64 = boxWord 8) (copy : serve 0x81cd8#64 = move)
-    (text : serve 0xcc9c8#64 = print) :
+theorem runtime (new : serve 0x29f40#64 = newObject) (one : serve 0x81e18#64 = barrier)
+    (two : serve 0x81e28#64 = barrier) (three : serve 0x81e38#64 = barrier)
+    (four : serve 0x81e48#64 = barrier) (five : serve 0x81e58#64 = barrier)
+    (moved : serve 0x2a590#64 = silent)
+    (slice : serve 0x7e360#64 = makeSlice) (conv : serve 0x26e48#64 = box)
+    (noptr : serve 0x26e98#64 = box) (conv32 : serve 0x26f58#64 = boxWord 4)
+    (conv64 : serve 0x7a388#64 = boxWord 8) (copy : serve 0x81fc0#64 = move)
+    (text : serve 0xcccf0#64 = print) :
     Runtime (program serve) where
   flag := ⟨by decide, by decide, fun _ _ => trivial⟩
   newObject S r m n al ready type size small _ dvd := by

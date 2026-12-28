@@ -48,17 +48,17 @@ theorem width_access (op : UInt8) {off k : Nat} (fits : off + k ≤ 32) (even : 
     DataAccess access.readable (record btcdRV64OpcodesBase op + BitVec.ofNat 64 off) k := by
   have lt := op.toNat_lt
   have at_ : (record btcdRV64OpcodesBase op + BitVec.ofNat 64 off).toNat =
-      0xa74aa0 + op.toNat * 32 + off := by
+      0xa84c60 + op.toNat * 32 + off := by
     simp only [record, btcdRV64OpcodesBase, BitVec.toNat_add, BitVec.toNat_mul,
       BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, UInt8.toNat_toBitVec, BitVec.reduceToNat,
       BitVec.toNat_ofNat]
     omega
   refine ⟨?_, readable (by omega)⟩
   rw [at_]
-  have base : 0xa74aa0 % k = 0 := by
-    have : 0xa74aa0 = 32 * 342613 := by decide
+  have base : 0xa84c60 % k = 0 := by
+    have : 0xa84c60 = 32 * 342613 := by decide
     rw [this, Nat.mul_mod, small, Nat.zero_mul, Nat.zero_mod]
-  rw [Nat.add_mod, Nat.add_mod (0xa74aa0), base, Nat.mul_mod, small, even]
+  rw [Nat.add_mod, Nat.add_mod (0xa84c60), base, Nat.mul_mod, small, even]
   simp
 
 /-- The memory reads of the tokenizer. -/

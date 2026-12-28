@@ -3,9 +3,9 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-repo=${1:?Pass the path to a Roasbeef/btcd checkout containing 4024e569.}
+repo=${1:?Pass the path to a Roasbeef/btcd checkout containing 45552f56.}
 out=${2:-"$here/../../.lake/isa"}
-rev=4024e5693afc1284a35e3e4107b7e490ab2a666c
+rev=45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4
 mkdir -p "$out/core28"
 out=$(cd "$out" && pwd)
 
@@ -13,7 +13,7 @@ out=$(cd "$out" && pwd)
 src=$(mktemp -d "$out/src.XXXXXXXX")
 trap 'rm -rf "$src"' EXIT
 git -C "$repo" archive "$rev" | tar -xf - -C "$src"
-export GOENV=off GOFLAGS= GOEXPERIMENT= GOWORK=off GOTOOLCHAIN=go1.26.11
+export GOENV=off GOFLAGS= GOEXPERIMENT= GOWORK=off GOTOOLCHAIN=go1.26.12
 for arch in riscv64 amd64; do
     GOOS=linux GOARCH=$arch GOAMD64=v1 GORISCV64=rva20u64 CGO_ENABLED=0 \
         go -C "$src" build -mod=readonly -trimpath -buildvcs=false -o "$out/btcd-$arch" .

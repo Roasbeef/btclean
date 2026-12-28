@@ -143,7 +143,7 @@ theorem refuse (h : Kept p H layout sp g depth I start first [(56, 8, link)] 0 s
     (run : Runs here (sp + word 56) g s) (r3 : s.regs 3 = 0) :
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start first
-        [(40, 8, 46), (32, 8, here + 3389967#64), (24, 8, 28), (56, 8, link)] 0 m ∧
+        [(40, 8, 46), (32, 8, here + 3434191#64), (24, 8, 28), (56, 8, link)] 0 m ∧
       Enters btcdAMD64ConvTBase (here + 76) sp g m u ∧
       u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧ u.regs 3 = sp + word 24 := by
   have ex := code.1
@@ -156,13 +156,13 @@ theorem refuse (h : Kept p H layout sp g depth I start first [(56, 8, link)] 0 s
   go_step text run []
   go_put user code k text 24 8 (28) rfl
   go_step text run []
-  go_put user code k text 32 8 (here + 3389967#64) rfl
+  go_put user code k text 32 8 (here + 3434191#64) rfl
   go_step text run []
   go_put user code k text 40 8 (46) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2780000#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2821120#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The routine returns the error. -/
 theorem fail (h : Kept p H layout sp g depth I start first l cost s.mem) (known : (56, 8, link) ∈ l)

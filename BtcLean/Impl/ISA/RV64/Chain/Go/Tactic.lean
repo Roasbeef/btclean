@@ -517,8 +517,8 @@ syntax meetItem := num (" ↦ " term)?
 
 /-- The entries of the buffer of the write barrier. -/
 def barrierEntries : List (Nat × Name) :=
-  [(0x81b30, ``Runtime.barrier1), (0x81b40, ``Runtime.barrier2), (0x81b50, ``Runtime.barrier3),
-    (0x81b60, ``Runtime.barrier4), (0x81b70, ``Runtime.barrier5)]
+  [(0x81e18, ``Runtime.barrier1), (0x81e28, ``Runtime.barrier2), (0x81e38, ``Runtime.barrier3),
+    (0x81e48, ``Runtime.barrier4), (0x81e58, ``Runtime.barrier5)]
 
 /-- Prove that the listed registers have their values where the paths meet. -/
 macro (name := goValuesTactic) "go_values" : tactic => `(tactic|

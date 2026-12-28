@@ -37,7 +37,7 @@ def Paired (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.T
   ∃ s u t, Constructed m i sig pk s ∧
     Dispatched m sig pk signature key s u t w ∧
     PairedConversion ram DupImages (prior 5) respond (btcdRV64DropNBase + 82)
-      28 0x5b0457 46 (invoke s 0x5000) u ∧
+      28 0x5c2110 46 (invoke s 0x5000) u ∧
     Relation.ReflTransGen (PairedIn ram DupImages) u t ∧
     Relation.ReflTransGen (PairedIn ram DupImages) t w ∧
     Loaded ram DupImages w.mem

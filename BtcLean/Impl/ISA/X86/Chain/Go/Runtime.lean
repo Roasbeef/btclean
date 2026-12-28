@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The address of the flag that turns the write barrier on. -/
-abbrev barrierFlag : Word := 0xfd5ef0#64
+abbrev barrierFlag : Word := 0xfeb0f0#64
 
 /-- The registers that `gcWriteBarrier` keeps besides those of every call:
 all general registers except R11. -/
@@ -68,28 +68,28 @@ structure Runtime (G : Program) : Prop where
   newObject : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n al : Nat),
     Ready G S r m [(r 4 + 8#64, 8)] [] G.deep G.fee → Within S.I (r 0, 48) →
     readLE S.start (r 0) 8 = BitVec.ofNat 64 n → n ≤ 4096 → n % al = 0 → 8 % al = 0 →
-    Leads G.p G.lib ⟨0x421c20#64, r, f, m, fs⟩
-      (Returned G ⟨0x421c20#64, r, f, m, fs⟩ [(r 4 + 8#64, 8)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x421fa0#64, r, f, m, fs⟩
+      (Returned G ⟨0x421fa0#64, r, f, m, fs⟩ [(r 4 + 8#64, 8)] G.fee fun q heap =>
         Fresh G.base m heap [] (q 0, n) ∧ Owned (reads G.p) (writes G.p) al (q 0, n) ∧
           Zeros heap (q 0) n)
   /-- `gcWriteBarrier1` returns room for one pointer. -/
-  barrier1 : Barrier G 0x4901e0#64 8
+  barrier1 : Barrier G 0x4905a0#64 8
   /-- `gcWriteBarrier2` returns room for two pointers. -/
-  barrier2 : Barrier G 0x490200#64 16
+  barrier2 : Barrier G 0x4905c0#64 16
   /-- `gcWriteBarrier3` returns room for three pointers. -/
-  barrier3 : Barrier G 0x490220#64 24
+  barrier3 : Barrier G 0x4905e0#64 24
   /-- `gcWriteBarrier4` returns room for four pointers. -/
-  barrier4 : Barrier G 0x490240#64 32
+  barrier4 : Barrier G 0x490600#64 32
   /-- `gcWriteBarrier5` returns room for five pointers. -/
-  barrier5 : Barrier G 0x490260#64 40
+  barrier5 : Barrier G 0x490620#64 40
   /-- `wbMove` notes the pointers of the object at RBX and of the value at RCX,
   which will replace it. RAX has their type. -/
   barrierMove : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n : Nat),
     Ready G S r m [(r 4 + 8#64, 24)] [(r 3, n), (r 1, n)] G.deep 0 → Within S.I (r 0, 48) →
     readLE S.start (r 0) 8 = BitVec.ofNat 64 n → n ≤ 4096 → Shown (reads G.p) 8 (r 3, n) →
     Shown (reads G.p) 8 (r 1, n) →
-    Leads G.p G.lib ⟨0x4223c0#64, r, f, m, fs⟩
-      (Returned G ⟨0x4223c0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun _ _ => True)
+    Leads G.p G.lib ⟨0x422780#64, r, f, m, fs⟩
+      (Returned G ⟨0x422780#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun _ _ => True)
   /-- `makeslice` returns zeroed elements. RAX has their type, RBX the length
   and RCX the capacity. The cost of a large object grows with its size. -/
   makeSlice : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n len cap al :
@@ -98,38 +98,38 @@ structure Runtime (G : Program) : Prop where
     readLE S.start (r 0) 8 = BitVec.ofNat 64 n → r 3 = BitVec.ofNat 64 len →
     r 1 = BitVec.ofNat 64 cap → n < 2 ^ 32 → len ≤ cap → cap < 2 ^ 32 → n * cap ≤ 2 ^ 32 →
     n % al = 0 → 8 % al = 0 →
-    Leads G.p G.lib ⟨0x48adc0#64, r, f, m, fs⟩
-      (Returned G ⟨0x48adc0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] (G.fee + 2 * (n * cap))
+    Leads G.p G.lib ⟨0x48b180#64, r, f, m, fs⟩
+      (Returned G ⟨0x48b180#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] (G.fee + 2 * (n * cap))
         fun q heap =>
         Fresh G.base m heap [] (q 0, n * cap) ∧
           Owned (reads G.p) (writes G.p) al (q 0, n * cap) ∧ Zeros heap (q 0) (n * cap))
   /-- `convT` copies a value that has pointers. -/
-  convT : Box G 0x41de00#64
+  convT : Box G 0x41e180#64
   /-- `convTnoptr` copies a value without pointers. -/
-  convTnoptr : Box G 0x41de80#64
+  convTnoptr : Box G 0x41e200#64
   /-- `convT32` stores four bytes. -/
-  convT32 : BoxWord G 0x41df80#64 4
+  convT32 : BoxWord G 0x41e300#64 4
   /-- `convT64` stores eight bytes. -/
-  convT64 : BoxWord G 0x485e20#64 8
+  convT64 : BoxWord G 0x4861e0#64 8
   /-- `memmove` copies RCX bytes from RBX to RAX. -/
   memmove : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (n : Nat),
     Ready G S r m [(r 0, n)] [(r 3, n)] G.deep 0 → r 1 = BitVec.ofNat 64 n → n < 2 ^ 32 →
     Owned (reads G.p) (writes G.p) 1 (r 0, n) → Shown (reads G.p) 1 (r 3, n) →
-    Leads G.p G.lib ⟨0x490940#64, r, f, m, fs⟩
-      (Returned G ⟨0x490940#64, r, f, m, fs⟩ [(r 0, n)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x490d00#64, r, f, m, fs⟩
+      (Returned G ⟨0x490d00#64, r, f, m, fs⟩ [(r 0, n)] 0 fun _ heap =>
         Copy m heap (r 0) (r 3) n)
   /-- `fmt.Sprintf` returns a new string. The format is a string constant of the
   binary, and RCX points to `k` arguments. Nothing is said about the text. -/
   sprintf : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word) (l : List
     (Word × Nat)) (k : Nat),
     Ready G S r m [(r 4 + 8#64, 40)] ((r 1, 16 * k) :: l) G.deep G.fee →
-    0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb29c39 ∧ (r 3).toNat ≤ 4096 →
+    0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb385b9 ∧ (r 3).toNat ≤ 4096 →
     r 7 = BitVec.ofNat 64 k → r 6 = BitVec.ofNat 64 k → k ≤ 8 →
     Shown (reads G.p) 8 (r 1, 16 * k) →
     (∀ i < k, Printable G m l (readLE m (r 1 + BitVec.ofNat 64 (16 * i + 8)) 8)
       (readLE m (r 1 + BitVec.ofNat 64 (16 * i)) 8)) →
-    Leads G.p G.lib ⟨0x4f2660#64, r, f, m, fs⟩
-      (Returned G ⟨0x4f2660#64, r, f, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x4f2aa0#64, r, f, m, fs⟩
+      (Returned G ⟨0x4f2aa0#64, r, f, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun q heap =>
         (q 3).toNat ≤ 2 ^ 16 ∧ Fresh G.base m heap [] (q 0, (q 3).toNat) ∧
           Owned (reads G.p) (writes G.p) 1 (q 0, (q 3).toNat))
 

@@ -40,8 +40,8 @@ theorem leads_calcWork (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
       (Returned G ⟨btcdAMD64CalcWorkBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (8 * G.fee) fun q heap =>
         NewBig G m heap (q 0) (blockProof (bitsOf (r 0)))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa32580#64, 48) := types.bigInt.own
-  have size : readLE S.start 0xa32580#64 8 = 32#64 := types.bigInt.read 0 8 32 (by decide)
+  have own : Within S.I (0xa3f640#64, 48) := types.bigInt.own
+  have size : readLE S.start 0xa3f640#64 8 = 32#64 := types.bigInt.read 0 8 32 (by decide)
   obtain ⟨a1, d1, l1, c1, one⟩ := globals.one
   obtain ⟨a2, d2, l2, c2, most⟩ := globals.most
   xgo_start 72
@@ -77,7 +77,7 @@ theorem leads_calcWork (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
     have words₁ : Shown (reads G.p) 8 (d1, 8 * c1) := one.big.words
     have value₁ := one.big.value
     have ptr₁ := one.ptr
-    have var₁ : Shown (reads G.p) 8 (0xfb1118#64, 8) := one.shown
+    have var₁ : Shown (reads G.p) 8 (0xfc62d0#64, 8) := one.shown
     have own₁ := one.own
     have inner₁ := one.big.own
     have deep₁ := one.big.inner
@@ -85,7 +85,7 @@ theorem leads_calcWork (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
     have words₂ : Shown (reads G.p) 8 (d2, 8 * c2) := most.big.words
     have value₂ := most.big.value
     have ptr₂ := most.ptr
-    have var₂ : Shown (reads G.p) 8 (0xfb1120#64, 8) := most.shown
+    have var₂ : Shown (reads G.p) 8 (0xfc62d8#64, 8) := most.shown
     have own₂ := most.own
     have inner₂ := most.big.own
     have deep₂ := most.big.inner

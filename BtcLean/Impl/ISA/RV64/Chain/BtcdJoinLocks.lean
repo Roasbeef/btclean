@@ -81,9 +81,9 @@ theorem leads_joinLocks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
         n m₁ last → JoinKept u p last → JoinSetup u d txs.length p2sh segwit last →
       JoinRules u run der check last → JoinClock u txs.length (medianTimePast l) last →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread →
-      Leads G.p G.lib ⟨0x2f6b2a#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fc6c2#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f6a76#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc60e#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id chain
   have own_ := node_.own
@@ -175,7 +175,7 @@ theorem leads_joinLocks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
       have over (q : Nat → Word) (top : q 2 = u 2 + 18446744073709551368#64)
           (thread : q 27 = G.thread)
           (not : ¬LockMet l.length clock (t.lockOf (active 2#64 l) l tx)) :
-          Leads G.p G.lib ⟨0x2f6adc#64, q, last⟩
+          Leads G.p G.lib ⟨0x2fc674#64, q, last⟩
             (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) :=
         joinError_locks lib gl.coins (by omega) (by omega) frame away' link thread' state'.join
           kept' top thread fun q last error => bad q last

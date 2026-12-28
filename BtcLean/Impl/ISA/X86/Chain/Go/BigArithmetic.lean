@@ -34,8 +34,8 @@ structure BigArithmetic (G : Program) : Prop where
     Ready G S r m [(r 4 + 8#64, 8)] [(r 0, 32), (d, 8 * cap)] G.deep G.fee →
     Shown (reads G.p) 8 (r 0, 32) → Shown (reads G.p) 8 (d, 8 * cap) →
     Big m (r 0) d len cap x → cap ≤ 4096 →
-    Leads G.p G.lib ⟨0x54ecc0#64, r, f, m, fs⟩
-      (Returned G ⟨0x54ecc0#64, r, f, m, fs⟩ [(r 4 + 8#64, 8)] G.fee fun q _ =>
+    Leads G.p G.lib ⟨0x54df00#64, r, f, m, fs⟩
+      (Returned G ⟨0x54df00#64, r, f, m, fs⟩ [(r 4 + 8#64, 8)] G.fee fun q _ =>
         q 3 = BitVec.ofNat 64 ((Nat.size x.natAbs + 7) / 8))
   /-- `(*Int).Rsh` shifts an integer to the right by RCX bits. The integer is
   also the operand. -/
@@ -45,8 +45,8 @@ structure BigArithmetic (G : Program) : Prop where
     r 3 = r 0 → Owned (reads G.p) (writes G.p) 8 (r 0, 32) →
     Owned (reads G.p) (writes G.p) 8 (d, 8 * cap) → Big m (r 0) d len cap x → 0 ≤ x →
     cap ≤ 4096 →
-    Leads G.p G.lib ⟨0x550b40#64, r, f, m, fs⟩
-      (Returned G ⟨0x550b40#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d, 8 * cap)] G.fee
+    Leads G.p G.lib ⟨0x54fd80#64, r, f, m, fs⟩
+      (Returned G ⟨0x54fd80#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d, 8 * cap)] G.fee
         fun q heap => q 0 = r 0 ∧
           SetBig G m heap [(d, 8 * cap)] (r 0) cap (x / 2 ^ (r 1).toNat))
   /-- `(*Int).Add` sets an integer that is zero to a sum. -/
@@ -59,8 +59,8 @@ structure BigArithmetic (G : Program) : Prop where
     Big m (r 3) d len cap x → 0 ≤ x → cap ≤ 4096 →
     Shown (reads G.p) 8 (r 1, 32) → Shown (reads G.p) 8 (d', 8 * cap') →
     Big m (r 1) d' len' cap' y → 0 ≤ y → cap' ≤ 4096 →
-    Leads G.p G.lib ⟨0x54dde0#64, r, f, m, fs⟩
-      (Returned G ⟨0x54dde0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x54d020#64, r, f, m, fs⟩
+      (Returned G ⟨0x54d020#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32)] G.fee fun q heap =>
         q 0 = r 0 ∧ SetBig G m heap [] (r 0) (max len len' + 5) (x + y))
   /-- `(*Int).Add` adds a number to an integer and stores the sum in the same
   integer. -/
@@ -72,8 +72,8 @@ structure BigArithmetic (G : Program) : Prop where
     Owned (reads G.p) (writes G.p) 8 (d', 8 * cap') → Big m (r 0) d' len' cap' y → 0 ≤ y →
     cap' ≤ 4096 → Shown (reads G.p) 8 (r 3, 32) → Shown (reads G.p) 8 (d, 8 * cap) →
     Big m (r 3) d len cap x → 0 ≤ x → cap ≤ 4096 →
-    Leads G.p G.lib ⟨0x54dde0#64, r, f, m, fs⟩
-      (Returned G ⟨0x54dde0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d', 8 * cap')] G.fee
+    Leads G.p G.lib ⟨0x54d020#64, r, f, m, fs⟩
+      (Returned G ⟨0x54d020#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d', 8 * cap')] G.fee
         fun q heap => q 0 = r 0 ∧
           SetBig G m heap [(d', 8 * cap')] (r 0) (max cap' (max len len' + 5)) (x + y))
   /-- `(*Int).Div` sets an integer that is zero to a quotient. -/
@@ -86,8 +86,8 @@ structure BigArithmetic (G : Program) : Prop where
     Big m (r 3) d len cap x → 0 ≤ x → cap ≤ 4096 →
     Shown (reads G.p) 8 (r 1, 32) → Shown (reads G.p) 8 (d', 8 * cap') →
     Big m (r 1) d' len' cap' y → 0 < y → cap' ≤ 4096 →
-    Leads G.p G.lib ⟨0x54e460#64, r, f, m, fs⟩
-      (Returned G ⟨0x54e460#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x54d6a0#64, r, f, m, fs⟩
+      (Returned G ⟨0x54d6a0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32)] G.fee fun q heap =>
         q 0 = r 0 ∧ SetBig G m heap [] (r 0) (len + 5) (x / y))
   /-- `(*Int).Div` divides an integer and stores the result in the same
   integer. -/
@@ -99,8 +99,8 @@ structure BigArithmetic (G : Program) : Prop where
     Owned (reads G.p) (writes G.p) 8 (d, 8 * cap) → Big m (r 0) d len cap x → 0 ≤ x →
     cap ≤ 4096 → Shown (reads G.p) 8 (r 1, 32) → Shown (reads G.p) 8 (d', 8 * cap') →
     Big m (r 1) d' len' cap' y → 0 < y → cap' ≤ 4096 →
-    Leads G.p G.lib ⟨0x54e460#64, r, f, m, fs⟩
-      (Returned G ⟨0x54e460#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d, 8 * cap)] G.fee
+    Leads G.p G.lib ⟨0x54d6a0#64, r, f, m, fs⟩
+      (Returned G ⟨0x54d6a0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24), (r 0, 32), (d, 8 * cap)] G.fee
         fun q heap => q 0 = r 0 ∧
           SetBig G m heap [(d, 8 * cap)] (r 0) (max cap (len + 5)) (x / y))
   /-- `(*Int).mul` sets an integer that is zero to a product. RBX is zero, so
@@ -114,8 +114,8 @@ structure BigArithmetic (G : Program) : Prop where
     Big m (r 1) d len cap x → cap ≤ 2048 →
     Shown (reads G.p) 8 (r 7, 32) → Shown (reads G.p) 8 (d', 8 * cap') →
     Big m (r 7) d' len' cap' y → cap' ≤ 2048 →
-    Leads G.p G.lib ⟨0x54e1a0#64, r, f, m, fs⟩
-      (Returned G ⟨0x54e1a0#64, r, f, m, fs⟩ [(r 4 + 8#64, 32), (r 0, 32)] G.fee fun _ heap =>
+    Leads G.p G.lib ⟨0x54d3e0#64, r, f, m, fs⟩
+      (Returned G ⟨0x54d3e0#64, r, f, m, fs⟩ [(r 4 + 8#64, 32), (r 0, 32)] G.fee fun _ heap =>
         SetBig G m heap [] (r 0) (len + len' + 5) (x * y))
 
 end BtcLean.Impl.ISA.X86.Go

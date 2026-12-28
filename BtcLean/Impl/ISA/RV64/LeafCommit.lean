@@ -42,7 +42,7 @@ abbrev keyedFields (link : Word) (r : Nat → Word) (err data odd : Word) : Fiel
   (168, 8, data) :: (127, 1, odd) :: (160, 8, err) :: commitFields link r
 
 /-- The first word of an error that errors.New made. -/
-abbrev errorTag : Word := 0x5d5208
+abbrev errorTag : Word := 0x5e74a8
 
 /-- The state of the function in its frame. -/
 abbrev InCommit := ReadyIn 264 commitArea
@@ -233,7 +233,7 @@ theorem rangeSkip (code : Linked p I start (commit, btcdRV64VerifyTaprootLeafCom
   dsimp only at text ex
   obtain ⟨get, same⟩ := (error_tag tag h.locals.frame (.inl rfl)).1
   rv_window text ex
-  rw [show commit + 7893776#64 = btcdRV64ErrTweakRangeBase by decide, same]
+  rw [show commit + 7949960#64 = btcdRV64ErrTweakRangeBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_left (by simpa using fun eq => other eq.symm)]
   refine ⟨_, .refl, h.goto ⟨rfl, h.stack, h.thread⟩ rfl, rfl, fun k low high => ?_⟩
@@ -253,7 +253,7 @@ theorem infinitySkip (code : Linked p I start (commit, btcdRV64VerifyTaprootLeaf
   dsimp only at text ex
   obtain ⟨get, same⟩ := (error_tag tag h.locals.frame (.inr rfl)).1
   rv_window text ex
-  rw [show commit + 7893792#64 = btcdRV64ErrTweakInfinityBase by decide, same]
+  rw [show commit + 7949976#64 = btcdRV64ErrTweakInfinityBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_left (by simpa using fun eq => other eq.symm)]
   refine ⟨_, .refl, h.goto ⟨rfl, h.stack, h.thread⟩ rfl, rfl, fun k low high => ?_⟩
@@ -273,11 +273,11 @@ theorem rangeCall (code : Linked p I start (commit, btcdRV64VerifyTaprootLeafCom
   dsimp only at text ex
   obtain ⟨⟨get, same⟩, next⟩ := error_tag tag h.locals.frame (.inl rfl)
   rv_window text ex
-  rw [show commit + 7893776#64 = btcdRV64ErrTweakRangeBase by decide, same]
+  rw [show commit + 7949960#64 = btcdRV64ErrTweakRangeBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_right (by simpa using one.symm)]
   rv_window text ex
-  rw [show commit + 7893784#64 = btcdRV64ErrTweakRangeBase + 8 by decide]
+  rw [show commit + 7949968#64 = btcdRV64ErrTweakRangeBase + 8 by decide]
   exact ⟨next, _, .refl, h.goto ⟨by dsimp only; decide, h.stack, h.thread⟩ rfl,
     by change _ + _ = _; decide, one⟩
 
@@ -295,11 +295,11 @@ theorem infinityCall (code : Linked p I start (commit, btcdRV64VerifyTaprootLeaf
   dsimp only at text ex
   obtain ⟨⟨get, same⟩, next⟩ := error_tag tag h.locals.frame (.inr rfl)
   rv_window text ex
-  rw [show commit + 7893792#64 = btcdRV64ErrTweakInfinityBase by decide, same]
+  rw [show commit + 7949976#64 = btcdRV64ErrTweakInfinityBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_right (by simpa using one.symm)]
   rv_window text ex
-  rw [show commit + 7893800#64 = btcdRV64ErrTweakInfinityBase + 8 by decide]
+  rw [show commit + 7949984#64 = btcdRV64ErrTweakInfinityBase + 8 by decide]
   exact ⟨next, _, .refl, h.goto ⟨by dsimp only; decide, h.stack, h.thread⟩ rfl,
     by change _ + _ = _; decide, one⟩
 

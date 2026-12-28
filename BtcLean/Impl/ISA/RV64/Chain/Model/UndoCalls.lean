@@ -18,7 +18,7 @@ open Go Wide
 /-- `View` of the database. The closure that loads a block gets the address of the node, and it
 returns this address plus one. All other closures do nothing. -/
 def viewCoins (s : State) : State :=
-  if readLE s.mem (s.regs 11) 8 = 0x2de738#64 then nothing s
+  if readLE s.mem (s.regs 11) 8 = 0x2e0cd0#64 then nothing s
   else ⟨s.regs 1, fun k => if k = 10 then 0#64 else s.regs k,
     storeLE 8 s.mem (readLE s.mem (s.regs 11 + 8#64) 8) (readLE s.mem (s.regs 11 + 16#64) 8 + 1#64)⟩
 
@@ -39,13 +39,13 @@ variable {serve : Word → State → State} {D : Ledger} {S : Given} {b f : Word
   {m : Memory} {cs : List (Word × Nat)} {c : CoinState} {n : Nat} {a : Word}
 
 /-- The simple functions meet all contracts for loading and removing a block. -/
-theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b7490#64 = hashCoins D)
-    (fetch : serve 0x2f3460#64 = nothing) (undo : serve 0x2f29f8#64 = nothing)
-    (redo : serve 0x2f26f0#64 = nothing) (remove : serve 0x2dd0d0#64 = removeCoins) :
+theorem undoLibrary (view : serve f = viewCoins) (hash : serve 0x2b9910#64 = hashCoins D)
+    (fetch : serve 0x2f8c90#64 = nothing) (undo : serve 0x2f8268#64 = nothing)
+    (redo : serve 0x2f7f60#64 = nothing) (remove : serve 0x2df5a0#64 = removeCoins) :
     UndoLibrary (program serve) indexMaps (ledger D) b f where
   load S r m x n cs c B a ready able own own' site object shown closure one two node held known
       code := by
-    have other : readLE m (r 11) 8 ≠ 0x2de738#64 := by
+    have other : readLE m (r 11) 8 ≠ 0x2e0cd0#64 := by
       rcases closure with eq | eq <;> rw [eq] <;> decide
     have writes : Changes [(x, 8)] m (storeLE 8 m x (n + 1#64)) :=
       changes_store .refl (fun _ => id) (.head _) _

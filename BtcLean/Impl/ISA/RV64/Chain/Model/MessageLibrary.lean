@@ -59,8 +59,8 @@ theorem message_eq (h : Message G S m l c bytes) (still : Still S.I S.start m) :
 variable {serve : Word → State → State}
 
 /-- The simple library meets the contracts that the merkle root needs. -/
-theorem messageLibrary (one : serve 0x299510#64 = doubleHash)
-    (two : serve 0x2993a8#64 = sliceHash) (three : serve 0x7e128#64 = grow) :
+theorem messageLibrary (one : serve 0x29b8e0#64 = doubleHash)
+    (two : serve 0x29b778#64 = sliceHash) (three : serve 0x7e410#64 = grow) :
     MessageLibrary (program serve) where
   doubleHash S r m l bytes ready message :=
     leads_putHash one ready (by decide) (message_eq message ready.world.still)
@@ -79,7 +79,7 @@ theorem messageLibrary (one : serve 0x299510#64 = doubleHash)
       have : 0x10000 + 4 * (n * (old + num)) ≤ heap.room m := ready.room
       omega
     have grows : Grows (r 2) [(r 2 + 8#64, 40)] (0x10000 + 4 * (n * (old + num))) m
-        (grow ⟨0x7e128#64, r, m⟩).mem := by
+        (grow ⟨0x7e410#64, r, m⟩).mem := by
       simp only [grow, eq, more]
       exact (take_grows room).le (by omega)
     refine leads_serve three grows.frozen (grows.returned rfl rfl

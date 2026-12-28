@@ -120,7 +120,7 @@ theorem zeroNopDropped (ret : Returned p live respond old vm pair main alt r m s
     (drop : DropImages p live old m)
     (regions : DropLive live protect old vm main) (item : Clear old main 24)
     (size : r 11 = 2) (ra : Word) (runtime : Runtime p respond protect (invoke s ra)) :
-    ∃ t, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ t, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s ra) t ∧
       t.pc = btcdRV64EngineStepBase + 292 ∧ t.regs 2 = base old ∧ t.regs 27 = r 27 ∧
       StepData live m old vm main ra t.mem := by

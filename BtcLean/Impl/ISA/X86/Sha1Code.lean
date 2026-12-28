@@ -39,7 +39,7 @@ theorem sha1_copy (code : Linked p I start (btcdAMD64OpSha1Base, btcdAMD64OpSha1
 /-- OP_SHA1 pushes the array. -/
 theorem sha1_push (code : Linked p I start (btcdAMD64OpSha1Base, btcdAMD64OpSha1))
     (user : Canonical p) : PushStep p H I start btcdAMD64OpSha1Base 144 20 189 := by
-  x86_digest_push 144 136 184 btcdAMD64OpSha1Base 8667856
+  x86_digest_push 144 136 184 btcdAMD64OpSha1Base 8742064
 
 /-- OP_SHA1 has the shape of a hash opcode. -/
 theorem sha1_code (code : Linked p I start (btcdAMD64OpSha1Base, btcdAMD64OpSha1))

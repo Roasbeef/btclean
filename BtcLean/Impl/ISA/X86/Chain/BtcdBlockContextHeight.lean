@@ -35,7 +35,7 @@ private theorem version_same (h : BlockHeader) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- The version of the block is high enough. The function goes on at `0x7c43ba` if the
+/-- The version of the block is high enough. The function goes on at `0x7cb91a` if the
 coinbase starts with the height or if it need not. -/
 theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S)
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.u 3) b)
@@ -52,8 +52,8 @@ theorem leads_contextHeight {post : State → Prop} (libs : BlockContextLibs G S
         (fun q _ => q 0 = ruleErrorTable) s → post s)
     (good : (v.bip34Height ≤ height → coinbaseHeightPrefix height <+: b.firstScriptSig) →
       ∀ q g heap, BlockContextState G S c more e q heap → q 0 = c.u 0 →
-      Leads G.p G.lib ⟨0x7c43ba#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c4358#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7cb91a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7cb8b8#64, r, g, m, fs⟩ post := by
   have cheap := st.cheaper (e' := e) (by omega)
   context_open room st
   have shown₁ : Shown (reads G.p) 8 _ := box.msg.header.shown

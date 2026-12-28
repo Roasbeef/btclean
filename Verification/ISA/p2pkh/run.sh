@@ -12,7 +12,7 @@ root=$(cd "$here/../../.." && pwd)
 mkdir "$3"
 out=$(cd "$3" && pwd)
 mkdir "$out/btcd" "$out/core"
-git -C "$1" archive 4024e5693afc1284a35e3e4107b7e490ab2a666c | tar -x -C "$out/btcd"
+git -C "$1" archive 45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4 | tar -x -C "$out/btcd"
 git -C "$2" archive 110183746150428e6385880c79f8c5733b1361ba | tar -x -C "$out/core"
 
 cd "$root"
@@ -22,7 +22,7 @@ lake build BtcLean.Impl.ISA.Spend.ConsensusFlags BtcLean.Impl.ISA.Spend.LegacyHa
 lake env lean --run "$here/P2PKH.lean" >"$out/full.tsv"
 
 cd "$out"
-export GOWORK=off GOTOOLCHAIN=go1.26.11 GOENV=off GOFLAGS= GOEXPERIMENT= CGO_ENABLED=0
+export GOWORK=off GOTOOLCHAIN=go1.26.12 GOENV=off GOFLAGS= GOEXPERIMENT= CGO_ENABLED=0
 go -C btcd build -mod=readonly -trimpath -buildvcs=false -o "$out/native-btcd" "$here/btcd.go"
 ./native-btcd <full.tsv >go.tsv
 

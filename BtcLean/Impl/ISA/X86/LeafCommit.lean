@@ -45,7 +45,7 @@ abbrev readyFields (link : Word) (r w : Nat → Word) (err data odd : Word) : Fi
   quad 87 w ++ keyedFields link r err data odd
 
 /-- The first word of an error that errors.New made. -/
-abbrev errorTag : Word := 0xafc4a0
+abbrev errorTag : Word := 0xb0a780
 
 /-- The state of the function in its frame. -/
 abbrev InCommit := ReadyIn 264 commitArea
@@ -240,7 +240,7 @@ theorem rangeSkip (user : Canonical p)
   obtain ⟨get, same⟩ := (error_tag user tag h.locals.frame (.inl rfl)).1
   dsimp only at get same
   x86_block text
-  rw [show commit + (192#64 + (7#64 + 8363785)) = btcdAMD64ErrTweakRangeBase by decide, same]
+  rw [show commit + (192#64 + (7#64 + 8437481)) = btcdAMD64ErrTweakRangeBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_left (by simpa using fun eq => other eq.symm)]
   exact ⟨by dsimp only; decide, _, .refl,
@@ -263,7 +263,7 @@ theorem infinitySkip (user : Canonical p)
   obtain ⟨get, same⟩ := (error_tag user tag h.locals.frame (.inr rfl)).1
   dsimp only at get same
   x86_block text
-  rw [show commit + (261#64 + (7#64 + 8363732)) = btcdAMD64ErrTweakInfinityBase by decide, same]
+  rw [show commit + (261#64 + (7#64 + 8437428)) = btcdAMD64ErrTweakInfinityBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_left (by simpa using fun eq => other eq.symm)]
   exact ⟨by dsimp only; decide, _, .refl,
@@ -287,12 +287,12 @@ theorem rangeCall (user : Canonical p)
   obtain ⟨⟨get, same⟩, next⟩ := error_tag user tag h.locals.frame (.inl rfl)
   dsimp only at get same next
   x86_block text
-  rw [show commit + (192#64 + (7#64 + 8363785)) = btcdAMD64ErrTweakRangeBase by decide, same]
+  rw [show commit + (192#64 + (7#64 + 8437481)) = btcdAMD64ErrTweakRangeBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_right (by simpa using one.symm)]
   x86_block text
   simp only [run.stack]
-  rw [show commit + (201#64 + (7#64 + 8363784)) = btcdAMD64ErrTweakRangeBase + 8 by decide]
+  rw [show commit + (201#64 + (7#64 + 8437480)) = btcdAMD64ErrTweakRangeBase + 8 by decide]
   exact ⟨next, below user h.locals.frame deep, by dsimp only; decide, _, .refl,
     .asked h.locals deep (enters% run) (by decide), one⟩
 
@@ -314,12 +314,12 @@ theorem infinityCall (user : Canonical p)
   obtain ⟨⟨get, same⟩, next⟩ := error_tag user tag h.locals.frame (.inr rfl)
   dsimp only at get same next
   x86_block text
-  rw [show commit + (261#64 + (7#64 + 8363732)) = btcdAMD64ErrTweakInfinityBase by decide, same]
+  rw [show commit + (261#64 + (7#64 + 8437428)) = btcdAMD64ErrTweakInfinityBase by decide, same]
   refine ⟨get, ?_⟩
   rw [ite_eq_right (by simpa using one.symm)]
   x86_block text
   simp only [run.stack]
-  rw [show commit + (270#64 + (7#64 + 8363731)) = btcdAMD64ErrTweakInfinityBase + 8 by decide]
+  rw [show commit + (270#64 + (7#64 + 8437427)) = btcdAMD64ErrTweakInfinityBase + 8 by decide]
   exact ⟨next, below user h.locals.frame deep, by dsimp only; decide, _, .refl,
     .asked h.locals deep (enters% run) (by decide), one⟩
 

@@ -96,7 +96,7 @@ theorem FirstPush.observed
     (runtime : Runtime p respond protect (invoke s ra))
     (bound : bytes.length ≤ 10000) (pos : 0 < token.data.length)
     (limit : token.data.length ≤ 520) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 (invoke s ra) v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 (invoke s ra) v ∧
       Observed live m old fs vm (r 5) ra (r 14)
         (if Script.castToBool token.data then 1 else 0) v := by
   obtain ⟨_, start, entry, path, _, w, run, _, last, done, saved, _, kept⟩ := first

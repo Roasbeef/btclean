@@ -76,7 +76,7 @@ theorem Request.finish {call : State}
   rw [← arg] at fields
   have value := copy.fields fields
   have path : Execute.ViaConversion p protect respond (btcdAMD64BuildWitnessProgramBase + 565)
-      63 0xad21c8 40 s back :=
+      63 0xadfdd2 40 s back :=
     ⟨call, back, run, pc, mapped, env.convert, dest, slot, ty, read, fields,
       reply, abi, copy, .refl⟩
   obtain ⟨addr, stack, _, g, tls, low, high, keep⟩ := abi

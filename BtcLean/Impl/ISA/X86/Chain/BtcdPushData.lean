@@ -52,7 +52,7 @@ private theorem leads_pushCopy {cost k : Nat} (rt : Runtime G)
     (at8 : q 8 = 1#64) (at10 : q 10 = e) (at9 : q 9 = BitVec.ofNat 64 (n + 1))
     (at3 : q 3 = r 3) (at1 : q 1 = BitVec.ofNat 64 n)
     (self : readLE heap (r 4 + 8#64) 8 = r 0) :
-    Leads G.p G.lib ⟨0x7976a0#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x79a6c0#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64PushDataBase, r, f, m, fs⟩
         [(r 4 + 8#64, 24), (r 0, 40), (d, 5)] cost fun q heap => q 0 = r 0 ∧
           ∃ d', Built G.base m heap (r 0) (d, 5) d' (n + 1) (UInt8.ofNat n :: bytes)) := by
@@ -69,7 +69,7 @@ private theorem leads_pushCopy {cost k : Nat} (rt : Runtime G)
     Symbolic.Bytes.append (xs := [_]) one two
   clear one two copy
   xgo_run
-  xgo_meet 0x7976f3 [0 ↦ r 0, 2 ↦ e] with q heap
+  xgo_meet 0x79a713 [0 ↦ r 0, 2 ↦ e] with q heap
   xgo_run
   xgo_return
   refine ⟨by xtx_fact, e, fresh.later ((now.stores (by region)).held _ (.head _)) (by region),
@@ -96,14 +96,14 @@ private theorem leads_pushTail (rt : Runtime G) (msg : MessageLibrary G) (types 
     (at_ : BuilderAt heap (r 0) d 0 5) (mid : Midway G 104 r m q heap) (at0 : q 0 = r 0)
     (at3 : q 3 = r 3) (at1 : q 1 = BitVec.ofNat 64 n)
     (self : readLE heap (r 4 + 8#64) 8 = r 0) :
-    Leads G.p G.lib ⟨0x79732e#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x79a34e#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64PushDataBase, r, f, m, fs⟩
         [(r 4 + 8#64, 24), (r 0, 40), (d, 5)] (G.fee + 24) fun q heap => q 0 = r 0 ∧
           ∃ d', Built G.base m heap (r 0) (d, 5) d' (n + 1) (UInt8.ofNat n :: bytes)) := by
   have flag := rt.flag
   obtain ⟨data, len, cap, fine⟩ := at_
-  have own : Within S.I (0x9c8d00#64, 48) := types.byte.own
-  have wide : readLE S.start 0x9c8d00#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
+  have own : Within S.I (0x9d54c0#64, 48) := types.byte.own
+  have wide : readLE S.start 0x9d54c0#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
   xgo_resume 104
   xgo_run
   rw [ite_eq_right (by rw [BitVec.toInt_eq_toNat_of_lt] <;> simp only [BitVec.toNat_ofNat] <;>
@@ -180,7 +180,7 @@ theorem leads_pushData (rt : Runtime G) (msg : MessageLibrary G) (types : Merkle
     rw [← BitVec.toNat_inj]
     simp only [BitVec.toNat_ofNat]
     omega
-  refine leads_shared 0x79732e#64 (fun u heap => Midway G 104 r m u heap ∧ u 0 = r 0 ∧ u 3 = r 3 ∧
+  refine leads_shared 0x79a34e#64 (fun u heap => Midway G 104 r m u heap ∧ u 0 = r 0 ∧ u 3 = r 3 ∧
     u 1 = BitVec.ofNat 64 n) (fun u g ⟨mid, at0, at3, at1⟩ => ?_) fun finish => ?_
   · exact leads_pushTail rt msg types code length some few ready (by go_state) args cells array
       shown (Symbolic.Bytes.same value length (by region))

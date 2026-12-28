@@ -69,8 +69,8 @@ theorem leads_needPlaces {post : State → Prop}
         (placeAll (txs.zipIdx.drop i) g) txs.length heap →
       NeedKept u v b a height txs.length cap p heap →
       q 2 = u 2 + 18446744073709551008#64 → q 27 = G.thread → q 11 = BitVec.ofNat 64 txs.length →
-      Leads G.p G.lib ⟨0x2f3256#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f3252#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f8ab6#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2f8ab2#64, q, heap⟩ post := by
   induction j with
   | zero =>
     intro i q heap hs ms new g eq state kept top thread at5 at6 at10 at11 at12 done

@@ -30,7 +30,7 @@ theorem cloneRows (mapped : Mapped btcdRV64ShallowCopyTxBase btcdRV64ShallowCopy
     CheckedArrives p ⟨btcdRV64ShallowCopyTxBase + 182, r, m⟩ (fun t =>
       t.pc = btcdRV64MakeSliceTrampolineBase ∧
       t.regs 1 = btcdRV64ShallowCopyTxBase + 202 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-      t.regs 10 = 0x532940 ∧ t.regs 11 = readLE m (r 5 + 16) 8 ∧
+      t.regs 10 = 0x543be0 ∧ t.regs 11 = readLE m (r 5 + 16) 8 ∧
       t.regs 12 = readLE m (r 5 + 16) 8 ∧
       t.mem = storeLE 8 m (sp + 40) (readLE m (r 5 + 16) 8)) := by
   rv_block mapped

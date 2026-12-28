@@ -46,7 +46,7 @@ theorem leads_findCoin {A : Activation} {sp : Word} {depth k : Nat}
         (∃ a, readLE heap (q 0) 8 = a ∧
           FoundCoin G.base S V heap (r 3) bs txs hs t n o a) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x410b20#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x410e80#64, r, g, m', fs⟩ post := by
   replace coins := coins.same lib fun s mem => pool.same inner stores s (List.mem_append_left _ mem)
   have whole := coins
   obtain ⟨_, vs, rfl, ⟨ms, es, f, rfl, table⟩, ids, beside⟩ := coins

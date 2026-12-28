@@ -31,8 +31,8 @@ theorem leads_findAncestor {post : State → Prop} (code : Linked G.p BtcdHeader
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G.base S (r 1) l) (lt : t < l.length)
     (goal : r 3 = BitVec.ofNat 64 t) (forward : Forward r)
     (next : ∀ q g, q 1 = back S (r 1) (l.length - 1 - t) → Keeps [0, 4, 5, 14, 46, 47] q r →
-      Forward q → Leads G.p G.lib ⟨0x7a2690#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7a26b5#64, r, f, m, fs⟩ post := by
+      Forward q → Leads G.p G.lib ⟨0x7a56b0#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7a56d5#64, r, f, m, fs⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r f with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -147,7 +147,7 @@ theorem leads_buildAncestor (rt : Runtime G) (code : Linked G.p BtcdHeaderAMD64.
   have q46 : q 46 = 0#64 := by rw [kept 46 (by simp)]; simp only [↓readPut, *]
   have q47 : q 47 = 0#64 := by rw [kept 47 (by simp)]; simp only [↓readPut, *]
   xgo_run
-  xgo_meet 0x7a26ac [0, 1] with v heap
+  xgo_meet 0x7a56cc [0, 1] with v heap
   xgo_run
   xgo_return
   exact read_eight ..

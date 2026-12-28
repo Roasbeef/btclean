@@ -175,7 +175,7 @@ theorem enter (h : Kept p H sp g depth I start first [(128, 8, link)] cost s.mem
     simp only [args, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> field_mem),
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩,
-      congrArg (storeLE _ _ _) (by decide)⟩, (by decide : here + (128 + (7 + 2562489)) = _)⟩
+      congrArg (storeLE _ _ _) (by decide)⟩, (by decide : here + (128 + (7 + 2602489)) = _)⟩
 
 /-- The closure of the serializer in the frame. -/
 def closure (v : Args) : Fields :=

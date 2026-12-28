@@ -130,7 +130,7 @@ private theorem table_row {t : Table} {A : Assignment} {k : Nat} {x : Word} {l :
 /-- The state before the rounds fits its description. -/
 private theorem start_holds (ready : Ready p m r b) :
     blockStart.Holds setting.table (assignment fs r m b) blockShapes
-      ⟨0x774c65#64, r, f, m, fs⟩ := by
+      ⟨0x777c65#64, r, f, m, fs⟩ := by
   refine ⟨rfl, fun i => ?_, trivial, fun i s at_ j inside => ?_, rfl⟩
   · change (nth Cells.unknown i ((List.range 49).map startReg)).Holds _ _ _
     by_cases lt : i < 49
@@ -230,12 +230,12 @@ private theorem new_words (ready : Ready p m r b) : Words setting.table (assignm
 
 /-- The rounds of one block. -/
 theorem leads_pass (ready : Ready p m r b) :
-    Wide.Leads p lib ⟨0x774c65#64, r, f, m, fs⟩ fun w => w.pc = 0x774bd9#64 ∧ w.fsBase = fs ∧
+    Wide.Leads p lib ⟨0x777c65#64, r, f, m, fs⟩ fun w => w.pc = 0x777bd9#64 ∧ w.fsBase = fs ∧
       Changes (passWrites r) m w.mem ∧ Keeps keptRegs w.regs r ∧
       chaining w.mem (r 0) = ShortHash.ripemd160.compress (chaining m (r 0)) b := by
   have fits : setting.Fits (assignment fs r m b) (p.limit (Within (passWrites r))) m :=
     ⟨table_ready, layout ready, ready.data.code.mapped, ready.data.code.executable⟩
-  refine (last.leads _ _ lib ⟨0x774c65#64, r, f, m, fs⟩ fits
+  refine (last.leads _ _ lib ⟨0x777c65#64, r, f, m, fs⟩ fits
     (start_holds ready)).unlimited.mono fun w ⟨held, kept⟩ => ?_
   refine ⟨held.pc.trans (by rw [last_pc]), held.segment, Wide.changes_of_frozen kept,
     fun j mem => ?_, ?_⟩

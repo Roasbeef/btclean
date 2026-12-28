@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.X86.PayToHash.Tail (fresh_store engine_store)
 set_option maxRecDepth 32768
 
 /-- The address of the write barrier flag, as the code computes it. -/
-theorem barrier : here + 8702128#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8776464#64 = btcdAMD64Barrier := by decide
 
 /-- The script parses and the list holds two scripts without more room. The
 function asks for a longer list. -/
@@ -59,7 +59,7 @@ macro (name := startAsk) "start_ask" : tactic => `(tactic| (
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl,
-    ⟨(by decide : word 2 + 1 = word 3), rfl, rfl⟩, (by decide : here + 2319040#64 = _)⟩))
+    ⟨(by decide : word 2 + 1 = word 3), rfl, rfl⟩, (by decide : here + 2357568#64 = _)⟩))
 
 /-- The place for a key hash. -/
 theorem short_asks : Asks short := by start_ask

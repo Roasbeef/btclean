@@ -67,7 +67,7 @@ theorem leads_acceptFirst (rt : Runtime G) (big : BigLibrary G) (math : BigArith
     (parts : Linked G.p BtcdAcceptAMD64.image m) (indexes : Linked G.p BtcdIndexAMD64.image m)
     (views : Linked G.p BtcdViewAMD64.image m)
     (types : BtcdTypes S) (logs : LogTypes S) (tables : BtcdTables G S) (globals : BtcdGlobals G S)
-    (logger : Logger G S 0xfb1620#64 t o j)
+    (logger : Logger G S 0xfc67d0#64 t o j)
     (ready : Ready G S u m (acceptWrites u i v) [] (G.deep + 816 + 256) cost)
     (spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 24))
     (places : HeaderSite G.base S (u 0) i v) (index : IndexAt G.base V S i f n)
@@ -86,7 +86,7 @@ theorem leads_acceptFirst (rt : Runtime G) (big : BigLibrary G) (math : BigArith
       (AcceptPhase G S u g₀ m fs i v (f (hashKey h.prevBlockHash)) cost
         (cost - G.fee - 12 * G.fee - (50 * G.fee + 1264))
         (FirstResult G m (HeaderRefusal P fast (u 1 &&& 2#64 == 0#64) skip times good last T
-          (statusOf S f) h) T (statusOf S f) H h) 0x7a1852#64 fun a _ =>
+          (statusOf S f) h) T (statusOf S f) H h) 0x7a4872#64 fun a _ =>
           a = f (hashKey h.hash) ∧ (T h.hash ≠ [] → ¬T h.hash <:+ T H) ∧
             HeaderPass P fast (u 1 &&& 2#64 == 0#64) skip times good last T (statusOf S f) h) := by
   refine next_phase (leads_askParent rt lib types parts indexes places index atTree head ready

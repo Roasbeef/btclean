@@ -45,7 +45,7 @@ theorem AfterPositive.nops (limit : count ≤ 201)
     (free : StackClear live old) (size : r 3 = word (count + 1))
     (drop : DropImages p live old m) (alive : DropLive live during old vm main)
     (byte : Span during buf 1) (runtime : Runtime p respond during t) :
-    ∃ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t u ∧
+    ∃ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t u ∧
       AtCondition live m old fs vm main (r 5) ra (r 14) buf 1 9 u ∧
       Payload p old vm buf n u.mem := by
   have length : (op :: List.replicate count 97).length = count + 1 := by simp

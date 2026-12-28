@@ -51,15 +51,15 @@ theorem leads_joinSave (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
         ∃ h l, ChainAt G S (f (hashKey B.header.hash)) (h :: l))
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64) (fits : c.count + 2 * B.size ≤ T)
     (cheap : G.fee + 2 * C.cost T + V.total s.dirty.card ≤ e) :
-    Leads G.p G.lib ⟨0x2d9ba8#64, q, m⟩ fun o =>
+    Leads G.p G.lib ⟨0x2dc030#64, q, m⟩ fun o =>
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧ JoinSlots H.sp back' H.b x z o.mem ∧
       ∃ cs i, i ≤ c.count + 2 * B.size ∧
-        ((o.pc = 0x2d9c2a#64 ∧ f (hashKey B.header.hash) = 0#64 ∧
+        ((o.pc = 0x2dc0b2#64 ∧ f (hashKey B.header.hash) = 0#64 ∧
           readLE o.mem (H.sp + 64#64) 8 = p ∧
           HoldRun G V C S H (joinFrame H) n { s with coins := cs } t l W
             { c with stored := Function.update c.stored B.header.hash (some B), count := i } depth
             (e - (G.fee + 2 * C.cost T + V.total s.dirty.card)) o.regs o.mem) ∨
-        o.pc = 0x2d9c62#64 ∧ f (hashKey B.header.hash) ≠ 0#64 ∧
+        o.pc = 0x2dc0ea#64 ∧ f (hashKey B.header.hash) ≠ 0#64 ∧
           o.regs 5 = f (hashKey B.header.hash) ∧ ∃ hs,
           HoldRun G V C S H (joinFrame H) n { s with
               coins := cs
@@ -75,8 +75,8 @@ theorem leads_joinSave (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
   obtain ⟨back₀, chain₀, block₀, flags₀⟩ := slots
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := id site
   obtain ⟨shown₁, own₁, shown₂, own₂, method, even'⟩ := id update
-  have type₁ : Within S.I (0x4f5e40#64, 48) := type.own
-  have size₁ : readLE S.start 0x4f5e40#64 8 = 16#64 := type.read 0 8 16 (by decide)
+  have type₁ : Within S.I (0x506ae0#64, 48) := type.own
+  have size₁ : readLE S.start 0x506ae0#64 8 = 16#64 := type.read 0 8 16 (by decide)
   have flag := rt.flag
   hold_facts
   go_run
@@ -84,7 +84,7 @@ theorem leads_joinSave (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     rfl ?_ ?_ with [q₁, heap] ⟨own₃, zeros⟩
   replace taken : LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 := taken.same (by region)
   go_run
-  hold_meet 0x2d9bdc [5 ↦ x, 10] with q₂ heap
+  hold_meet 0x2dc064 [5 ↦ x, 10] with q₂ heap
   replace taken : LockAt heap (H.b + 124#64) 1#64 0xc0000000#64 0#64 := taken.same (by region)
   go_run
   rw [even_target _ even']

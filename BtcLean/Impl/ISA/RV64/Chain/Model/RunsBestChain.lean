@@ -183,7 +183,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
   have u13 := args 13 (by decide) (by decide) (by decide)
   simp only [reduceIte, Nat.reduceEqDiff] at u10 u11 u12 u13
   obtain ⟨m', page, frozen, build⟩ := call.page (bestBytes_length
-    ⟨D.params.genesis.header, x.header, y.header, z.header, 0, 0, 0x5db888⟩) (by decide)
+    ⟨D.params.genesis.header, x.header, y.header, z.header, 0, 0, 0x5edb68⟩) (by decide)
   have far : Away (u 2 + 8#64, 24) [(0x0f001000#64, 1404)] :=
     (call.behind 1404 (by decide)).separate.1
   obtain ⟨start, e, able⟩ := build bestInputs (bestRanges u 0x0f0014b0#64 0x0f0014f0#64)
@@ -201,7 +201,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
       all_goals region)
   obtain ⟨chain, chain', sy, sz, fields, lock, set, lock', view, nodes, none, up⟩ :=
     page.left.reorg (serve := coinServe D) S ⟨Nat.zero_lt_succ _, Nat.zero_lt_succ _⟩
-  obtain ⟨tab, tab', sg, sx⟩ := page.left.tables (show 0x5db888 < 2 ^ 64 by decide)
+  obtain ⟨tab, tab', sg, sx⟩ := page.left.tables (show 0x5edb68 < 2 ^ 64 by decide)
   obtain ⟨message, hash, previous⟩ := page.best (serve := coinServe D) S
   have more : Extends (S.keep m' reorgInputs) (S.keep m' bestInputs) :=
     ⟨fun x own => own.imp_right fun ⟨s, mem, hit⟩ => ⟨s, by
@@ -217,7 +217,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
       Owned access.readable access.writable al (BitVec.ofNat 64 (0x0f001000 + k), n) :=
     page_owned step fit le
   refine ⟨S.keep m' bestInputs, u, m', u11 ▸ known, u11 ▸ choice,
-    (leads_connectBest (g := 0x345bf0#64) (g' := 0x345d00#64) (s := bestStore) (B := z) (bs := [y])
+    (leads_connectBest (g := 0x34beb0#64) (g' := 0x34bfc0#64) (s := bestStore) (B := z) (bs := [y])
       (c := bestCoins D x z) (t := 0x0f001300#64) (W := fun _ => 0#64) rt big blocks lib coins
       undo ?db (by exact id) (SwitchTypes.extend call.switch more')
       (BtcdTypes.extend call.types more') (LogTypes.extend call.logTypes more')
@@ -260,7 +260,7 @@ theorem runs_connectBest (D : Ledger) (x y z : BtcLean.Block) (place : D.place =
       rw [eq]
     · exact ⟨by decide, by decide, fun _ _ => trivial⟩
     · exact entry.own
-    · exact Pinned.read_words (l := [0x345bf0#64]) entry.mapped (i := 0) (by decide)
+    · exact Pinned.read_words (l := [0x34beb0#64]) entry.mapped (i := 0) (by decide)
   case cache =>
     rw [u10]
     exact (here (k := 1208) (n := 8) (by decide) (by decide) (by decide)).toShown

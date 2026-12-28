@@ -31,7 +31,7 @@ private theorem leads_encode (rt : Runtime G) (big : BigLibrary G) (math : BigAr
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (e, 8 * cap'), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
@@ -51,7 +51,7 @@ private theorem leads_encode (rt : Runtime G) (big : BigLibrary G) (math : BigAr
     (words' : Owned G.p.readable G.p.writable 8 (e, 8 * cap'))
     (next : Big heap (r 2 + 18446744073709551552#64) e len' cap' y) (pos : 0 ≤ y) (few' : cap' ≤ 64)
     (target : readLE heap (r 2 + 18446744073709551472#64) 8 = b)
-    : Leads G.p G.lib ⟨0x2e847c#64, u, heap⟩
+    : Leads G.p G.lib ⟨0x2ebf0c#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = getCompact y.toNat ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
   have still := now.world.still
@@ -74,7 +74,7 @@ private theorem leads_limit (rt : Runtime G) (big : BigLibrary G) (math : BigAri
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(e, 8 * cap'), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (e, 8 * cap'), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
@@ -95,14 +95,14 @@ private theorem leads_limit (rt : Runtime G) (big : BigLibrary G) (math : BigAri
     (next : Big heap (r 2 + 18446744073709551552#64) e len' cap' y)
     (pos : 0 ≤ y) (some : 0 < p.powLimit) (few' : cap' ≤ 64)
     (target : readLE heap (r 2 + 18446744073709551472#64) 8 = b)
-    : Leads G.p G.lib ⟨0x2e83aa#64, u, heap⟩
+    : Leads G.p G.lib ⟨0x2ebe3a#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = getCompact (if p.powLimit < y.toNat then p.powLimit else y.toNat) ∧
           q 11 = 0#64 ∧ q 12 = 0#64) := by
-  have shown₂ : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
   have shown₁ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -200,7 +200,7 @@ private theorem leads_quotient (rt : Runtime G) (big : BigLibrary G) (math : Big
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(e, 8 * cap'), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (e, 8 * cap'), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
@@ -221,14 +221,14 @@ private theorem leads_quotient (rt : Runtime G) (big : BigLibrary G) (math : Big
     (next : Big heap (r 2 + 18446744073709551552#64) e len' cap' y)
     (pos : 0 ≤ y) (some : 0 < p.powLimit) (few' : cap' ≤ 58)
     (target : readLE heap (r 2 + 18446744073709551472#64) 8 = b)
-    : Leads G.p G.lib ⟨0x2e8348#64, u, heap⟩
+    : Leads G.p G.lib ⟨0x2ebdd8#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = getCompact (if p.powLimit < y.toNat / p.targetTimespan then p.powLimit
           else y.toNat / p.targetTimespan) ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
-  have shown₂ : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
   have shown₁ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -237,9 +237,9 @@ private theorem leads_quotient (rt : Runtime G) (big : BigLibrary G) (math : Big
   have own₃ := table.own
   have timespan := table.timespan
   have small := table.small
-  have own₄ : Within S.I (0x5d08f0#64, 8) := tables.billionInverse.constant.own
-  have shown₄ : Shown G.p.readable 8 (0x5d08f0#64, 8) := tables.billionInverse.shown
-  have inverse : readLE S.start 0x5d08f0#64 8 = 0x44b82fa09b5a52cc#64 :=
+  have own₄ : Within S.I (0x5e2b68#64, 8) := tables.billionInverse.constant.own
+  have shown₄ : Shown G.p.readable 8 (0x5e2b68#64, 8) := tables.billionInverse.shown
+  have inverse : readLE S.start 0x5e2b68#64 8 = 0x44b82fa09b5a52cc#64 :=
     tables.billionInverse.constant.read 0 8 0x44b82fa09b5a52cc (by decide)
   have still := now.world.still
   have skirts := now.skirts
@@ -294,7 +294,7 @@ theorem leads_product (rt : Runtime G) (big : BigLibrary G) (math : BigArithmeti
     (code : Linked G.p BtcdHeaderRV64.image heap)
     (context : Linked G.p BtcdContextRV64.image heap) (parts : Linked G.p NextPart.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
+    (logger : Logger G S 0xa87720#64 t o f) (net : NetworkAt G S a p) (node : NodeAt G S v h n)
     (now : Now G S ⟨r 2, [(r 2 + 8#64, 56)], cost, m⟩ (r 2 + 18446744073709551248#64) (G.deep + 128)
       [(r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
       [(b, 32), (d, 8 * cap), (r 2 + 18446744073709551248#64, 368), (r 2 + 8#64, 56)]
@@ -311,7 +311,7 @@ theorem leads_product (rt : Runtime G) (big : BigLibrary G) (math : BigArithmeti
     (slot : readLE heap (r 2 + 48#64) 8 = chainTable) (slot' : readLE heap (r 2 + 56#64) 8 = a)
     (pos : 0 ≤ z) (some : 0 < p.powLimit) (many : 0 < k) (small : k < 2 ^ 63) (few' : len ≤ 40)
     (base : u 10 = b) (adjusted : readLE heap (r 2 + 18446744073709551360#64) 8 = BitVec.ofNat 64 k)
-    : Leads G.p G.lib ⟨0x2e82fe#64, u, heap⟩
+    : Leads G.p G.lib ⟨0x2ebd8e#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = getCompact (if p.powLimit < z.toNat * k / p.targetTimespan then p.powLimit
           else z.toNat * k / p.targetTimespan) ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by

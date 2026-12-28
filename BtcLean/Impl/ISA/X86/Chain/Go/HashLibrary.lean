@@ -22,7 +22,7 @@ open Wide
 
 /-- The addresses of the closures that write a block header. -/
 def headerWriters : List Word :=
-  [0x778ea0#64, 0x7a2140#64, 0x7a2440#64, 0x7b8d00#64, 0x7c2380#64, 0x7c3f20#64]
+  [0x77bf00#64, 0x7a5160#64, 0x7a5460#64, 0x7bf860#64, 0x7c98c0#64, 0x7cb480#64]
 
 /-- The hash functions. -/
 structure HashLibrary (G : Program) : Prop where
@@ -33,8 +33,8 @@ structure HashLibrary (G : Program) : Prop where
     Ready G S r m [(r 4 + 8#64, 40)] [(r 0, 16)] G.deep G.fee →
     Shown (reads G.p) 8 (r 0, 16) → readLE m (r 0) 8 ∈ headerWriters →
     HeaderAt G S (readLE m (r 0 + 8#64) 8) h →
-    Leads G.p G.lib ⟨0x751020#64, r, f, m, fs⟩
-      (Returned G ⟨0x751020#64, r, f, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun _ heap =>
+    Leads G.p G.lib ⟨0x753d60#64, r, f, m, fs⟩
+      (Returned G ⟨0x753d60#64, r, f, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun _ heap =>
         Symbolic.Bytes heap (r 4 + 8#64) h.hash.bytes)
 
 end BtcLean.Impl.ISA.X86.Go

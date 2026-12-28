@@ -72,7 +72,7 @@ private theorem sorted_read (small : n ≤ 4096) (lt : i < n) {heap : Memory}
     show (8 * i + j) % 8 = j by omega, List.getElem?_eq_getElem inside, Option.getD_some]
 
 /-- The simple library meets the contracts. -/
-theorem sortLibrary (one : serve 0x7a180#64 = boxSlice) (two : serve 0x1754d8#64 = sortWords) :
+theorem sortLibrary (one : serve 0x7a468#64 = boxSlice) (two : serve 0x174e08#64 = sortWords) :
     SortLibrary (program serve) where
   convSlice S r m ready _ := by
     refine (leads_take one rfl ready (show 24 + 7 ≤ 0x10000 by decide) (al := 8) rfl).mono
@@ -107,7 +107,7 @@ theorem sortLibrary (one : serve 0x7a180#64 = boxSlice) (two : serve 0x1754d8#64
     have count : (readLE m (r 11 + 8#64) 8).toNat = n := by
       rw [size, BitVec.toNat_ofNat]
       omega
-    have eq : sortWords ⟨0x1754d8#64, r, m⟩ = ⟨r 1, r, fun x =>
+    have eq : sortWords ⟨0x174e08#64, r, m⟩ = ⟨r 1, r, fun x =>
         if (x - d).toNat < 8 * n then
           BitVec.ofNat 8 (((sorted m d n)[(x - d).toNat / 8]?.getD 0#64).toNat /
             256 ^ ((x - d).toNat % 8)) else m x⟩ := by

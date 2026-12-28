@@ -82,7 +82,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
     (finish : ∀ v last, (∀ s ∈ hs, Same s heap last) →
       CoinEntryAt G.base S last a ⟨⟨out, height, base⟩, false, true, true⟩ →
       (∀ s ∈ (a, 40) :: hs, Held G.base (u 4 + 18446744073709551528#64) last s) → claim v last) :
-    Leads G.p G.lib ⟨0x7bf846#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c6ce6#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CoinAddBase, u, g₀, start, fs⟩ ws cost claim) := by
   obtain ⟨shown, own, value, slice, text⟩ := output
   replace shown : Shown (reads G.p) 8 _ := shown
@@ -93,7 +93,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
   delta viewAddHolds viewAddFrame at *
   xgo_resume 80
   xgo_run
-  xgo_meet_keep pool 0x7bf881 [2 ↦ a, 0] with v heap
+  xgo_meet_keep pool 0x7c6d21 [2 ↦ a, 0] with v heap
   have after {last : Memory} (stores : Changes [(a, 40)] heap last) :
       ∀ s ∈ (a, 40) :: hs, Held G.base (u 4 + 18446744073709551528#64) last s := fun s mem => by
     obtain ⟨now, pool⟩ := now.commit pool (stores.mono (by simp))
@@ -224,8 +224,8 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
     | none =>
       rw [entry] at look
       dsimp only at look
-      have size : readLE S.start 0xa59500#64 8 = 40#64 := type.read 0 8 40 (by decide)
-      have own_ : Within S.I (0xa59500#64, 48) := type.own
+      have size : readLE S.start 0xa667c0#64 8 = 40#64 := type.read 0 8 40 (by decide)
+      have own_ : Within S.I (0xa667c0#64, 48) := type.own
       have was := pool
       have able := now.able
       xgo_run
@@ -248,7 +248,7 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
         clear own pool bytes
         have barrier := rt.flag
         xgo_run
-        xgo_meet_keep pools 0x7bf843 [2 ↦ y 0, 0] with v heap
+        xgo_meet_keep pools 0x7c6ce3 [2 ↦ y 0, 0] with v heap
         xgo_run 230
         have store : Changes [(q 0, 8)] heap (Btcd.RiscV.storeLE 8 heap (q 0) (y 0)) := by
           region

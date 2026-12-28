@@ -51,15 +51,15 @@ theorem leads_orphan (rt : Runtime G)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64)
     (slot : readLE heap (u 2 + 18446744073709551512#64) 8 = p)
     (shown : Shown G.p.readable 1 (p, 32)) (input : Within S.I (p, 32)) :
-    Leads G.p G.lib ⟨0x2da64a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2dcad2#64, q, heap⟩
       (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 40)))) := by
   obtain ⟨link, thread', frame, -, away, -, -, -⟩ := site
   have away : Away (u 2 + 18446744073709551368#64, 248) [(i + 40#64, 4), (v, 4)] :=
     fun s mem => away s (.tail _ (.tail _ mem))
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   replace now := now.input input
   have still := now.world.still
   have skirts := now.skirts
@@ -93,15 +93,15 @@ theorem leads_badParent (rt : Runtime G)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64)
     (slot : readLE heap (u 2 + 18446744073709551512#64) 8 = p)
     (shown : Shown G.p.readable 1 (p, 32)) (input : Within S.I (p, 32)) :
-    Leads G.p G.lib ⟨0x2da5f8#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2dca80#64, q, heap⟩
       (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 41)))) := by
   obtain ⟨link, thread', frame, -, away, -, -, -⟩ := site
   have away : Away (u 2 + 18446744073709551368#64, 248) [(i + 40#64, 4), (v, 4)] :=
     fun s mem => away s (.tail _ (.tail _ mem))
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   replace now := now.input input
   have still := now.world.still
   have skirts := now.skirts
@@ -133,17 +133,17 @@ theorem leads_broken (rt : Runtime G)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (back : readLE heap (u 2 + 18446744073709551368#64) 8 = u 1)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64) :
-    Leads G.p G.lib ⟨0x2da598#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2dfd10#64, q, heap⟩
       (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 44)))) := by
   obtain ⟨link, thread', frame, -, away, -, -, -⟩ := site
   have away : Away (u 2 + 18446744073709551368#64, 248) [(i + 40#64, 4), (v, 4)] :=
     fun s mem => away s (.tail _ (.tail _ mem))
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -176,17 +176,17 @@ theorem leads_descends (rt : Runtime G)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (back : readLE heap (u 2 + 18446744073709551368#64) 8 = u 1)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64) :
-    Leads G.p G.lib ⟨0x2da536#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2dc9be#64, q, heap⟩
       (Returned G ⟨btcdRV64AcceptHeaderBase, u, m⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 41)))) := by
   obtain ⟨link, thread', frame, -, away, -, -, -⟩ := site
   have away : Away (u 2 + 18446744073709551368#64, 248) [(i + 40#64, 4), (v, 4)] :=
     fun s mem => away s (.tail _ (.tail _ mem))
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run

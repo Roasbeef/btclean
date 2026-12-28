@@ -19,7 +19,7 @@ variable {serve : Word → State → State} {D : Ledger} {S : Given} {b f x : Wo
   {B : BtcLean.Block}
 
 /-- The simple functions meet the contracts for saving a block. -/
-theorem saveLibrary (save : serve f = nothing) (notice : serve 0x2e9b38#64 = nothing) :
+theorem saveLibrary (save : serve f = nothing) (notice : serve 0x2ed5c8#64 = nothing) :
     SaveLibrary (program serve) indexMaps (ledger D) b f where
   save S r m x cs c B n ready able own site object shown closure one held block new code := by
     have keep := old_fresh (old := cs) (heap := m) ready (fun _ => .tail _) able (fun _ => id)

@@ -227,7 +227,7 @@ theorem buildFill (h : InBuild p H sp g depth I start start (build + 150)
   refine ⟨h.get (by decide), fill.put (x := r 12) mine align code.2.1 text 16 8 (by decide)
     (by simp [Avoid]) (by decide) (fun _ => Scan.read_eight _ _ _) fun m1 fill text => ?_⟩
   rv_window text ex
-  rw [show build + (8155298#64 + -234) = btcdRV64Barrier by decide, off fill]
+  rw [show build + (8212642#64 + -866) = btcdRV64Barrier by decide, off fill]
   refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
   rw [ite_eq_right (by decide)]
   rv_window text ex
@@ -298,7 +298,7 @@ theorem buildFill (h : InBuild p H sp g depth I start start (build + 150)
   refine ⟨h.get (by decide), fill.put (x := r 18) mine align code.2.1 text 152 8 (by decide)
     (by simp [Avoid]) (by decide) (fun _ => Scan.read_eight _ _ _) fun m13 fill text => ?_⟩
   rv_window text ex
-  rw [show build + (8155414#64 + -350) = btcdRV64Barrier by decide, off fill]
+  rw [show build + (8212758#64 + -982) = btcdRV64Barrier by decide, off fill]
   refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
   rw [ite_eq_right (by decide)]
   rv_window text ex

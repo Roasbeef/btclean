@@ -32,7 +32,7 @@ theorem leads_pushBack (rt : Runtime G)
     (fr : ReorgFrame G S u i v D L)
     (walk : ReorgWalk G S A u i v D L f new (e + G.fee) X D xs vs r m)
     (now_ : readLE m (u 2 + 18446744073709551568#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2dc8ea#64, r, m⟩ fun t => t.pc = 0x2dc8d8#64 ∧ ∃ x,
+    Leads G.p G.lib ⟨0x2ded62#64, r, m⟩ fun t => t.pc = 0x2ded50#64 ∧ ∃ x,
       ReorgWalk G S A u i v D L f new e X D (xs ++ [x]) (vs ++ [a]) t.regs t.mem ∧ t.regs 5 = a ∧
         (∀ s ∈ X, Same s m t.mem) ∧ Same (L, 48) m t.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list, far, owned, fresh⟩ := id walk
@@ -43,8 +43,8 @@ theorem leads_pushBack (rt : Runtime G)
   delta reorgHolds reorgWrites at now pool
   have first := list.first
   have last := list.last
-  have size : readLE S.start 0x533cc0#64 8 = 40#64 := elem.read 0 8 40 (by decide)
-  have own : Within S.I (0x533cc0#64, 48) := elem.own
+  have size : readLE S.start 0x544f60#64 8 = 40#64 := elem.read 0 8 40 (by decide)
+  have own : Within S.I (0x544f60#64, 48) := elem.own
   have some : xs.headD D ≠ 0#64 := by
     cases xs with
     | nil => exact some₁
@@ -69,10 +69,10 @@ theorem leads_pushBack (rt : Runtime G)
   clear bytes
   have top' : Same (D, 48) m heap := by region
   go_run
-  go_meet_keep pool 0x2dc962 [5 ↦ a, 10] with q₁ heap
+  go_meet_keep pool 0x2dedda [5 ↦ a, 10] with q₁ heap
   replace all := same_all all bytes
   go_run
-  go_meet_keep pool 0x2dc982 [5 ↦ a, 6 ↦ xs.getLastD D, 10] with q₂ heap
+  go_meet_keep pool 0x2dedfa [5 ↦ a, 6 ↦ xs.getLastD D, 10] with q₂ heap
   replace all := same_all all bytes
   obtain ⟨end_, rest, slot, parts, off, apart, grown⟩ := list.back (x := y 10)
     (away_cons (by region) fun s mem => near s (List.mem_append_right _ mem))
@@ -88,7 +88,7 @@ theorem leads_pushBack (rt : Runtime G)
     ((link_same slot (by region) fun s mem => all s (List.mem_append_right _ mem)).read .refl).trans
       end_
   go_run
-  go_meet_keep pool 0x2dc9aa [5 ↦ a, 6 ↦ xs.getLastD D, 8 ↦ D, 10] with q₃ heap
+  go_meet_keep pool 0x2dee22 [5 ↦ a, 6 ↦ xs.getLastD D, 8 ↦ D, 10] with q₃ heap
   replace all := same_all all bytes
   go_run
   refine leads_name (fun mid => (Linked G.p BtcdBestRV64.image mid ∧
@@ -120,7 +120,7 @@ theorem leads_pushBack (rt : Runtime G)
     · exact ⟨q, List.mem_append_right _ (List.mem_append_right _ mem), part⟩
   obtain ⟨now, pool⟩ := now.commit pool (writes.parts cover)
   have still := now.world.still
-  go_meet_keep pool 0x2dc8c6 [5 ↦ a, 6 ↦ D, 7 ↦ D, 10] with q₄ heap
+  go_meet_keep pool 0x2ded3e [5 ↦ a, 6 ↦ D, 7 ↦ D, 10] with q₄ heap
   go_run 576
   have beyond : readLE heap (xs.getLastD D) 8 = y 10 :=
     ((link_same slot (by region) fun s mem =>

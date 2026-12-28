@@ -34,8 +34,8 @@ theorem leads_flagDer (connect : Linked G.p BtcdConnectRV64.image heap)
     (one : readLE heap (x + 18446744073709551420#64) 1 = w)
     (flag : readLE heap (x + 18446744073709551421#64) 1 = if der then 1#64 else 0#64)
     (next : ∀ v, v 13 = w ||| flagBit der 0x40#64 → Keeps [1, 2, 10, 27] v q →
-      Leads G.p G.lib ⟨0x2f6b56#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b3c#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fc6ee#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc6d4#64, q, heap⟩ post := by
   by_cases on : der
   · rw [ite_eq_left on] at flag
     go_run 0x61e
@@ -54,8 +54,8 @@ theorem leads_flagCheck (connect : Linked G.p BtcdConnectRV64.image heap)
     (one : q 13 = w)
     (flag : readLE heap (x + 18446744073709551422#64) 1 = if check then 1#64 else 0#64)
     (next : ∀ v, v 13 = w ||| flagBit check 0x8#64 → Keeps [1, 2, 10, 27] v q →
-      Leads G.p G.lib ⟨0x2f6b62#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b56#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fc6fa#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc6ee#64, q, heap⟩ post := by
   by_cases on : check
   · rw [ite_eq_left on] at flag
     go_run 0x62a
@@ -74,8 +74,8 @@ theorem leads_flagCsv (connect : Linked G.p BtcdConnectRV64.image heap)
     (one : q 13 = w)
     (flag : readLE heap (x + 18446744073709551488#64) 8 = 3#64 ↔ csv)
     (next : ∀ v, v 13 = w ||| flagBit csv 0x10#64 ∧ v 6 = 3#64 → Keeps [1, 2, 10, 27] v q →
-      Leads G.p G.lib ⟨0x2f6b6e#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b62#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fc706#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc6fa#64, q, heap⟩ post := by
   by_cases on : csv
   · have flag := flag.mpr on
     go_run 0x636
@@ -98,8 +98,8 @@ theorem leads_flagSegwit (connect : Linked G.p BtcdConnectRV64.image heap)
     (flag : readLE heap (x + 18446744073709551504#64) 8 = 3#64 ↔ segwit)
     (next : ∀ v, v 13 = w ||| flagBit segwit 0x1002#64 ∧ v 6 = 3#64 →
       Keeps [1, 2, 10, 27] v q →
-      Leads G.p G.lib ⟨0x2f6b7c#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b6e#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fc714#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc706#64, q, heap⟩ post := by
   by_cases on : segwit
   · have flag := flag.mpr on
     go_run 0x644
@@ -118,8 +118,8 @@ set_option maxRecDepth 65536 in
 theorem leads_flagTap (connect : Linked G.p BtcdConnectRV64.image heap)
     (one : q 13 = w) (three : q 6 = 3#64) (flag : q 10 &&& 255#64 = 3#64 ↔ tap)
     (next : ∀ v, v 13 = w ||| flagBit tap 0x10000#64 → Keeps [1, 2, 27] v q →
-      Leads G.p G.lib ⟨0x2f6b8a#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b7c#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2fc722#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc714#64, q, heap⟩ post := by
   by_cases on : tap
   · have flag := flag.mpr on
     go_run
@@ -156,8 +156,8 @@ theorem leads_joinFlags {p2sh : Prop} [Decidable p2sh]
     (tap_ : q 10 &&& 255#64 = 3#64 ↔ tap)
     (next : ∀ v, v 13 = (Spend.btcdFlagWord
         (joinFlags p2sh der check csv segwit tap)).zeroExtend 64 →
-      Keeps [1, 2, 27] v q → Leads G.p G.lib ⟨0x2f6b8a#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6b3c#64, q, heap⟩ post := by
+      Keeps [1, 2, 27] v q → Leads G.p G.lib ⟨0x2fc722#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc6d4#64, q, heap⟩ post := by
   refine leads_flagDer connect frame top hashes der_ fun v₁ at₁ keep₁ => ?_
   refine leads_flagCheck connect frame ((keep₁ 2 (by simp)).trans top) at₁ check_
     fun v₂ at₂ keep₂ => ?_

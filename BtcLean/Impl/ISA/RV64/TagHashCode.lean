@@ -102,13 +102,13 @@ theorem ask (b : On [] cost s.mem) (code : Linked p I start (here, btcdRV64Tagge
   rv_step text run [r11]
   desk_put code b text 312 len rfl
   rv_step text run [r10, r11]
-  have cell' : here + 8249704#64 = btcdRV64PrecomputedTags := by decide
+  have cell' : here + 8306520#64 = btcdRV64PrecomputedTags := by decide
   rw [cell']
   refine ⟨⟨by decide, cell.mono fun _ h => h.1⟩, ?_⟩
   refine from_pc (a := lookJump.1) (by dsimp only; decide) ?_
   refine look_stub.hop jump b.kept.frame fun x => ?_
   exact ⟨_, .refl, b, ⟨⟨rfl, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + 2372784#64 = btcdRV64TagMapTypeBase by decide,
+    show here + 2431648#64 = btcdRV64TagMapTypeBase by decide,
     b.kept.frame.read (cell.mono fun _ h => h.2), rfl, rfl⟩
 
 /-- The words at two places are the same. -/

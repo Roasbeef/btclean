@@ -35,7 +35,7 @@ def PairedTail (p : Permissions) (live : Word → Prop) (respond : State → Opt
     (m : Memory) (r : Nat → Word) (old vm main ra : Word) (tokens : List Script.Token)
     (result : Bool) (t : State) : Prop :=
   ∃ during u v, DropLive live during old vm main ∧ Span during main (24 * tokens.length) ∧
-    PairedConversion p ReturnImages during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 t u ∧
+    PairedConversion p ReturnImages during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 t u ∧
     PushCondition (withinImages p ReturnImages) live m old vm main ra (r 27) (r 10)
       (r 12).toNat tokens u ∧
     Relation.ReflTransGen (PairedIn p ReturnImages) u v ∧

@@ -30,7 +30,7 @@ private theorem moved_word (x : Word) : BitVec.truncate 32 (BitVec.setWidth 64
 theorem leads_state (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
     (held : GoShortDigest.Stream .ripemd160 heap (r 2 - 128#64)
       (msg ++ Core.ShortHash.ripemd160.padding msg.length)) :
-    Leads p lib ⟨2833408#64, u, heap⟩ fun t => t.pc = 2833538#64 ∧
+    Leads p lib ⟨2842688#64, u, heap⟩ fun t => t.pc = 2842818#64 ∧
       (t.regs 6 = r 2 - 156#64 ∧ t.regs 11 = r 2 - 176#64) ∧ SumFrame p m r t.regs t.mem ∧
         Core.ShortHash.ripemd160.unpack (chaining t.mem (r 2 - 156#64)) =
           Ripemd160.ripemd160 msg := by
@@ -74,7 +74,7 @@ theorem leads_bytes (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
     (regs : u 6 = r 2 - 156#64 ∧ u 11 = r 2 - 176#64)
     (hash : Core.ShortHash.ripemd160.unpack (chaining heap (r 2 - 156#64)) =
       Ripemd160.ripemd160 msg) :
-    Leads p lib ⟨2833538#64, u, heap⟩ fun t => t.pc = 2833610#64 ∧
+    Leads p lib ⟨2842818#64, u, heap⟩ fun t => t.pc = 2842890#64 ∧
       t.regs 11 = r 2 - 176#64 ∧ SumFrame p m r t.regs t.mem ∧
         slice t.mem (r 2 - 176#64) 20 = Ripemd160.ripemd160 msg := by
   obtain ⟨link, stack, args, guard, room, digest, dst, -, -, stream, total, apart⟩ := call
@@ -102,7 +102,7 @@ theorem leads_bytes (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
 
 /-- The state after the return. -/
 abbrev Summed (m : Memory) (r : Nat → Word) (msg : List UInt8) : State → Prop :=
-  GoReturned ⟨2833080#64, r, m⟩ (sums r) fun q out =>
+  GoReturned ⟨2842360#64, r, m⟩ (sums r) fun q out =>
     q 10 = r 11 ∧ q 11 = 20#64 ∧ q 12 = 20#64 ∧ slice out (r 11) 20 = Ripemd160.ripemd160 msg
 
 /-- The hash goes to the slice of the caller. -/
@@ -110,7 +110,7 @@ theorem leads_append (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
     (call : SumCall p m r msg) (stage : SumFrame p m r u heap)
     (u11 : u 11 = r 2 - 176#64)
     (bytes : slice heap (r 2 - 176#64) 20 = Ripemd160.ripemd160 msg) :
-    Leads p lib ⟨2833610#64, u, heap⟩ (Summed m r msg) := by
+    Leads p lib ⟨2842890#64, u, heap⟩ (Summed m r msg) := by
   obtain ⟨link, stack, args, guard, room, digest, dst, -, -, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, size, cap, changes⟩ := stage
   have code := prog.methods .ripemd160Sum
@@ -133,7 +133,7 @@ theorem leads_append (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
 /-- Sum returns the hash of the message in the slice of the caller. -/
 theorem leads_sum (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SumCall p m r msg) : Leads p lib ⟨2833080#64, r, m⟩ (Summed m r msg) := by
+    (call : SumCall p m r msg) : Leads p lib ⟨2842360#64, r, m⟩ (Summed m r msg) := by
   obtain ⟨z, split⟩ := Nat.exists_eq_add_of_le (GoDigest.padSize_bounds msg.length).1
   refine (leads_copied prog call).bind fun ⟨_, u, h⟩ ⟨at_, regs, one, sum, held⟩ => ?_
   cases at_

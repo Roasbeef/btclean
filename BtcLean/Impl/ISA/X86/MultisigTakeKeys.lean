@@ -66,7 +66,7 @@ theorem takeKey (h : Kept p H layout sp g depth I start first (spare% w [(216, 8
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
 
 /-- The place of the write barrier flag. -/
-theorem barrier_at : here + 8661424#64 = btcdAMD64Barrier := by decide
+theorem barrier_at : here + 8735632#64 = btcdAMD64Barrier := by decide
 
 /-- The three words of a slice header. -/
 theorem row_slice {m1 m2 m3 m4 : Memory} {a ptr len cap : Word}
@@ -128,7 +128,7 @@ theorem Paused.fileKey (h : Paused p H I sp depth c start first d ops cost
   go_step text run [top_slot i, ← BitVec.add_assoc, t1]
   refine h.store user code (b.spent e1) place above (24 * i + 16) 8 (field_at _ _ _) (by omega)
     fun m2 eq2 h e2 text => ?_
-  have quiet : readLE m2 (here + 8661424#64) 4 = 0 := (flag.now h.frame).2
+  have quiet : readLE m2 (here + 8735632#64) 4 = 0 := (flag.now h.frame).2
   go_step text run [quiet]
   refine ⟨barrier_at ▸ user.read (flag.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]

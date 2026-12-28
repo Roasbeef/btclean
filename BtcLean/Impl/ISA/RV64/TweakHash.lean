@@ -226,9 +226,9 @@ theorem tweakMessage (code : Linked p I start (tweak, btcdRV64TapTweakHash))
   obtain ⟨⟨g0, g1, g2⟩, w0, w1, w2⟩ := tag_words .tweak tag frame
   dsimp only [TapTag.rv64] at g0 g1 g2 w0 w1 w2
   rv_window text ex
-  rw [show tweak + 8000792#64 = btcdRV64TapTweakTagBase by decide,
-    show tweak + 8000800#64 = btcdRV64TapTweakTagBase + 8 by decide,
-    show tweak + 8000808#64 = btcdRV64TapTweakTagBase + 16 by decide, w0, w1, w2]
+  rw [show tweak + 8057112#64 = btcdRV64TapTweakTagBase by decide,
+    show tweak + 8057120#64 = btcdRV64TapTweakTagBase + 8 by decide,
+    show tweak + 8057128#64 = btcdRV64TapTweakTagBase + 16 by decide, w0, w1, w2]
   simp only [h.stack, a1]
   refine ⟨g0, g1, g2, h.get (by decide), put h.locals code 160 8 (of_decide_eq_true rfl)
     (by decide) (by decide) (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_⟩

@@ -74,9 +74,9 @@ after a mismatch, each with its original message pointer and length. -/
 theorem FourEmptySignatureObserved.errors {ok : Bool}
     (run : FourEmptySignatureObserved flags tx i input coin hash key ok rv x rc xc) :
     if flags.witness = true ∧ tx.inputWitness i ≠ [] then
-      ErrorAt rv.mem (rv.regs 12) 63 0x5aa906 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xad21c8 40
+      ErrorAt rv.mem (rv.regs 12) 63 0x5bc4e9 40 ∧ ErrorAt x.mem (x.regs 1) 63 0xadfdd2 40
     else if Hash160.hash160 key.data = hash then
-      ErrorAt rv.mem (rv.regs 11) 10 0x5ae763 44 ∧ ErrorAt x.mem (x.regs 3) 10 0xad607b 44
+      ErrorAt rv.mem (rv.regs 11) 10 0x5c03ef 44 ∧ ErrorAt x.mem (x.regs 3) 10 0xae3d2e 44
     else
       ErrorAt rv.mem (rv.regs 11) 21 (window 6) 21 ∧ ErrorAt x.mem (x.regs 3) 21 (window 6) 21 := by
   have path := run.engines.engines

@@ -59,7 +59,7 @@ theorem Needs.deep (h : Needs p lib H depth fee I start) : 8 ≤ depth := by
 /-- The return addresses in the routine are canonical. -/
 theorem canonical {k : Nat} (small : k ≤ 1024) :
     (btcdAMD64CalcSignatureHashBase + word k).toNat < 2 ^ 47 := by
-  have base : btcdAMD64CalcSignatureHashBase.toNat = 0x798920 := by decide
+  have base : btcdAMD64CalcSignatureHashBase.toNat = 0x79b940 := by decide
   rw [BitVec.toNat_add, base, word, BitVec.toNat_ofNat]
   omega
 

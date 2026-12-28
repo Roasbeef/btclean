@@ -26,8 +26,8 @@ theorem leads_lastPeriod {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdDeploymentRV64.image m) (still : Still S.I S.start m) {t : Nat}
     (chain : ChainAt G S (r 5) l) (lt : t < l.length) (goal : r 7 = BitVec.ofNat 64 t)
     (next : ∀ q, q 5 = back S (r 5) (l.length - 1 - t) → Keeps [1, 2, 10, 27] q r →
-      Leads G.p G.lib ⟨0x2ecb1e#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ecd8a#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f1b0e#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2f1d7a#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -101,8 +101,8 @@ theorem leads_priorPeriod {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdDeploymentRV64.image m) (still : Still S.I S.start m) {t : Nat}
     (chain : ChainAt G S (r 15) l) (lt : t < l.length) (goal : r 8 = BitVec.ofNat 64 t)
     (next : ∀ q, q 15 = back S (r 15) (l.length - 1 - t) → Keeps [1, 2, 5, 6, 9, 11, 14, 27] q r →
-      Leads G.p G.lib ⟨0x2ecb2c#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ecc26#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f1b1c#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2f1c16#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l

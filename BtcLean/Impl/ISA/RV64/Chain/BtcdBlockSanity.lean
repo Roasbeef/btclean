@@ -44,7 +44,7 @@ theorem leads_blockSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40)) (box : BlockBoxAt G S (r 10) b)
     (at_bs : ∀ i < b.txs.val.length,
       bs[i]? = some (S.data (S.data (r 10 + 72#64) + BitVec.ofNat 64 (8 * i))))
-    (max : BigAt G S (r 11) d len cap limit) (source : r 12 = 0x5d9970#64) (clock : r 13 = p)
+    (max : BigAt G S (r 11) d len cap limit) (source : r 12 = 0x5ebc50#64) (clock : r 13 = p)
     (size : b.size < 2 ^ 32) (caches : List.Forall₂ (Caches G m hs) bs b.txs.val) :
     Leads G.p G.lib ⟨btcdRV64BlockSanityBase, r, m⟩ (Returned G ⟨btcdRV64BlockSanityBase, r, m⟩
       ([(r 2 + 8#64, 40)] ++ boxCells bs) (sanityCost G V b.txs.val)

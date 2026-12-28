@@ -111,7 +111,7 @@ theorem pushEmpty
   simp only [place, shift, store64]
   row_store write align
   row_store write align
-  have addr : site + (100#64 + (8179712 + -1736)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (100#64 + (8232960 + 1744)) = btcdRV64Barrier := by subst eq; rfl
   rw [addr, zero]
   refine ⟨flag, ?_⟩
   rw [ite_eq_left (by decide)]
@@ -148,7 +148,7 @@ theorem pushBytes
   simp only [place, shift, store64]
   row_store write align
   row_store write align
-  have addr : site + (114#64 + (8179712 + -1892)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (114#64 + (8232960 + 1588)) = btcdRV64Barrier := by subst eq; rfl
   rw [addr, zero]
   refine ⟨flag, ?_⟩
   rw [ite_eq_left (by decide)]

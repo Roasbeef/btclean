@@ -113,7 +113,7 @@ theorem asks (b : Stage p H layout rs sp g depth I start first (saved st src lin
   rv_step text run [r10, r11, full]
   exact ⟨_, .refl, _, b.turn h, h, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
     r10, ⟨r11, full, rfl⟩,
-    show here + 1901112#64 = btcdRV64ByteSliceTypeBase by decide⟩
+    show here + 1958936#64 = btcdRV64ByteSliceTypeBase by decide⟩
 
 /-- After the call the routine stores the new table in the stack and loads the header again. -/
 theorem renews (b : Stage p H layout rs sp g depth I start first
@@ -134,7 +134,7 @@ theorem renews (b : Stage p H layout rs sp g depth I start first
   dsimp only at text ex
   have h := b.kept
   have w120 := rv_known% h 120 8 st
-  have flag : here + 8206584#64 = btcdRV64Barrier := by decide
+  have flag : here + 8263416#64 = btcdRV64Barrier := by decide
   refine from_pc run.pc ?_
   rv_step text run [w120, r12]
   refine ⟨h.load 120 (by decide) rfl, ?_⟩
@@ -198,7 +198,7 @@ theorem appends (b : Stage p H layout rs sp g depth I start first l cost s.mem)
   have ex := code.1
   have text := code.now b.kept.frame
   dsimp only at text ex
-  have flag : here + 8206584#64 = btcdRV64Barrier := by decide
+  have flag : here + 8263416#64 = btcdRV64Barrier := by decide
   have low := below_slot main i
   have even : (slot main i).toNat % 8 = 0 := lined_add t.lined.2 (by omega)
   have at_ (off : Nat) : slot main i + word off = main + word (24 * i + off) := by

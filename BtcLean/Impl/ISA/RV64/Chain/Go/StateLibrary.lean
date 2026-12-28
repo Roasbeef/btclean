@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The type `map[chainhash.Hash]ThresholdState`. -/
-abbrev statesType : Word := 0x4dbbe0#64
+abbrev statesType : Word := 0x4ec5a0#64
 
 /-- The functions for a map from hashes to states. -/
 structure StateLibrary (G : Program) (W : StateView) : Prop where
@@ -33,8 +33,8 @@ structure StateLibrary (G : Program) (W : StateView) : Prop where
     r 10 = statesType → W.holds m (r 11) ms c →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 32) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, 32) →
-    Leads G.p G.lib ⟨0x1d390#64, r, m⟩
-      (Returned G ⟨0x1d390#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d648#64, r, m⟩
+      (Returned G ⟨0x1d648#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         Shown G.p.readable 1 (q 10, 1) ∧
           q 11 = (if (c.lookup (keyAt m (r 12) 32)).isSome then 1#64 else 0#64) ∧
           ∀ s ∈ c.lookup (keyAt m (r 12) 32), readLE heap (q 10) 1 = BitVec.ofNat 64 s)
@@ -46,8 +46,8 @@ structure StateLibrary (G : Program) (W : StateView) : Prop where
     r 10 = statesType → W.holds m (r 11) ms c →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 32) :: ms) G.deep (W.total c.keys.card) →
     (∀ s ∈ ms, Able G S s) → Away (r 12, 32) ms → Shown G.p.readable 1 (r 12, 32) →
-    Leads G.p G.lib ⟨0x1d610#64, r, m⟩
-      (Returned G ⟨0x1d610#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (W.total c.keys.card)
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m⟩
+      (Returned G ⟨0x1d8c8#64, r, m⟩ ((r 2 + 8#64, 24) :: ms) (W.total c.keys.card)
         fun q heap => ∃ rest, (∀ s ∈ (q 10, 1) :: rest, Fresh G m heap ms s) ∧
           Away (q 10, 1) rest ∧ Owned G.p.readable G.p.writable 1 (q 10, 1) ∧
           ∀ (heap' : Memory) (s : Nat), (∀ s ∈ rest, Same s heap heap') →

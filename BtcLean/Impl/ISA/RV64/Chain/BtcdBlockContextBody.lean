@@ -40,7 +40,7 @@ private theorem half_word {n : Nat} (small : n < 2 ^ 31) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- The registers X7 and X8 have the time at `0x2f5b14`. -/
+/-- The registers X7 and X8 have the time at `0x2fb48c`. -/
 theorem leads_contextBody (libs : BlockContextLibs G S)
     (state : DeploymentOn G S D (c.r 10) (c.r 12) 3#64 (segwit ≤ l.length + 1))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.r 11) b) (same : c.txs = b.txs.val)
@@ -54,7 +54,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     {more : List (Word × Nat)} {r : Nat → Word} {m : Memory}
     (st : BlockContextState G S D old c more (contextRestCost G D c.txs + e) r m) (at7 : r 7 = 0#64)
     (at8 : r 8 = BitVec.ofNat 64 (time + epoch)) :
-    Leads G.p G.lib ⟨0x2f5b14#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
+    Leads G.p G.lib ⟨0x2fb48c#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost
         (ContextBodyVerdict G D old c
           (BodyContext b (l.length + 1) time v.bip34Height segwit))) := by
@@ -127,7 +127,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   exact ⟨verdict, new⟩
 
 set_option maxRecDepth 65536 in
-/-- The function asks for the first deployment at `0x2f5ada`. -/
+/-- The function asks for the first deployment at `0x2fb452`. -/
 theorem leads_contextTime (libs : BlockContextLibs G S)
     (state : DeploymentOn G S D (c.r 10) (c.r 12) 2#64 (csv ≤ l.length + 1))
     (state' : DeploymentOn G S D (c.r 10) (c.r 12) 3#64 (segwit ≤ l.length + 1))
@@ -142,7 +142,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
     {m : Memory}
     (st : BlockContextState G S D old c more
       (3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + e)) r m) :
-    Leads G.p G.lib ⟨0x2f5ada#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
+    Leads G.p G.lib ⟨0x2fb452#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost
         (ContextBodyVerdict G D old c (BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)

@@ -36,8 +36,8 @@ theorem leads_merkleBranches (rt : Runtime G) (msg : MessageLibrary G)
     Leads G.p G.lib ⟨btcdAMD64MerkleBranchesBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64MerkleBranchesBase, r, f, m, fs⟩ [(r 4 + 8#64, 48)] (2 * G.fee)
         fun _ heap => Symbolic.Bytes heap (r 4 + 8#64) (Merkle.combine a b).bytes) := by
-  have own : Within S.I (0x9d5060#64, 48) := types.branches.own
-  have size : readLE S.start 0x9d5060#64 8 = 64#64 := types.branches.read 0 8 64 (by decide)
+  have own : Within S.I (0x9e1860#64, 48) := types.branches.own
+  have size : readLE S.start 0x9e1860#64 8 = 64#64 := types.branches.read 0 8 64 (by decide)
   xgo_start 104
   xgo_run
   xgo_call rt.newObject _ _ _ _ _ 64 8 with q heap ⟨new, obj, _⟩

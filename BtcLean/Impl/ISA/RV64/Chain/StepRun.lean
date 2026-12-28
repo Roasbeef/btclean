@@ -33,7 +33,7 @@ structure StepRun (G : Program) (S : Given) (d b i : Word) (r q : Nat → Word) 
   /-- The last block of the period. -/
   node : readLE heap (r 2 + 16#64) 8 = r 11
   /-- The methods of the question. -/
-  methods : readLE heap (r 2 + 24#64) 8 = 0x5dd370#64
+  methods : readLE heap (r 2 + 24#64) 8 = 0x5ef650#64
   /-- The object of the question. -/
   object : readLE heap (r 2 + 32#64) 8 = r 13
   /-- The question is still there. -/

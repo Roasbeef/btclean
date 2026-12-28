@@ -181,7 +181,7 @@ theorem leads_sum (prog : HashProgram q s.mem) (loose : p.Looser q)
     obtain ⟨i, lt, rfl⟩ := other.offset
     exact free i lt (own (at_ _ hit)).1
   have stage : GoSha256.SumStage p (A.take h 32 fun i => h (v 10 + word i)) r msg
-      (ret ⟨516392#64, v, h⟩ (A.top h) 32 32 (A.take h 32 fun i => h (v 10 + word i))).regs
+      (ret ⟨517136#64, v, h⟩ (A.top h) 32 32 (A.take h 32 fun i => h (v 10 + word i))).regs
       (A.take h 32 fun i => h (v 10 + word i)) := {
     prog := code2.hash160.sha
     top := top
@@ -203,8 +203,8 @@ theorem leads_sum (prog : HashProgram q s.mem) (loose : p.Looser q)
       exact Core.Sha.slice_congr fun i lt => same ((read_same (k := 32) (by decide)).2 i lt)
     changes := .refl }
   have dst : Owned p.readable p.writable 1 (A.top h, 32) := ⟨⟨Nat.mod_one _, read⟩, write⟩
-  rw [show ret ⟨516392#64, v, h⟩ (A.top h) 32 32 (A.take h 32 fun i => h (v 10 + word i)) =
-    ⟨4140814#64, (ret ⟨516392#64, v, h⟩ (A.top h) 32 32
+  rw [show ret ⟨517136#64, v, h⟩ (A.top h) 32 32 (A.take h 32 fun i => h (v 10 + word i)) =
+    ⟨4179638#64, (ret ⟨517136#64, v, h⟩ (A.top h) 32 32
       (A.take h 32 fun i => h (v 10 + word i))).regs,
       A.take h 32 fun i => h (v 10 + word i)⟩ from congrArg (State.mk · _ _) back]
   refine (alone (GoSha256.leads_grown idle_frozen call nil.2.1 stage rfl dst

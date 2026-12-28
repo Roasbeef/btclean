@@ -48,7 +48,7 @@ theorem leads_judgeHeight {q : Nat → Word} {heap : Memory} (libs : HeightLibs 
     (three : readLE heap (r 2 + 18446744073709551546#64) 1 = BitVec.ofNat 64 c)
     (four : readLE heap (r 2 + 18446744073709551547#64) 1 = BitVec.ofNat 64 d) {w : Nat}
     (word : d * 2 ^ 24 + (c * 2 ^ 16 + (b * 2 ^ 8 + a)) = w) :
-    Leads G.p G.lib ⟨0x2f509c#64, q, heap⟩ (Returned G ⟨btcdRV64CoinbaseHeightBase, r, m⟩
+    Leads G.p G.lib ⟨0x2faa14#64, q, heap⟩ (Returned G ⟨btcdRV64CoinbaseHeightBase, r, m⟩
       [(r 2 + 8#64, 8)] (7 * G.fee + 34) fun q _ =>
         (q 11 = 0#64 ∧ q 10 = BitVec.ofNat 64 w ∧
           pushInt64 (BitVec.ofNat 32 w).toInt <+: script) ∨

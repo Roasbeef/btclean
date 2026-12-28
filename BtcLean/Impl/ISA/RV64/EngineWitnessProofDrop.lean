@@ -42,7 +42,7 @@ theorem ProofStep.conditionWith {init : Nat → Word} {bits : Word}
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) :
     ∃ v, ViaConversion permissions (prior 5) respond
-        (btcdRV64DropNBase + 82) 28 0x5b0457 46 result v ∧
+        (btcdRV64DropNBase + 82) 28 0x5c2110 46 result v ∧
       PayloadCondition live m old (window 0) (window 2) 0x5000 0x6000 acceptedPtr 1 1 v ∧
       readLE v.mem acceptedPtr 1 = 1 := by
   let r := Split.regs i (Script.payToPubKeyHashScript h)
@@ -85,7 +85,7 @@ theorem ProofStep.condition (state : ProofStep m i sig h true a e f result)
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) :
     ∃ v, ViaConversion permissions (prior 5) respond
-        (btcdRV64DropNBase + 82) 28 0x5b0457 46 result v ∧
+        (btcdRV64DropNBase + 82) 28 0x5c2110 46 result v ∧
       PayloadCondition live m old (window 0) (window 2) 0x5000 0x6000 acceptedPtr 1 1 v ∧
       readLE v.mem acceptedPtr 1 = 1 :=
   state.conditionWith ok size

@@ -78,10 +78,10 @@ private theorem probeOne (mapped : Mapped here btcdAMD64DoubleHashRaw m)
   by_cases hit : readLE m ((r 3 &&& r 2) <<< 4 + (8 + r 1)) 8 = btcdAMD64ShaDigestPointerTypeBase
   · rw [ite_eq_left (beq_iff_eq.mpr (hit.trans (by decide)))]
     exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl,
-      (by decide : here + (90 + (3 + (3 + (4 + (5 + (7 + 3257776)))))) = _), rfl, .inl ⟨rfl, hit⟩⟩
+      (by decide : here + (90 + (3 + (3 + (4 + (5 + (7 + 3300752)))))) = _), rfl, .inl ⟨rfl, hit⟩⟩
   rw [ite_eq_right fun same => hit ((beq_iff_eq.mp same).trans (by decide))]
   exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl,
-    (by decide : here + (90 + (3 + (3 + (4 + (5 + (7 + 3257776)))))) = _), rfl, .inr ⟨rfl, hit⟩⟩
+    (by decide : here + (90 + (3 + (3 + (4 + (5 + (7 + 3300752)))))) = _), rfl, .inr ⟨rfl, hit⟩⟩
 
 /-- A miss at an entry in use moves to the next entry. -/
 private theorem nextEntry (mapped : Mapped here btcdAMD64DoubleHashRaw m)

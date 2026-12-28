@@ -39,8 +39,8 @@ theorem leads_equalHash (lib : BlockLibrary G) {x y : List UInt8}
   exact fun s mem => List.mem_singleton.mp mem ▸ own
 
 set_option maxRecDepth 65536 in
-/-- The function goes on at `0x2f4e00` if the roots differ and otherwise at
-`0x2f4d88`. -/
+/-- The function goes on at `0x2fa778` if the roots differ and otherwise at
+`0x2fa700`. -/
 theorem leads_sanityRoot {post : Btcd.RiscV.State → Prop} (rt : Runtime G) (lib : BlockLibrary G)
     (msg_ : MessageLibrary G) (types : BtcdTypes S) (types' : MerkleTypes S) (table : LenTable G)
     (room : SanityRoom G c) {b : BtcLean.Block} (box : BlockBoxAt G S (c.r 10) b)
@@ -53,11 +53,11 @@ theorem leads_sanityRoot {post : Btcd.RiscV.State → Prop} (rt : Runtime G) (li
     (bad : Merkle.root (c.txs.map Tx.txid) ≠ b.header.merkleRoot → ∀ more q heap,
       SanityState G S c more e q heap →
       readLE heap (c.sp + 432#64) 8 = S.data (c.r 10) + 36#64 →
-      Leads G.p G.lib ⟨0x2f4e00#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2fa778#64, q, heap⟩ post)
     (good : Merkle.root (c.txs.map Tx.txid) = b.header.merkleRoot → ∀ more q heap,
       SanityState G S c more e q heap → SanitySlots c (S.data (c.r 10 + 72#64)) heap →
-      Leads G.p G.lib ⟨0x2f4d88#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4d0e#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2fa700#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa686#64, r, m⟩ post := by
   obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread, back,
     self, msg⟩ := st
   obtain ⟨one_slot, two_slot⟩ := slots_
@@ -75,7 +75,7 @@ theorem leads_sanityRoot {post : Btcd.RiscV.State → Prop} (rt : Runtime G) (li
   rw [← txs] at at11
   go_run
   refine (fun call => call _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
-    (by tx_fact)) (?_ : ∀ u : Nat → Word, u 1 = 0x2f4d1c#64 → u 2 = c.sp → u 27 = G.thread →
+    (by tx_fact)) (?_ : ∀ u : Nat → Word, u 1 = 0x2fa694#64 → u 2 = c.sp → u 27 = G.thread →
       u 10 = S.data (c.r 10 + 72#64) → u 11 = BitVec.ofNat 64 c.txs.length → u 13 = 0#64 →
       Leads G.p G.lib ⟨btcdRV64MerkleRootBase, u, _⟩ post)
   intro u ret top thread at10 at11 at13

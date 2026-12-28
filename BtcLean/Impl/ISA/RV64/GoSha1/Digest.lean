@@ -27,8 +27,8 @@ abbrev sums (r : Nat → Word) : List (Word × Nat) :=
 theorem leads_empty (call : DigestCall p m r msg) (stage : DigestFrame p m r (sums r) u heap)
     (held : GoShortDigest.Stream .sha1 heap (r 10)
       (msg ++ Core.ShortHash.sha1.padding msg.length)) :
-    Leads p lib ⟨1362998#64, u, heap⟩ fun t =>
-      t.pc = 1363092#64 ∧ t.regs 5 = r 10 ∧ t.regs 6 = r 2 - 20#64 ∧
+    Leads p lib ⟨1361254#64, u, heap⟩ fun t =>
+      t.pc = 1361348#64 ∧ t.regs 5 = r 10 ∧ t.regs 6 = r 2 - 20#64 ∧
         DigestFrame p m r (sums r) t.regs t.mem ∧
           GoShortDigest.Stream .sha1 t.mem (r 10)
             (msg ++ Core.ShortHash.sha1.padding msg.length) := by
@@ -70,8 +70,8 @@ local macro "rv_word " code:ident cut:num i:num bytes:ident changed:ident : tact
 theorem leads_words (call : DigestCall p m r msg) (stage : DigestFrame p m r (sums r) u heap)
     (held : GoShortDigest.Stream .sha1 heap (r 10)
       (msg ++ Core.ShortHash.sha1.padding msg.length))
-    (u5 : u 5 = r 10) (u6 : u 6 = r 2 - 20#64) : Leads p lib ⟨1363092#64, u, heap⟩ fun t =>
-      t.pc = 1363252#64 ∧ t.regs 6 = r 2 - 20#64 ∧ DigestFrame p m r (sums r) t.regs t.mem ∧
+    (u5 : u 5 = r 10) (u6 : u 6 = r 2 - 20#64) : Leads p lib ⟨1361348#64, u, heap⟩ fun t =>
+      t.pc = 1361508#64 ∧ t.regs 6 = r 2 - 20#64 ∧ DigestFrame p m r (sums r) t.regs t.mem ∧
         slice t.mem (r 2 - 20#64) 20 = Sha1.sha1 msg := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, changes⟩ := stage
@@ -94,7 +94,7 @@ theorem leads_words (call : DigestCall p m r msg) (stage : DigestFrame p m r (su
 theorem leads_result (call : DigestCall p m r msg)
     (stage : DigestFrame p m r (sums r) u heap) (u6 : u 6 = r 2 - 20#64)
     (bytes : slice heap (r 2 - 20#64) 20 = Sha1.sha1 msg) :
-    Leads p lib ⟨1363252#64, u, heap⟩ (GoReturned ⟨1362664#64, r, m⟩ (sums r) fun _ out =>
+    Leads p lib ⟨1361508#64, u, heap⟩ (GoReturned ⟨1360920#64, r, m⟩ (sums r) fun _ out =>
       slice out (r 2 + 8#64) 20 = Sha1.sha1 msg) := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, changes⟩ := stage
@@ -111,8 +111,8 @@ theorem leads_result (call : DigestCall p m r msg)
 message any more. -/
 theorem leads_digest (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : DigestCall p m r msg) : Leads p lib ⟨1362664#64, r, m⟩
-      (GoReturned ⟨1362664#64, r, m⟩ (sums r) fun _ out =>
+    (call : DigestCall p m r msg) : Leads p lib ⟨1360920#64, r, m⟩
+      (GoReturned ⟨1360920#64, r, m⟩ (sums r) fun _ out =>
         slice out (r 2 + 8#64) 20 = Sha1.sha1 msg) := by
   refine (leads_enter prog call).bind fun ⟨_, u, h⟩ ⟨at_, u10, one⟩ => ?_
   cases at_

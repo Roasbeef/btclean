@@ -38,7 +38,7 @@ set_option maxRecDepth 65536 in
 first transaction is a coinbase. Bit 0 of the flags skips most of the rules. No input lies at
 the address zero. -/
 theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCode G m)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (state : DeploymentOn G S D (r 10) (r 12) 2#64 (csv ≤ l.length + 1))
     (state' : DeploymentOn G S D (r 10) (r 12) 3#64 (segwit ≤ l.length + 1))
     (ready : Ready G S r m ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs)
@@ -82,7 +82,7 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
   have chs : c.hs = hs := by rw [← eq]; rfl
   clear same same' ready caches code
   obtain ⟨at10, at11, at12, at13, at14, at15, at16⟩ := regs
-  suffices goal : Leads G.p G.lib ⟨0x2f5ac6#64, q, heap⟩
+  suffices goal : Leads G.p G.lib ⟨0x2fb43e#64, q, heap⟩
       (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩ c.A.writes c.A.cost
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)

@@ -37,13 +37,13 @@ private theorem leads_putFound (pools : ScriptPools G pool) (gl : PoolGlobals G 
       (2 * G.fee) heap)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8)) (chunk : ChunkAt G heap c i)
     (off : ∀ s ∈ c.ranges, Off G s)
-    (u1 : u 1 = 2738504#64) (u2 : u 2 = r 2 + 18446744073709551536#64) (u27 : u 27 = G.thread)
+    (u1 : u 1 = 2747672#64) (u2 : u 2 = r 2 + 18446744073709551536#64) (u27 : u 27 = G.thread)
     (u10 : u 10 = readLE S.start (pool i) 8) (u11 : u 11 = r 2 + 18446744073709551608#64)
     (back : readLE heap (r 2 + 18446744073709551536#64) 8 = r 1)
     (slot : readLE heap (r 2 + 18446744073709551600#64) 8 = pool i)
     (elem : readLE heap (r 2 + 18446744073709551608#64) 8 = c.box)
     (arg : readLE heap (r 2 + 8#64) 8 = c.box) :
-    Leads G.p G.lib ⟨0x23230#64, u, heap⟩
+    Leads G.p G.lib ⟨0x234e0#64, u, heap⟩
       (Gave G ⟨btcdRV64PutChunkBase, r, m⟩ [(r 2 + 8#64, 8)] c.ranges (2 * G.fee)
         fun _ _ => True) := by
   have shown := gl.channel_shown i chunk.few

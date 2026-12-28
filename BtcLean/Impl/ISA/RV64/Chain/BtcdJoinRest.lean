@@ -53,7 +53,7 @@ theorem leads_joinRest (libs : BestLibs G V C H.b g w) (given : BestGiven G V S 
     (slow : z &&& 1#64 = 0#64) (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64)
     (cheap : joinRestCost G V C c.count (B :: bs) c.chain ≤ e) :
-    Leads G.p G.lib ⟨0x2d9c62#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧
+    Leads G.p G.lib ⟨0x2dc0ea#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧
       o.regs 27 = G.thread ∧ LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
       ∃ s' t' W' c' q', HoldRun G V C S H (joinFrame H) n s' t' (C.after c'.chain).headers W' c'
         depth 0 q' o.mem ∧ BlockSettled G C S a k s s' t' W W' c c' (B :: bs) o.regs := by

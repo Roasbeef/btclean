@@ -107,7 +107,7 @@ theorem leads_move (code : Loaded p (GoMoveAMD64.image .memmove) m)
     (link : Canonical (readLE m (r 4) 8)) (df : Forward r) (top : Shown (reads p) 8 (r 4, 8))
     (count : r 1 = BitVec.ofNat 64 n) (few : n ≤ 64) (src : Shown (reads p) 1 (r 3, n))
     (dst : Owned (reads p) (writes p) 1 (r 0, n)) (gap : Apart (r 4, 8) (r 0, n)) :
-    Leads p lib ⟨4786496#64, r, f, m, fs⟩ (Returned savedGo ⟨4786496#64, r, f, m, fs⟩ [(r 0, n)]
+    Leads p lib ⟨4787456#64, r, f, m, fs⟩ (Returned savedGo ⟨4787456#64, r, f, m, fs⟩ [(r 0, n)]
       fun _ heap => Copy m heap (r 0) (r 3) n) := by
   x_run code
   refine leads_branch (fun h => ?_) fun h => ?_

@@ -38,7 +38,7 @@ theorem leads_witnessScan (lib : BlockLibrary G) (magic : WitnessMagic G S)
     (at_ : TxAt G S a tx) {j : Nat} (le : j ≤ tx.body.outputs.val.length)
     (st : WitnessScan G S ⟨u 2, writes, cost, start⟩ (u 2 + 18446744073709551560#64) a (u 1) r m)
     (at5 : r 5 = a) (at6 : r 6 = BitVec.ofNat 64 j + 18446744073709551615#64) :
-    Leads G.p G.lib ⟨0x2e9546#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost fun q _ =>
+    Leads G.p G.lib ⟨0x2ecfd6#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost fun q _ =>
       ReturnsCommitment G S q (lastCommitment (tx.body.outputs.val.take j))) := by
   have shown := at_.shown
   have within := at_.own

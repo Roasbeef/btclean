@@ -22,13 +22,13 @@ def scriptHashTime : Nat := 1333238400
 /-- The global variable `Bip16Activation` has this time. -/
 structure ScriptHashClock (G : Program) (S : Given) : Prop where
   /-- The variable can be read. -/
-  shown : Shown G.p.readable 8 (0xa77dc0#64, 16)
+  shown : Shown G.p.readable 8 (0xa87fb0#64, 16)
   /-- No function changes it. -/
-  own : Within S.I (0xa77dc0#64, 16)
+  own : Within S.I (0xa87fb0#64, 16)
   /-- There is no wall clock. -/
-  wall : readLE S.start 0xa77dc0#64 8 = 0#64
+  wall : readLE S.start 0xa87fb0#64 8 = 0#64
   /-- The seconds since the year 1. -/
-  seconds : readLE S.start 0xa77dc8#64 8 = 63468835200#64
+  seconds : readLE S.start 0xa87fb8#64 8 = 63468835200#64
 
 variable {G : Program} {S S' : Given}
 

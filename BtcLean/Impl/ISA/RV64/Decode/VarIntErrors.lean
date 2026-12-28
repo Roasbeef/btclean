@@ -35,15 +35,15 @@ local macro "refuse_at " at_:num : tactic => `(tactic| (
   intro u heap state
   obtain ⟨now, code, jumps, back, top, thread', table, self', dest', len', cap'⟩ := state
   go_rest 152
-  have type : Within S.I (0x509aa0#64, 48) := tables.messageError.own
-  have size : readLE S.start 0x509aa0#64 8 = 32#64 :=
+  have type : Within S.I (0x51aaa0#64, 48) := tables.messageError.own
+  have size : readLE S.start 0x51aaa0#64 8 = 32#64 :=
     tables.messageError.read 0 8 32 (by decide)
-  have words : Within S.I (0x5e53e0#64, 2048) := tables.small.constant.own
-  have words' : Shown G.p.readable 8 (0x5e53e0#64, 2048) := tables.small.shown
-  have limits : Within S.I (0x5d0d18#64, 344) := tables.limits.constant.own
-  have limits' : Shown G.p.readable 8 (0x5d0d18#64, 344) := tables.limits.shown
-  have limit : Within S.I (0x5ced00#64, 8) := tables.limit.constant.own
-  have limit' : Shown G.p.readable 8 (0x5ced00#64, 8) := tables.limit.shown
+  have words : Within S.I (0x5f76a0#64, 2048) := tables.small.constant.own
+  have words' : Shown G.p.readable 8 (0x5f76a0#64, 2048) := tables.small.shown
+  have limits : Within S.I (0x5e2f98#64, 344) := tables.limits.constant.own
+  have limits' : Shown G.p.readable 8 (0x5e2f98#64, 344) := tables.limits.shown
+  have limit : Within S.I (0x5e0f38#64, 8) := tables.limit.constant.own
+  have limit' : Shown G.p.readable 8 (0x5e0f38#64, 8) := tables.limit.shown
   have format := gl.format
   have format' := gl.format_len
   have shown := gl.format_shown
@@ -55,7 +55,7 @@ local macro "refuse_at " at_:num : tactic => `(tactic| (
   go_run
   go_call rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   go_run
-  go_call rt.sprintf _ _ _ [(v 10, 8), (0x5e53e0#64, 2048), (0x5d0d18#64, 344), (0x5ced00#64, 8)] 3
+  go_call rt.sprintf _ _ _ [(v 10, 8), (0x5f76a0#64, 2048), (0x5e2f98#64, 344), (0x5e0f38#64, 8)] 3
     with q heap ⟨short, text, own⟩
   · go_args
   · go_args
@@ -72,20 +72,20 @@ set_option maxRecDepth 65536 in
 theorem varIntError_two (rt : Runtime G) (gl : ReadGlobals G S) (tables : DecodeTables G S)
     (ready : Ready G S r m [(r 2 + 8#64, 48), (r 11, 40), (r 13, 8)] []
       (G.deep + 48 + 64 + 152) (3 * G.fee)) :
-    VarIntError G S r m (btcdRV64ReadVarIntBase + 170#64) := by refuse_at 0x29f24c
+    VarIntError G S r m (btcdRV64ReadVarIntBase + 170#64) := by refuse_at 0x2a161c
 
 set_option maxRecDepth 65536 in
 /-- The number behind the marker 254 is too small. -/
 theorem varIntError_four (rt : Runtime G) (gl : ReadGlobals G S) (tables : DecodeTables G S)
     (ready : Ready G S r m [(r 2 + 8#64, 48), (r 11, 40), (r 13, 8)] []
       (G.deep + 48 + 64 + 152) (3 * G.fee)) :
-    VarIntError G S r m (btcdRV64ReadVarIntBase + 460#64) := by refuse_at 0x29f36e
+    VarIntError G S r m (btcdRV64ReadVarIntBase + 460#64) := by refuse_at 0x2a173e
 
 set_option maxRecDepth 65536 in
 /-- The number behind the marker 255 is too small. -/
 theorem varIntError_eight (rt : Runtime G) (gl : ReadGlobals G S) (tables : DecodeTables G S)
     (ready : Ready G S r m [(r 2 + 8#64, 48), (r 11, 40), (r 13, 8)] []
       (G.deep + 48 + 64 + 152) (3 * G.fee)) :
-    VarIntError G S r m (btcdRV64ReadVarIntBase + 808#64) := by refuse_at 0x29f4ca
+    VarIntError G S r m (btcdRV64ReadVarIntBase + 808#64) := by refuse_at 0x2a189a
 
 end BtcLean.Impl.ISA.RV64.Decode

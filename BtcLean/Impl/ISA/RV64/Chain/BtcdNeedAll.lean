@@ -54,17 +54,17 @@ theorem leads_needAll (lib : CoinRuntime G V) (blocks : BlockLibrary G)
       bs[i]? = some (S.data (S.data (r 11 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (small : ∀ tx ∈ B.txs.val, Bounded tx) (some_ : B.txs.val ≠ [])
     (few : B.txs.val.length < 2 ^ 24) (most : inCount B.txs.val.tail < 2 ^ 24) :
-    Leads G.p G.lib ⟨0x2f3168#64, r, m⟩
-      (Returned G ⟨0x2f3168#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ hs) (needAllCost G V M B.txs.val n)
+    Leads G.p G.lib ⟨0x2f89c8#64, r, m⟩
+      (Returned G ⟨0x2f89c8#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ hs) (needAllCost G V M B.txs.val n)
         (NeedAllResult G S V m p bs B.txs.val hs n (t.needAll B.txs.val height))) := by
   have pool := ready.pool able apart (n := 608) (by omega) rfl
   have ready' := ready.known
   have fresh : ∀ s ∈ hs, Fresh G m m hs s := pool.fresh m
   have shown := block.shown
   have rows := block.txs
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.gl.limitsShown
-  have ctrl : readLE S.start 0x5d08f8#64 8 = 0x8080808080808080#64 :=
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have ctrl : readLE S.start 0x5e2b70#64 8 = 0x8080808080808080#64 :=
     gl.gl.limits.read 136 8 0x8080808080808080 (by decide)
   have enough : G.fee ≤ needAllCost G V M B.txs.val n := by
     unfold needAllCost

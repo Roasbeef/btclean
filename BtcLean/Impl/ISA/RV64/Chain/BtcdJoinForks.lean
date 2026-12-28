@@ -61,9 +61,9 @@ theorem leads_joinForks (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Seq
       JoinRules u run der check last →
       (readLE last (u 2 + 18446744073709551488#64) 8 = 3#64 ↔ active 2#64 l) →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread →
-      Leads G.p G.lib ⟨0x2f6b2a#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fc6c2#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f69a2#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc53a#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id chain
   have own_ := node_.own

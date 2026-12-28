@@ -100,7 +100,7 @@ theorem complain (b : Stage p H layout rs sp g depth I start first [(0, 8, link)
   rv_put code k text 128 (word 31) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, k, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 2383928#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2444352#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The routine returns the converted error. -/
 theorem refuse (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)

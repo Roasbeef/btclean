@@ -94,7 +94,7 @@ theorem build (h : Kept p H layout sp g depth I start first (saved sc c cn cc k 
     by simp [put]; decide, by simp [put], by simp [put]⟩
 
 /-- The flag of the runtime that is set during a garbage collection. -/
-abbrev collecting : Word := 0xfd5ef0
+abbrev collecting : Word := 0xfeb0f0
 
 /-- During a garbage collection the method saves the place of the entry and
 tells the collector about the move. -/
@@ -113,7 +113,7 @@ theorem marked (h : Kept p H layout sp g depth I start first l cost s.mem)
   dsimp only at text ex
   refine from_pc run.pc ?_
   go_step text run []
-  refine ⟨by rw [show here + 8641648#64 = collecting by decide]; exact user.read flag, ?_⟩
+  refine ⟨by rw [show here + 8715856#64 = collecting by decide]; exact user.read flag, ?_⟩
   split_ifs
   · exact ⟨by dsimp only; decide, _, .refl, .inl ⟨h, ⟨by dsimp only; decide, run.stack,
       run.thread, run.low, run.high⟩, rfl⟩⟩

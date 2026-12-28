@@ -34,8 +34,8 @@ theorem leads_sliceGetUnlock {p : Word} (code : Linked G.p BtcdCacheRV64.image m
     (lock : Owned G.p.readable G.p.writable 4 (p, 4))
     (closure : Shown G.p.readable 8 (r 26 + 8#64, 8))
     (arg : readLE m (r 26 + 8#64) 8 = p) (taken : readLE m p 4 = 1#64) :
-    Leads G.p G.lib ⟨0x2ef428#64, r, m⟩
-      (Returned G ⟨0x2ef428#64, r, m⟩ [(p, 4)] 0 fun _ heap => readLE heap p 4 = 0#64) := by
+    Leads G.p G.lib ⟨0x2f4448#64, r, m⟩
+      (Returned G ⟨0x2f4448#64, r, m⟩ [(p, 4)] 0 fun _ heap => readLE heap p 4 = 0#64) := by
   go_start 24
   go_run
   go_return
@@ -58,14 +58,14 @@ private theorem leads_sliceEach (lib : CoinMapLibrary G V) {p a sp : Word}
       keyAt heap (r 2 + 8#64) 36 = keyAt m (r 2 + 8#64) 36 →
       readLE heap sp 8 = r 1 →
       readLE heap (sp + 88#64) 8 = sp + 72#64 →
-      readLE heap (sp + 72#64) 8 = 0x2ef428#64 →
+      readLE heap (sp + 72#64) 8 = 0x2f4448#64 →
       readLE heap (sp + 80#64) 8 = p →
       readLE heap (sp + 48#64) 8 = BitVec.ofNat 64 maps.length →
       readLE heap p 4 = 1#64 →
       (∀ s ∈ sliceParts p a maps, Same s m heap) →
       q 2 = sp → q 27 = G.thread → q 5 = a + BitVec.ofNat 64 (8 * i) →
       q 6 = BitVec.ofNat 64 maps.length → q 7 = BitVec.ofNat 64 i →
-      Leads G.p G.lib ⟨0x2ef3a6#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2fc5de#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheGetBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun q heap =>
           (sliceView G.p V).holds heap p ms (sliceValue maps) n ∧
             q 10 = (sliceValue maps (keyAt m (r 2 + 8#64) 36)).getD 0#64 ∧

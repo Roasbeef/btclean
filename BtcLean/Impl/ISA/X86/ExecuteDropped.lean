@@ -51,7 +51,7 @@ theorem DropAt.run {next : Word} (req : DropAt heap (child old) fs vm (r 14) nex
     (ctx : Parsing p live m old (r 14) (r 0) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (child old + 112) 16)
     (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u ∧
       Dropped protect (beforeDropAt heap (child old) vm next) (child old) fs (r 14) u := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, bp, thread, seg, lo, hi, _, count, mem⟩ := req
@@ -92,7 +92,7 @@ theorem DropCall.run (req : DropCall heap (child old) fs vm (r 14) t)
     (ctx : Parsing p live m old (r 14) (r 0) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (child old + 112) 16)
     (runtime : Runtime p respond protect start) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u ∧
       Dropped protect (beforeDrop heap (child old) vm) (child old) fs (r 14) u := by
   exact DropAt.run (next := 1) (r := r) req path kept env images ctx free liveCode link runtime
 
@@ -110,7 +110,7 @@ theorem zeroDropped (ret : Returned p live respond old fs vm pair main alt r f m
     (drop : DropImages p live old m)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (child old + 112) 16)
     (size : r 3 = 1) (ra : Word) (runtime : Runtime p respond protect (invoke s ra)) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 (invoke s ra) u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 (invoke s ra) u ∧
       Dropped protect (beforeDrop (afterZero s.mem (child old) vm main (r 5) ra) (child old) vm)
         (child old) fs (r 14) u := by
   obtain ⟨_, t, run, req⟩ := dropAfterZero ret env images ctx code stack free apart item size ra

@@ -39,11 +39,11 @@ theorem leads_canPreallocate (gl : ReadGlobals G S) (tables : DecodeTables G S)
         if (r 12).toNat * least ≤ bs.length then q 10 = 1#64 ∧ q 11 = 0#64
         else q 10 = 0#64 ∧ q 11 ≠ 0#64) := by
   obtain ⟨d, len, cap, pos, buffer⟩ := buffer
-  have shown : Shown G.p.readable 8 (0x5d5760#64, 32) := tables.reader.shown
-  have own : Within S.I (0x5d5760#64, 32) := tables.reader.constant.own
-  have hash : readLE S.start 0x5d5770#64 4 = 0x2e1b103c#64 :=
+  have shown : Shown G.p.readable 8 (0x5e7a00#64, 32) := tables.reader.shown
+  have own : Within S.I (0x5e7a00#64, 32) := tables.reader.constant.own
+  have hash : readLE S.start 0x5e7a10#64 4 = 0x2e1b103c#64 :=
     tables.reader.constant.read 16 4 _ (by decide)
-  replace table : r 10 = 0x5d5760#64 := table
+  replace table : r 10 = 0x5e7a00#64 := table
   obtain ⟨ptr, len', cap', off', sum, fit, low, text⟩ := buffer
   have eof := gl.eof
   have unexpected := gl.unexpected

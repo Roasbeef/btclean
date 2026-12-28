@@ -36,7 +36,7 @@ theorem leads_acceptTip (rt : Runtime G) (copy : SliceCopy G) (lib : IndexLibrar
     (clean : s.dirty = ∅) (follows : Follows T H h) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e)
-    (place : at_ = 0x7a1992#64 ∨ at_ = 0x7a1e58#64) :
+    (place : at_ = 0x7a49b2#64 ∨ at_ = 0x7a4e78#64) :
     Settles G V P S rs cost m₀ old u f fs i v s D T H h at_ q g m := by
   obtain ⟨ready, mid, now, pool, fresh, spill, ⟨chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run

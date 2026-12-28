@@ -36,8 +36,8 @@ theorem leads_strippedSizes {post : Btcd.RiscV.State → Prop} {A : Activation} 
     (next : ∀ q heap, q 6 = BitVec.ofNat 64 (t + (xs.map Tx.strippedSize).sum) → q 2 = sp →
       q 27 = G.thread → Now G S A sp G.deep [(sp, 48)] [(sp, 48)] [] 0 heap →
       Linked G.p BtcdSizesRV64.image heap → readLE heap sp 8 = back →
-      Leads G.p G.lib ⟨0x2a3c84#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2a3c80#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2a6054#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2a6050#64, r, m⟩ post := by
   induction xs generalizing r m i t with
   | nil =>
     have still := now.world.still
@@ -101,8 +101,8 @@ theorem leads_fullSizes {post : Btcd.RiscV.State → Prop} {A : Activation} {sp 
     (next : ∀ q heap, q 6 = BitVec.ofNat 64 (t + (xs.map fun tx => (Codec.encode tx).length).sum) →
       q 2 = sp → q 27 = G.thread → Now G S A sp (G.deep + 16) [(sp, 48)] [(sp, 48)] [] 0 heap →
       Linked G.p BtcdSizesRV64.image heap → readLE heap sp 8 = back →
-      Leads G.p G.lib ⟨0x2a3bf4#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2a3bf0#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2a5fc4#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2a5fc0#64, r, m⟩ post := by
   induction xs generalizing r m i t with
   | nil =>
     have still := now.world.still

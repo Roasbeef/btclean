@@ -65,7 +65,7 @@ theorem selectHeader (env : Setup p live sp m)
   refine ⟨Spend.xSlot obj (by decide), ?_⟩
   erw [idx, ite_eq_right (by rcases bound with rfl | rfl <;> decide)]
   x86_block mapped
-  have flag : btcdAMD64NewEngineBase + 8690512#64 = btcdAMD64Barrier := by decide
+  have flag : btcdAMD64NewEngineBase + 8764848#64 = btcdAMD64Barrier := by decide
   rcases bound with rfl | rfl
   all_goals first | rw [ite_eq_right (by decide)] | rw [ite_eq_left (by decide)]
   all_goals

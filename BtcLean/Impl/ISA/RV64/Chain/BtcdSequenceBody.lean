@@ -62,7 +62,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       LockState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) a depth 0 p bs txs hs ks t n last →
       SequenceLockAt last a (t.lockOf on l tx) → (∀ s ∈ hs ++ ks, Same s heap last) → q 10 = a →
       q 11 = 0#64 → claim q last) :
-    Leads G.p G.lib ⟨0x2dc3a6#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2de81e#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectSequenceBase, u, start⟩ ws cost claim) := by
   have spends : tx.body.inputs.val = (slots tx).map (·.input) := (slots_inputs tx).symm
   have known' (no : ¬tx.Coinbase) : ∀ x ∈ slots tx, (t.entry x.input.prevout).isSome ∧
@@ -74,7 +74,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
         heap') (saved : LockSaved u a p heap') (lock : SequenceLockAt heap' a (-1, -1))
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a) :
-      Leads G.p G.lib ⟨0x2dc438#64, q, heap'⟩
+      Leads G.p G.lib ⟨0x2de8b0#64, q, heap'⟩
         (Returned G ⟨btcdRV64ConnectSequenceBase, u, start⟩ ws cost claim) := by
     have state' := state
     obtain ⟨⟨⟨-, connect⟩, -⟩, now, pool, coins⟩ := state
@@ -126,7 +126,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a)
       (at5 : q 5 = 1#64) :
-      Leads G.p G.lib ⟨0x2dc416#64, q, heap'⟩
+      Leads G.p G.lib ⟨0x2de88e#64, q, heap'⟩
         (Returned G ⟨btcdRV64ConnectSequenceBase, u, start⟩ ws cost claim) := by
     have connect := state.code.connect
     go_run 0x118
@@ -138,7 +138,7 @@ theorem leads_lockBody (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       (same : ∀ s ∈ hs ++ ks, Same s heap heap')
       (top : q 2 = u 2 + 18446744073709551392#64) (thread : q 27 = G.thread) (at10 : q 10 = a)
       (at5 : q 5 = 0#64) (at7 : q 7 = S.data (u 12)) :
-      Leads G.p G.lib ⟨0x2dc416#64, q, heap'⟩
+      Leads G.p G.lib ⟨0x2de88e#64, q, heap'⟩
         (Returned G ⟨btcdRV64ConnectSequenceBase, u, start⟩ ws cost claim) := by
     obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
       pool, coins⟩ := state

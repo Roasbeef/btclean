@@ -84,18 +84,18 @@ inductive ProcessPart where
 
 /-- The image of each part. -/
 def ProcessPart.image : ProcessPart → CodeImage
-  | .start => ⟨0x2e9fd8#64, processStartBytes⟩
-  | .known => ⟨0x2ea04a#64, processKnownBytes⟩
-  | .check => ⟨0x2ea0c2#64, processCheckBytes⟩
-  | .point => ⟨0x2ea102#64, processPointBytes⟩
-  | .parent => ⟨0x2ea1ac#64, processParentBytes⟩
-  | .accept => ⟨0x2ea1c6#64, processAcceptBytes⟩
-  | .done => ⟨0x2ea1ea#64, processDoneBytes⟩
-  | .orphan => ⟨0x2ea2da#64, processOrphanBytes⟩
-  | .acceptFail => ⟨0x2ea2ac#64, processAcceptFailBytes⟩
-  | .sanityFail => ⟨0x2ea51a#64, processSanityFailBytes⟩
+  | .start => ⟨0x2edab8#64, processStartBytes⟩
+  | .known => ⟨0x2edb2a#64, processKnownBytes⟩
+  | .check => ⟨0x2edba2#64, processCheckBytes⟩
+  | .point => ⟨0x2edbe2#64, processPointBytes⟩
+  | .parent => ⟨0x2edc8c#64, processParentBytes⟩
+  | .accept => ⟨0x2edca6#64, processAcceptBytes⟩
+  | .done => ⟨0x2edcca#64, processDoneBytes⟩
+  | .orphan => ⟨0x2eddba#64, processOrphanBytes⟩
+  | .acceptFail => ⟨0x2edd8c#64, processAcceptFailBytes⟩
+  | .sanityFail => ⟨0x2edffa#64, processSanityFailBytes⟩
   | .orphanFail => ⟨0x2ea548#64, processOrphanFailBytes⟩
-  | .knownFail => ⟨0x2ea5b4#64, processKnownFailBytes⟩
+  | .knownFail => ⟨0x2ee094#64, processKnownFailBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

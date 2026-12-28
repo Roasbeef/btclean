@@ -183,7 +183,7 @@ theorem pushes
   rv_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8149992 x r.ptr r.size r.room [r.step]
+  rv_append code quiet text run b free main here 8206704 x r.ptr r.size r.room [r.step]
   rv_step text 120 run []
   exact ⟨_, .refl, ⟨rfl, run.stack, run.thread⟩, ⟨rfl, r.index, last_low r.left (Nat.succ_pos k)⟩,
     b.forget fun _ mem => .tail _ mem⟩
@@ -209,7 +209,7 @@ theorem complains (b : Stage p H layout rs sp g depth I start first l cost s.mem
   rv_put code k text 128 (word 31) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, k, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 2381672#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2442096#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The method returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)
@@ -226,7 +226,7 @@ theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)]
   rv_step text run []
   refine ⟨k.get 80 4 (by decide) rfl (by decide) (by decide),
     k.get 84 4 (by decide) rfl (by decide) (by decide), k.load 144 (by decide) rfl, ?_⟩
-  have table : here + (3146600 : Word) = btcdRV64ErrorITabBase := by decide
+  have table : here + (3211344 : Word) = btcdRV64ErrorITabBase := by decide
   rv_step text run [table, back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial⟩
 

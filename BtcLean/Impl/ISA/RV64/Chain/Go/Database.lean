@@ -44,7 +44,7 @@ structure Database (G : Program) (V : IndexView) (S : Given) (i f : Word) : Prop
   update : ∀ (S' : Given) (r : Nat → Word) (m : Memory) (hs : List (Word × Nat)) (K : Finset Word),
     Ready G S' r m [(r 2 + 8#64, 24)] ((r 11, 16) :: (i + 56#64, 8) :: hs) G.deep G.fee →
     r 10 = readLE S.start (i + 8#64) 8 → Shown G.p.readable 8 (r 11, 16) →
-    readLE m (r 11) 8 = 0x2db998#64 → readLE m (r 11 + 8#64) 8 = i →
+    readLE m (r 11) 8 = 0x2dde20#64 → readLE m (r 11 + 8#64) 8 = i →
     V.marks m (readLE m (i + 56#64) 8) hs K → Nodes G S' K →
     Leads G.p G.lib ⟨f, r, m⟩ (Returned G ⟨f, r, m⟩ [(r 2 + 8#64, 24)] G.fee fun q _ =>
       q 10 ≠ 0#64 → V.fails)
@@ -56,7 +56,7 @@ variable {G : Program} {S : Given} {A : Activation} {V : IndexView} {sp i f : Wo
 /-- The index saves the new nodes. The set is a pool of the caller. -/
 theorem leads_update (db : Database G V S i f) (now : Now G S A sp depth w l new k m)
     (pool : Pool G S A sp l hs m) (object : r 10 = readLE S.start (i + 8#64) 8)
-    (closure : Shown G.p.readable 8 (r 11, 16)) (code : readLE m' (r 11) 8 = 0x2db998#64)
+    (closure : Shown G.p.readable 8 (r 11, 16)) (code : readLE m' (r 11) 8 = 0x2dde20#64)
     (arg : readLE m' (r 11 + 8#64) 8 = i) (map : V.marks m' (readLE m' (i + 56#64) 8) hs K)
     (nodes : Nodes G S K) (stores : Changes w m m') (link : (r 1).toNat % 2 = 0) (top : r 2 = sp)
     (thread : r 27 = G.thread) (deep : G.deep ≤ depth) (sub : Covered [(sp + 8#64, 24)] w)

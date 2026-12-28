@@ -27,7 +27,7 @@ def KeyCalls (p : Permissions) (live : Word → Prop) (respond : State → Optio
   let q := operands r vm script sigCap pos sig key
   ∃ protect, SwitchLive live protect old vm pair main ∧ Span protect main (24 * (d + 1)) ∧
     Runtime p respond protect (invoke s ra) ∧
-    ∀ u w v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∀ u w v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) u → CheckedTrace p u v →
       KeyCall p live m old fs vm pair main ra script sigCap r bytes pk pos d sig key s.mem w v →
       Ready p H fee shaFee checkFee askFee depth live old pair main r q pk sig.data v.mem ∧

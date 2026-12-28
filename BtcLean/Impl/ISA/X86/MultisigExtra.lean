@@ -112,7 +112,7 @@ theorem blameDummy (h : Kept p H layout sp g depth I start first
     (flagsAt : UserSpan p.readable vm 4 ∧ readLE s.mem vm 4 = Spend.flagWord flags)
     (on : flags.nullDummy = true) (some' : len ≠ 0) (small : len < 2 ^ 63) :
     CheckedArrives p s fun u => ∃ m, Kept p H layout sp g depth I start first
-        [(576, 8, 43), (568, 8, here + 3415318#64), (560, 8, 49), (592, 8, link)] cost m ∧
+        [(576, 8, 43), (568, 8, here + 3459454#64), (560, 8, 49), (592, 8, link)] cost m ∧
       Enters btcdAMD64ConvTBase (here + 1785) sp g m u ∧
       u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧ u.regs 3 = sp + word 560 := by
   have ex := code.1
@@ -129,18 +129,18 @@ theorem blameDummy (h : Kept p H layout sp g depth I start first
   go_step text run []
   go_put user code h text 560 8 49 rfl
   go_step text run []
-  go_put user code h text 568 8 (here + 3415318#64) rfl
+  go_put user code h text 568 8 (here + 3459454#64) rfl
   go_step text run []
   go_put user code h text 576 8 43 rfl
   go_step text run []
-  go_forget h [(576, 8, 43), (568, 8, here + 3415318#64), (560, 8, 49), (592, 8, link)]
+  go_forget h [(576, 8, 43), (568, 8, here + 3459454#64), (560, 8, 49), (592, 8, link)]
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2816384#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2857504#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The opcode returns the error. -/
 theorem leaveDummy (h : Kept p H layout sp g depth I start first
-      [(576, 8, 43), (568, 8, here + 3415318#64), (560, 8, 49), (592, 8, link)] cost s.mem)
+      [(576, 8, 43), (568, 8, here + 3459454#64), (560, 8, 49), (592, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 1785) sp g s) :
     CheckedArrives p s fun u => (Runs link (sp + word 600) g u ∧ u.regs 0 ≠ 0) ∧
@@ -195,9 +195,9 @@ theorem Filing.next
     obtain ⟨d, fits, checks⟩ := needs.checks
     refine .block (blameDummy h.stage.kept code user needs.deep run u3 u7 flagsAt on
       (by simpa using some') (by omega)) fun v ⟨m, k, enters, v0, v3⟩ => ?_
-    have error : ErrorAt m (sp + word 560) 49 (here + 3415318#64) 43 := by
+    have error : ErrorAt m (sp + word 560) 49 (here + 3459454#64) 43 := by
       refine ⟨k.holds (560, 8, 49) (by simp), ?_, ?_⟩
-      · exact field_at sp 560 8 ▸ k.holds (568, 8, here + 3415318#64) (by simp)
+      · exact field_at sp 560 8 ▸ k.holds (568, 8, here + 3459454#64) (by simp)
       exact field_at sp 560 16 ▸ k.holds (576, 8, 43) (by simp)
     refine k.box checks.boxes enters checks.convert (by omega) (of_decide_eq_true rfl) checks.type
       v0 v3 (by decide) (by decide) error (by omega) (of_decide_eq_true rfl) (by decide)

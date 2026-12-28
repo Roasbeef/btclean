@@ -104,7 +104,7 @@ theorem BestRun.check (run : BestRun G V C S A old u i v s t l W c depth e q m)
           c' = { c with view := some (q 13, B :: c.chain), inputs := none, count := k }) ∧
         (¬C.accepts (C.after c.chain) B →
           c' = { c with view := none, inputs := none, count := k })) post) :
-    Leads G.p G.lib ⟨0x2f6538#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2fc0d0#64, q, m⟩ post := by
   have top := run.top
   have frame := run.rest.frame
   have pool := run.pool.sub fun _ => BestStore.coins_sub
@@ -131,7 +131,7 @@ theorem BestRun.count {n : Nat} (run : BestRun G V C S A old u i v s t l W c dep
     (next : BestTurns G V C S A old u i v t l W depth (e - C.cost (c.count + B.size)) m (q 1)
       (fun s' c' q' _ => q' 10 = BitVec.ofNat 64 (spendCount B) ∧ ∃ cs k,
         k ≤ c.count + B.size ∧ s' = { s with coins := cs } ∧ c' = { c with count := k }) post) :
-    Leads G.p G.lib ⟨0x2dd748#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2dfc20#64, q, m⟩ post := by
   have top := run.top
   have frame := run.rest.frame
   have pool := run.pool.sub fun _ => BestStore.coins_sub

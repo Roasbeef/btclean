@@ -62,7 +62,7 @@ private theorem publishDirect (r : Nat → Word) (m : Memory) (data : Word)
     RunToRet (some p) ⟨btcdRV64NextBase + 236, r, m⟩ (fun t => t.pc = ra ∧ t.regs 1 = ra ∧
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
       t.mem = pushMemory m (r 10) (r 5) data (pos + 1) n cap) := by
-  have addr : btcdRV64NextBase + (242#64 + (0x7c3000 + 0x1e6)) = btcdRV64Barrier := by decide
+  have addr : btcdRV64NextBase + (242#64 + (0x7d1000 + -0x92)) = btcdRV64Barrier := by decide
   have read : DisjointRead (r 10 + 28) 4 btcdRV64Barrier 4 := flag.storeField 28 4 (by decide)
   have add : word pos + word (n + 1) = word (pos + 1 + n) := by
     rw [word, word, word, ← BitVec.ofNat_add]
@@ -105,7 +105,7 @@ private theorem publishDirect (r : Nat → Word) (m : Memory) (data : Word)
   have lengths : Text.Mapped btcdRV64NextBase btcdRV64Next
       (setLengths op (r 10) n (cap - (pos + 1))) := mapped_store text (by decide) sized
   rv_block lengths
-  have second : btcdRV64NextBase + (302#64 + (0x7c3000 + 0x1aa)) = btcdRV64Barrier := by decide
+  have second : btcdRV64NextBase + (302#64 + (0x7d1000 + -0xce)) = btcdRV64Barrier := by decide
   have off : readLE op btcdRV64Barrier 4 = 0 := (read_opcode flag m _ _).trans disabled
   rw [second, read_lengths flag, off, ite_eq_left (by decide)]
   refine ⟨barrier, ?_⟩

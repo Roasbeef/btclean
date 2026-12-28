@@ -44,7 +44,7 @@ def FalseCopyAt (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
     (d : Nat) (t : State) : Prop :=
   t.pc = btcdAMD64CheckErrorConditionBase + 381 ∧ t.regs 4 = child old + 328 ∧
   t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
-  t.regs 0 ≠ 0 ∧ Spend.ErrorAt t.mem (t.regs 0) 10 0xad607b 44 ∧
+  t.regs 0 ≠ 0 ∧ Spend.ErrorAt t.mem (t.regs 0) 10 0xae3d2e 44 ∧
   readLE t.mem (child old + 368) 8 = child old + 400 ∧ Outer t.mem (child old) bp ra ∧
   readLE t.mem (vm + 296) 8 = word d ∧ Preserved live old 296 m t.mem
 
@@ -77,7 +77,7 @@ theorem ObservedAt.box {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 0 d 
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdAMD64CheckErrorConditionBase + 381)
-      10 0xad607b 44 t u ∧ FalseCopyAt live m old fs vm bp ra g d u := by
+      10 0xae3d2e 44 t u ∧ FalseCopyAt live m old fs vm bp ra g d u := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, no, nil, _, depth, saved, outer, kept⟩ := obs
   dsimp only at addr top thread seg lo hi no nil depth saved outer kept
@@ -119,7 +119,7 @@ theorem Observed.box (obs : Observed live m old fs vm bp ra g 0 t)
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdAMD64CheckErrorConditionBase + 381)
-      10 0xad607b 44 t u ∧ FalseCopy live m old fs vm bp ra g u := by
+      10 0xae3d2e 44 t u ∧ FalseCopy live m old fs vm bp ra g u := by
   exact ObservedAt.box (d := 0) obs checks drop read write free clear regions runtime
 
 end BtcLean.Impl.ISA.X86.Execute

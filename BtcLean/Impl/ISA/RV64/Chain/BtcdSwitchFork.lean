@@ -31,7 +31,7 @@ theorem leads_switchFork (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (site : SwitchSite G S H g J) (slots : SwitchSlots H.sp back' H.b p t J m)
     (run : HoldRun G V C S H (switchFrame H.sp J) n s t' l W c depth e q m) (some : J.ws ≠ [])
     (head : SwitchHead J p t' J.vs.length q) :
-    Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd9d2#64 ∧
+    Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfeaa#64 ∧
       ConnectHead J t' t' 0 o.regs ∧
       HoldRun G V C S H (switchFrame H.sp J) n s t' l W c depth e o.regs o.mem ∧
       SwitchSlots H.sp back' H.b p t J o.mem ∧ readLE o.mem (H.sp + 160#64) 8 = t' ∧
@@ -70,7 +70,7 @@ theorem leads_switchNoFork (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
     (site : SwitchSite G S H g J) (slots : SwitchSlots H.sp back' H.b p t J m)
     (run : HoldRun G V C S H (switchFrame H.sp J) n s t' l W c depth e q m) (none : J.ws = [])
     (head : SwitchHead J p t' J.vs.length q) :
-    Leads G.p G.lib ⟨0x2dd8de#64, q, m⟩ fun o => o.pc = 0x2dd9d2#64 ∧
+    Leads G.p G.lib ⟨0x2dfdb6#64, q, m⟩ fun o => o.pc = 0x2dfeaa#64 ∧
       ConnectHead J 0#64 t' 0 o.regs ∧
       HoldRun G V C S H (switchFrame H.sp J) n s t' l W c depth e o.regs o.mem ∧
       SwitchSlots H.sp back' H.b p t J o.mem ∧ readLE o.mem (H.sp + 160#64) 8 = 0#64 := by

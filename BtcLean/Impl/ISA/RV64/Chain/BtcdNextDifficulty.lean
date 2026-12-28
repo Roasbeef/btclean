@@ -55,26 +55,26 @@ private theorem leads_inside (code : Linked G.p BtcdHeaderRV64.image heap)
     (nanos : readLE heap (r 2 + 18446744073709551416#64) 8 = 0#64)
     (seconds : readLE heap (r 2 + 18446744073709551424#64) 8 =
       BitVec.ofNat 64 (time.toNat + epoch)) :
-    Leads G.p G.lib ⟨0x2e815a#64, u, heap⟩
+    Leads G.p G.lib ⟨0x2ebbea#64, u, heap⟩
       (Returned G ⟨btcdRV64NextDifficultyBase, r, m⟩ [(r 2 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 10) = insideBits p h l time ∧ q 11 = 0#64 ∧ q 12 = 0#64) := by
-  have shown : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeBits : readLE S.start 0x5db860#64 8 = 0x2dad80#64 :=
-    tables.blockNode.constant.read 24 8 0x2dad80 (by decide)
-  have nodeHeight : readLE S.start 0x5db868#64 8 = 0x2dad70#64 :=
-    tables.blockNode.constant.read 32 8 0x2dad70 (by decide)
-  have nodeTime : readLE S.start 0x5db880#64 8 = 0x2dad90#64 :=
-    tables.blockNode.constant.read 56 8 0x2dad90 (by decide)
-  have shown₂ : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have interval : readLE S.start 0x5dc280#64 8 = 0x2f6f70#64 :=
-    tables.chain.constant.read 24 8 0x2f6f70 (by decide)
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
-  have own₃ : Within S.I (0x5d08f0#64, 8) := tables.billionInverse.constant.own
-  have shown₃ : Shown G.p.readable 8 (0x5d08f0#64, 8) := tables.billionInverse.shown
-  have inverse : readLE S.start 0x5d08f0#64 8 = 0x44b82fa09b5a52cc#64 :=
+  have shown : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeBits : readLE S.start 0x5edb40#64 8 = 0x2dd208#64 :=
+    tables.blockNode.constant.read 24 8 0x2dd208 (by decide)
+  have nodeHeight : readLE S.start 0x5edb48#64 8 = 0x2dd1f8#64 :=
+    tables.blockNode.constant.read 32 8 0x2dd1f8 (by decide)
+  have nodeTime : readLE S.start 0x5edb60#64 8 = 0x2dd218#64 :=
+    tables.blockNode.constant.read 56 8 0x2dd218 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have interval : readLE S.start 0x5ee560#64 8 = 0x2fc9a0#64 :=
+    tables.chain.constant.read 24 8 0x2fc9a0 (by decide)
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
+  have own₃ : Within S.I (0x5e2b68#64, 8) := tables.billionInverse.constant.own
+  have shown₃ : Shown G.p.readable 8 (0x5e2b68#64, 8) := tables.billionInverse.shown
+  have inverse : readLE S.start 0x5e2b68#64 8 = 0x44b82fa09b5a52cc#64 :=
     tables.billionInverse.constant.read 0 8 0x44b82fa09b5a52cc (by decide)
   have shown₁ := net.shown
   have own₁ := net.own
@@ -144,7 +144,7 @@ theorem leads_nextDifficulty (rt : Runtime G) (big : BigLibrary G) (math : BigAr
     (jumps : Linked G.p BtcdJumpsRV64.image m) (work : Linked G.p BtcdWorkRV64.image m)
     (code : Linked G.p BtcdHeaderRV64.image m) (context : Linked G.p BtcdContextRV64.image m)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (ready : Ready G S r m [(r 2 + 8#64, 56)] [] (G.deep + 128 + 368) (29 * G.fee + 1088))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 56))
     (chain : CtxAt G S (r 10) (r 11) (h :: l))
@@ -158,23 +158,23 @@ theorem leads_nextDifficulty (rt : Runtime G) (big : BigLibrary G) (math : BigAr
         fun q _ => p.getNextWorkRequired l.length (h :: l) time = .some (bitsOf (q 10)) ∧
           q 11 = 0#64 ∧ q 12 = 0#64) := by
   have parts := next_parts code
-  have shown : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeBits : readLE S.start 0x5db860#64 8 = 0x2dad80#64 :=
-    tables.blockNode.constant.read 24 8 0x2dad80 (by decide)
-  have nodeHeight : readLE S.start 0x5db868#64 8 = 0x2dad70#64 :=
-    tables.blockNode.constant.read 32 8 0x2dad70 (by decide)
-  have nodeTime : readLE S.start 0x5db880#64 8 = 0x2dad90#64 :=
-    tables.blockNode.constant.read 56 8 0x2dad90 (by decide)
-  have shown₂ : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have interval : readLE S.start 0x5dc280#64 8 = 0x2f6f70#64 :=
-    tables.chain.constant.read 24 8 0x2f6f70 (by decide)
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
-  have own₃ : Within S.I (0x5d08f0#64, 8) := tables.billionInverse.constant.own
-  have shown₃ : Shown G.p.readable 8 (0x5d08f0#64, 8) := tables.billionInverse.shown
-  have inverse : readLE S.start 0x5d08f0#64 8 = 0x44b82fa09b5a52cc#64 :=
+  have shown : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeBits : readLE S.start 0x5edb40#64 8 = 0x2dd208#64 :=
+    tables.blockNode.constant.read 24 8 0x2dd208 (by decide)
+  have nodeHeight : readLE S.start 0x5edb48#64 8 = 0x2dd1f8#64 :=
+    tables.blockNode.constant.read 32 8 0x2dd1f8 (by decide)
+  have nodeTime : readLE S.start 0x5edb60#64 8 = 0x2dd218#64 :=
+    tables.blockNode.constant.read 56 8 0x2dd218 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have interval : readLE S.start 0x5ee560#64 8 = 0x2fc9a0#64 :=
+    tables.chain.constant.read 24 8 0x2fc9a0 (by decide)
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
+  have own₃ : Within S.I (0x5e2b68#64, 8) := tables.billionInverse.constant.own
+  have shown₃ : Shown G.p.readable 8 (0x5e2b68#64, 8) := tables.billionInverse.shown
+  have inverse : readLE S.start 0x5e2b68#64 8 = 0x44b82fa09b5a52cc#64 :=
     tables.billionInverse.constant.read 0 8 0x44b82fa09b5a52cc (by decide)
   have shown₁ := net.shown
   have own₁ := net.own

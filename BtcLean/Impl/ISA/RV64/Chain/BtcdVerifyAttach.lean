@@ -40,7 +40,7 @@ theorem leads_verifyAttach (rt : Runtime G) (lib : IndexLibrary G V)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (here : J.ws[k]? = some v) (block : SwitchBlock G C S c.stored v B a)
     (head : AttachHead J k q) (fits : c.count + B.size ≤ T) (cheap : C.cost T + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2de3e8#64, q, m⟩ fun o => o.pc = 0x2de476#64 ∧ ∃ x w cs j,
+    Leads G.p G.lib ⟨0x2e08c0#64, q, m⟩ fun o => o.pc = 0x2e094e#64 ∧ ∃ x w cs j,
       j ≤ c.count + B.size ∧ HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with
           blocks := fun y B' n' => c.blocks y B' n' ∨ y = w ∧ B' = B ∧ n' = a.length + 1
@@ -61,10 +61,10 @@ theorem leads_verifyAttach (rt : Runtime G) (lib : IndexLibrary G V)
   have shown := lists.shown _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem))))
   have away := run.clear _ (kept _ (.tail _ (.tail _ (List.mem_append_right _ (mem_elements mem)))))
   obtain ⟨-, type, value⟩ := elem
-  have type₁ : Within S.I (0x544360#64, 48) := types.block.own
-  have type₃ : Within S.I (0x518f60#64, 48) := types.load.own
-  have size₁ : readLE S.start 0x544360#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
-  have size₃ : readLE S.start 0x518f60#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
+  have type₁ : Within S.I (0x555860#64, 48) := types.block.own
+  have type₃ : Within S.I (0x529ec0#64, 48) := types.load.own
+  have size₁ : readLE S.start 0x555860#64 8 = 8#64 := types.block.read 0 8 8 (by decide)
+  have size₃ : readLE S.start 0x529ec0#64 8 = 24#64 := types.load.read 0 8 24 (by decide)
   have flag := rt.flag
   hold_facts
   go_run
@@ -77,7 +77,7 @@ theorem leads_verifyAttach (rt : Runtime G) (lib : IndexLibrary G V)
   hold_call (run.scratch lib coins (by region) ?_ ?_).object rt lib coins (by region) deep 24 8
     ?_ ?_ (by decide) rfl rfl ?_ ?_ with [q₂, heap] ⟨own₅, zeros₂⟩
   go_run
-  hold_meet 0x2de454 [5 ↦ q₁ 10, 6 ↦ v, 10] with q₃ heap
+  hold_meet 0x2e092c [5 ↦ q₁ 10, 6 ↦ v, 10] with q₃ heap
   obtain ⟨shown₁, input₁, shown₂, input₂, method, even⟩ := id store
   go_run
   rw [even_target _ even]

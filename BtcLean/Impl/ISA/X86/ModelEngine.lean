@@ -130,7 +130,7 @@ theorem start_used (l : Fits body i input sig pk) :
     word_loaded l (v := 0) (field_mem (by simp [fields]))]
   exact Nat.min_eq_right (Nat.zero_le _)
 
-private theorem script_kept (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9bc40) :
+private theorem script_kept (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xfb0c60) :
     Span (Lasting live old) a n :=
   (Low.held (.inl fits)).mono fun _ h => h.2
 
@@ -144,7 +144,7 @@ theorem opcode_first (op : UInt8) :
     simp only [Tokenizer.record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.truncate_eq_setWidth,
       BitVec.toNat_setWidth, BitVec.reduceToNat]
     omega
-  have below : 0xf9c028 ≤ btcdAMD64OpcodesBase.toNat ∧
+  have below : 0xfb1048 ≤ btcdAMD64OpcodesBase.toNat ∧
     btcdAMD64OpcodesBase.toNat + 256 * 32 ≤ 0xfe0000 := by decide
   unfold Low
   rw [pos]

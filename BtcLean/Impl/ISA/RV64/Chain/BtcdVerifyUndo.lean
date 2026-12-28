@@ -48,7 +48,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     (settled : c.ahead = none) (view : c.view = some (p, B :: vs)) (inputs : c.inputs = some B)
     (passes : BlockPasses C.pow C.params (C.after vs) B)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2de166#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧ DetachHead J (k + 1) o.regs ∧
+    Leads G.p G.lib ⟨0x2e063e#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧ DetachHead J (k + 1) o.regs ∧
       ∃ cs j, j ≤ c.count + B.size ∧ HoldRun G V C S H (verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with view := some (p, vs), inputs := none, count := j }
           depth (e - C.cost T) o.regs o.mem ∧ VerifySlots H.sp H.b p J o.mem ∧
@@ -104,7 +104,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
   rw [ite_eq_right small]
   go_run
   rw [slot₁, more]
-  hold_meet 0x2de1b8 [6, 8, 9, 10, 11, 17] with q₁ heap
+  hold_meet 0x2eaa28 [6, 8, 9, 10, 11, 17] with q₁ heap
   go_run 92
   refine leads_note (fun h => Spares [(J.one, 8 * J.vs.length)] [(d₁, 8)] m h ∧ readLE h d₁ 8 = w)
     ⟨.store (.of_same (by region)) .refl (.head _) _, by simp only [readMemory]⟩ fun kept₁ => ?_
@@ -138,7 +138,7 @@ theorem leads_verifyUndo (rt : Runtime G) (lib : IndexLibrary G V)
     undo code deep' ?_ ?_ ?_ ?_ ?_ settled ?_ ?_ view inputs passes ?_ ?_ ?_
     with [cs, j, q₃, heap] ⟨le, ok⟩
   go_run
-  hold_meet 0x2de27c [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
+  hold_meet 0x2e0754 [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
   obtain ⟨y, mem, at_, some, ⟨list, -⟩, next⟩ :=
     (lists.same fun r mem => run.quiet r (kept r mem)).one.step here
   rw [at_] at element

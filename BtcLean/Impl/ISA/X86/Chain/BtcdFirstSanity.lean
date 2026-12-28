@@ -58,7 +58,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
     (ready : Ready G S r m [(r 4 + 8#64, 40), (r 0 + 72#64, 32)] [] (G.deep + 592 + 584)
       (firstCost G V b.txs.val))
     (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 40)) (box : NewBlockAt G S m (r 0) b)
-    (max : BigAt G.base S (r 3) d len cap limit) (source : r 1 = 0xb00940#64) (clock : r 7 = p)
+    (max : BigAt G.base S (r 3) d len cap limit) (source : r 1 = 0xb0ec60#64) (clock : r 7 = p)
     (size : b.size < 2 ^ 32) :
     Leads G.p G.lib ⟨btcdAMD64BlockSanityBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, r, f, m, fs⟩
@@ -114,7 +114,7 @@ theorem leads_firstSanity (libs : SanityLibs G S V p times) (code : SanityCode G
   have empty := box'.empty
   have unset := box'.flag
   have pushed := now.stores
-    (m' := Btcd.RiscV.storeLE 8 heap (r 4 + 18446744073709551032#64) 0x7c2af9#64) (by region)
+    (m' := Btcd.RiscV.storeLE 8 heap (r 4 + 18446744073709551032#64) 0x7ca039#64) (by region)
   replace now := id now
   xgo_run
   xgo_call leads_newTransactions (b := b) with q later ⟨e, bs, at0, at3, at1, list⟩

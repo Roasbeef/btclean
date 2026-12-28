@@ -39,7 +39,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
     (run : HoldRun G V C S H ((z, 16) :: (x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (loaded : c.blocks w B i) (member : B ∈ c.chain)
     (fits : c.count + B.size ≤ T) (cheap : C.cost T + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2de0c8#64, q, m⟩ fun o => o.pc = 0x2de166#64 ∧ ∃ u a b cs j,
+    Leads G.p G.lib ⟨0x2e05a0#64, q, m⟩ fun o => o.pc = 0x2e063e#64 ∧ ∃ u a b cs j,
       j ≤ c.count + B.size ∧
         HoldRun G V C S H ((u, 24) :: (z, 16) :: (x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with
@@ -56,10 +56,10 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   obtain ⟨room₁, size₁, one, room₂, size₂, two⟩ := loop
   obtain ⟨element, node, cell, error, pointer⟩ := cells
   obtain ⟨shown₁, input₁, shown₂, input₂, method, even⟩ := id store
-  have type₁ : Within S.I (0x499900#64, 48) := types.spent.own
-  have type₂ : Within S.I (0x52c1e0#64, 48) := types.undo.own
-  have bytes₁ : readLE S.start 0x499900#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
-  have bytes₂ : readLE S.start 0x52c1e0#64 8 = 32#64 := types.undo.read 0 8 32 (by decide)
+  have type₁ : Within S.I (0x4a9f00#64, 48) := types.spent.own
+  have type₂ : Within S.I (0x53d4a0#64, 48) := types.undo.own
+  have bytes₁ : readLE S.start 0x4a9f00#64 8 = 24#64 := types.spent.read 0 8 24 (by decide)
+  have bytes₂ : readLE S.start 0x53d4a0#64 8 = 32#64 := types.undo.read 0 8 32 (by decide)
   have flag := rt.flag
   hold_facts
   go_run
@@ -69,7 +69,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   hold_call (run.scratch lib coins ?_ ?_ ?_).object rt lib coins ?_ deep 32 8
     ?_ ?_ (by decide) rfl rfl ?_ ?_ with [q₂, heap] ⟨own₇, zeros₂⟩
   go_run
-  hold_meet 0x2de11a [5 ↦ q₁ 10, 6 ↦ z, 7 ↦ x, 10] with q₃ heap
+  hold_meet 0x2e05f2 [5 ↦ q₁ 10, 6 ↦ z, 7 ↦ x, 10] with q₃ heap
   go_run
   rw [even_target _ even]
   hold_call (run.scratch lib coins ?_ ?_ ?_).spent (x := x) (y := q₁ 10) (z := z) (B := B)
@@ -81,7 +81,7 @@ theorem leads_verifySpent (rt : Runtime G) (lib : IndexLibrary G V)
   obtain ⟨b, second⟩ : ∃ b, readLE heap (q₁ 10 + 8#64) 8 = b := ⟨_, rfl⟩
   simp only [first, second] at run
   go_run
-  hold_meet 0x2de15e [5 ↦ z, 10 ↦ 0#64, 11] with q₅ heap
+  hold_meet 0x2e0636 [5 ↦ z, 10 ↦ 0#64, 11] with q₅ heap
   go_run 158
   refine .done ⟨rfl, q₁ 10, a, b, cs, j, ?_, (run.scratch lib coins ?_ ?_ ?_).less
     (List.sublist_cons_self _ _) (fun r mem => ⟨r, .tail _ (.tail _ mem), .refl⟩) ?_,

@@ -31,22 +31,22 @@ set_option maxRecDepth 65536 in
 /-- The line before the function looks for the block. -/
 theorem leads_processTrace (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ProcessPart.image m) (logs : LogTypes S)
-    (logger : LogMethod G S 0xa77560#64 112#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : LogMethod G S 0xa87720#64 112#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
       [(sp + 8#64, 48), (sp + 136#64, 8)] [] (2 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ea04c#64, q, m⟩
-      (Reached G 0x2ea0ae#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2edb2c#64, q, m⟩
+      (Reached G 0x2edb8e#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aab60#64, 48) := logs.one.own
-  have size : readLE S.start 0x4aab60#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
+  have own : Within S.I (0x4bb340#64, 48) := logs.one.own
+  have size : readLE S.start 0x4bb340#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown := text.shown
   have input := text.own
@@ -57,7 +57,7 @@ theorem leads_processTrace (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_run
   go_call rt.newObject _ _ _ 16 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2ea080 [5 ↦ p, 10] with q₃ heap
+  go_meet 0x2f8880 [5 ↦ p, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32)] 1 with v heap ⟨⟩
@@ -73,22 +73,22 @@ set_option maxRecDepth 65536 in
 /-- The line for a block that the function has accepted. -/
 theorem leads_processAdded (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ProcessPart.image m) (logs : LogTypes S)
-    (logger : LogMethod G S 0xa77560#64 48#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : LogMethod G S 0xa87720#64 48#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
       [(sp + 8#64, 48), (sp + 136#64, 8)] [] (2 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ea1ea#64, q, m⟩
-      (Reached G 0x2ea24c#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2edcca#64, q, m⟩
+      (Reached G 0x2edd2c#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aab60#64, 48) := logs.one.own
-  have size : readLE S.start 0x4aab60#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
+  have own : Within S.I (0x4bb340#64, 48) := logs.one.own
+  have size : readLE S.start 0x4bb340#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown := text.shown
   have input := text.own
@@ -99,7 +99,7 @@ theorem leads_processAdded (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_run
   go_call rt.newObject _ _ _ 16 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2ea21e [5 ↦ p, 10] with q₃ heap
+  go_meet 0x2edcfe [5 ↦ p, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32)] 1 with v heap ⟨⟩
@@ -115,23 +115,23 @@ set_option maxRecDepth 65536 in
 /-- The line for an orphan. It also has the hash of the parent. -/
 theorem leads_processLost (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ProcessPart.image m) (logs : LogTypes S)
-    (logger : LogMethod G S 0xa77560#64 80#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : LogMethod G S 0xa87720#64 80#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
       [(sp + 8#64, 48), (sp + 136#64, 8), (sp + 120#64, 8)] [] (2 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes)
     (slot' : readLE m (sp + 120#64) 8 = u) (text' : Text G S u K'.bytes) :
-    Leads G.p G.lib ⟨0x2ea2da#64, q, m⟩
-      (Reached G 0x2ea34e#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2eddba#64, q, m⟩
+      (Reached G 0x2ede2e#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aac20#64, 48) := logs.two.own
-  have size : readLE S.start 0x4aac20#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb400#64, 48) := logs.two.own
+  have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown := text.shown
   have input := text.own
@@ -145,7 +145,7 @@ theorem leads_processLost (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.newObject _ _ _ 32 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2ea316 [5 ↦ 0x520140#64, 6 ↦ p, 7 ↦ u, 10] with q₃ heap
+  go_meet 0x2eddf6 [5 ↦ 0x531280#64, 6 ↦ p, 7 ↦ u, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32), (u, 32)] 2 with v heap ⟨⟩

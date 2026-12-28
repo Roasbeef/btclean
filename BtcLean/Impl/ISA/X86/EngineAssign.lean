@@ -92,7 +92,7 @@ theorem assignAtZero (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine 
     simp (config := { failIfUnchanged := false }) only [zeroAdd]
   rename_i image both
   refine ⟨barrier, ?_⟩
-  rw [show btcdAMD64NewEngineBase + (1346#64 + (7#64 + 8689159)) = btcdAMD64Barrier by decide,
+  rw [show btcdAMD64NewEngineBase + (1346#64 + (7#64 + 8763495)) = btcdAMD64Barrier by decide,
     both _ _ flag, disabled, ite_eq_right (by decide)]
   x86_block image
   x86_block image

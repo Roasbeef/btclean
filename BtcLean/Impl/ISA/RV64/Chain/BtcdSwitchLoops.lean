@@ -35,7 +35,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     (coins : CoinLibrary G V C H.b) (undo : UndoLibrary G V C H.b g) (types : SwitchTypes S)
     (types' : BtcdTypes S) (logs : LogTypes S)
     (type : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType)
-    (logger : InfoLogger G S 0xa77560#64 t₁ o₁ f₁) (jumps : Linked G.p BtcdJumpsRV64.image m)
+    (logger : InfoLogger G S 0xa87720#64 t₁ o₁ f₁) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (views : Linked G.p BtcdViewRV64.image m) (parts : Linked G.p SwitchPart.image m)
     (code : Linked G.p C.code m) (states : Linked G.p BtcdIndexRV64.image m)
     (deep : G.deep + 512 ≤ depth) (deep' : C.deep ≤ depth) (site : SwitchSite G S H g J)
@@ -46,7 +46,7 @@ theorem leads_switchLoops (rt : Runtime G) (lib : IndexLibrary G V)
     (up : readLE m (H.sp + 272#64) 8 = J.up) (even : back'.toNat % 2 = 0)
     (fits : c.count + 2 * (switchCount xs + switchCount ys) + P.size ≤ T)
     (cheap : loopCost G C T J.vs.length J.ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2dd7ec#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 248#64 ∧
+    Leads G.p G.lib ⟨0x2dfcc4#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 248#64 ∧
       o.regs 27 = G.thread ∧
       ((o.regs 10 = 0#64 ∧ o.regs 11 = 0#64 ∧ ∃ x s' c' q',
         SwitchDone G V C S H J.ws (switchFrame H.sp J) n s (raise W J.ws 2#64) c ys F depth T x s'

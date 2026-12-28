@@ -69,7 +69,7 @@ private theorem leads_callFetch (fetch : FetchLibrary G W E base cost)
           t.Fetched base o t' ∧ (q 10, 8) ∈ vs ∧ Shown G.p.readable 8 (q 10, 8) ∧
           readLE heap (q 10) 8 = (f' (spendKey o)).getD 0#64) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2efc10#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x2f4c78#64, r, m'⟩ post := by
   subst top
   have ready := now.ready_pool pool stores link rfl thread sub use (qs := [(r 11, 36)]) copy
     deep cheap ⟨fun s mem => by
@@ -137,7 +137,7 @@ private theorem leads_cacheSpendJoin {u q : Nat → Word} {start heap mid : Memo
     (back : readLE mid (u 2 + 18446744073709551392#64) 8 = u 1)
     (self : readLE mid (u 2 + 8#64) 8 = u 10) (input : readLE mid (u 2 + 16#64) 8 = u 11)
     (slot : readLE mid (u 2 + 18446744073709551592#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2f07c2#64, q, mid⟩
+    Leads G.p G.lib ⟨0x2f5832#64, q, mid⟩
       (Returned G ⟨btcdRV64CacheSpendBase, u, start⟩
         ([(u 2 + 8#64, 24), (u 10 + 88#64, 8)] ++ (ms ++ es ++ zs)) (cacheSpendCost G cost n)
         (CacheSpent G S W base start (u 10) h t n room o ms es zs coins)) := by

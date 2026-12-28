@@ -83,7 +83,7 @@ theorem testOne (r : Nat → Word) (m : Memory) (pos : Nat)
         else btcdRV64NextBase + 146) ∧
       t.mem = BtcLean.Impl.Btcd.RiscV.Tokenizer.advanceCursor m (r 10) (BitVec.ofNat 64 pos) ∧
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = r 10 ∧ t.regs 5 = r 5) := by
-  have addr : btcdRV64NextBase + (134#64 + (0x7c3000 + 0x252)) = btcdRV64Barrier := by decide
+  have addr : btcdRV64NextBase + (134#64 + (0x7d1000 + -0x26)) = btcdRV64Barrier := by decide
   have read : DisjointRead (r 10 + 28) 4 btcdRV64Barrier 4 := flag.storeField 28 4 (by decide)
   rv_block mapped
   rw [cursor]

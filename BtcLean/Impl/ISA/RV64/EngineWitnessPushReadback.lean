@@ -65,7 +65,7 @@ theorem dropReadbacks :
     ∃ s last t,
       Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
         regs memory entry.script 0 entry.cap s ∧
-      ZeroNop.Conversion (btcdRV64DropNBase + 82) 28 0x5b0457 46 dropText (invoke s 0x5000) last ∧
+      ZeroNop.Conversion (btcdRV64DropNBase + 82) 28 0x5c2110 46 dropText (invoke s 0x5000) last ∧
       (∃ k, fetch last = some (.jalr 0 1 0, k)) ∧ CheckedStep permissions last t ∧
       PushReturned live memory old (window 0) 0x5000 (regs 27) 1 true t := by
   obtain ⟨vm, pair, main, alt, s, ret, _, last, t, decoded, step, ok, path⟩ := accepted

@@ -71,16 +71,16 @@ theorem leads_costCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
         t n last → CostKept u p last → CostSaved (u 2) len j sum z y last →
       q 2 = u 2 + 18446744073709551376#64 → q 27 = G.thread →
       q 10 = BitVec.ofNat 64 (witnessCount flags input c) →
-      Leads G.p G.lib ⟨0x2f7a0e#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fd43e#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f7a90#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fd4c0#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost claim) := by
   have shown := at_y.shown
   have own := at_y.own
   have point := saved.point
   have missing : coinOf (t.entry input.input.prevout) = none →
       ∀ q, q 2 = u 2 + 18446744073709551376#64 →
-      q 27 = G.thread → Leads G.p G.lib ⟨0x2f7aa4#64, q, heap⟩
+      q 27 = G.thread → Leads G.p G.lib ⟨0x2fd4d4#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost claim) :=
     fun no q top thread => costError_missing lib gl one two small (by omega) (by omega) frame args
       away link thread' state kept top thread (by rw [point]; region) (by rw [point]; region)

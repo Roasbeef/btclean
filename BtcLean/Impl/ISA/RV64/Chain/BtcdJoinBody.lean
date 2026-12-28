@@ -95,7 +95,7 @@ theorem leads_joinBody {hashes : Prop} [Decidable hashes]
     (done : ∀ q last_ t',
       JoinDone G S V D start (u 13) p bs b.txs.val hs₀ ds₀ ks t' b.header.hash m₁ q last_ →
       JoinAccepts P last hashes active l b t t' → claim q last_) :
-    Leads G.p G.lib ⟨0x2f6610#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc1a8#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   delta joinBodyCost joinRest at cheap
   have gl' := gl.coins

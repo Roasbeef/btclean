@@ -26,10 +26,10 @@ structure Globals (G : Program) (S : Given) : Prop where
   /-- They can be read. -/
   scriptsShown : Shown G.p.readable 8 (btcdRV64ScriptLimitsBase, 1008)
   /-- The variable `zeroHash`. -/
-  zeroHash : Text G S 0xa9bf00#64 (List.replicate 32 0)
+  zeroHash : Text G S 0xaac120#64 (List.replicate 32 0)
 
 /-- The address of the method table of `RuleError`. An error value with this
 address in X10 is a RuleError. -/
-abbrev ruleErrorTable : BitVec 64 := 0x5d5068#64
+abbrev ruleErrorTable : BitVec 64 := 0x5e72e8#64
 
 end BtcLean.Impl.ISA.RV64.Go

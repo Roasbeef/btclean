@@ -209,7 +209,7 @@ theorem leads_sum (u : X86.Canonical p) (prog : HashProgram q s.fsBase (s.regs 1
   have fresh : ∀ i, i < 32 → ¬H.live m (w 0 + word i) := fun i lt used =>
     new.free i lt (first.grown.live _ used)
   refine {
-    back := returned_back (s := ⟨9498080#64, r, g, heap, fs⟩) zero done |> fun b => ?_
+    back := returned_back (s := ⟨9548128#64, r, g, heap, fs⟩) zero done |> fun b => ?_
     still := ⟨done.tls, turn2.trans (turn'.trans turn)⟩
     fixed := fun x no user => ?_
     write := other (a := btcdAMD64ShaSumBase) rfl (by decide)

@@ -43,8 +43,8 @@ theorem null_parts (o : OutPoint) : o = OutPoint.null ↔
     exact OutPoint.mk.injEq .. ▸ ⟨Subtype.ext bytes, number⟩
 
 set_option maxRecDepth 65536 in
-/-- The loop over the inputs. The function goes on at `0x2f4204` when an input
-spends the null output and otherwise at `0x2f41ae`. -/
+/-- The loop over the inputs. The function goes on at `0x2f9b7c` when an input
+spends the null output and otherwise at `0x2f9b26`. -/
 theorem leads_txNulls {post : Btcd.RiscV.State → Prop} {A : Activation} {sp tx self back : Word}
     {e : Nat} (lib : BlockLibrary G) (gl : Globals G S)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 584))
@@ -54,10 +54,10 @@ theorem leads_txNulls {post : Btcd.RiscV.State → Prop} {A : Activation} {sp tx
     (rows : Pointers G S (InputAt G S) (r 6) xs)
     (size : readLE m (sp + 56#64) 8 = BitVec.ofNat 64 n)
     (bad : ¬(∀ x ∈ xs, x.input.prevout ≠ OutPoint.null) → ∀ q heap,
-      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f4204#64, q, heap⟩ post)
+      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f9b7c#64, q, heap⟩ post)
     (good : (∀ x ∈ xs, x.input.prevout ≠ OutPoint.null) → ∀ q heap,
-      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f41ae#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f41c4#64, r, m⟩ post := by
+      TxState G S A sp tx self back e q heap → Leads G.p G.lib ⟨0x2f9b26#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9b3c#64, r, m⟩ post := by
   induction xs generalizing r m i with
   | nil =>
     obtain ⟨now, jumps, code, top, thread, link, own, arg⟩ := st

@@ -82,7 +82,7 @@ theorem install (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
   intro current written
   x86_block current
   refine ⟨barrier, ?_⟩
-  rw [show btcdAMD64NewEngineBase + (324#64 + (7#64 + 8690181)) = btcdAMD64Barrier by decide,
+  rw [show btcdAMD64NewEngineBase + (324#64 + (7#64 + 8764517)) = btcdAMD64Barrier by decide,
     written _ _ flag, disabled]
   rw [ite_eq_right (by decide)]
   x86_block current

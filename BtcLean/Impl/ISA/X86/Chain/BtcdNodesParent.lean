@@ -33,8 +33,8 @@ theorem leads_nodesParent (code : Linked G.p BtcdBestAMD64.image m)
     (walk : ReorgWalk G S A u i v D L f new e X L xs vs r m) (mem : (a + 112#64, 1) ∈ X)
     (up : readLE S.start (u 3) 8 = a) (own : Within S.I (u 3, 8))
     (link_ : Shown (reads G.p) 8 (u 3, 8)) (byte : Shown (reads G.p) 1 (a + 112#64, 1)) :
-    Leads G.p G.lib ⟨0x7a46c0#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧
-      (Clean m a ∧ t.pc = 0x7a46dd#64 ∨ ¬Clean m a ∧ t.pc = 0x7a46ff#64) ∧
+    Leads G.p G.lib ⟨0x7a76e0#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧
+      (Clean m a ∧ t.pc = 0x7a76fd#64 ∨ ¬Clean m a ∧ t.pc = 0x7a771f#64) ∧
         ReorgWalk G S A u i v D L f new e X L xs vs t.regs t.mem ∧ (∀ s ∈ X, Same s m t.mem) ∧
           Same (D, 48) m t.mem := by
   obtain ⟨⟨now, mid, set, slots⟩, pool, list', far, owned, fresh⟩ := id walk
@@ -82,7 +82,7 @@ theorem leads_nodesMark (lib : IndexLibrary G V) (code : Linked G.p BtcdBestAMD6
     (fr : ReorgFrame G S A u i v D L)
     (walk : ReorgWalk G S A u i v D L f new (e + V.total K.card) (ks ++ hs) L [] [] r m)
     (mark : Marking G S A V i d old ks hs K m) (mem : (u 3 + 112#64, 1) ∈ ks) :
-    Leads G.p G.lib ⟨0x7a46ff#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a471a#64 ∧ Same
+    Leads G.p G.lib ⟨0x7a771f#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a773a#64 ∧ Same
       (D, 48) m t.mem ∧
       (∀ s ∈ ks, s ≠ (u 3 + 112#64, 1) → Same s m t.mem) ∧
       readLE t.mem (u 3 + 112#64) 1 = (readLE m (u 3 + 112#64) 1 ||| 8#64) &&& 0xff#64 ∧

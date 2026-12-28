@@ -25,8 +25,8 @@ structure StepLibs (G : Program) (S : Given) (V : IndexView) (t o f f' : Word) :
   /-- The types of the arguments of a log line. -/
   logs : LogTypes S
   /-- The method `Debugf`. -/
-  debug : Logger G S 0xa77560#64 t o f
+  debug : Logger G S 0xa87720#64 t o f
   /-- The method `Tracef`. -/
-  trace : LogMethod G S 0xa77560#64 112#64 t o f'
+  trace : LogMethod G S 0xa87720#64 112#64 t o f'
 
 end BtcLean.Impl.ISA.RV64.Chain

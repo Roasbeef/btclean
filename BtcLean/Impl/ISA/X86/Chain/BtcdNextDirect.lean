@@ -30,14 +30,14 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
     (spill : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 8))
     (cells : Owned (reads G.p) (writes G.p) 8 (u 0, 88))
     (state : NextState G S u start d cap script.length off r m)
-    (at0 : r 0 = u 0) (at1 : r 1 = d) (at2 : r 2 = 0xfaeb20#64)
+    (at0 : r 0 = u 0) (at1 : r 1 = d) (at2 : r 2 = 0xfc3ce0#64)
     (at3 : r 3 = BitVec.ofNat 64 (32 * op.toNat)) (at6 : r 6 = BitVec.ofNat 64 (op.toNat + 1))
     (at7 : r 7 = opcodeRecord op) (at8 : r 8 = BitVec.ofNat 64 cap)
     (at12 : r 12 = BitVec.ofNat 64 script.length) (at13 : r 13 = BitVec.ofNat 64 off)
     (at15 : r 15 = BitVec.ofNat 64 off) (self : readLE m (u 4 + 8#64) 8 = u 0)
     (small : script.length < 2 ^ 31) (roomy : script.length ≤ cap) (big : cap < 2 ^ 63)
     (here : script.drop off = op :: tail) (some : 0 < op.toNat) (short : op.toNat ≤ 75) :
-    Leads G.p G.lib ⟨0x79fefb#64, r, f, m, fs⟩ Done := by
+    Leads G.p G.lib ⟨0x7a2f1b#64, r, f, m, fs⟩ Done := by
   have barrier := rt.flag
   have own := table.own.part (opcodeRecord_part op)
   have shown : Shown (reads G.p) 8 (opcodeRecord op, 32) := table.record op
@@ -55,7 +55,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
   by_cases enough : op.toNat ≤ tail.length
   · rw [ite_eq_right (by omega)]
     xgo_run
-    xgo_meet 0x79ff32 [0 ↦ u 0, 1 ↦ d, 2 ↦ 0xfaeb20#64, 3 ↦ BitVec.ofNat 64 (32 * op.toNat),
+    xgo_meet 0x7a2f52 [0 ↦ u 0, 1 ↦ d, 2 ↦ 0xfc3ce0#64, 3 ↦ BitVec.ofNat 64 (32 * op.toNat),
       7 ↦ opcodeRecord op, 8 ↦ BitVec.ofNat 64 off, 9 ↦ BitVec.ofNat 64 (cap - off)]
       with w heap
     xgo_run
@@ -66,7 +66,7 @@ theorem leads_nextDirect (rt : Runtime G) (lib : TokenLibrary G) (table : Opcode
       rw [toNat_small (by omega)]
       omega)]
     xgo_run
-    xgo_meet 0x79ff83 [0 ↦ u 0, 1 ↦ d + BitVec.ofNat 64 off + 1#64] with v heap
+    xgo_meet 0x7a2fa3 [0 ↦ u 0, 1 ↦ d + BitVec.ofNat 64 off + 1#64] with v heap
     xgo_run
     xgo_return
     have moved : (BitVec.ofNat 64 (op.toNat + 1)).setWidth 32 + (BitVec.ofNat 64 off).setWidth 32 =

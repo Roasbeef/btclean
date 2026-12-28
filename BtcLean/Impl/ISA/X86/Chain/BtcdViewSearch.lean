@@ -41,8 +41,8 @@ theorem leads_viewAncestor {post : State → Prop} (code : Linked G.p BtcdViewAM
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G.base S (r 3) l) (lt : t < l.length)
     (goal : r 2 = BitVec.ofNat 64 t) (forward : Forward r)
     (next : ∀ q g, q 3 = back S (r 3) (l.length - 1 - t) → Keeps [0, 1, 2, 4, 5, 14, 46, 47] q r →
-      Forward q → Leads G.p G.lib ⟨0x7b1883#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b18c0#64, r, f, m, fs⟩ post := by
+      Forward q → Leads G.p G.lib ⟨0x7b4e23#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b4e60#64, r, f, m, fs⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r f with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -120,8 +120,8 @@ theorem leads_viewLoop {post : State → Prop} {v : Word} {lb : List BlockHeader
     (size : r 1 = BitVec.ofNat 64 lb.length)
     (next : ∀ q g c, ForkAt S (r 3) l t lb c → q 3 = back S (r 3) (l.length - c) →
       Keeps [4, 5, 14, 46, 47] q r → Forward q →
-      Leads G.p G.lib ⟨0x7b18b3#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b188c#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7b4e53#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7b4e2c#64, r, f, m, fs⟩ post := by
   induction l generalizing r f with
   | nil =>
     xgo_run
@@ -213,7 +213,7 @@ theorem leads_viewSearch {lb : List BlockHeader} (code : Linked G.p BtcdViewAMD6
       (lift : ∀ c, ForkAt S (q 3) l' t lb c →
         ForkAt S (r 3) (head :: rest) t lb c ∧
           back S (q 3) (l'.length - c) = back S (r 3) ((head :: rest).length - c)) :
-      Leads G.p G.lib ⟨0x7b1883#64, q, g,
+      Leads G.p G.lib ⟨0x7b4e23#64, q, g,
         Btcd.RiscV.storeLE 8 m (r 4 + 18446744073709551608#64) (r 5), fs⟩
         (Returned G ⟨btcdAMD64ViewSearchBase, r, f, m, fs⟩ [(r 4 + 8#64, 16)] 0 fun q _ =>
           ∃ c, ForkAt S (r 3) (head :: rest) t lb c ∧

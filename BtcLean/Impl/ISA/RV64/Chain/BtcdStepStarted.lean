@@ -27,7 +27,7 @@ private theorem leads_stepOpen {q : Nat → Word} {heap : Memory} (libs : StepLi
     (at7 : q 7 = r 11) (size : readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period)
     (alive : ¬(F.speedy = false ∧ (F.checker period threshold).endTime ≤
       (medianTimePast (h :: y :: l) : Int))) :
-    Leads G.p G.lib ⟨0x2ec844#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f18ec#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (deploymentStep (F.checker period threshold) F.speedy
@@ -86,7 +86,7 @@ theorem leads_stepStarted (libs : StepLibs G S V t o g g') (code : VoteCode G m)
     replace ask := ask.same (m' := heap) (by region)
     by_cases over : (F.checker period threshold).endTime ≤ (medianTimePast (h :: y :: l) : Int)
     · rw [ite_eq_left ((SoftFork.end_le below).mp over)] at answer
-      step_log 0x5e53e8#64 0x5e5400#64
+      step_log 0x5f76a8#64 0x5f76c0#64
       go_run
       go_return
       exact ⟨by rw [deploymentStep, ite_eq_left ⟨by simpa using quick, over⟩]; rfl, trivial, free⟩

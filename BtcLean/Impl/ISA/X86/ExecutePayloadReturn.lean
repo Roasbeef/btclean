@@ -44,7 +44,7 @@ conversion is required only if the linked Boolean pop returns false. -/
 def PayloadCalls (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (m : Memory) (old fs vm main bp ra g : Word) (start : State) : Prop :=
   ∃ during, DropLive live during old vm main ∧ Runtime p respond during start ∧
-    ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start t →
+    ∀ t, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start t →
       Observed live m old fs vm bp ra g 0 t →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive t
 
@@ -55,7 +55,7 @@ def PayloadReturn (p : Permissions) (live : Word → Prop) (respond : State → 
   ∃ during before t,
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
     if verdict then
-      ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start before ∧
+      ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start before ∧
       Accepted live m old fs vm bp ra g verdict t
     else
       ∃ finalLive, ViaErrors p during finalLive respond start before ∧

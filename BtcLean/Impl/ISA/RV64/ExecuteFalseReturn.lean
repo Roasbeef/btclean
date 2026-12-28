@@ -35,7 +35,7 @@ def Rejected (live : Word → Prop) (m : Memory) (old vm ra g : Word)
   t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧
   t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 11) 10 0x5ae763 44 ∧ readLE t.mem (vm + 296) 8 = 0 ∧
+  Spend.ErrorAt t.mem (t.regs 11) 10 0x5c03ef 44 ∧ readLE t.mem (vm + 296) 8 = 0 ∧
   Preserved live old 296 m t.mem ∧ (t.regs 10 == 0) = verdict
 
 /-- Starting immediately after the final conversion, the three checked
@@ -81,9 +81,9 @@ theorem FalseCopy.finish (copy : FalseCopy live m old vm ra g t)
 helper. The first copies the DropN error, the second ErrEvalFalse. -/
 def ViaErrors (p : Permissions) (during finalLive : Word → Prop)
     (respond : State → Option State) (start stop : State) : Prop :=
-  ∃ t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start t ∧
+  ∃ t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start t ∧
     ViaConversion p finalLive respond (btcdRV64CheckErrorConditionBase + 340)
-      10 0x5ae763 44 t stop
+      10 0x5c03ef 44 t stop
 
 /-- The nested frames avoid the allocations, and the runtime returns a
 fresh copy at each reached conversion, preserving the live bytes for
@@ -94,7 +94,7 @@ def ZeroCalls (p : Permissions) (live during finalLive : Word → Prop)
   DispatchStack p live old vm main ∧ Clear old main 24 ∧
   DropLive live during old vm main ∧ RejectLive live finalLive old vm ∧
   Runtime p respond during start ∧
-  ∀ t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start t →
+  ∀ t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start t →
     Observed live m old vm main ra g t → Runtime p respond finalLive t
 
 /-- From an engine returned for an empty scriptSig and a one-byte

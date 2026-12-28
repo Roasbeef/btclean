@@ -37,13 +37,13 @@ set_option maxRecDepth 65536
 /-- The chaining words after the blocks. -/
 abbrev Compressed (m : Memory) (r : Nat → Word) (f : Flags) (fs : Word) (n : Nat) :
     State → Prop :=
-  Returned savedGo ⟨0x774b40#64, r, f, m, fs⟩ [(r 4 - 144#64, 144), (r 4 + 8#64, 32), (r 0, 20)]
+  Returned savedGo ⟨0x777b40#64, r, f, m, fs⟩ [(r 4 - 144#64, 144), (r 4 + 8#64, 32), (r 0, 20)]
     fun q out => q 0 = BitVec.ofNat 64 (64 * (n / 64)) ∧ chaining out (r 0) =
       ShortHash.ripemd160.rounds (chaining m (r 0)) (slice m (r 3) (64 * (n / 64)))
 
 /-- After the last block, the function returns the number of bytes. -/
 private theorem closing (call : BlockCall p m r n c) (stage : BlockStage p m r n c (n / 64)
-    u heap) : Leads p lib ⟨0x77516e#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
+    u heap) : Leads p lib ⟨0x77816e#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
   obtain ⟨link, -, stack, top, args, guard, room, count, cap, fits, small, state, chunk, one, two,
     gap⟩ := call
   obtain ⟨data, u4, u0, u2, -, -, -, kept, df, base, spill, words, changes⟩ := stage
@@ -58,8 +58,8 @@ private theorem closing (call : BlockCall p m r n c) (stage : BlockStage p m r n
 private theorem step (call : BlockCall p m r n c) (lt : 64 * i + 64 ≤ n)
     (stage : BlockStage p m r n c i u heap) {post : State → Prop}
     (next : ∀ q g out, BlockStage p m r n c (i + 1) q out →
-      Leads p lib ⟨0x774bf5#64, q, g, out, fs⟩ post) :
-    Leads p lib ⟨0x774bf5#64, u, g, heap, fs⟩ post := by
+      Leads p lib ⟨0x777bf5#64, q, g, out, fs⟩ post) :
+    Leads p lib ⟨0x777bf5#64, u, g, heap, fs⟩ post := by
   obtain ⟨link, -, stack, top, args, guard, room, count, cap, fits, small, state, chunk, one, two,
     gap⟩ := call
   obtain ⟨data, u4, u0, u2, u3, u1, u7, kept, df, base, spill, words, changes⟩ := stage
@@ -191,7 +191,7 @@ private theorem step (call : BlockCall p m r n c) (lt : 64 * i + 64 ≤ n)
 /-- The loop over the blocks. -/
 private theorem loop (call : BlockCall p m r n c) : ∀ left i u g heap, i + left = n / 64 →
     BlockStage p m r n c i u heap →
-    Leads p lib ⟨0x774bf5#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
+    Leads p lib ⟨0x777bf5#64, u, g, heap, fs⟩ (Compressed m r f fs n) := by
   intro left
   induction left with
   | zero =>
@@ -210,7 +210,7 @@ private theorem loop (call : BlockCall p m r n c) : ∀ left i u g heap, i + lef
 
 /-- The block function compresses the full blocks of its input into the chaining words. -/
 theorem leads_block (data : BlockData p m) (call : BlockCall p m r n c) :
-    Leads p lib ⟨0x774b40#64, r, f, m, fs⟩ (Compressed m r f fs n) := by
+    Leads p lib ⟨0x777b40#64, r, f, m, fs⟩ (Compressed m r f fs n) := by
   have start {u g heap} := loop (lib := lib) (f := f) (fs := fs) call (n / 64) 0 u g heap
     (Nat.zero_add _)
   obtain ⟨link, df, stack, top, args, guard, room, count, cap, fits, small, state, chunk, one, two,

@@ -97,7 +97,7 @@ def PushSequenceReturn (p : Permissions) (live : Word → Prop)
   ∃ during before t, (∃ k, fetch before = some (.jalr 0 1 0, k)) ∧ CheckedStep p before t ∧
     PushReturned live m old vm ra g (count - 1) result t ∧
     if result then
-      ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start before
+      ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start before
     else
       ∃ finalLive, ViaErrors p during finalLive respond start before
 
@@ -112,7 +112,7 @@ theorem PoppedStack.finish
     (checks : CheckImages p live old m) (drop : DropImages p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
     (free : StackClear live old) (clear : Clear old vm 440) (link : ra &&& ~~~1 = ra)
-    (via : ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start t)
+    (via : ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start t)
     (reject : PoppedStack heap (base old) vm (r 27) (count - 1) false t →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive t) :
     PushSequenceReturn p live respond m old vm ra (r 27) start count result := by

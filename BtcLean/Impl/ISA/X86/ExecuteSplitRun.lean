@@ -46,7 +46,7 @@ The later calls are required at the reached locking Step with depth one. -/
 def SplitPushCalls (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (m : Memory) (old fs vm pair main bp ra g : Word) (start : State) : Prop :=
   ∃ during, SwitchLive live during old vm pair main ∧ Runtime p respond during start ∧
-    ∀ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u →
+    ∀ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u →
       u.pc = btcdAMD64EngineStepBase → readLE u.mem (vm + 152) 8 = 1 →
       readLE u.mem (vm + 296) 8 = 1 →
       PushSequenceCalls p live respond m old fs vm main bp ra g u 2
@@ -55,7 +55,7 @@ def SplitPushCalls (p : Permissions) (live : Word → Prop) (respond : State →
 The second DropN and optional final rejection precede the public RET. -/
 def SplitPushReturn (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (m : Memory) (old fs vm bp ra g : Word) (start : State) (verdict : Bool) : Prop :=
-  ∃ during u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+  ∃ during u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 start u ∧
     u.pc = btcdAMD64EngineStepBase ∧ readLE u.mem (vm + 152) 8 = 1 ∧
     readLE u.mem (vm + 296) 8 = 1 ∧
     PushSequenceReturn p live respond m old fs vm bp ra g u 2 verdict

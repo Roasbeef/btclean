@@ -45,8 +45,8 @@ variable {protect : Word → Prop} {heap : Memory} {buf : Word} {pk : List UInt8
 and boxes ErrEvalFalse precisely on the false branch. -/
 theorem ObservedAt.finishTop {during : Word → Prop} {v : State} {truth : Bool}
     (obs : ObservedAt live m old fs vm (r 5) ra (r 14) (if truth then 1 else 0) 1 v)
-    (run : ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v)
-    (reject : ∀ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t u →
+    (run : ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v)
+    (reject : ∀ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t u →
       ObservedAt live m old fs vm (r 5) ra (r 14) 0 1 u →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive u)
     (env : Setup p live old m) (images : Images p live old m)

@@ -41,7 +41,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     (block : SwitchBlock G C S c.stored v B a) (loaded : c.blocks w B i)
     (settled : c.ahead = none) (view : c.view = some (p, vs))
     (fits : c.count + 2 * B.size ≤ T) (cheap : 2 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2de060#64, q, m⟩ fun o => o.pc = 0x2de0c8#64 ∧ ∃ cs j,
+    Leads G.p G.lib ⟨0x2e0538#64, q, m⟩ fun o => o.pc = 0x2e05a0#64 ∧ ∃ cs j,
       j ≤ c.count + 2 * B.size ∧ HoldRun G V C S H ((z, 16) :: (x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with inputs := some B, count := j } depth
           (e - 2 * C.cost T) o.regs o.mem ∧
@@ -74,7 +74,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     lib coins undo code deep' ?_ ?_ cache' ?_ ?_ settled ?_ view block.passes ?_ ?_ ?_
     with [cs', j', q₃, heap] ⟨le', ok⟩
   go_run
-  hold_meet 0x2de0c0 [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
+  hold_meet 0x2e0598 [5 ↦ z, 10 ↦ 0#64, 11] with q₄ heap
   go_run 104
   refine .done ⟨rfl, cs', j', ?_, (run.scratch lib coins ?_ ?_ ?_).less
     (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,

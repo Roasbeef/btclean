@@ -34,7 +34,7 @@ theorem leads_spentPush (rt : Runtime G)
     (entry : CoinEntryAt G S m a e) (slice : SpentSlice G S m h d l (n + 1) N)
     (top : r 2 = x + 18446744073709551432#64) (thread : r 27 = G.thread) (at5 : r 5 = a)
     (at6 : r 6 = h) (saved : readLE m (x + 32#64) 8 = h) :
-    Leads G.p G.lib ⟨0x2f2586#64, r, m⟩ fun t => t.pc = 0x2f267c#64 ∧
+    Leads G.p G.lib ⟨0x2f7df6#64, r, m⟩ fun t => t.pc = 0x2f7eec#64 ∧
       SpentPushed G S A x v depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
   delta connectTxWrites connectTxHolds at *
   have flag := rt.flag
@@ -105,8 +105,8 @@ theorem leads_spentPush (rt : Runtime G)
   have part : Part (d + BitVec.ofNat 64 (40 * l.length), 40) (d, 40 * N) :=
     spent_part (by omega) small
   have own := spent_owned (i := l.length) (by omega) small slice.cells
-  have type_ : Within S.I (0x531f80#64, 48) := type.own
-  have size : readLE S.start 0x531f80#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have type_ : Within S.I (0x543220#64, 48) := type.own
+  have size : readLE S.start 0x543220#64 8 = 40#64 := type.read 0 8 40 (by decide)
   go_run
   rw [at_]
   refine leads_branch (fun off => ?_) fun on => ?_

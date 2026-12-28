@@ -25,8 +25,8 @@ open Wide Go
 variable {G : Program} {S : Given} {r r₀ : Nat → Word} {m m₀ : Memory} {f : Flags} {fs : Word}
 
 set_option maxRecDepth 65536 in
-/-- The loop over the inputs. The function goes on at `0x7c2015` when an input
-spends the null output and otherwise at `0x7c1faf`. -/
+/-- The loop over the inputs. The function goes on at `0x7c9555` when an input
+spends the null output and otherwise at `0x7c94ef`. -/
 theorem leads_txNulls {post : State → Prop} {tx d : Word} {e cost : Nat} (lib : BlockLibrary G)
     (gl : Globals G S) (ready : Ready G S r₀ m₀ [(r₀ 4 + 8#64, 8)] [] (G.deep + 592) cost)
     {n : Nat} (small : n < 2 ^ 63) (xs : List SegwitInput)
@@ -36,10 +36,10 @@ theorem leads_txNulls {post : State → Prop} {tx d : Word} {e cost : Nat} (lib 
     (size : readLE m (r₀ 4 + 18446744073709551408#64) 8 = BitVec.ofNat 64 n)
     (array : readLE m (r₀ 4 + 18446744073709551600#64) 8 = d)
     (bad : ¬(∀ x ∈ xs, x.input.prevout ≠ OutPoint.null) → ∀ q g heap,
-      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c2015#64, q, g, heap, fs⟩ post)
+      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c9555#64, q, g, heap, fs⟩ post)
     (good : (∀ x ∈ xs, x.input.prevout ≠ OutPoint.null) → ∀ q g heap,
-      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c1faf#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c1fc8#64, r, f, m, fs⟩ post := by
+      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c94ef#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c9508#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i with
   | nil =>
     obtain ⟨now, code, mid, own, arg⟩ := st

@@ -148,8 +148,8 @@ theorem leads_ancestor {post : State → Prop} (code : Linked G.p BtcdHeaderAMD6
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G.base S (r 0) l) (lt : t < l.length)
     (goal : r 1 = BitVec.ofNat 64 t) (forward : Forward r)
     (next : ∀ q g, ChainAt G.base S (q 0) (l.drop (l.length - 1 - t)) →
-      Keeps [4, 5, 14, 46, 47] q r → Forward q → Leads G.p G.lib ⟨0x7a2793#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7a27ab#64, r, f, m, fs⟩ post := by
+      Keeps [4, 5, 14, 46, 47] q r → Forward q → Leads G.p G.lib ⟨0x7a57b3#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7a57cb#64, r, f, m, fs⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r f with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l

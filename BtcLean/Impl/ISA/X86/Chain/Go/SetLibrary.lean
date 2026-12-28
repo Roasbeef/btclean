@@ -21,7 +21,7 @@ open Wide
 /-- The map types without values: the address of the type, the size of a key
 and the size of a group of eight slots. The keys are wire.OutPoint and
 chainhash.Hash. -/
-def setTypes : List (Word × Nat × Nat) := [(0x9ffb60#64, 36, 328), (0xa03240#64, 32, 272)]
+def setTypes : List (Word × Nat × Nat) := [(0xa0c540#64, 36, 328), (0xa0fc20#64, 32, 272)]
 
 /-- The functions for maps without values. -/
 structure SetLibrary (G : Program) (V : SetView) : Prop where
@@ -44,8 +44,8 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
     (r 0, k, g) ∈ setTypes → V.holds (r 0) m (r 3) ms K c →
     Ready G S r m [(r 4 + 8#64, 24)] ((r 1, k) :: ms) G.deep 0 →
     Shown (reads G.p) 1 (r 1, k) →
-    Leads G.p G.lib ⟨0x410de0#64, r, f, m, fs⟩
-      (Returned G ⟨0x410de0#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun q _ =>
+    Leads G.p G.lib ⟨0x411140#64, r, f, m, fs⟩
+      (Returned G ⟨0x411140#64, r, f, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun q _ =>
         (q 3).setWidth 8 = if keyAt m (r 1) k ∈ K then 1#8 else 0#8)
   /-- `mapassign` adds the key at RCX to the map at RBX. The result points to
   the empty value of the key. -/
@@ -54,8 +54,8 @@ structure SetLibrary (G : Program) (V : SetView) : Prop where
     (r 0, k, g) ∈ setTypes → V.holds (r 0) m (r 3) ms K c →
     Ready G S r m [(r 4 + 8#64, 24)] ((r 1, k) :: ms) G.deep (V.total (K.card + 1) - c) →
     (∀ s ∈ ms, Able G.base S s) → Away (r 1, k) ms → Shown (reads G.p) 1 (r 1, k) →
-    Leads G.p G.lib ⟨0x4110e0#64, r, f, m, fs⟩
-      (Returned G ⟨0x4110e0#64, r, f, m, fs⟩ ((r 4 + 8#64, 24) :: ms) (V.total (K.card + 1) - c)
+    Leads G.p G.lib ⟨0x411440#64, r, f, m, fs⟩
+      (Returned G ⟨0x411440#64, r, f, m, fs⟩ ((r 4 + 8#64, 24) :: ms) (V.total (K.card + 1) - c)
         fun q heap => ∃ new c', V.holds (r 0) heap (r 3) (ms ++ new)
             (insert (keyAt m (r 1) k) K) c' ∧ c ≤ c' ∧
           G.heap.room m ≤ G.heap.room heap + (c' - c) ∧

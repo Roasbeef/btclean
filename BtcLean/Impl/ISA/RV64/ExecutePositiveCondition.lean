@@ -34,7 +34,7 @@ segments for the single positive constant. -/
 def ViaPositive (p : Permissions) (respond : State → Option State)
     (old g buf : Word) (start stop : State) : Prop :=
   ∃ protect during mid, ViaNumber p protect respond (numberBase old) g buf start mid ∧
-    ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 mid stop
+    ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 mid stop
 
 /-- A checked continuation after the drop adds no runtime calls. -/
 theorem ViaPositive.append (path : ViaPositive p respond old g buf start s)

@@ -109,7 +109,7 @@ theorem complains
   rv_put code h text 40 (word 31) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, h, ⟨⟨by dsimp only; decide, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + 2422584#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2483024#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The function returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)
@@ -125,7 +125,7 @@ theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)]
   refine from_pc run.pc ?_
   rv_step text run []
   refine ⟨k.load 88 (by decide) rfl, ?_⟩
-  have table : here + (3187512 : Word) = btcdRV64ErrorITabBase := by decide
+  have table : here + (3252272 : Word) = btcdRV64ErrorITabBase := by decide
   rv_step text run [table, back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial⟩
 

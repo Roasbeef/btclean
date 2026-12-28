@@ -305,7 +305,7 @@ theorem fetchKeep (user : Canonical p) (code : Linked p I start (fetch, btcdAMD6
   have small : (word k).toNat = k := Nat.mod_eq_of_lt (by omega)
   rw [ite_eq_right (by rw [small]; simpa using lt)]
   x86_block text
-  rw [show fetch + (279#64 + (7#64 + 8684658)) = btcdAMD64Barrier from rfl, a3,
+  rw [show fetch + (279#64 + (7#64 + 8758866)) = btcdAMD64Barrier from rfl, a3,
     ite_eq_right (by decide)]
   refine ⟨user.read (flag.mono fun _ h => h.1), ?_⟩
   x86_block text 140

@@ -91,7 +91,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
           (G.deep + 248) [] (inputsCost G tx) p bs txs hs t n heap)
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (mid : Midway G 336 r m q heap) (at2 : q 2 = 1#64) :
-        Leads G.p G.lib ⟨0x7c49c3#64, q, g, heap, fs⟩
+        Leads G.p G.lib ⟨0x7cc003#64, q, g, heap, fs⟩
           (Returned G ⟨btcdAMD64ConnectInputsBase, r, g₀, m, fs⟩ ([(r 4 + 8#64, 32)] ++ hs)
             (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
@@ -107,7 +107,7 @@ theorem leads_checkInputs (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
           (G.deep + 248) [] (inputsCost G tx) p bs txs hs t n heap)
         (kept : InputKept r height p heap) (same : ∀ s ∈ hs, Same s m heap)
         (mid : Midway G 336 r m q heap) (at2 : q 2 = 0#64) (at0 : q 0 = r 0) (at1 : q 1 = r 1) :
-        Leads G.p G.lib ⟨0x7c49c3#64, q, g, heap, fs⟩
+        Leads G.p G.lib ⟨0x7cc003#64, q, g, heap, fs⟩
           (Returned G ⟨btcdAMD64ConnectInputsBase, r, g₀, m, fs⟩ ([(r 4 + 8#64, 32)] ++ hs)
             (inputsCost G tx) (InputResult G S V m p bs txs hs t n height tx)) := by
       obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state

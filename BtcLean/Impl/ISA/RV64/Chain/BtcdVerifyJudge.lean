@@ -41,7 +41,7 @@ theorem leads_verifyNext (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b
     (cells : AttachCells H.sp (cursor J.ls k) v x w m)
     (run : HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (here : J.ws[k]? = some v) :
-    Leads G.p G.lib ⟨0x2de534#64, q, m⟩ fun o => o.pc = 0x2de3e8#64 ∧
+    Leads G.p G.lib ⟨0x2e0a0c#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
       AttachHead J (k + 1) o.regs ∧ o.mem = m ∧
         HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e o.regs m := by
   obtain ⟨back, chain, down, up, view, room, three⟩ := slots
@@ -86,7 +86,7 @@ theorem leads_verifyKnown (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     (loaded : c.blocks w B (a.length + 1)) (settled : c.ahead = none)
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 ≠ 0#64)
     (exist : C.exist (C.after a) B) (fits : c.count + 2 * B.size ≤ T) (cheap : 2 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2de4dc#64, q, m⟩ fun o => o.pc = 0x2de3e8#64 ∧
+    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
       AttachHead J (k + 1) o.regs ∧ ∃ cs j, j ≤ c.count + 2 * B.size ∧
         HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W
           { c with view := some (p, B :: a), inputs := none, count := j } depth (e - 2 * C.cost T)
@@ -142,7 +142,7 @@ theorem leads_verifyCheck (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 = 0#64)
     (yes : C.accepts (C.after a) B) (fits : c.count + B.size ≤ T)
     (cheap : C.cost T + V.total s.dirty.card ≤ e) :
-    Leads G.p G.lib ⟨0x2de4dc#64, q, m⟩ fun o => o.pc = 0x2de3e8#64 ∧
+    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e08c0#64 ∧
       AttachHead J (k + 1) o.regs ∧ ∃ cs hs j, j ≤ c.count + B.size ∧
         HoldRun G V C S H (verifyFrame H.sp J) n
           { s with coins := cs, marks := hs, dirty := insert v s.dirty } t l (withFlag W v 2#64)
@@ -193,7 +193,7 @@ theorem leads_verifyRefuse (lib : IndexLibrary G V) (coins : CoinLibrary G V C H
     (loaded : c.blocks w B (a.length + 1)) (settled : c.ahead = none)
     (view : c.view = some (p, a)) (status : q 10 = W v) (valid : W v &&& 2#64 = 0#64)
     (no : ¬C.accepts (C.after a) B) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x2de4dc#64, q, m⟩ fun o => o.pc = 0x2de54c#64 ∧
+    Leads G.p G.lib ⟨0x2e09b4#64, q, m⟩ fun o => o.pc = 0x2e0a24#64 ∧
       o.regs 10 = ruleErrorTable ∧ ∃ cs j, j ≤ c.count + B.size ∧
         HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n { s with coins := cs } t l W
           { c with view := none, inputs := none, count := j } depth (e - C.cost T) o.regs o.mem ∧

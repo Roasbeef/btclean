@@ -54,7 +54,7 @@ set_option maxRecDepth 65536 in
 /-- The function returns the error of a transaction. -/
 theorem leads_sanityPass (room : SanityRoom G c) (st : SanityState G S c more e r m)
     (value : r 0 = ruleErrorTable) :
-    Leads G.p G.lib ⟨0x7c2ef1#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7ca431#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q _ =>
         q 0 = ruleErrorTable) := by
   sanity_open room st
@@ -67,7 +67,7 @@ set_option maxRecDepth 65536 in
 /-- The function returns nil. -/
 theorem leads_sanityNil (room : SanityRoom G c) (st : SanityState G S c more e r m)
     {accept : Prop} (yes : accept) :
-    Leads G.p G.lib ⟨0x7c3298#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7ca7d8#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (BodyVerdict G c accept)) := by
   sanity_open room st
@@ -82,8 +82,8 @@ set_option maxRecDepth 65536 in
 theorem leads_eachStart {post : State → Prop} (room : SanityRoom G c)
     (st : SanityState G S c more e r m)
     (next : ∀ q g, SanityState G S c more e q m → q 0 = r 0 → q 3 = r 3 → q 1 = BitVec.ofNat 64 0 →
-      Leads G.p G.lib ⟨0x7c2ed6#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2eba#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca416#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca3fa#64, r, g, m, fs⟩ post := by
   sanity_open room st
   xgo_run 1142
   exact next _ _ (by xsanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
@@ -93,8 +93,8 @@ set_option maxRecDepth 65536 in
 theorem leads_countStart {post : State → Prop} (room : SanityRoom G c)
     (st : SanityState G S c more e r m)
     (next : ∀ q g, SanityState G S c more e q m → q 0 = BitVec.ofNat 64 0 →
-      q 2 = BitVec.ofNat 64 0 → q 1 = r 1 → Leads G.p G.lib ⟨0x7c31ad#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c3191#64, r, g, m, fs⟩ post := by
+      q 2 = BitVec.ofNat 64 0 → q 1 = r 1 → Leads G.p G.lib ⟨0x7ca6ed#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca6d1#64, r, g, m, fs⟩ post := by
   sanity_open room st
   xgo_run 1869
   exact next _ _ (by xsanity_state) (by xtx_fact) (by xtx_fact) (by xtx_fact)
@@ -110,7 +110,7 @@ theorem leads_sanityBody (libs : SanityLibs G S V p times) (room : SanityRoom G 
     (st : SanityState G S c more (bodyCost G V c.txs) r m)
     (at0 : r 0 = S.data (c.u 0 + 72#64)) (at3 : r 3 = BitVec.ofNat 64 c.txs.length)
     (at1 : r 1 = BitVec.ofNat 64 cap) :
-    Leads G.p G.lib ⟨0x7c2af9#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7ca039#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockSanityBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (BodyVerdict G c (BodyChecked b))) := by
   obtain ⟨rt, lib, sets, mlib, token, -, -, -, gl, types, types', -, -, opcodes⟩ := libs

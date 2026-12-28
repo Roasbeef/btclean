@@ -60,11 +60,11 @@ theorem leads_verifyAttachStep (rt : Runtime G) (lib : IndexLibrary G V)
       C.exist (C.after ((xs.take k).reverse ++ F)) B)
     (size : s.dirty.card + J.ws.length ≤ N) (fits : c.count + switchCount xs ≤ T)
     (cheap : attachCost G V C T N ≤ e) :
-    Leads G.p G.lib ⟨0x2de3e8#64, q, m⟩ fun o =>
-      (o.pc = 0x2de3e8#64 ∧ AttachHead J (k + 1) o.regs ∧
+    Leads G.p G.lib ⟨0x2e08c0#64, q, m⟩ fun o =>
+      (o.pc = 0x2e08c0#64 ∧ AttachHead J (k + 1) o.regs ∧
         C.accepts (C.after ((xs.take k).reverse ++ F)) B ∧ ∃ s' c', AttachTurn G V C S H J n s t l
           W c p ds xs F depth (k + 1) s' c' (e - attachCost G V C T N) o.regs o.mem) ∨
-      o.pc = 0x2de54c#64 ∧ ¬C.accepts (C.after ((xs.take k).reverse ++ F)) B ∧
+      o.pc = 0x2e0a24#64 ∧ ¬C.accepts (C.after ((xs.take k).reverse ++ F)) B ∧
         ∃ x w s' c', AttachStop G V C S H J n s t l W c p xs depth k v x w s' c'
           (e - attachCost G V C T N) o.regs o.mem := by
   unfold attachCost at cheap ⊢
@@ -173,11 +173,11 @@ private theorem leads_attachFrom (rt : Runtime G) (lib : IndexLibrary G V)
       Linked G.p BtcdIndexRV64.image m →
       AttachTurn G V C S H J n s t l W c p ds xs F depth k s' c' e q m → AttachHead J k q →
       Passing C xs F k → left * attachCost G V C T N ≤ e →
-      Leads G.p G.lib ⟨0x2de3e8#64, q, m⟩ fun o =>
-        (o.pc = 0x2de3e8#64 ∧ AttachHead J J.ws.length o.regs ∧ Passing C xs F J.ws.length ∧
+      Leads G.p G.lib ⟨0x2e08c0#64, q, m⟩ fun o =>
+        (o.pc = 0x2e08c0#64 ∧ AttachHead J J.ws.length o.regs ∧ Passing C xs F J.ws.length ∧
           ∃ s' c', AttachTurn G V C S H J n s t l W c p ds xs F depth J.ws.length s' c'
             (e - left * attachCost G V C T N) o.regs o.mem) ∨
-        o.pc = 0x2de54c#64 ∧ ∃ j v B, k ≤ j ∧ J.ws[j]? = some v ∧ xs[j]? = some B ∧
+        o.pc = 0x2e0a24#64 ∧ ∃ j v B, k ≤ j ∧ J.ws[j]? = some v ∧ xs[j]? = some B ∧
           Passing C xs F j ∧ ¬C.accepts (C.after ((xs.take j).reverse ++ F)) B ∧ ∃ x w s' c' e',
             e ≤ e' + (j + 1 - k) * attachCost G V C T N ∧
               AttachStop G V C S H J n s t l W c p xs depth j v x w s' c' e' o.regs o.mem := by
@@ -238,11 +238,11 @@ theorem leads_attachLoop (rt : Runtime G) (lib : IndexLibrary G V)
     (loop : DetachSlots H.sp J J.vs.length m) (old : DetachRows J ds F c m J.vs.length)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m) (head : AttachHead J 0 q)
     (cheap : J.ws.length * attachCost G V C T N ≤ e) :
-    Leads G.p G.lib ⟨0x2de3e8#64, q, m⟩ fun o =>
-      (o.pc = 0x2de3e8#64 ∧ AttachHead J J.ws.length o.regs ∧ Passing C xs F J.ws.length ∧
+    Leads G.p G.lib ⟨0x2e08c0#64, q, m⟩ fun o =>
+      (o.pc = 0x2e08c0#64 ∧ AttachHead J J.ws.length o.regs ∧ Passing C xs F J.ws.length ∧
         ∃ s' c', AttachTurn G V C S H J n s t l W c p ds xs F depth J.ws.length s' c'
           (e - J.ws.length * attachCost G V C T N) o.regs o.mem) ∨
-      o.pc = 0x2de54c#64 ∧ ∃ j v B, J.ws[j]? = some v ∧ xs[j]? = some B ∧ Passing C xs F j ∧
+      o.pc = 0x2e0a24#64 ∧ ∃ j v B, J.ws[j]? = some v ∧ xs[j]? = some B ∧ Passing C xs F j ∧
         ¬C.accepts (C.after ((xs.take j).reverse ++ F)) B ∧ ∃ x w s' c' e',
           e ≤ e' + (j + 1) * attachCost G V C T N ∧
             AttachStop G V C S H J n s t l W c p xs depth j v x w s' c' e' o.regs o.mem := by

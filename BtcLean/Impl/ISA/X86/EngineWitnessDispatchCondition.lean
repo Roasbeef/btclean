@@ -54,7 +54,7 @@ theorem TrueStep.conditionWith {bits : Word}
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧
+      28 0xae5a4f 46 last t ∧
       PushCondition live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
         acceptedPtr 1 1 0 t ∧ Payload permissions old (window 0) acceptedPtr 1 t.mem := by
   let r := sigRegisters i (Script.payToPubKeyHashScript h) bits
@@ -100,7 +100,7 @@ theorem TrueStep.condition (state : TrueStep m i sig h s e f last)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧
+      28 0xae5a4f 46 last t ∧
       PushCondition live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
         acceptedPtr 1 1 0 t ∧ Payload permissions old (window 0) acceptedPtr 1 t.mem :=
   by

@@ -20,7 +20,7 @@ def keyAt (m : Memory) (a : Word) (n : Nat) : List (BitVec 8) :=
 /-- The map types without values: the address of the type, the size of a key
 and the size of a group of eight slots. The keys are wire.OutPoint and
 chainhash.Hash. -/
-def setTypes : List (Word × Nat × Nat) := [(0x4d8800#64, 36, 328), (0x4dbee0#64, 32, 272)]
+def setTypes : List (Word × Nat × Nat) := [(0x4e91c0#64, 36, 328), (0x4ec8a0#64, 32, 272)]
 
 /-- How the runtime stores sets. -/
 structure SetView where

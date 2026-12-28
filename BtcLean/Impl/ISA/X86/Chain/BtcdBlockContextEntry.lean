@@ -31,7 +31,7 @@ def HeaderCall (S : Given) (r q : Nat → Word) : Prop :=
     q 8 = r 0 ∧ q 9 = 0#64
 
 set_option maxRecDepth 65536 in
-/-- The function calls the check of the header at `0x7c41ba`. -/
+/-- The function calls the check of the header at `0x7cb71a`. -/
 theorem leads_contextEntry {post : State → Prop} (code : BlockContextCode G m)
     (ready : Ready G S r m ([(r 4 + 8#64, 32), (r 0 + 240#64, 16)] ++ boxCells bs) hs
       (G.deep + 832 + 216) cost)
@@ -43,7 +43,7 @@ theorem leads_contextEntry {post : State → Prop} (code : BlockContextCode G m)
       readLE heap (r 0 + 248#64) 8 = readLE m (r 0 + 248#64) 8 →
       readLE heap (r 4 + 32#64) 4 = ((r 7).setWidth 32).setWidth 64 →
       HeaderCall S r q →
-      Leads G.p G.lib ⟨0x7c41ba#64, q, g, heap, fs⟩ post) :
+      Leads G.p G.lib ⟨0x7cb71a#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64BlockContextBase, r, f, m, fs⟩ post := by
   obtain ⟨work, header, context, points, time, code, witness, merkle, sizes⟩ := code
   have entered := ready.enter_boxes (d := G.deep + 832) (n := 216) caches (by omega) (by decide) rfl

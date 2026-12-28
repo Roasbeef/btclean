@@ -66,7 +66,7 @@ theorem pushEmpty (b : Stage p H layout rs sp g depth I start first l cost s.mem
   go_step text run [top_slot n, ← BitVec.add_assoc]
   refine b.store user code (slot.after e2.grown) mine.2 16 8 rfl (by decide)
     fun m3 eq3 b e3 text => ?_
-  have quiet : readLE m3 (here + 8666000#64) 4 = 0 := (tables.now b.kept.frame).2
+  have quiet : readLE m3 (here + 8740208#64) 4 = 0 := (tables.now b.kept.frame).2
   go_step text run [quiet]
   refine ⟨barrier ▸ user.read (tables.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]

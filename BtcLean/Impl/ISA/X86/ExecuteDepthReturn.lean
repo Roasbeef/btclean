@@ -40,7 +40,7 @@ def DepthRejected (live : Word → Prop) (m : Memory) (old fs vm main bp ra g in
   t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 16 0xad0283 38 ∧ DepthFields t.mem vm main index size ∧
+  Spend.ErrorAt t.mem (t.regs 3) 16 0xadde8e 38 ∧ DepthFields t.mem vm main index size ∧
   Preserved live old 296 m t.mem ∧ (t.regs 0 == 0) = verdict
 
 /-- The conversion continuation, loop and wrapper use their

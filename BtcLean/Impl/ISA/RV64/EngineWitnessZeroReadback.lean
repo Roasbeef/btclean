@@ -100,12 +100,12 @@ theorem readbacks :
     ∃ vm pair main alt s mid last t,
       Returned permissions live respond old vm pair main alt regs memory
         entry.script 0 entry.cap s ∧
-      Conversion (btcdRV64DropNBase + 82) 28 0x5b0457 46 dropText (invoke s 0x5000) mid ∧
-      Conversion (btcdRV64CheckErrorConditionBase + 340) 10 0x5ae763 44
+      Conversion (btcdRV64DropNBase + 82) 28 0x5c2110 46 dropText (invoke s 0x5000) mid ∧
+      Conversion (btcdRV64CheckErrorConditionBase + 340) 10 0x5c03ef 44
         ZeroNopExample.falseText mid last ∧
       (∃ k, fetch last = some (.jalr 0 1 0, k)) ∧ CheckedStep permissions last t ∧
       Rejected live memory old vm 0x5000 (regs 27) false t ∧
-      Mapped 0x5ae763 ZeroNopExample.falseText t.mem := by
+      Mapped 0x5c03ef ZeroNopExample.falseText t.mem := by
   obtain ⟨vm, pair, main, alt, s, _, _, last, t, ret, path, decoded, step, result⟩ := rejected
   obtain ⟨_, _, _, _, success⟩ := id ret
   have kept := (returnedFrame success).kept

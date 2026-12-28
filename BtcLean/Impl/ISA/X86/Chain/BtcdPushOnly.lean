@@ -32,7 +32,7 @@ theorem leads_pushLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (at2 : r 2 = u 4 + 18446744073709551520#64) (text : Text G.base S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x795f33#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x798f53#64, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64ScriptPushOnlyBase, u, f₀, start, fs⟩ [(u 4 + 8#64, 24)] (2 * G.fee)
         fun q _ => (q 0).setWidth 8 = if isPushOnly (script.drop off) then 1#8 else 0#8) := by
   induction n generalizing r f m off with
@@ -43,7 +43,7 @@ theorem leads_pushLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
   xgo_resume 104
   xgo_run
   have before := (now.stores (m' := Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551504#64)
-    0x795f3b#64) (by region)).room
+    0x798f5b#64) (by region)).room
   xgo_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩

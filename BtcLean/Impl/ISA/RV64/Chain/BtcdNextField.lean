@@ -27,7 +27,7 @@ def NextField (width : Word) (kind : UInt8) : Prop :=
     r 6 = BitVec.ofNat 64 off → r 7 = BitVec.ofNat 64 script.length → r 9 = BitVec.ofNat 64 off →
     r 10 = u 10 → r 18 = d → r 19 = width → Text G S d script → script.length < 2 ^ 31 →
     script.length ≤ cap → cap < 2 ^ 63 → script.drop off = op :: tail →
-    Leads G.p G.lib ⟨0x2d8aee#64, r, m⟩ (Returned G ⟨btcdRV64TokenNextBase, u, start⟩
+    Leads G.p G.lib ⟨0x2daf86#64, r, m⟩ (Returned G ⟨btcdRV64TokenNextBase, u, start⟩
       [(u 2 + 8#64, 8), (u 10, 88)] (2 * G.fee) (NextOut G start (u 10) d cap off script))
 
 set_option hygiene false in

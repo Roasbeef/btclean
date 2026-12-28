@@ -89,7 +89,7 @@ theorem HoldRun.load {x y : Word} {a : List BlockHeader}
     (cell : Owned G.p.readable G.p.writable 8 (x, 8))
     (object : Shown G.p.readable 8 (q 11, 24))
     (arg : q 10 = readLE S.start (H.b + 40#64) 8)
-    (closure : readLE m (q 11) 8 = 0x2de7c8#64 ∨ readLE m (q 11) 8 = 0x2de6c8#64)
+    (closure : readLE m (q 11) 8 = 0x2e0d60#64 ∨ readLE m (q 11) 8 = 0x2e0c60#64)
     (one : readLE m (q 11 + 8#64) 8 = x) (two : readLE m (q 11 + 16#64) 8 = y)
     (chain : ChainAt G S y (B.header :: a)) (known : c.stored B.header.hash = some B)
     (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e)
@@ -113,7 +113,7 @@ theorem HoldRun.spent {x y z : Word} {j : Nat}
     (cell : Owned G.p.readable G.p.writable 8 (y, 24))
     (cell' : Owned G.p.readable G.p.writable 8 (z, 16))
     (object : Shown G.p.readable 8 (q 11, 32)) (object' : Shown G.p.readable 8 (x, 8))
-    (arg : q 10 = readLE S.start (H.b + 40#64) 8) (closure : readLE m (q 11) 8 = 0x2de738#64)
+    (arg : q 10 = readLE S.start (H.b + 40#64) 8) (closure : readLE m (q 11) 8 = 0x2e0cd0#64)
     (one : readLE m (q 11 + 8#64) 8 = y) (two : readLE m (q 11 + 16#64) 8 = z)
     (three : readLE m (q 11 + 24#64) 8 = x) (block : c.blocks (readLE m x 8) B j)
     (mem : B ∈ c.chain) (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T)
@@ -138,7 +138,7 @@ theorem HoldRun.hash {j : Nat} (run : HoldRun G V C S H f n s t l W c depth e q 
         Lasting G heap (q 10, 32) ∧ Away (q 10, 32) (holdRanges H.i H.v f) ∧
         ∀ k (lt : k < B.header.hash.bytes.length),
           heap (q 10 + BitVec.ofNat 64 k) = B.header.hash.bytes[k].toBitVec) (fun _ _ => c) post) :
-    Leads G.p G.lib ⟨0x2b7490#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2b9910#64, q, m⟩ post := by
   refine run.grown lib coins ((undo.hash S q m s.coins c B j (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
     ⟨fun _ mem => (nomatch mem), trivial⟩) run.able spill run.coins block code).mono
@@ -162,7 +162,7 @@ theorem HoldRun.fetch {j : Nat} {p : Word} {vs vs' : List BtcLean.Block}
     (link : (q 1).toNat % 2 = 0) (fits : c.count + B.size ≤ T) (cheap : C.cost T ≤ e)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 24)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = 0#64) (fun _ _ => { c with inputs := some B })
-      post) : Leads G.p G.lib ⟨0x2f3460#64, q, m⟩ post := by
+      post) : Leads G.p G.lib ⟨0x2f8c90#64, q, m⟩ post := by
   subst place
   exact run.grown lib coins (undo.fetch S q m s.coins c B j vs vs' (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
@@ -184,7 +184,7 @@ theorem HoldRun.undo {p : Word} {vs : List BtcLean.Block}
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 56)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = 0#64)
       (fun _ _ => { c with view := some (p, vs), inputs := none }) post) :
-    Leads G.p G.lib ⟨0x2f29f8#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f8268#64, q, m⟩ post := by
   subst place
   exact run.grown lib coins (undo.undo S q m s.coins c B vs (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
@@ -205,7 +205,7 @@ theorem HoldRun.redo {p : Word} {vs : List BtcLean.Block}
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 24)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = 0#64)
       (fun _ _ => { c with view := some (p, B :: vs), inputs := Option.none }) post) :
-    Leads G.p G.lib ⟨0x2f26f0#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2f7f60#64, q, m⟩ post := by
   subst place
   exact run.grown lib coins (undo.redo S q m s.coins c B vs (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)

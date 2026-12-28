@@ -41,8 +41,8 @@ theorem leads_listStore (rt : Runtime G) (room : ListRoom G u start a)
         n k heap →
       readLE heap e 8 = c → Spares ((c, 64) :: (listCells u a e (j + 1) ++ [(u 4, 8)]))
         [(u 4 + 18446744073709551528#64, 8), (e, 8)] m heap →
-      Leads G.p G.lib ⟨0x778fea#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x779102#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x77c04a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x77c162#64, r, f, m, fs⟩ post := by
   subst slot
   simp only [listCells, List.cons_append, List.nil_append] at now next ⊢
   list_open room mid slots code
@@ -50,7 +50,7 @@ theorem leads_listStore (rt : Runtime G) (room : ListRoom G u start a)
   xgo_run
   rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
   xgo_run
-  xgo_meet 0x77912d [1, 2, 6, 7, 8] with v heap
+  xgo_meet 0x77c18d [1, 2, 6, 7, 8] with v heap
   xgo_run 234
   have store : Changes [(d + BitVec.ofNat 64 i <<< 3, 8)] heap
     (Btcd.RiscV.storeLE 8 heap (d + BitVec.ofNat 64 i <<< 3) c) := by region

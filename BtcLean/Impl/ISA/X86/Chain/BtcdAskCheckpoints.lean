@@ -55,24 +55,24 @@ theorem leads_askCheckpoints (rt : Runtime G) (hashes : HashLibrary G)
     (apart : Apart (r 8 + 240#64, 16) (r 4 + 18446744073709551296#64, 320))
     (word : readLE heap (r 8 + 240#64) 8 = w₁) (word' : readLE heap (r 8 + 248#64) 8 = w₂)
     (fine : ruleCode P fast ctx = none) :
-    Leads G.p G.lib ⟨0x7c3a68#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7cafa8#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64HeaderContextBase, r, f, m, fs⟩
         [(r 4 + 8#64, 56), (r 8 + 240#64, 16)] cost
         fun q heap => ∃ e, ContextVerdict P fast skip ctx (good ctx.height h.hash) last e ∧
           RuleVerdict G m heap q e) := by
   have flag := rt.flag
-  have own : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
-  have shown₁ : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own₁ : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have verify : readLE S.start 0xb06c70#64 8 = 0x7c5f40#64 :=
-    tables.chain.constant.read 64 8 0x7c5f40 (by decide)
-  have find : readLE S.start 0xb06c58#64 8 = 0x7c5f80#64 :=
-    tables.chain.constant.read 40 8 0x7c5f80 (by decide)
-  have shown₂ : Shown (reads G.p) 8 (0xb04ee0#64, 64) := tables.blockNode.shown
-  have own₂ : Within S.I (0xb04ee0#64, 64) := tables.blockNode.constant.own
-  have nodeHeight : readLE S.start 0xb04f00#64 8 = 0x7a2700#64 :=
-    tables.blockNode.constant.read 32 8 0x7a2700 (by decide)
+  have own : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have shown₁ : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own₁ : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have verify : readLE S.start 0xb14f90#64 8 = 0x7cd600#64 :=
+    tables.chain.constant.read 64 8 0x7cd600 (by decide)
+  have find : readLE S.start 0xb14f78#64 8 = 0x7cd640#64 :=
+    tables.chain.constant.read 40 8 0x7cd640 (by decide)
+  have shown₂ : Shown (reads G.p) 8 (0xb13200#64, 64) := tables.blockNode.shown
+  have own₂ : Within S.I (0xb13200#64, 64) := tables.blockNode.constant.own
+  have nodeHeight : readLE S.start 0xb13220#64 8 = 0x7a5720#64 :=
+    tables.blockNode.constant.read 32 8 0x7a5720 (by decide)
   xgo_resume 312
   cases skip with
   | true =>

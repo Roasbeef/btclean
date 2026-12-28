@@ -33,7 +33,7 @@ theorem advance (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.me
     (u5 : u 5 = BitVec.ofNat 64 k) (u10 : u 10 = r 10) (u11 : u 11 = r 11)
     (u12 : u 12 = BitVec.ofNat 64 n) (u13 : u 13 = BitVec.ofNat 64 c)
     (le : k ≤ n) (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨2833034#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨2842314#64, u, heap⟩ (Wrote m r n msg) := by
   have small := call.small
   have fits := call.fits
   have code := stage.prog.methods .ripemd160Write
@@ -57,7 +57,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem
     (call : WriteCall p m r n c msg) (now : FillStage p m r n c msg k k u heap)
     (some : 0 < msg.length % 64)
     (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨ msg.length % 64 + k < 64 ∧ k = n) :
-    Leads p lib ⟨2832982#64, u, heap⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨2842262#64, u, heap⟩ (Wrote m r n msg) := by
   have next {u heap} := advance (k := k) (u := u) (heap := heap) keep call
   obtain ⟨link, stack, args, guard, room, digest, src, count, cap, fits, small, stream, total,
     apart, spare⟩ := call
@@ -108,7 +108,7 @@ set_option maxHeartbeats 1000000 in
 theorem leads_write (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : WriteCall p m r n c msg) :
-    Leads p lib ⟨2832752#64, r, m⟩ (Wrote m r n msg) := by
+    Leads p lib ⟨2842032#64, r, m⟩ (Wrote m r n msg) := by
   have first {u heap} := resting (k := 0) (u := u) (heap := heap) keep call
   have fill {k u heap} (some : 0 < msg.length % 64) (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨
       msg.length % 64 + k < 64 ∧ k = n) := leads_fill (lib := lib) call (by omega) (by omega)

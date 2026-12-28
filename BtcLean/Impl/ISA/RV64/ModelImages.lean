@@ -66,7 +66,7 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64BinaryWriteBase, btcdRV64BinaryWrite), (btcdRV64BinaryFastBase, btcdRV64BinaryFast),
     (btcdRV64BinaryDataSizeBase, btcdRV64BinaryDataSize),
     (btcdRV64PutUint32Base, btcdRV64PutUint32),
-    (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0),
+    (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64SelectRecvTrampolineBase, btcdRV64SelectRecvTrampoline),
     (btcdRV64SelectSendTrampolineBase, btcdRV64SelectSendTrampoline),
     (btcdRV64MemEqualTrampolineBase, btcdRV64MemEqualTrampoline),

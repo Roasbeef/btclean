@@ -35,13 +35,13 @@ theorem leads_acceptCompare (rt : Runtime G) (big : BigLibrary G) (blocks : Bloc
     (parts : Linked G.p AcceptPart.image m) (types : BtcdTypes S)
     (four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType)
     (type : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (places : HeaderSite G S (u 10) i v)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (places : HeaderSite G S (u 10) i v)
     (head : HeaderAt G S (u 11) h)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (other : h.prevBlockHash ≠ H) (known : T h.hash ≠ [])
     (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da10e#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc596#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
@@ -116,12 +116,12 @@ theorem leads_acceptChoice (rt : Runtime G) (big : BigLibrary G) (blocks : Block
     (parts : Linked G.p AcceptPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
     (four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType)
     (type : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType)
-    (debug : Logger G S 0xa77560#64 t o g) (logger : InfoLogger G S 0xa77560#64 t o f)
+    (debug : Logger G S 0xa87720#64 t o g) (logger : InfoLogger G S 0xa87720#64 t o f)
     (places : HeaderSite G S (u 10) i v) (head : HeaderAt G S (u 11) h)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (clean : s.dirty = ∅) (known : T h.hash ≠ []) (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 7 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s D T H h 0x2da056#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s D T H h 0x2dc4de#64 q m := by
   have state := run
   have last := run.last places.off'
   have site := places
@@ -178,12 +178,12 @@ theorem leads_acceptRest (rt : Runtime G) (big : BigLibrary G) (blocks : BlockLi
     (four : Constant S btcdRV64FourValuesTypeBase btcdRV64FourValuesType)
     (type : Constant S btcdRV64NodePointerTypeBase btcdRV64NodePointerType)
     (closure : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
-    (debug : Logger G S 0xa77560#64 t o g) (logger : InfoLogger G S 0xa77560#64 t o f)
+    (debug : Logger G S 0xa87720#64 t o g) (logger : InfoLogger G S 0xa87720#64 t o f)
     (places : HeaderSite G S (u 10) i v) (head : HeaderAt G S (u 11) h)
     (run : AcceptRun G V P S ⟨u 2, rs, cost, m₀⟩ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (known : T h.hash ≠ []) (short : (T h.hash).length + 1008 < 2 ^ 29)
     (cheap : 10 * G.fee + 2 * (8 * ((T h.hash).length + 1008)) ≤ e) :
-    Settles G V P S m₀ rs cost old u i v s s.dirty T H h 0x2da048#64 q m := by
+    Settles G V P S m₀ rs cost old u i v s s.dirty T H h 0x2dc4d0#64 q m := by
   have state := run
   have site := places
   obtain ⟨now, pool, fresh, rest, top, thread, ⟨back, chain, header, flags, skip, previous, parent,

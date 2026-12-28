@@ -51,17 +51,17 @@ theorem leads_checkerStarted (bulk : BulkBarrier G) (libs : VoteLibs G S V) (cod
   have flag := libs.rt.flag
   have shown := fork.shown
   have own := fork.own
-  have table : readLE S.start (r 10 + 16#64) 8 = 0x5d5148#64 := fork.starter
-  have shown₁ : Shown G.p.readable 8 (0x5d5148#64, 32) := libs.votes.starter.shown
-  have own₁ : Within S.I (0x5d5148#64, 32) := libs.votes.starter.constant.own
-  have method : readLE S.start 0x5d5160#64 8 = 0x2b2d40#64 :=
-    libs.votes.starter.constant.read 24 8 0x2b2d40 (by decide)
-  have type : Within S.I (0x547020#64, 48) := libs.votes.header.constant.own
-  have size : readLE S.start 0x547020#64 8 = 104#64 :=
+  have table : readLE S.start (r 10 + 16#64) 8 = 0x5e73e8#64 := fork.starter
+  have shown₁ : Shown G.p.readable 8 (0x5e73e8#64, 32) := libs.votes.starter.shown
+  have own₁ : Within S.I (0x5e73e8#64, 32) := libs.votes.starter.constant.own
+  have method : readLE S.start 0x5e7400#64 8 = 0x2b5118#64 :=
+    libs.votes.starter.constant.read 24 8 0x2b5118 (by decide)
+  have type : Within S.I (0x558420#64, 48) := libs.votes.header.constant.own
+  have size : readLE S.start 0x558420#64 8 = 104#64 :=
     libs.votes.header.constant.read 0 8 104 (by decide)
-  have some : readLE S.start 0x547028#64 8 = 96#64 :=
+  have some : readLE S.start 0x558428#64 8 = 96#64 :=
     libs.votes.header.constant.read 8 8 96 (by decide)
-  have shown₂ : Shown G.p.readable 8 (0x547020#64, 48) := libs.votes.header.shown
+  have shown₂ : Shown G.p.readable 8 (0x558420#64, 48) := libs.votes.header.shown
   go_start 136
   go_run
   go_call libs.rt.newObject _ _ _ 104 8 with q₁ heap ⟨fresh, obj, zeros⟩
@@ -71,7 +71,7 @@ theorem leads_checkerStarted (bulk : BulkBarrier G) (libs : VoteLibs G S V) (cod
   go_call leads_nodeHeader votes libs.globals with q₂ heap made
   replace free := free_same (m' := heap) free (by region)
   go_run
-  refine leads_meet now (at_ := 0x2f71c2#64)
+  refine leads_meet now (at_ := 0x2fcbf2#64)
     (rest := fun q => q 2 = r 2 + 18446744073709551480#64 ∧ q 27 = G.thread) ?_ ?_
   · refine leads_branch (fun off => ?_) fun on => ?_
     · exact .done ⟨rfl, ⟨by simp only [↓readPut], by simp only [↓readPut]⟩,
@@ -140,17 +140,17 @@ theorem leads_checkerEnded (bulk : BulkBarrier G) (libs : VoteLibs G S V) (code 
   have flag := libs.rt.flag
   have shown := fork.shown
   have own := fork.own
-  have table : readLE S.start (r 10 + 32#64) 8 = 0x5d5168#64 := fork.ender
-  have shown₁ : Shown G.p.readable 8 (0x5d5168#64, 32) := libs.votes.ender.shown
-  have own₁ : Within S.I (0x5d5168#64, 32) := libs.votes.ender.constant.own
-  have method : readLE S.start 0x5d5180#64 8 = 0x2b2e18#64 :=
-    libs.votes.ender.constant.read 24 8 0x2b2e18 (by decide)
-  have type : Within S.I (0x547020#64, 48) := libs.votes.header.constant.own
-  have size : readLE S.start 0x547020#64 8 = 104#64 :=
+  have table : readLE S.start (r 10 + 32#64) 8 = 0x5e7408#64 := fork.ender
+  have shown₁ : Shown G.p.readable 8 (0x5e7408#64, 32) := libs.votes.ender.shown
+  have own₁ : Within S.I (0x5e7408#64, 32) := libs.votes.ender.constant.own
+  have method : readLE S.start 0x5e7420#64 8 = 0x2b51f0#64 :=
+    libs.votes.ender.constant.read 24 8 0x2b51f0 (by decide)
+  have type : Within S.I (0x558420#64, 48) := libs.votes.header.constant.own
+  have size : readLE S.start 0x558420#64 8 = 104#64 :=
     libs.votes.header.constant.read 0 8 104 (by decide)
-  have some : readLE S.start 0x547028#64 8 = 96#64 :=
+  have some : readLE S.start 0x558428#64 8 = 96#64 :=
     libs.votes.header.constant.read 8 8 96 (by decide)
-  have shown₂ : Shown G.p.readable 8 (0x547020#64, 48) := libs.votes.header.shown
+  have shown₂ : Shown G.p.readable 8 (0x558420#64, 48) := libs.votes.header.shown
   go_start 136
   go_run
   go_call libs.rt.newObject _ _ _ 104 8 with q₁ heap ⟨fresh, obj, zeros⟩
@@ -160,7 +160,7 @@ theorem leads_checkerEnded (bulk : BulkBarrier G) (libs : VoteLibs G S V) (code 
   go_call leads_nodeHeader votes libs.globals with q₂ heap made
   replace free := free_same (m' := heap) free (by region)
   go_run
-  refine leads_meet now (at_ := 0x2f72b2#64)
+  refine leads_meet now (at_ := 0x2fcce2#64)
     (rest := fun q => q 2 = r 2 + 18446744073709551480#64 ∧ q 27 = G.thread) ?_ ?_
   · refine leads_branch (fun off => ?_) fun on => ?_
     · exact .done ⟨rfl, ⟨by simp only [↓readPut], by simp only [↓readPut]⟩,

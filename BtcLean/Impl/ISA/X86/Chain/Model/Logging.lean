@@ -27,7 +27,7 @@ private theorem logMethod_at (at_ : serve f = silent) (small : bytes.size ≤ 0x
     (low : f.toNat < 2 ^ 47) (loaded : Constant (given (parts bytes)) (logTable + k)
       (Pinned.words [f])) (aligned : (logTable + k).toNat % 8 = 0)
     (fits : (logTable + k).toNat + 8 ≤ 2 ^ 47) :
-    LogMethod (program serve) (given (parts bytes)) 0xfb1620#64 k logTable logObject f where
+    LogMethod (program serve) (given (parts bytes)) 0xfc67d0#64 k logTable logObject f where
   shown := (low_small (by decide)).shown ⟨by decide, by decide, fun _ _ => trivial⟩
   own := (logVar_loaded small).own
   table := Pinned.read_words (l := [logTable, logObject]) (logVar_loaded small).mapped (i := 0)
@@ -46,14 +46,14 @@ private theorem logMethod_at (at_ : serve f = silent) (small : bytes.size ≤ 0x
     leads_back at_ rfl ready (Grows.refl.le (Nat.zero_le _)) ⟨rfl, rfl, rfl, rfl, rfl⟩ trivial
 
 /-- The variable `log` has a logger. -/
-theorem logger (at_ : serve 0x77d420#64 = silent) (small : bytes.size ≤ 0x100000) :
-    Logger (program serve) (given (parts bytes)) 0xfb1620#64 logTable logObject 0x77d420#64 :=
+theorem logger (at_ : serve 0x780480#64 = silent) (small : bytes.size ≤ 0x100000) :
+    Logger (program serve) (given (parts bytes)) 0xfc67d0#64 logTable logObject 0x780480#64 :=
   logMethod_at at_ small (by decide) (logMethod_loaded small) (by decide) (by decide)
 
 /-- It has the method `Infof`, too. -/
-theorem infoLogger (at_ : serve 0x77d560#64 = silent) (small : bytes.size ≤ 0x100000) :
-    InfoLogger (program serve) (given (parts bytes)) 0xfb1620#64 logTable logObject
-      0x77d560#64 :=
+theorem infoLogger (at_ : serve 0x7805c0#64 = silent) (small : bytes.size ≤ 0x100000) :
+    InfoLogger (program serve) (given (parts bytes)) 0xfc67d0#64 logTable logObject
+      0x7805c0#64 :=
   logMethod_at at_ small (by decide) (infoMethod_loaded small) (by decide) (by decide)
 
 end BtcLean.Impl.ISA.X86.Chain.Model

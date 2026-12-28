@@ -57,9 +57,9 @@ theorem drop_none (enter : GoEnter p H depth 24 Drop.here btcdAMD64DropN I start
     (rs := []) enter (show 56 + (8 + d) ≤ depth by omega) (by decide)
   refine .block (PayToHash.Drop.refuse b.kept code user (by omega) run r3)
     fun t ⟨m, k, at_, t0, t3⟩ => ?_
-  have error : Spend.ErrorAt m (sp + word 24) 28 (PayToHash.Drop.here + 3389967#64) 46 :=
+  have error : Spend.ErrorAt m (sp + word 24) 28 (PayToHash.Drop.here + 3434191#64) 46 :=
     ⟨known% k 24 8 (28),
-      by rw [BitVec.add_assoc]; exact known% k 32 8 (PayToHash.Drop.here + 3389967#64),
+      by rw [BitVec.add_assoc]; exact known% k 32 8 (PayToHash.Drop.here + 3434191#64),
       by rw [BitVec.add_assoc]; exact known% k 40 8 (46)⟩
   refine k.box needs.boxes at_ needs.box le_rfl (by decide) needs.type t0 t3 (by decide)
     (by decide) error (by omega) (of_decide_eq_true rfl) (by decide) fun u run k _ => ?_

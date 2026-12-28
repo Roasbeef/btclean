@@ -29,7 +29,7 @@ theorem leads_place (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (small : c < 2 ^ 63) (dst : Owned p.readable p.writable 1 (r 11 + BitVec.ofNat 64 n, 32))
     (gap : List.Pairwise Apart [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (r 27 + 16#64, 8),
       (r 27 + 216#64, 1), (r 11 + BitVec.ofNat 64 n, 32)]) :
-    Leads p lib ⟨4140776#64, u, heap⟩ (GoReturned ⟨4140432#64, r, m⟩
+    Leads p lib ⟨4179600#64, u, heap⟩ (GoReturned ⟨4179256#64, r, m⟩
       [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (r 27 + 216#64, 1),
         (r 11 + BitVec.ofNat 64 n, 32)] fun q out =>
         q 10 = r 11 ∧ q 11 = BitVec.ofNat 64 (n + 32) ∧ q 12 = r 13 ∧
@@ -62,7 +62,7 @@ theorem leads_sum (prog : Program p m)
     (dst : Owned p.readable p.writable 1 (r 11 + BitVec.ofNat 64 n, 32))
     (gap : List.Pairwise Apart [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (r 27 + 16#64, 8),
       (r 27 + 216#64, 1), (r 11 + BitVec.ofNat 64 n, 32)]) :
-    Leads p lib ⟨4140432#64, r, m⟩ (GoReturned ⟨4140432#64, r, m⟩
+    Leads p lib ⟨4179256#64, r, m⟩ (GoReturned ⟨4179256#64, r, m⟩
       [(r 2 - 528#64, 528), (r 2 + 8#64, 32), (r 27 + 216#64, 1),
         (r 11 + BitVec.ofNat 64 n, 32)] fun q out =>
         q 10 = r 11 ∧ q 11 = BitVec.ofNat 64 (n + 32) ∧ q 12 = r 13 ∧

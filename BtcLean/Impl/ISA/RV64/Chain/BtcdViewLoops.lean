@@ -49,8 +49,8 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat}
         [(p, 8 * cap), (sp, 72), (v + 8#64, 24)] n 0 heap →
       Slots heap p l.length (fun k => back S t (l.length - 1 - k)) →
       Same (sp, 72) m heap → Same (v + 8#64, 24) m heap → Linked G.p BtcdViewRV64.image heap →
-      Leads G.p G.lib ⟨0x2e64ca#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2e648a#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2e8c8a#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2e8c4a#64, r, m⟩ post := by
   have flag := rt.flag
   have still := now.world.still
   have skirts := now.skirts
@@ -106,7 +106,7 @@ theorem leads_viewWalk (rt : Runtime G) {f : Nat → Word} {i : Nat}
             congr 1
             omega
     go_run
-    go_meet 0x2e6484 [2, 5, 6, 11, 27] with u heap
+    go_meet 0x2e8c44 [2, 5, 6, 11, 27] with u heap
     replace slots : Slots heap p l.length _ := slots.same fun x hit =>
       (show Same (p, 8 * cap) m heap by region) x (lt_of_lt_of_le hit (by dsimp only; omega))
     go_run 226
@@ -161,8 +161,8 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i c : Nat} {e : Wor
       Slots heap p c f → Same (sp, 72) m heap → Same (e, 16) m heap →
       Same (v + 8#64, 24) m heap →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdViewRV64.image heap →
-      Leads G.p G.lib ⟨0x2e647e#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2e64de#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2e8c3e#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2e8c9e#64, r, m⟩ post := by
   have flag := rt.flag
   have still := now.world.still
   have skirts := now.skirts
@@ -186,7 +186,7 @@ theorem leads_viewClear (rt : Runtime G) {f : Nat → Word} {i c : Nat} {e : Wor
     go_run 336
     rw [count_shift]
     go_run
-    go_meet 0x2e64d8 [2, 5, 6, 8, 10, 27] with u heap
+    go_meet 0x2e8c98 [2, 5, 6, 8, 10, 27] with u heap
     replace slots : Slots heap p i f := slots.same fun x hit =>
       (show Same (p, 8 * cap) m heap by region) x (lt_of_lt_of_le hit (by dsimp only; omega))
     go_run 310

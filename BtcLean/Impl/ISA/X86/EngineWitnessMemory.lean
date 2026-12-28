@@ -65,7 +65,7 @@ def parts : List Segment :=
    .image btcdAMD64ScriptPairTypeBase btcdAMD64ScriptPairType,
    .field (errorType btcdAMD64ErrorITab) 24,
    .image btcdAMD64EngineTypeBase btcdAMD64EngineType,
-   .image 0xad7d6f dropText,
+   .image 0xae5a4f dropText,
    .image btcdAMD64ErrorITabBase btcdAMD64ErrorITab,
    .image btcdAMD64OpcodeTargetsBase btcdAMD64OpcodeTargets,
    .image btcdAMD64SuccessBase btcdAMD64Success,
@@ -88,7 +88,7 @@ theorem tables : LiveTables memory btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64S
 containing the size of a three-word Go error. -/
 theorem errorSize :
     readLE memory (btcdAMD64ErrorITabBase + 8) 8 = errorType btcdAMD64ErrorITab ∧
-    errorType btcdAMD64ErrorITab = 0xa42ec0 ∧
+    errorType btcdAMD64ErrorITab = 0xa4ff80 ∧
     readLE memory (errorType btcdAMD64ErrorITab) 8 = 24 := by
   have h : Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab memory :=
     Segment.mapped (i := 40) ordered rfl
@@ -96,7 +96,7 @@ theorem errorSize :
   exact ⟨value, by decide +kernel, Segment.readField (i := 37) ordered rfl⟩
 
 /-- The entire replay message occupies the 46 bytes named by DropN. -/
-theorem dropMessage : dropText.size = 46 ∧ Mapped 0xad7d6f dropText memory :=
+theorem dropMessage : dropText.size = 46 ∧ Mapped 0xae5a4f dropText memory :=
   ⟨by decide +kernel, Segment.mapped (i := 39) ordered rfl⟩
 
 /-- The caller supplied one OP_1 byte. -/

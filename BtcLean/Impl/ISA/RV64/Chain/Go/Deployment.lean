@@ -16,7 +16,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The address of `deploymentState`. -/
-abbrev deploymentBase : Word := 0x2eceb8#64
+abbrev deploymentBase : Word := 0x2f1ea8#64
 
 /-- For the chain and the block at these addresses, the deployment `id` is active exactly
 if `active` holds. -/

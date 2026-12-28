@@ -42,8 +42,8 @@ structure ScriptStates (G : Program) (S : Given) (V : CoinMapView) (D : Deployme
     Ready G S r m [(r 2 + 8#64, 40)] ([(r 11, 8)] ++ (hs ++ ds)) deep (cost b) →
     (∀ s ∈ hs ++ ds, Able G S s) → (∀ s ∈ hs ++ ds, Away s [(r 11, 8)]) →
     (∀ s ∈ ds, Away s hs) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40) →
-    Leads G.p G.lib ⟨0x2eb9c0#64, r, m⟩
-      (Returned G ⟨0x2eb9c0#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ ds)) (cost b) fun q heap =>
+    Leads G.p G.lib ⟨0x2ef520#64, r, m⟩
+      (Returned G ⟨0x2ef520#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ ds)) (cost b) fun q heap =>
         Verdict (t.ScriptsPass flags b.txs.val) (q 10) ∧ ∃ hs' ds',
           BlockCoins G S V heap p bs b.txs.val hs' t n ∧ D.holds heap ds' ∧
           (∀ s ∈ ds', Away s hs') ∧ (∀ s ∈ hs', Fresh G m heap hs s) ∧

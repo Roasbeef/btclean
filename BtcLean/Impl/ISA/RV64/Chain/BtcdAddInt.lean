@@ -31,7 +31,7 @@ private theorem leads_giveNumber (rt : Runtime G) (msg : MessageLibrary G) (type
     (plain : n = 1 → ∀ x ∈ bytes, 16 < x.toNat ∧ x.toNat ≠ 129)
     (at6 : q 6 = r 2 + 18446744073709551551#64) (at11 : q 11 = BitVec.ofNat 64 n)
     (value : Symbolic.Bytes heap (r 2 + 18446744073709551551#64) bytes) :
-    Leads G.p G.lib ⟨0x2d254a#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d49e2#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
       [(r 2 + 8#64, 16), (r 10, 40), (d, 5)] (G.fee + 24) fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (n + 1) (UInt8.ofNat n :: bytes)) := by
   obtain ⟨now, jumps, code, frame, away, separate0, separate1, link, thread', args, cells, array,
@@ -87,7 +87,7 @@ private theorem leads_numberSign (rt : Runtime G) (msg : MessageLibrary G) (type
     (front : Symbolic.Bytes heap (r 2 + 18446744073709551551#64) low)
     (tail : readLE heap (r 2 + 18446744073709551551#64 + BitVec.ofNat 64 i) 1 =
       BitVec.ofNat 64 last.toNat) :
-    Leads G.p G.lib ⟨0x2d24e2#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d497a#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
       [(r 2 + 8#64, 16), (r 10, 40), (d, 5)] (G.fee + 24) fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
   have five := encode_length_le_five bound bound'
@@ -177,7 +177,7 @@ private theorem leads_numberEnd (rt : Runtime G) (msg : MessageLibrary G) (types
     (at6 : q 6 = r 2 + 18446744073709551551#64) (at8 : q 8 = BitVec.ofNat 64 i)
     (at9 : q 9 = 9#64) (at11 : q 11 = BitVec.ofInt 64 v)
     (front : Symbolic.Bytes heap (r 2 + 18446744073709551551#64) done) :
-    Leads G.p G.lib ⟨0x2d2476#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d490e#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
       [(r 2 + 8#64, 16), (r 10, 40), (d, 5)] (G.fee + 24) fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
   obtain ⟨low, last, eq, -⟩ := ScriptNum.magnitudeBytes_eq_append (Int.natAbs_ne_zero.mpr zero)
@@ -209,7 +209,7 @@ private theorem leads_numberLoop (rt : Runtime G) (msg : MessageLibrary G) (type
       (_at6 : q 6 = r 2 + 18446744073709551551#64) (_at8 : q 8 = BitVec.ofNat 64 i)
       (_at9 : q 9 = 9#64) (_at11 : q 11 = BitVec.ofInt 64 v)
       (_front : Symbolic.Bytes heap (r 2 + 18446744073709551551#64) done),
-    Leads G.p G.lib ⟨0x2d2476#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
+    Leads G.p G.lib ⟨0x2d490e#64, q, heap⟩ (Returned G ⟨btcdRV64AddIntBase, r, m⟩
       [(r 2 + 8#64, 16), (r 10, 40), (d, 5)] (G.fee + 24) fun q heap => q 10 = r 10 ∧
         ∃ d', Built G m heap (r 10) (d, 5) d' (pushInt64 v).length (pushInt64 v)) := by
   induction k with
@@ -293,7 +293,7 @@ theorem leads_addInt (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleTy
     · exact byte_stored (x := 0) rfl
   have some' := none.not.mp some
   go_run
-  refine leads_shared 0x2d233e#64 (fun u => u 2 = r 2 + 18446744073709551464#64 ∧
+  refine leads_shared 0x2d47d6#64 (fun u => u 2 = r 2 + 18446744073709551464#64 ∧
     u 27 = G.thread ∧ u 5 = 1#64 ∧ u 6 = d ∧ u 10 = r 10 ∧ u 11 = BitVec.ofInt 64 v ∧
     u 12 = 5#64 ∧ (v = -1 ∨ (1 ≤ v ∧ v ≤ 16))) ?_ fun few => ?_
   · intro u ⟨top, thread', at5, at6, at10, at11, at12, small⟩

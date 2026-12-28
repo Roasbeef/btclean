@@ -72,23 +72,23 @@ theorem fail {a b : Word} {code : Array (BitVec 8)}
   have all : Span (fun x => p.readable x ∧ I x) b code.size :=
     ⟨words.1.1, fun j lt => ⟨words.1.2 j lt, words.2.1.2 j lt⟩⟩
   rcases at_ with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-  · have w0 : readLE s.mem (btcdRV64ErrSighashTypeBase + word 0) 8 = 0x5d5208 :=
+  · have w0 : readLE s.mem (btcdRV64ErrSighashTypeBase + word 0) 8 = 0x5e74a8 :=
       (Text.readText (by decide) loaded 0 8 (by decide)).trans (by decide +kernel)
     have a0 := field all (by decide) 0 8 (by decide) (.inr rfl) rfl
     have a8 := field all (by decide) 8 8 (by decide) (.inr rfl) rfl
     rv_window text ex
     simp only [h.stack, back]
-    rw [show here + (7910600#64 + -704) = btcdRV64ErrSighashTypeBase + word 0 by decide,
-      show here + (7910608#64 + -704) = btcdRV64ErrSighashTypeBase + word 8 by decide, w0]
+    rw [show here + (7967944#64 + -1864) = btcdRV64ErrSighashTypeBase + word 0 by decide,
+      show here + (7967952#64 + -1864) = btcdRV64ErrSighashTypeBase + word 8 by decide, w0]
     exact ⟨a0.1, a8.1, base, even, trivial, h.thread, trivial, trivial, trivial, by decide, trivial⟩
-  have w0 : readLE s.mem (btcdRV64ErrSighashSingleBase + word 0) 8 = 0x5d5208 :=
+  have w0 : readLE s.mem (btcdRV64ErrSighashSingleBase + word 0) 8 = 0x5e74a8 :=
     (Text.readText (by decide) loaded 0 8 (by decide)).trans (by decide +kernel)
   have a0 := field all (by decide) 0 8 (by decide) (.inr rfl) rfl
   have a8 := field all (by decide) 8 8 (by decide) (.inr rfl) rfl
   rv_window text ex
   simp only [h.stack, back]
-  rw [show here + (7910450#64 + -538) = btcdRV64ErrSighashSingleBase + word 0 by decide,
-    show here + (7910458#64 + -538) = btcdRV64ErrSighashSingleBase + word 8 by decide, w0]
+  rw [show here + (7967794#64 + -1698) = btcdRV64ErrSighashSingleBase + word 0 by decide,
+    show here + (7967802#64 + -1698) = btcdRV64ErrSighashSingleBase + word 8 by decide, w0]
   exact ⟨a0.1, a8.1, base, even, trivial, h.thread, trivial, trivial, trivial, by decide, trivial⟩
 
 end BtcLean.Impl.ISA.RV64.Taproot

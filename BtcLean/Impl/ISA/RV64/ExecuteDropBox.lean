@@ -34,7 +34,7 @@ def DropRequest (m : Memory) (sp ra g : Word) (s : State) : Prop :=
   s.pc = btcdRV64ConvTBase ∧ s.regs 1 = btcdRV64DropNBase + 82 ∧
   s.regs 2 = sp ∧ s.regs 27 = g ∧ s.regs 10 = errorType btcdRV64ErrorITab ∧
   s.regs 11 = sp + 32 ∧ Framed m s.mem sp 56 ∧ readLE s.mem sp 8 = ra ∧
-  Spend.ErrorAt s.mem (sp + 32) 28 0x5b0457 46
+  Spend.ErrorAt s.mem (sp + 32) 28 0x5c2110 46
 
 /-- The count-zero branch saves the caller link and writes error 28
 before entering convT at the mapped trampoline's target. -/
@@ -68,18 +68,18 @@ theorem requestDrop (mapped : Mapped btcdRV64DropNBase btcdRV64DropN m)
   rv_block second
   simp only [BitVec.reduceAdd, store64]
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
-  have third := second.afterStore 8 0x5b0457 (safe.storeField 40 8 (by decide))
+  have third := second.afterStore 8 0x5c2110 (safe.storeField 40 8 (by decide))
   rv_block third
   simp only [BitVec.reduceAdd, store64]
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
   have last := third.afterStore 8 46 (safe.storeField 48 8 (by decide))
   rv_block last
   have frame : Framed m (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (sp + 0) (r 1))
-      (sp + 32) 28) (sp + 40) 0x5b0457) (sp + 48) 46) sp 56 :=
+      (sp + 32) 28) (sp + 40) 0x5c2110) (sp + 48) 46) sp 56 :=
     Framed.write (by decide) (Framed.write (by decide) (Framed.write (by decide)
       (Framed.write (by decide) (fun _ _ _ => rfl))))
   have saved : readLE (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (sp + 0) (r 1))
-      (sp + 32) 28) (sp + 40) 0x5b0457) (sp + 48) 46) (sp + 0) 8 = r 1 := by
+      (sp + 32) 28) (sp + 40) 0x5c2110) (sp + 48) 46) (sp + 0) 8 = r 1 := by
     simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]
   have linked := frame.mapped jumpSafe jump
   change CheckedArrives p ⟨btcdRV64ConvTTrampolineBase, _, _⟩ _

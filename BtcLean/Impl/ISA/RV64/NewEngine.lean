@@ -171,7 +171,7 @@ def Arguments (m : Memory) (r : Nat → Word) (sp : Word) (s : State) : Prop :=
   s.regs 2 = sp ∧ s.regs 27 = r 27 ∧ s.regs 10 = errorType btcdRV64ErrorITab ∧
   s.regs 11 = sp + 136 ∧ Framed m s.mem sp 296 ∧
   readLE s.mem (sp + 0#64) 8 = r 1 ∧ readLE s.mem (sp + 136#64) 8 = 10 ∧
-  readLE s.mem (sp + 144#64) 8 = 0x5ae763 ∧ readLE s.mem (sp + 152#64) 8 = 44
+  readLE s.mem (sp + 144#64) 8 = 0x5c03ef ∧ readLE s.mem (sp + 152#64) 8 = 44
 
 /-- From the linked entry, two empty scripts reach the runtime with
 the exact error type and payload. Each access is permitted. -/

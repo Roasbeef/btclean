@@ -30,8 +30,8 @@ theorem sliceMapLibrary (lib : CoinMapLibrary G V) (del : CoinMapDelete G V)
       (sliceView G.p V).holds m (r 10) ms f n → (∀ s ∈ ms, Able G S s) →
       Linked G.p BtcdCacheRV64.image m →
       Ready G S r m [(r 2 + 8#64, 64)] ms (G.deep + 128) ((sliceView G.p V).total n) →
-      Leads G.p G.lib ⟨0x2ef468#64, r, m⟩
-        (Returned G ⟨0x2ef468#64, r, m⟩ ([(r 2 + 8#64, 64)] ++ ms) ((sliceView G.p V).total n)
+      Leads G.p G.lib ⟨0x2f4488#64, r, m⟩
+        (Returned G ⟨0x2f4488#64, r, m⟩ ([(r 2 + 8#64, 64)] ++ ms) ((sliceView G.p V).total n)
           fun _ heap => ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
             (sliceView G.p V).holds heap (r 10) ms'
               (Function.update f (keyAt m (r 2 + 8#64) 36) (some (r 11))) (n + 1))) :

@@ -56,15 +56,15 @@ theorem leads_blockArena (lib : BlockLibrary G S pool) (args : BlockArgs G r)
   go_run
   go_call lib.pools.getArena S _ _ with q₁ heap₁ ⟨type, d₀, cap, blank, new₁, new₂, apart₁⟩
   have ⟨self, array, few₀, ptr, len, room₀, size, space, off⟩ := blank
-  have pointer : Within S.I (0x563dc0#64, 48) := lib.tables.transactionPointer.own
-  have width : readLE S.start 0x563dc0#64 8 = 8#64 :=
+  have pointer : Within S.I (0x575640#64, 48) := lib.tables.transactionPointer.own
+  have width : readLE S.start 0x575640#64 8 = 8#64 :=
     lib.tables.transactionPointer.read 0 8 8 (by decide)
-  rw [show arenaType = 0x52e220#64 from rfl] at type
+  rw [show arenaType = 0x53f580#64 from rfl] at type
   go_run
   obtain ⟨x, data⟩ : ∃ x, readLE heap₁ (q₁ 11 + 24#64) 8 = x := ⟨_, rfl⟩
   go_call rt.makeSlice S _ _ 8 0 n 8 with q₂ heap₂ ⟨new₃, slots, _⟩
   go_run
-  go_meet 0x2a323a [5 ↦ r 10, 6 ↦ BitVec.ofNat 64 n, 10 ↦ q₂ 10] with q₃ heap₃
+  go_meet 0x2a560a [5 ↦ r 10, 6 ↦ BitVec.ofNat 64 n, 10 ↦ q₂ 10] with q₃ heap₃
   go_run 696
   refine next _ _ (q₁ 11) (q₂ 10) (blankArena d₀ cap x)
     (k - G.fee - (G.fee + 2 * (8 * n))) ?_ ?_ ?_ ?_ ⟨⟨?at_now, ?at_hold,
@@ -103,7 +103,7 @@ theorem leads_blockArena (lib : BlockLibrary G S pool) (args : BlockArgs G r)
     omega
   all_goals try dsimp only [blankArena, List.length_nil]
   case at_release =>
-    change _ = 2765800#64
+    change _ = 2774968#64
     rv_fact
   case at_alive =>
     rv_fact

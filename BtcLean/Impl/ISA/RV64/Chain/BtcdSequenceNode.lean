@@ -30,8 +30,8 @@ theorem leads_lockAncestor {post : State → Prop} (code : Linked G.p BtcdConnec
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G S (r 6) l) (lt : t < l.length)
     (goal : r 5 = BitVec.ofNat 64 t)
     (next : ∀ q, ChainAt G S (q 5) (l.drop (l.length - 1 - t)) →
-      Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2dc602#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2dc65c#64, r, m⟩ post := by
+      Keeps [1, 2, 10, 27] q r → Leads G.p G.lib ⟨0x2dea7a#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2dead4#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l

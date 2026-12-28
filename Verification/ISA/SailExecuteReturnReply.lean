@@ -35,7 +35,7 @@ def PairedAnswer (p : Permissions) (live : Word → Prop) (respond : State → O
     (if result then PairedReturnIn p ReturnImages t (· = u)
      else ∃ keep, RejectLive live keep old vm ∧
        PairedConversion p ReturnImages keep respond (btcdRV64CheckErrorConditionBase + 340)
-         10 0x5ae763 44 t u) ∧
+         10 0x5c03ef 44 t u) ∧
     PairedReturnIn p ReturnImages u (PushReturned live m old vm ra g depth result)
 
 /-- A paired pop with a nil error reaches the actual Execute return

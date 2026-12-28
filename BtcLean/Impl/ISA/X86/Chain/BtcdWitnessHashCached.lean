@@ -49,8 +49,8 @@ theorem leads_txWitnessHash_new (rt : Runtime G) (msg : MessageLibrary G) (types
     Leads G.p G.lib ⟨btcdAMD64TxWitnessHashBase, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64TxWitnessHashBase, r, f, m, fs⟩ [(r 4 + 8#64, 8), (r 0 + 16#64, 8)]
         (2 * G.fee) (NewHash G m (r 0 + 16#64) tx.wtxid)) := by
-  have own : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have length : tx.wtxid.bytes.length = 32 := tx.wtxid.length_val
   have barrier := rt.flag
   obtain ⟨shown, cells, own1, own2, at_, raw⟩ := box
@@ -67,7 +67,7 @@ theorem leads_txWitnessHash_new (rt : Runtime G) (msg : MessageLibrary G) (types
     xgo_run
     refine leads_have (fun heap => Symbolic.Bytes heap (q 0) tx.wtxid.bytes)
       (by xgo_hash hash with length) fun hash => ?_
-    xgo_meet 0x77ad37 [1 ↦ r 0, 0 ↦ q 0] with v heap
+    xgo_meet 0x77dd97 [1 ↦ r 0, 0 ↦ q 0] with v heap
     xgo_run
     xgo_return
     have out : v 0 = q 0 := by with_reducible assumption
@@ -96,7 +96,7 @@ theorem leads_txWitnessHash_new (rt : Runtime G) (msg : MessageLibrary G) (types
     xgo_run
     refine leads_have (fun heap => Symbolic.Bytes heap (q 0) tx.wtxid.bytes)
       (by xgo_hash hash with length) fun hash => ?_
-    xgo_meet 0x77ad37 [1 ↦ r 0, 0 ↦ q 0] with v heap
+    xgo_meet 0x77dd97 [1 ↦ r 0, 0 ↦ q 0] with v heap
     xgo_run
     xgo_return
     have out : v 0 = q 0 := by with_reducible assumption

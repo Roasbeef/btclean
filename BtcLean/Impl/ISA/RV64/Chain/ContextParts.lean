@@ -87,19 +87,19 @@ inductive ContextPart where
 
 /-- The image of each part. -/
 def ContextPart.image : ContextPart → CodeImage
-  | .start => ⟨0x2f53a0#64, contextStartBytes⟩
-  | .median => ⟨0x2f544e#64, contextMedianBytes⟩
-  | .warp => ⟨0x2f5482#64, contextWarpBytes⟩
-  | .version => ⟨0x2f54da#64, contextVersionBytes⟩
-  | .versionError => ⟨0x2f5518#64, contextVersionErrorBytes⟩
-  | .hash => ⟨0x2f5570#64, contextHashBytes⟩
-  | .checkpoint => ⟨0x2f5690#64, contextCheckpointBytes⟩
-  | .forkError => ⟨0x2f56e4#64, contextForkErrorBytes⟩
-  | .mismatch => ⟨0x2f5778#64, contextMismatchBytes⟩
-  | .returns => ⟨0x2f57ce#64, contextReturnsBytes⟩
-  | .timeError => ⟨0x2f57e6#64, contextTimeErrorBytes⟩
-  | .bitsError => ⟨0x2f5878#64, contextBitsErrorBytes⟩
-  | .rest => ⟨0x2f58f4#64, contextRestBytes⟩
+  | .start => ⟨0x2fad18#64, contextStartBytes⟩
+  | .median => ⟨0x2fadc6#64, contextMedianBytes⟩
+  | .warp => ⟨0x2fadfa#64, contextWarpBytes⟩
+  | .version => ⟨0x2fae52#64, contextVersionBytes⟩
+  | .versionError => ⟨0x2fae90#64, contextVersionErrorBytes⟩
+  | .hash => ⟨0x2faee8#64, contextHashBytes⟩
+  | .checkpoint => ⟨0x305480#64, contextCheckpointBytes⟩
+  | .forkError => ⟨0x2fb05c#64, contextForkErrorBytes⟩
+  | .mismatch => ⟨0x304c18#64, contextMismatchBytes⟩
+  | .returns => ⟨0x2fb146#64, contextReturnsBytes⟩
+  | .timeError => ⟨0x2fb15e#64, contextTimeErrorBytes⟩
+  | .bitsError => ⟨0x2fb1f0#64, contextBitsErrorBytes⟩
+  | .rest => ⟨0x2fb26c#64, contextRestBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

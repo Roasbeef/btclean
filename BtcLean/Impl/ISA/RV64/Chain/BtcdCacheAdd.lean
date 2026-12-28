@@ -76,7 +76,7 @@ private theorem leads_cacheInsert {u q : Nat → Word} {start heap : Memory} {a 
     (new : ∀ s ∈ [(a, 40)], Fresh G start heap es s)
     (fresh : ∀ s ∈ [(z, out.scriptPubKey.code.val.length)], Fresh G start heap [] s)
     (top : q 2 = u 2 + 18446744073709551528#64) (thread' : q 27 = G.thread) (at11 : q 11 = a) :
-    Leads G.p G.lib ⟨0x2f03b4#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f5424#64, q, heap⟩
       (Returned G ⟨btcdRV64CacheAddBase, u, start⟩
         ([(u 2 + 8#64, 64), (u 10 + 88#64, 8)] ++ (ms ++ es)) (cacheAddCost G W out n)
         fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧ ∃ ms' es' f' vs,
@@ -216,7 +216,7 @@ private theorem leads_cachePut {u q : Nat → Word} {start heap : Memory} {a z :
     (new : ∀ s ∈ [(a, 40)], Fresh G start heap es s)
     (fresh : ∀ s ∈ [(z, out.scriptPubKey.code.val.length)], Fresh G start heap [] s)
     (top : q 2 = u 2 + 18446744073709551528#64) (thread' : q 27 = G.thread) (at11 : q 11 = a) :
-    Leads G.p G.lib ⟨0x2f039a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f540a#64, q, heap⟩
       (Returned G ⟨btcdRV64CacheAddBase, u, start⟩
         ([(u 2 + 8#64, 64), (u 10 + 88#64, 8)] ++ (ms ++ es)) (cacheAddCost G W out n)
         fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧ ∃ ms' es' f' vs,
@@ -369,8 +369,8 @@ theorem leads_cacheAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcod
     case three => exact fun _ mem => nomatch mem
     case four => exact fun _ mem => nomatch mem
   rw [ite_eq_right away_] at judged ⊢
-  have size : readLE S.start 0x531ec0#64 8 = 40#64 := type.read 0 8 40 (by decide)
-  have own_ : Within S.I (0x531ec0#64, 48) := type.own
+  have size : readLE S.start 0x543160#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have own_ : Within S.I (0x543160#64, 48) := type.own
   have was := pool
   have able := now.able
   go_run
@@ -382,8 +382,8 @@ theorem leads_cacheAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcod
     fun s mem => bytes s (List.mem_append_right _ mem)
   replace key : keyAt heap (r 2 + 8#64) 36 = spendKey o := (key_same (by region)).trans key
   clear bytes was able
-  have kind : Within S.I (0x4a1a40#64, 48) := byte.own
-  have width : readLE S.start 0x4a1a40#64 8 = 1#64 := byte.read 0 8 1 (by decide)
+  have kind : Within S.I (0x4b21e0#64, 48) := byte.own
+  have width : readLE S.start 0x4b21e0#64 8 = 1#64 := byte.read 0 8 1 (by decide)
   have was := pool
   have able := now.able
   go_run
@@ -400,7 +400,7 @@ theorem leads_cacheAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcod
   rw [Nat.one_mul] at now pool made' cells' side
   have barrier := rt.flag
   go_run
-  go_meet_keep pool 0x2f037a [5 ↦ BitVec.ofNat 64 out.scriptPubKey.code.val.length, 10 ↦ z 10,
+  go_meet_keep pool 0x2f53ea [5 ↦ BitVec.ofNat 64 out.scriptPubKey.code.val.length, 10 ↦ z 10,
     11 ↦ y 10] with v heap
   go_run
   rw [ite_eq_right (lt_irrefl _)]
@@ -433,7 +433,7 @@ theorem leads_cacheAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcod
       (∀ s ∈ ms ++ es, Same s heap last) →
       Symbolic.Bytes last (z 10) out.scriptPubKey.code.val → q' 2 = r 2 + 18446744073709551528#64 →
       q' 27 = G.thread → q' 11 = y 10 →
-      Leads G.p G.lib ⟨0x2f039a#64, q', last⟩
+      Leads G.p G.lib ⟨0x2f540a#64, q', last⟩
         (Returned G ⟨btcdRV64CacheAddBase, r, m⟩
           ([(r 2 + 8#64, 64), (r 10 + 88#64, 8)] ++ (ms ++ es)) (cacheAddCost G W out n)
           fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧ ∃ ms' es' f' vs,

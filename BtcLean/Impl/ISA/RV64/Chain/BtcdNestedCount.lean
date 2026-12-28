@@ -92,7 +92,7 @@ theorem leads_nestedCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opcod
     (at8 : r 8 = u 8) (at10 : r 10 = u 10) (at11 : r 11 = u 11) (at12' : r 12 = u 12)
     (at13 : r 13 = u 13) (at14 : r 14 = BitVec.ofNat 64 key.length) (at16 : r 16 = u 16)
     (at17 : r 17 = BitVec.ofNat 64 witness.val.length) :
-    Leads G.p G.lib ⟨0x2d16ca#64, r, m⟩ Done := by
+    Leads G.p G.lib ⟨0x2d3b62#64, r, m⟩ Done := by
   obtain ⟨len, at12, text, small, roomy, big, len', text', small', count, few, items, short⟩ :=
     given
   obtain ⟨jumps, tokens, code, now, frame, args, back, link, thread⟩ := state
@@ -190,7 +190,7 @@ theorem leads_nestedCount (rt : Runtime G) (lib : TokenLibrary G) (table : Opcod
             have finish (x : Nat → Word) (top : x 2 = u 2 + 18446744073709551560#64)
                 (thread' : x 27 = G.thread) (at10 : x 10 = q 10)
                 (at11 : x 11 = BitVec.ofNat 64 data.length) :
-                Leads G.p G.lib ⟨0x2d1774#64, x, heap⟩ (Returned G
+                Leads G.p G.lib ⟨0x2d3c0c#64, x, heap⟩ (Returned G
                   ⟨btcdRV64ScriptWitnessCountBase, u, start⟩ [(u 2 + 8#64, 72)] (6 * G.fee)
                   fun q _ => q 10 = BitVec.ofNat 64
                     (witnessSigOps version program (witness.val.map (·.val)))) := by

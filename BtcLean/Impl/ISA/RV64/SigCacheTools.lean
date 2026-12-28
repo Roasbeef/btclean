@@ -36,10 +36,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.SigCache (Valid)
 
 /-- The linked type of the map from signature hashes to entries. -/
-abbrev mapType : Word := 0x4d9500
+abbrev mapType : Word := 0x4e9ec0
 
 /-- The linked type of an entry. -/
-abbrev entryType : Word := 0x50a720
+abbrev entryType : Word := 0x51b7c0
 
 /-- The bytes from the stack pointer of Exists to the end of its arguments. -/
 abbrev seen : Nat := 240

@@ -23,9 +23,9 @@ type target struct {
 
 var targets = []target{
 	{"btcdRV64", "btcd-riscv64", elf.EM_RISCV,
-		"5f08d32a3528a30e10b483182bd11d31a923b8e355bdc146d1373aedfd0c575e", ""},
+		"1c4c29ffc5f73743f84de63d5789e5e887841281b79313b144bd9cd0849a92c7", ""},
 	{"btcdAMD64", "btcd-amd64", elf.EM_X86_64,
-		"f38feea639256b2bed6c406afcf9d8593f1248345422daac2d7e7a78cd20bb69", ""},
+		"4de8b93a7eb92aa83896322cd5ce81a9f7d2d91e32734f4266d5f0e8cbebecd7", ""},
 	{"coreRV64", "core28/riscv64/bitcoind", elf.EM_RISCV,
 		"29c882cb550c35c8a4844450e09f6d39a4c05a7644c40946bac517ad4b26d464",
 		"c538eee1e0036ca2f2052e3d674038a544f7ed2b0f661d56a3ceb7545ace4ab5"},
@@ -459,7 +459,6 @@ var rv64Trampolines = []string{
 	"runtime.gcWriteBarrier1-tramp1", "runtime.growsliceBuf-tramp0", "runtime.moveSliceNoScan-tramp0",
 	"runtime.typedslicecopy-tramp1",
 	"crypto/sha1.Sum-tramp0",
-	"runtime.concatstring4-tramp0",
 	"runtime.mapaccess2_faststr-tramp1", shaDigest + "(*Digest).Write-tramp1",
 }
 
@@ -545,34 +544,34 @@ var amd64Constants = []elf.Symbol{
 // The Go x86-64 dispatcher indexes this read-only table by an unsigned
 // opcode byte. Every entry holds an absolute eight-byte code address.
 // The uint32 type hash selects entry 91 in both x86-64 encoder switches.
-var goFastUint32 = elf.Symbol{Name: "BinaryFastUint32", Value: 0xb11f20 + 91*8, Size: 8}
-var goSizeUint32 = elf.Symbol{Name: "BinarySizeUint32", Value: 0xb12320 + 91*8, Size: 8}
+var goFastUint32 = elf.Symbol{Name: "BinaryFastUint32", Value: 0xb20240 + 91*8, Size: 8}
+var goSizeUint32 = elf.Symbol{Name: "BinarySizeUint32", Value: 0xb20640 + 91*8, Size: 8}
 
 // The int32 type hash selects entry 2 in both switches.
-var goFastInt32 = elf.Symbol{Name: "BinaryFastInt32", Value: 0xb11f20 + 2*8, Size: 8}
-var goSizeInt32 = elf.Symbol{Name: "BinarySizeInt32", Value: 0xb12320 + 2*8, Size: 8}
+var goFastInt32 = elf.Symbol{Name: "BinaryFastInt32", Value: 0xb20240 + 2*8, Size: 8}
+var goSizeInt32 = elf.Symbol{Name: "BinarySizeInt32", Value: 0xb20640 + 2*8, Size: 8}
 
 // The int64 type hash selects entry 69 in both switches.
-var goFastInt64 = elf.Symbol{Name: "BinaryFastInt64", Value: 0xb11f20 + 69*8, Size: 8}
-var goSizeInt64 = elf.Symbol{Name: "BinarySizeInt64", Value: 0xb12320 + 69*8, Size: 8}
+var goFastInt64 = elf.Symbol{Name: "BinaryFastInt64", Value: 0xb20240 + 69*8, Size: 8}
+var goSizeInt64 = elf.Symbol{Name: "BinarySizeInt64", Value: 0xb20640 + 69*8, Size: 8}
 
 // Both encoder switches on RV64 load these two type hashes from memory on the
 // way to the case of int32.
-var goLowHash = elf.Symbol{Name: "BinaryLowHash", Value: 0x5d0940, Size: 8}
-var goHighHash = elf.Symbol{Name: "BinaryHighHash", Value: 0x5d1020, Size: 8}
+var goLowHash = elf.Symbol{Name: "BinaryLowHash", Value: 0x5e2bb8, Size: 8}
+var goHighHash = elf.Symbol{Name: "BinaryHighHash", Value: 0x5e32a0, Size: 8}
 
-var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 8}
+var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb23f60, Size: 256 * 8}
 
 // The earlier executeOpcode switch uses 28 absolute targets for opcodes
 // 126 through 153 on x86-64.
-var goExecute = elf.Symbol{Name: "ExecuteTargets", Value: 0xb0ada0, Size: 28 * 8}
+var goExecute = elf.Symbol{Name: "ExecuteTargets", Value: 0xb190c0, Size: 28 * 8}
 
 // The failure message concatenates the name in the opcode record and
 // the static suffix addressed by abstractVerify.
 func verifyText(machine elf.Machine) []elf.Symbol {
-	name, suffix := uint64(0x58e458), uint64(0x587f22)
+	name, suffix := uint64(0x59feb0), uint64(0x599963)
 	if machine == elf.EM_X86_64 {
-		name, suffix = 0xab5c9f, 0xaaf953
+		name, suffix = 0xac371e, 0xabd3cb
 	}
 	return []elf.Symbol{
 		{Name: "EqualVerifyName", Value: name, Size: 14},
@@ -618,27 +617,27 @@ func (typ allocation) descriptorSize() uint64 {
 	return 24
 }
 
-var byteType = allocation{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8}
+var byteType = allocation{"ByteType", 0x4b21e0, 0x9d54c0, 1, 0, 1, 8}
 
-var scriptErrorType = allocation{"ScriptErrorType", 0x51b880, 0xa42ec0, 24, 16, 8, 25}
+var scriptErrorType = allocation{"ScriptErrorType", 0x52c920, 0xa4ff80, 24, 16, 8, 25}
 
-var txInType = allocation{"TxInType", 0x532940, 0xa59f80, 96, 72, 8, 25}
-var txOutType = allocation{"TxOutType", 0x509b40, 0xa31220, 32, 16, 8, 25}
+var txInType = allocation{"TxInType", 0x543be0, 0xa67240, 96, 72, 8, 25}
+var txOutType = allocation{"TxOutType", 0x51ab40, 0xa3e240, 32, 16, 8, 25}
 
-var shaDigestType = allocation{"ShaDigestType", 0x540780, 0xa67e80, 120, 0, 8, 25}
-var shaDigestPointerType = allocation{"ShaDigestPointerType", 0x544e60, 0xa6c640, 8, 8, 8, 22}
-var writerType = allocation{"WriterType", 0x4cf360, 0x9f66c0, 16, 16, 8, 20}
+var shaDigestType = allocation{"ShaDigestType", 0x551ca0, 0xa753c0, 120, 0, 8, 25}
+var shaDigestPointerType = allocation{"ShaDigestPointerType", 0x556360, 0xa79b60, 8, 8, 8, 22}
+var writerType = allocation{"WriterType", 0x4dfd20, 0xa030a0, 16, 16, 8, 20}
 
 // A parsed signature holds a byte slice and two flags.
-var parsedSigType = allocation{"ParsedSigType", 0x5214c0, 0xa48b00, 32, 8, 8, 25}
+var parsedSigType = allocation{"ParsedSigType", 0x532600, 0xa55c60, 32, 8, 8, 25}
 
 // The map precomputedTags has a string for its key and a hash for its value.
-var tagMapType = allocation{"TagMapType", 0x4dc160, 0xa034c0, 8, 8, 8, 21}
-var hashType = allocation{"SingleType", 0x4e33c0, 0xa0a820, 32, 0, 1, 17}
+var tagMapType = allocation{"TagMapType", 0x4ecb20, 0xa0fea0, 8, 8, 8, 21}
+var hashType = allocation{"SingleType", 0x4f4000, 0xa17480, 32, 0, 1, 17}
 
 // errors.New returns a pointer to this structure with one string.
-var errorStringType = allocation{"ErrorStringType", 0x4e2740, 0xa09ba0, 16, 8, 8, 25}
-var errorPointerType = allocation{"ErrorStringPointerType", 0x4c06a0, 0x9e7ac0, 8, 8, 8, 22}
+var errorStringType = allocation{"ErrorStringType", 0x4f3380, 0xa16800, 16, 8, 8, 25}
+var errorPointerType = allocation{"ErrorStringPointerType", 0x4d0e80, 0x9f42c0, 8, 8, 8, 22}
 
 var pointerElements = map[string]allocation{
 	errorPointerType.name:    errorStringType,
@@ -651,37 +650,37 @@ var pointerElements = map[string]allocation{
 
 var allocationTypes = []allocation{
 	shaDigestType, shaDigestPointerType, writerType,
-	{"Uint32Type", 0x4a1b40, 0x9c8e00, 4, 0, 4, 10},
-	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
-	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
-	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
+	{"Uint32Type", 0x4b22e0, 0x9d55c0, 4, 0, 4, 10},
+	{"EngineType", 0x583f00, 0xaa7600, 440, 440, 8, 25},
+	{"ScriptPairType", 0x4bfd20, 0x9e31c0, 48, 32, 8, 17},
+	{"ByteSliceType", 0x4a8c40, 0x9cbf20, 24, 8, 8, 23},
 	byteType,
-	{"TrueType", 0x4acb00, 0x9d3e00, 1, 0, 1, 17},
-	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
+	{"TrueType", 0x4bd2e0, 0x9e0600, 1, 0, 1, 17},
+	{"DigestType", 0x4b9120, 0x9dc440, 20, 0, 1, 17},
 	hashType,
-	{"Bytes3Type", 0x4ab040, 0x9d2340, 3, 0, 1, 17},
-	{"Bytes4Type", 0x4ab340, 0x9d2640, 4, 0, 1, 17},
-	{"Bytes8Type", 0x4ac620, 0x9d3920, 8, 0, 1, 17},
-	{"Bytes32Type", 0x4a8820, 0x9cfb20, 32, 0, 1, 17},
-	{"BufferType", 0x521b80, 0xa491c0, 40, 8, 8, 25},
-	{"TaprootOptionsType", 0x53e020, 0xa65720, 64, 40, 8, 25},
-	{"TaprootContextType", 0x53e1e0, 0xa658e0, 72, 8, 8, 25},
-	{"AnnexClosureType", 0x4f35c0, 0xa1aa20, 32, 16, 8, 25},
-	{"VersionClosureType", 0x519c80, 0xa412c0, 40, 16, 8, 25},
-	{"TaprootVerifierType", 0x559ca0, 0xa81200, 160, 144, 8, 25},
-	{"Int32Type", 0x4a1b00, 0x9c8dc0, 4, 0, 4, 5},
-	{"Int64Type", 0x4a1b80, 0x9c8e40, 8, 0, 8, 6},
+	{"Bytes3Type", 0x4bb820, 0x9deb40, 3, 0, 1, 17},
+	{"Bytes4Type", 0x4bbb20, 0x9dee40, 4, 0, 1, 17},
+	{"Bytes8Type", 0x4bce00, 0x9e0120, 8, 0, 1, 17},
+	{"Bytes32Type", 0x4b9000, 0x9dc320, 32, 0, 1, 17},
+	{"BufferType", 0x532cc0, 0xa56320, 40, 8, 8, 25},
+	{"TaprootOptionsType", 0x54f540, 0xa72c60, 64, 40, 8, 25},
+	{"TaprootContextType", 0x54f700, 0xa72e20, 72, 8, 8, 25},
+	{"AnnexClosureType", 0x504260, 0xa276e0, 32, 16, 8, 25},
+	{"VersionClosureType", 0x52ad20, 0xa4e380, 40, 16, 8, 25},
+	{"TaprootVerifierType", 0x56b3c0, 0xa8e940, 160, 144, 8, 25},
+	{"Int32Type", 0x4b22a0, 0x9d5580, 4, 0, 4, 5},
+	{"Int64Type", 0x4b2320, 0x9d5600, 8, 0, 8, 6},
 	tagMapType, errorPointerType,
-	{"IntType", 0x4a1c00, 0x9c8ec0, 8, 0, 8, 2},
+	{"IntType", 0x4b23a0, 0x9d5680, 8, 0, 8, 2},
 	txInType,
 	txOutType,
-	{"TxInPointerType", 0x4c1240, 0x9e8660, 8, 8, 8, 22},
-	{"TxOutPointerType", 0x4c12a0, 0x9e86c0, 8, 8, 8, 22},
+	{"TxInPointerType", 0x4d1a20, 0x9f4e60, 8, 8, 8, 22},
+	{"TxOutPointerType", 0x4d1a80, 0x9f4ec0, 8, 8, 8, 22},
 	scriptErrorType,
-	{"ScriptErrorPointerType", 0x4c1600, 0x9e8a20, 8, 8, 8, 22},
+	{"ScriptErrorPointerType", 0x4d1de0, 0x9f5220, 8, 8, 8, 22},
 	parsedSigType,
-	{"ParsedSigPointerType", 0x48ba00, 0x9b2c40, 8, 8, 8, 22},
-	{"SigHashesType", 0x50a680, 0xa31d60, 256, 0, 1, 25},
+	{"ParsedSigPointerType", 0x49bf80, 0x9bf1e0, 8, 8, 8, 22},
+	{"SigHashesType", 0x51b720, 0xa3ee20, 256, 0, 1, 25},
 }
 
 func allocationType(name string) bool {
@@ -1067,8 +1066,6 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = tags, "ShaWriteTrampoline"
 	case "IntType":
 		dst, suffix = conditional, symbol
-	case "runtime.concatstring4-tramp0":
-		dst, suffix = conditional, "ConcatString4Tramp0"
 	case "ParsedSigType", "ParsedSigPointerType":
 		dst, suffix = multisig, symbol
 	case script + "(*Engine).verifyWitnessProgram":

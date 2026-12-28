@@ -45,8 +45,8 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
       NeedAt G.base ⟨u 4, ws, cost', start⟩ d room (l ++ [o]) heap →
       NeedLoop (u 4) a z txs.length i count j heap → q 0 = d →
       q 3 = BitVec.ofNat 64 (l ++ [o]).length → q 1 = BitVec.ofNat 64 room →
-      Leads G.p G.lib ⟨0x7c0da7#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c0efb#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8207#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c835b#64, r, g, m, fs⟩ post := by
   have whole := state
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, other, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state
@@ -75,8 +75,8 @@ theorem leads_needAppend {e : Nat} {post : State → Prop} (lib : CoinRuntime G 
     all_goals simp only [↓readPut]
   · rw [ite_eq_left (full.mpr (by omega))]
     obtain rfl : room = l.length := by omega
-    have own : Within S.I (0xa42e20#64, 48) := gl.outPoint.own
-    have size : readLE S.start 0xa42e20#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+    have own : Within S.I (0xa4fee0#64, 48) := gl.outPoint.own
+    have size : readLE S.start 0xa4fee0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
     have shown : Shown (reads G.p) 4 (d, 36 * l.length) := list.cells.toShown
     have there : ∀ mid, Changes (needWrites (u 4)) m mid →
         NeedAt G.base ⟨u 4, ws, cost', start⟩ d l.length l mid := fun mid stores =>

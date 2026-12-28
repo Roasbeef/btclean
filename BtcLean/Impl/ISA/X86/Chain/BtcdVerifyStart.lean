@@ -43,7 +43,7 @@ theorem leads_verifyTip (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (lists : SwitchLists G m D L ds ls vs ws)
     (kept : ∀ r ∈ listRanges D L ds ls, r ∈ b ++ H.kept) (few : vs.length < 2 ^ 64)
     (first : vs.head? = some v₀) (tip : ChainAt G.base S v₀ l) :
-    Leads G.p G.lib ⟨0x7a63c0#64, q, o, m, fs⟩ fun x => x.pc = 0x7a6548#64 ∧ x.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a9460#64, q, o, m, fs⟩ fun x => x.pc = 0x7a95e8#64 ∧ x.fsBase = fs ∧
       x.regs 1 = D ∧
       HoldRun G V C S (H.inner sp b m) [(sp, 408), (sp + 408#64, 48)] n s t l W c d e x.regs
         x.mem ∧
@@ -119,7 +119,7 @@ theorem leads_verifyFork (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     (few' : ws.length < 2 ^ 64) (head : q 1 = D)
     (last : vs.getLast? = some v₁) (low : ChainAt G.base S v₁ (h₁ :: y :: r))
     (up : ws.head? = some w₀) (high : ChainAt G.base S w₀ (h₂ :: y :: r)) :
-    Leads G.p G.lib ⟨0x7a6548#64, q, o, m, fs⟩ fun x => x.pc = 0x7a6683#64 ∧ x.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a95e8#64, q, o, m, fs⟩ fun x => x.pc = 0x7a9723#64 ∧ x.fsBase = fs ∧
       x.regs 1 = D ∧
       HoldRun G V C S H [(H.sp, 408), (H.sp + 408#64, 48)] n s t l W c depth e x.regs x.mem ∧
       StartSlots H.sp back base H.b D L t x.mem := by

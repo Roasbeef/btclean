@@ -27,7 +27,7 @@ next one is at X5. -/
 def PeriodHead (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (j : Nat)
     (ms : List (Word × Nat)) (c : Finmap fun _ : List (BitVec 8) => Nat) (r : Nat → Word)
     (m : Memory) (k : Nat) (s : State) : Prop :=
-  s.pc = 0x2ecb36#64 ∧ ∃ e cap u, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
+  s.pc = 0x2f1b26#64 ∧ ∃ e cap u, PeriodRun G S W J e cap j ms c r s.regs m s.mem k ∧
     s.regs 5 = back S J.a (j * J.period) ∧ s.regs 6 = u ∧ s.regs 7 = BitVec.ofNat 64 j ∧
     s.regs 8 = BitVec.ofNat 64 cap ∧ s.regs 9 = e ∧ s.regs 10 = BitVec.ofNat 64 J.period ∧
     (u = 0#64 ∧ j = 0 ∧ cap = 0 ∨ u = 1#64)
@@ -53,7 +53,7 @@ theorem leads_periodStore (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
     (at11 : q 11 = BitVec.ofNat 64 (j + 1))
     (node : readLE heap (r 2 + 18446744073709551536#64) 8 = back S J.a (j * J.period))
     (begun : ∀ s ∈ J.F.start, s ≤ medianTimePast (J.chain.drop (j * J.period))) :
-    Leads G.p G.lib ⟨0x2ecbda#64, q, heap⟩ (PeriodHead G S W J (j + 1) ms c r m k) := by
+    Leads G.p G.lib ⟨0x2f1bca#64, q, heap⟩ (PeriodHead G S W J (j + 1) ms c r m k) := by
   period_open facts libs run
   have voted' : ∀ t < j + 1, ∀ s ∈ J.F.start,
       s ≤ medianTimePast (J.chain.drop (t * J.period)) := fun t lt => by
@@ -85,7 +85,7 @@ theorem leads_periodStore (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
   have low := chain.1.low
   go_run
   rw [place]
-  go_meet_keep pool 0x2ecc06 [5, 6, 9, 11, 15 ↦ v, 8 ↦ d] with q₁ heap
+  go_meet_keep pool 0x2f1bf6 [5, 6, 9, 11, 15 ↦ v, 8 ↦ d] with q₁ heap
   go_run
   have store : Changes [(e, 8 * cap)] heap (storeLE 8 heap d v) :=
     changes_store (fun _ _ => rfl) part (.head _) v
@@ -105,7 +105,7 @@ theorem leads_periodStore (libs : PeriodLibs G S V W t o g g') (facts : PeriodFa
   have next : ∀ u : Nat → Word, u 2 = r 2 + 18446744073709551416#64 → u 27 = G.thread →
       u 5 = 1#64 → u 6 = BitVec.ofNat 64 cap → u 9 = e → u 11 = BitVec.ofNat 64 (j + 1) →
       u 14 = BitVec.ofNat 64 J.period → u 15 = back S J.a ((j + 1) * J.period) →
-      Leads G.p G.lib ⟨0x2ecb2c#64, u, storeLE 8 heap d v⟩
+      Leads G.p G.lib ⟨0x2f1b1c#64, u, storeLE 8 heap d v⟩
         (PeriodHead G S W J (j + 1) ms c r m k) := by
     intro u at2 at27 at5 at6 at9 at11 at14 at15
     go_run 198

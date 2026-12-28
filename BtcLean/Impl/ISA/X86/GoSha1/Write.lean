@@ -37,7 +37,7 @@ theorem continuing (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (us
     (u6 : k < n → u 6 = r 3 + BitVec.ofNat 64 k) (u1 : u 1 = BitVec.ofNat 64 (n - k))
     (u7 : u 7 = BitVec.ofNat 64 (c - k)) (le : k ≤ n)
     (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨5867584#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨5865984#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have small := call.small
   have fits := call.fits
   have df := stage.df
@@ -101,7 +101,7 @@ theorem advance (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user 
     (u0 : u 0 = BitVec.ofNat 64 n) (u3 : u 3 = r 0) (u8 : u 8 = r 3)
     (u2 : u 2 = BitVec.ofNat 64 k) (s7 : readLE heap (r 4 + 32#64) 8 = BitVec.ofNat 64 c)
     (le : k ≤ n) (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨5867537#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨5865937#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have small := call.small
   have fits := call.fits
   have args := call.args
@@ -130,7 +130,7 @@ theorem filled (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p
     (s7 : readLE heap (r 4 + 32#64) 8 = BitVec.ofNat 64 c) (some : 0 < msg.length % 64)
     (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨ msg.length % 64 + k < 64 ∧ k = n)
     (new : slice heap (r 0 + 20#64 + BitVec.ofNat 64 (msg.length % 64)) k = slice m (r 3) k) :
-    Leads p lib ⟨5867464#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨5865864#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have next {u g heap} := advance (k := k) (u := u) (f := f) (g := g) (fs := fs) (heap := heap)
     keep call
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, -, -, digest, src, count,
@@ -186,7 +186,7 @@ theorem filling (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user 
     (u2 : u 2 = BitVec.ofNat 64 k) (s8 : readLE heap (r 4 + 16#64) 8 = r 3)
     (s7 : readLE heap (r 4 + 32#64) 8 = BitVec.ofNat 64 c) (some : 0 < msg.length % 64)
     (size : msg.length % 64 + k = 64 ∧ k ≤ n ∨ msg.length % 64 + k < 64 ∧ k = n) :
-    Leads p lib ⟨5867415#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨5865815#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have next {u g heap} := filled (k := k) (u := u) (f := f) (g := g) (fs := fs) (heap := heap)
     keep call
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, -, -, digest, src, count,
@@ -224,7 +224,7 @@ theorem filling (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user 
 theorem leads_write (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : WriteCall p m r fs n c msg) :
-    Leads p lib ⟨5867264#64, r, f, m, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨5865664#64, r, f, m, fs⟩ (Wrote m r f fs n msg) := by
   have first {u g heap} := continuing (k := 0) (u := u) (f := f) (g := g) (fs := fs)
     (heap := heap) keep call
   have fill {k u g heap} := filling (k := k) (u := u) (f := f) (g := g) (fs := fs)

@@ -26,7 +26,7 @@ theorem inputError_missing (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep + 248 ≤ depth) (cheap : idCost G tx + 4 * G.fee ≤ k)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 1, 8)] D cost) (big : 344 ≤ D)
     (args : Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 32)) :
-    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7c4e22#64
+    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7cc462#64
       (fun _ => InputPlace G S (u 4)) claim := by
   intro q g heap new state kept mid place finish
   obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
@@ -34,10 +34,10 @@ theorem inputError_missing (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨shown, own⟩ := place
   delta inputWrites inputHolds at *
   have rt := lib.rt
-  have type : Within S.I (0xa42ba0#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have type_ : Within S.I (0xa42e20#64, 48) := gl.outPoint.own
-  have size_ : readLE S.start 0xa42e20#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type_ : Within S.I (0xa4fee0#64, 48) := gl.outPoint.own
+  have size_ : readLE S.start 0xa4fee0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   replace now := now.input own
   replace pool := pool.input own
   xgo_resume 336

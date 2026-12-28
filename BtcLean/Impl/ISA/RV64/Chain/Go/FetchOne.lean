@@ -36,8 +36,8 @@ structure FetchLibrary (G : Program) (V : CoinMapView) (D : Nat) (base : OutPoin
     (∀ s ∈ ms ++ es, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32) →
     CoinsAt G S V m (r 10 + 24#64) ms es f t n → keyAt m (r 11) 36 = spendKey o →
     r 12 = 1#64 →
-    Leads G.p G.lib ⟨0x2efc10#64, r, m⟩
-      (Returned G ⟨0x2efc10#64, r, m⟩ ([(r 2 + 8#64, 32)] ++ (ms ++ es)) (cost n)
+    Leads G.p G.lib ⟨0x2f4c78#64, r, m⟩
+      (Returned G ⟨0x2f4c78#64, r, m⟩ ([(r 2 + 8#64, 32)] ++ (ms ++ es)) (cost n)
         fun q heap => q 11 = 1#64 ∧ q 13 = 0#64 ∧ ∃ ms' es' f' t' new,
           (∀ s ∈ ms', Fresh G m heap ms s) ∧ (∀ s ∈ es', Fresh G m heap es s) ∧
           (∀ s ∈ new, Fresh G m heap [] s) ∧ (∀ s ∈ new, Away s (ms' ++ es')) ∧

@@ -59,7 +59,7 @@ theorem alloc (h : Kept p H layout sp g depth I start first [(72, 8, link)] 0 s.
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2616608#64 = btcdAMD64Bytes32TypeBase by decide⟩
+    show here + 2656224#64 = btcdAMD64Bytes32TypeBase by decide⟩
 
 /-- The function hashes its argument. -/
 theorem digest (h : Kept p H layout sp g depth I start first (saved ptr len cap link) cost s.mem)

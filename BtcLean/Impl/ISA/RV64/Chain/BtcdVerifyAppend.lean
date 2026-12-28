@@ -37,7 +37,7 @@ theorem leads_verifyAppend (rt : Runtime G) (lib : IndexLibrary G V) (coins : Co
     (cells : AttachCells H.sp y v x w m) (own₄ : Owned G.p.readable G.p.writable 8 (x, 8))
     (run : HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n s t l W c depth e q m)
     (lt : k < J.ws.length) (known : (v + 112#64, 1) ∈ s.status) :
-    Leads G.p G.lib ⟨0x2de476#64, q, m⟩ fun o => o.pc = 0x2de4dc#64 ∧ o.regs 10 = W v ∧
+    Leads G.p G.lib ⟨0x2e094e#64, q, m⟩ fun o => o.pc = 0x2e09b4#64 ∧ o.regs 10 = W v ∧
       HoldRun G V C S H ((x, 8) :: verifyFrame H.sp J) n s t l W c depth e o.regs o.mem ∧
         VerifySlots H.sp H.b p J o.mem ∧ DetachSlots H.sp J J.vs.length o.mem ∧
         AttachSlots H.sp J (k + 1) o.mem ∧ AttachCells H.sp y v x w o.mem ∧
@@ -75,7 +75,7 @@ theorem leads_verifyAppend (rt : Runtime G) (lib : IndexLibrary G V) (coins : Co
   go_run
   rw [slot]
   simp only [more] at jumps parts states ⊢
-  hold_meet 0x2de4cc [6 ↦ d, 8 ↦ w] with q₁ heap
+  hold_meet 0x2e09a4 [6 ↦ d, 8 ↦ w] with q₁ heap
   go_run 90
   refine leads_note (fun h => Spares [(J.three, 8 * J.ws.length)] [(d, 8)] m h ∧ readLE h d 8 = w)
     ⟨.store (.of_same (by region)) .refl (.head _) _, by simp only [readMemory]⟩ fun kept₁ => ?_

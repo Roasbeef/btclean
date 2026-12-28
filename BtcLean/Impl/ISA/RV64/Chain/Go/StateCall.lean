@@ -36,7 +36,7 @@ theorem leads_recall (lib : StateLibrary G W) (now : Now G S A sp depth w l new 
         Shown G.p.readable 1 (q 10, 1) ∧ q 11 = (if (c.lookup b).isSome then 1#64 else 0#64) ∧
         (∀ s ∈ c.lookup b, readLE heap (q 10) 1 = BitVec.ofNat 64 s) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d390#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d648#64, r, m'⟩ post := by
   subst top key
   have skirts := now.skirts
   have now' := now.input own
@@ -76,7 +76,7 @@ theorem leads_remember (lib : StateLibrary G W) (now : Now G S A sp depth w l ne
           readLE heap' (q 10) 1 = BitVec.ofNat 64 s → s < 256 →
           W.holds heap' (r 11) ((q 10, 1) :: rest) (c.insert b s)) → Frozen G.p m' heap →
       Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x1d610#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x1d8c8#64, r, m'⟩ post := by
   subst top key
   have now' := now.input own
   have pool' := pool.input own

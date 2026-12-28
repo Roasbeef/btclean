@@ -25,7 +25,7 @@ def NextFail (pc : Word) : Prop :=
     Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 8) →
     Owned (reads G.p) (writes G.p) 8 (u 0, 88) →
     NextState G S u start d cap script.length off r m →
-    r 2 = 0xfaeb20#64 → r 3 = BitVec.ofNat 64 (32 * op.toNat) →
+    r 2 = 0xfc3ce0#64 → r 3 = BitVec.ofNat 64 (32 * op.toNat) →
     readLE m (u 4 + 8#64) 8 = u 0 → script.drop off ≠ [] →
     (∀ op tail, script.drop off = op :: tail → Script.Token.read op tail = none) →
     Leads G.p G.lib ⟨pc, r, f, m, fs⟩ (Returned G ⟨btcdAMD64TokenNextBase, u, f₀, start, fs⟩
@@ -40,8 +40,8 @@ local macro "next_fail " at_:num : tactic => `(tactic| (
     have named := table.name op
     have own := table.own.part (opcodeRecord_part op)
     have shown : Shown (reads G.p) 8 (opcodeRecord op, 32) := table.record op
-    have own' : Within S.I (0xa42ec0#64, 48) := table.error.own
-    have size : readLE S.start 0xa42ec0#64 8 = 24#64 := table.error.read 0 8 24 (by decide)
+    have own' : Within S.I (0xa4ff80#64, 48) := table.error.own
+    have size : readLE S.start 0xa4ff80#64 8 = 24#64 := table.error.read 0 8 24 (by decide)
     rw [opcodeRecord] at own shown
     simp only [opcodeRecord, BitVec.add_assoc, BitVec.reduceAdd] at named
     obtain ⟨now, code, mid, ptr, len, space, off', err⟩ := state
@@ -63,14 +63,14 @@ local macro "next_fail " at_:num : tactic => `(tactic| (
 
 set_option maxRecDepth 65536 in
 /-- The push needs more bytes than the script has. -/
-theorem leads_nextFail1 : NextFail 0x79ff92#64 := by next_fail 0x7a0018
+theorem leads_nextFail1 : NextFail 0x7a2fb2#64 := by next_fail 0x7a3038
 
 set_option maxRecDepth 65536 in
 /-- The data behind a length field is too short. -/
-theorem leads_nextFail2 : NextFail 0x7a00f4#64 := by next_fail 0x7a017a
+theorem leads_nextFail2 : NextFail 0x7a3114#64 := by next_fail 0x7a319a
 
 set_option maxRecDepth 65536 in
 /-- The length field is too short. -/
-theorem leads_nextFail3 : NextFail 0x7a025f#64 := by next_fail 0x7a02e5
+theorem leads_nextFail3 : NextFail 0x7a327f#64 := by next_fail 0x7a3305
 
 end BtcLean.Impl.ISA.X86.Chain

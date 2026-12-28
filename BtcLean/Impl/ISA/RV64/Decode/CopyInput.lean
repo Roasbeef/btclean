@@ -97,7 +97,7 @@ private theorem leads_inputSlice (site : TxSite G S pool r start ws old) {w q : 
   rw [mask_length (by omega), total, at_]
   generalize new : (if l = 0 then (0#64 : Word) else BitVec.ofNat 64 off) + Z = z at *
   go_run
-  go_meet_keep hold 0x2ac856 [5 ↦ r 10, 6 ↦ BitVec.ofNat 64 i, 7 ↦ z,
+  go_meet_keep hold 0x2aec26 [5 ↦ r 10, 6 ↦ BitVec.ofNat 64 i, 7 ↦ z,
     8 ↦ BitVec.ofNat 64 (off + l), 9 ↦ BitVec.ofNat 64 (8 * i), 10 ↦ Z, 12 ↦ BitVec.ofNat 64 T,
     13 ↦ e] with v heap
   replace all := all.keep hold bytes (by region)

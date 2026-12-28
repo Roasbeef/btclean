@@ -39,7 +39,7 @@ def OverRequest (m : Memory) (sp fs vm g : Word) (s : State) : Prop :=
   s.regs 46 = 0 ∧ s.regs 47 = 0 ∧ s.regs 0 = errorType btcdAMD64ErrorITab ∧
   s.regs 3 = sp + 88 ∧ Framed (storeLE 8 m (vm + 376) 202) s.mem sp 112 ∧
   readLE s.mem (sp + 40) 8 = btcdAMD64ExecuteOpcodeBase + 312 ∧
-  Spend.ErrorAt s.mem (sp + 88) 15 0xacd11f 35
+  Spend.ErrorAt s.mem (sp + 88) 15 0xadace1 35
 
 /-- The linked count check stores 202 and calls convT with the
 error record before the last OP_NOP can reach dispatch. -/

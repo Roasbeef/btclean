@@ -130,7 +130,7 @@ theorem lateStore (code : Linked p I start engineCode)
     ⟨rfl, run.stack, run.thread⟩ rfl (by decide) (by decide)
   have text := code.now h2.ready.locals.frame
   rv_window text ex
-  rw [show btcdRV64NewEngineBase + (8205870#64 + -94) = btcdRV64Barrier by decide,
+  rw [show btcdRV64NewEngineBase + (8263214#64 + -606) = btcdRV64Barrier by decide,
     quiet.2 _ h2.ready.locals.frame, ite_eq_left (by decide)]
   refine ⟨quiet.1, ?_⟩
   rv_window text ex
@@ -216,7 +216,7 @@ theorem lateReturn (code : Linked p I start engineCode)
   dsimp only at text ex
   have a0 : readLE s.mem (sp + 192) 8 = vm := run.know (192, 8, _) (by simp)
   rv_window text ex
-  rw [show btcdRV64NewEngineBase + (8206098#64 + -322) = btcdRV64Barrier by decide,
+  rw [show btcdRV64NewEngineBase + (8263442#64 + -834) = btcdRV64Barrier by decide,
     quiet.2 _ run.locals.frame, ite_eq_right (by decide)]
   refine ⟨quiet.1, ?_⟩
   rv_window text ex

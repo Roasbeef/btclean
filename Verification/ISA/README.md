@@ -2934,14 +2934,14 @@ negative harness tracks the proof source, including Lean's renamed `ite` lemmas.
 
 | Client | Target | SHA-256 of executable | Finality address | Bytes |
 | --- | --- | --- | --- | ---: |
-| btcd | RV64 | `5f08d32a3528a30e10b483182bd11d31a923b8e355bdc146d1373aedfd0c575e` | `0x2f3a20` | 162 |
-| btcd | x86-64 | `f38feea639256b2bed6c406afcf9d8593f1248345422daac2d7e7a78cd20bb69` | `0x7c1640` | 130 |
+| btcd | RV64 | `1c4c29ffc5f73743f84de63d5789e5e887841281b79313b144bd9cd0849a92c7` | `0x2f9398` | 162 |
+| btcd | x86-64 | `4de8b93a7eb92aa83896322cd5ce81a9f7d2d91e32734f4266d5f0e8cbebecd7` | `0x7c8b80` | 130 |
 | Core | RV64 | `29c882cb550c35c8a4844450e09f6d39a4c05a7644c40946bac517ad4b26d464` | `0x32e7e6` | 114 |
 | Core | x86-64 | `5d71700bdb7287a9f1cf524c5841be70f76d184648dc19d9c19cf3f2d71130d5` | `0x46d9d0` | 124 |
 
 [prepare.sh](prepare.sh) archives
-[btcd 4024e569](https://github.com/Roasbeef/btcd/tree/4024e5693afc1284a35e3e4107b7e490ab2a666c)
-directly from Git. Both Linux builds use Go 1.26.11, no cgo, `-mod=readonly`,
+[btcd 45552f56](https://github.com/Roasbeef/btcd/tree/45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4)
+directly from Git. Both Linux builds use Go 1.26.12, no cgo, `-mod=readonly`,
 `-trimpath` and `-buildvcs=false`. The ISA levels are `rva20u64` and `v1`.
 The module replacements matter. In particular `txscript/v2` resolves to
 `./txscript`, and the fork pins secp256k1 at `0331d2c0bbe5`. Check the

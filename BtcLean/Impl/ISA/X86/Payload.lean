@@ -71,7 +71,7 @@ private theorem publishPayload (r : Nat → Word) (f : Flags) (m : Memory) (fs p
   have updated := mapped_store (off := 28) (n := 4) (v := word (pos + 1 + k + n))
     text (by decide) mapped
   x86_block updated
-  have addr : btcdAMD64NextBase + (853#64 + (7#64 + 0x835d54)) = btcdAMD64Barrier := by decide
+  have addr : btcdAMD64NextBase + (853#64 + (7#64 + 0x847f34)) = btcdAMD64Barrier := by decide
   have read : DisjointRead (r 0 + 28) 4 btcdAMD64Barrier 4 := flag.storeField 28 4 (by decide)
   rw [addr, read.read_store, disabled, ite_eq_right (by decide)]
   x86_block updated
@@ -97,7 +97,7 @@ private theorem publishPayload (r : Nat → Word) (f : Flags) (m : Memory) (fs p
   have lengths : Mapped btcdAMD64NextBase btcdAMD64Next
       (setLengths op (r 0) n (cap - (pos + 1 + k))) := mapped_store text (by decide) sized
   x86_block lengths
-  have second : btcdAMD64NextBase + (914#64 + (7#64 + 0x835d17)) = btcdAMD64Barrier := by decide
+  have second : btcdAMD64NextBase + (914#64 + (7#64 + 0x847ef7)) = btcdAMD64Barrier := by decide
   have off : readLE op btcdAMD64Barrier 4 = 0 := (read_opcode flag m _ _).trans disabled
   rw [second, read_lengths flag, off, ite_eq_left (by decide)]
   x86_block lengths

@@ -105,7 +105,7 @@ theorem storeProgram
   have three := two.write (off := 408) (v := r 7) (width := 8) (by decide)
   have code := three.mapped safe mapped
   x86_block code
-  rw [show btcdAMD64BuildWitnessProgramBase + (631#64 + (7#64 + 8690674)) = btcdAMD64Barrier from
+  rw [show btcdAMD64BuildWitnessProgramBase + (631#64 + (7#64 + 8765010)) = btcdAMD64Barrier from
     rfl, three _ _ away, off, ite_eq_left (by decide)]
   refine ⟨flag, ?_⟩
   x86_block code

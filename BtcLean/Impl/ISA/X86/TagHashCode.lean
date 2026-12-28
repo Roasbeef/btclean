@@ -82,8 +82,8 @@ theorem ask (h : Kept p H layout sp g depth I start s.mem [(296, 8, link)] 0 s.m
   go_step text run [lenAt]
   go_put user code k text 312 8 len rfl
   go_step text run [tagAt, lenAt]
-  have slot : here + 8783448#64 = btcdAMD64PrecomputedTags := by decide
-  have type : here + 2829440#64 = btcdAMD64TagMapTypeBase := by decide
+  have slot : here + 8858328#64 = btcdAMD64PrecomputedTags := by decide
+  have type : here + 2869536#64 = btcdAMD64TagMapTypeBase := by decide
   rw [slot]
   refine ⟨user.read (cell.mono fun _ h => h.1), k.below user deep, by dsimp only; decide, _, .refl,
     _, k, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, type, ?_, rfl, rfl⟩
@@ -327,7 +327,7 @@ theorem alloc (h : Kept p H layout sp g depth I start s.mem [(296, 8, link)] 0 s
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2858976#64 = btcdAMD64SingleTypeBase by decide⟩
+    show here + 2899712#64 = btcdAMD64SingleTypeBase by decide⟩
 
 /-- The function copies the digest to the new hash. -/
 theorem fill {src size room : Word} (h : Kept p H layout sp g depth I start s.mem

@@ -55,10 +55,10 @@ code. All closures that are not listed write the block header that they know. -/
 noncomputable def messageAt (m : Memory) (c : Word) : List UInt8 :=
   let code := readLE m c 8
   let p := readLE m (c + 8#64) 8
-  if code = 0x2e92b8#64 then bytesAt m p 64
-  else if code = 0x2b9318#64 then bytesAt m p (readLE m (c + 16#64) 8).toNat
-  else if code = 0x2b0bd0#64 then Codec.encode (txAt m p).body
-  else if code = 0x2b92c8#64 then
+  if code = 0x2ecd48#64 then bytesAt m p 64
+  else if code = 0x2bb798#64 then bytesAt m p (readLE m (c + 16#64) 8).toNat
+  else if code = 0x2b2f90#64 then Codec.encode (txAt m p).body
+  else if code = 0x2bb748#64 then
     bytesAt m (readLE m (p + 40#64) 8) (readLE m (p + 48#64) 8).toNat
   else if code = 0x2b0b88#64 then Codec.encode (txAt m p)
   else Codec.encode (headerAt m p)
@@ -158,7 +158,7 @@ theorem leads_putHash (at_ : serve pc = putHash message)
     ((Sha256.sha256d_length bytes).trans_lt (by decide)) (congrArg Sha256.sha256d eq)
 
 /-- The simple library meets the contracts of the hash functions. -/
-theorem hashLibrary (at_ : serve 0x299510#64 = doubleHash) :
+theorem hashLibrary (at_ : serve 0x29b8e0#64 = doubleHash) :
     HashLibrary (program serve) where
   headerHash S r m h ready _ code head := by
     refine leads_putHash at_ ready (by decide) ?_

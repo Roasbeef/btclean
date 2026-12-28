@@ -13,7 +13,7 @@ namespace BtcLean.Impl.ISA.BlockImages
 set_option maxRecDepth 65536
 
 /-- Linked address of time.Time.After. -/
-def btcdAMD64TimeAfterBase : BitVec 64 := 0x4cfc60
+def btcdAMD64TimeAfterBase : BitVec 64 := 0x4d0040
 
 /-- Bytes of time.Time.After in increasing address order. -/
 def btcdAMD64TimeAfter : Array (BitVec 8) := #[
@@ -32,7 +32,7 @@ def btcdAMD64TimeAfter : Array (BitVec 8) := #[
     0x0f, 0x9f, 0xc0, 0xc3]
 
 /-- Linked address of time.Time.Before. -/
-def btcdAMD64TimeBeforeBase : BitVec 64 := 0x4cfd00
+def btcdAMD64TimeBeforeBase : BitVec 64 := 0x4d00e0
 
 /-- Bytes of time.Time.Before in increasing address order. -/
 def btcdAMD64TimeBefore : Array (BitVec 8) := #[
@@ -51,7 +51,7 @@ def btcdAMD64TimeBefore : Array (BitVec 8) := #[
     0x0f, 0x9c, 0xc0, 0xc3]
 
 /-- Linked address of time.Time.Equal. -/
-def btcdAMD64TimeEqualBase : BitVec 64 := 0x4cfda0
+def btcdAMD64TimeEqualBase : BitVec 64 := 0x4d0180
 
 /-- Bytes of time.Time.Equal in increasing address order. -/
 def btcdAMD64TimeEqual : Array (BitVec 8) := #[
@@ -69,7 +69,7 @@ def btcdAMD64TimeEqual : Array (BitVec 8) := #[
     0x24, 0x10, 0x0f, 0x94, 0xc0, 0xc3]
 
 /-- Linked address of time.Time.Add. -/
-def btcdAMD64TimeAddBase : BitVec 64 := 0x4d0ac0
+def btcdAMD64TimeAddBase : BitVec 64 := 0x4d0ea0
 
 /-- Bytes of time.Time.Add in increasing address order. -/
 def btcdAMD64TimeAdd : Array (BitVec 8) := #[
@@ -99,12 +99,12 @@ def btcdAMD64TimeAdd : Array (BitVec 8) := #[
     0x20, 0x48, 0x8b, 0x5c, 0x24, 0x28, 0x48, 0x8b, 0x4c, 0x24, 0x30, 0x48,
     0x83, 0xc4, 0x10, 0x5d, 0xc3, 0x48, 0x89, 0x44, 0x24, 0x08, 0x48, 0x89,
     0x5c, 0x24, 0x10, 0x48, 0x89, 0x4c, 0x24, 0x18, 0x48, 0x89, 0x7c, 0x24,
-    0x20, 0xe8, 0x82, 0xdc, 0xfb, 0xff, 0x48, 0x8b, 0x44, 0x24, 0x08, 0x48,
+    0x20, 0xe8, 0x62, 0xdc, 0xfb, 0xff, 0x48, 0x8b, 0x44, 0x24, 0x08, 0x48,
     0x8b, 0x5c, 0x24, 0x10, 0x48, 0x8b, 0x4c, 0x24, 0x18, 0x48, 0x8b, 0x7c,
     0x24, 0x20, 0xe9, 0xa9, 0xfe, 0xff, 0xff]
 
 /-- Linked address of time.(*Time).addSec. -/
-def btcdAMD64TimeAddSecBase : BitVec 64 := 0x4cfba0
+def btcdAMD64TimeAddSecBase : BitVec 64 := 0x4cff80
 
 /-- Bytes of time.(*Time).addSec in increasing address order. -/
 def btcdAMD64TimeAddSec : Array (BitVec 8) := #[

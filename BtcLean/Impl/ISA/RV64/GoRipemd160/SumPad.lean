@@ -28,7 +28,7 @@ set_option maxRecDepth 65536
 
 /-- Sum works on a copy of the digest. -/
 theorem leads_copied (prog : Program p m) (call : SumCall p m r msg) :
-    Leads p lib ⟨2833080#64, r, m⟩ fun t => t.pc = 2833250#64 ∧
+    Leads p lib ⟨2842360#64, r, m⟩ fun t => t.pc = 2842530#64 ∧
       (t.regs 5 = BitVec.ofNat 64 msg.length ∧ t.regs 6 = r 2 - 128#64 ∧
         t.regs 7 = r 2 - 240#64 ∧ t.regs 8 = r 2 - 176#64) ∧
       SumFrame p m r t.regs t.mem ∧
@@ -54,7 +54,7 @@ theorem leads_zeros (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (regs : u 5 = BitVec.ofNat 64 msg.length ∧ u 6 = r 2 - 128#64 ∧ u 7 = r 2 - 240#64 ∧
       u 8 = r 2 - 176#64) (sum : readLE heap (r 2 - 136#64) 8 = BitVec.ofNat 64 msg.length)
     (held : GoShortDigest.Stream .ripemd160 heap (r 2 - 128#64) msg) :
-    Leads p lib ⟨2833250#64, u, heap⟩ fun t => t.pc = 2833288#64 ∧
+    Leads p lib ⟨2842530#64, u, heap⟩ fun t => t.pc = 2842568#64 ∧
       (t.regs 5 = BitVec.ofNat 64 msg.length ∧ t.regs 6 = r 2 - 128#64) ∧
       SumFrame p m r t.regs t.mem ∧
         readLE t.mem (r 2 - 136#64) 8 = BitVec.ofNat 64 msg.length ∧
@@ -66,7 +66,7 @@ theorem leads_zeros (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
   have code := prog.methods .ripemd160Sum
   rw [show r 2 - 240#64 = r 2 + 18446744073709551376#64 from BitVec.sub_eq_add_neg _ _] at u7 ⊢
   refine (leads_clear (n := 8) (d := 7) (a := r 2 + 18446744073709551376#64)
-    (exit := 2833288#64) u7 (by decide) (by decide) keep ?_).bind ?_
+    (exit := 2842568#64) u7 (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -86,7 +86,7 @@ theorem leads_mark (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s
     (held : GoShortDigest.Stream .ripemd160 heap (r 2 - 128#64) msg)
     (zero : ∀ j < 64, heap (r 2 - 240#64 + BitVec.ofNat 64 j) = 0) {z : Nat}
     (split : 1 + z = GoDigest.padSize msg.length) :
-    Leads p lib ⟨2833288#64, u, heap⟩ fun t => t.pc = 2833352#64 ∧
+    Leads p lib ⟨2842568#64, u, heap⟩ fun t => t.pc = 2842632#64 ∧
       SumFrame p m r t.regs t.mem ∧
         readLE t.mem (r 2 - 136#64) 8 = BitVec.ofNat 64 msg.length ∧
           GoShortDigest.Stream .ripemd160 t.mem (r 2 - 128#64)
@@ -156,7 +156,7 @@ theorem leads_length (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
     (split : 1 + z = GoDigest.padSize msg.length)
     (held : GoShortDigest.Stream .ripemd160 heap (r 2 - 128#64)
       (msg ++ 128 :: List.replicate z 0)) :
-    Leads p lib ⟨2833352#64, u, heap⟩ fun t => t.pc = 2833408#64 ∧
+    Leads p lib ⟨2842632#64, u, heap⟩ fun t => t.pc = 2842688#64 ∧
       SumFrame p m r t.regs t.mem ∧
         GoShortDigest.Stream .ripemd160 t.mem (r 2 - 128#64)
           (msg ++ Core.ShortHash.ripemd160.padding msg.length) := by

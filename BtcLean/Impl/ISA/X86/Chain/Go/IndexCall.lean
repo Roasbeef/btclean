@@ -55,7 +55,7 @@ theorem leads_assign (lib : IndexLibrary G V) (now : Now G.base S A sp depth w l
           V.nodes heap' (r 3) ((q 0, 8) :: rest)
             (Function.update f b v) (n + 1)) → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4110e0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411440#64, r, g, m', fs⟩ post := by
   subst top key
   have ready := ready_pool now pool stores link high clear forward low_zero
     high_zero rfl thread sub use own deep cheap ⟨by
@@ -89,7 +89,7 @@ theorem leads_mark (lib : IndexLibrary G V) (now : Now G.base S A sp depth w l n
         (∃ hs', (Pool G.base S A sp l hs' heap ∧ (∀ s ∈ hs', Away s ks) ∧
           ∀ s ∈ hs', Fresh G.base A.mem heap hs s) ∧ V.marks heap (r 3) hs' (insert (r 1) K)) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4126a0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x412a00#64, r, g, m', fs⟩ post := by
   subst top
   have ready := ready_pool (qs := []) now pool stores link high clear forward low_zero
     high_zero rfl thread sub use
@@ -115,7 +115,7 @@ theorem leads_small (lib : IndexLibrary G V) (now : Now G.base S A sp depth w l 
       (∃ hs, Pool G.base S A sp l hs heap ∧ (∀ s ∈ hs, Fresh G.base A.mem heap [] s) ∧
         V.marks heap (q 0) hs ∅) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x486580#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x486940#64, r, g, m', fs⟩ post := by
   have none {v : List (Word × Nat)} : Covered [] v := fun _ mem => (nomatch mem)
   refine leads_renew (rs := []) (hs := []) (ks := []) now .nil .nil (fun _ mem => (nomatch mem))
     (lib.small S r g m' fs (leads_ready now stores link high clear forward low_zero high_zero top
@@ -142,7 +142,7 @@ theorem leads_start (lib : IndexLibrary G V) (now : Now G.base S A sp depth w l 
       Pool G.base S A sp l hs heap ∧ (∀ s ∈ hs, Same s m heap) ∧
         (∃ todo, (∀ x ∈ todo, x ∈ K) ∧ V.visits heap (r 1) hs todo) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x422300#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x422680#64, r, g, m', fs⟩ post := by
   subst top
   have ready := ready_pool (qs := []) now pool stores link high clear forward low_zero
     high_zero rfl thread sub use
@@ -167,7 +167,7 @@ theorem leads_next (lib : IndexLibrary G V) (now : Now G.base S A sp depth w l n
       Spares l [(sp + 8#64, 8), (r 0, 96)] m' heap →
       Pool G.base S A sp l hs heap ∧ (∀ s ∈ hs, Same s m heap) ∧ V.visits heap (r 0) hs todo →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x422360#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x4226e0#64, r, g, m', fs⟩ post := by
   subst top
   have ready := ready_pool (qs := []) now pool stores link high clear forward low_zero
     high_zero rfl thread sub use

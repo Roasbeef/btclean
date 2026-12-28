@@ -28,8 +28,8 @@ theorem leads_nodesParent (code : Linked G.p BtcdBestRV64.image m)
     (walk : ReorgWalk G S A u i v D L f new e X L xs vs r m) (mem : (a + 112#64, 1) ∈ X)
     (up : readLE S.start (u 11) 8 = a) (own : Within S.I (u 11, 8))
     (link_ : Shown G.p.readable 8 (u 11, 8)) (byte : Shown G.p.readable 1 (a + 112#64, 1)) :
-    Leads G.p G.lib ⟨0x2dc716#64, r, m⟩ fun t =>
-      (Clean m a ∧ t.pc = 0x2dc72e#64 ∨ ¬Clean m a ∧ t.pc = 0x2dc742#64) ∧
+    Leads G.p G.lib ⟨0x2deb8e#64, r, m⟩ fun t =>
+      (Clean m a ∧ t.pc = 0x2deba6#64 ∨ ¬Clean m a ∧ t.pc = 0x2debba#64) ∧
         ReorgWalk G S A u i v D L f new e X L xs vs t.regs t.mem ∧ (∀ s ∈ X, Same s m t.mem) ∧
           Same (D, 48) m t.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list', far, owned, fresh⟩ := id walk
@@ -72,7 +72,7 @@ theorem leads_nodesMark (lib : IndexLibrary G V) (code : Linked G.p BtcdBestRV64
     (fr : ReorgFrame G S u i v D L)
     (walk : ReorgWalk G S A u i v D L f new (e + V.total K.card) (ks ++ hs) L [] [] r m)
     (mark : Marking G S A V i d old ks hs K m) (mem : (u 11 + 112#64, 1) ∈ ks) :
-    Leads G.p G.lib ⟨0x2dc742#64, r, m⟩ fun t => t.pc = 0x2dc750#64 ∧ Same (D, 48) m t.mem ∧
+    Leads G.p G.lib ⟨0x2debba#64, r, m⟩ fun t => t.pc = 0x2debc8#64 ∧ Same (D, 48) m t.mem ∧
       (∀ s ∈ ks, s ≠ (u 11 + 112#64, 1) → Same s m t.mem) ∧
       readLE t.mem (u 11 + 112#64) 1 = (readLE m (u 11 + 112#64) 1 ||| 8#64) &&& 0xff#64 ∧
       ∃ hs', ReorgWalk G S A u i v D L f new e (ks ++ hs') L [] [] t.regs t.mem ∧

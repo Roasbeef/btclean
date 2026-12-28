@@ -60,7 +60,7 @@ private theorem beforeBarrier (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64N
   x86_engine_store mapped safe
   rename_i image both
   refine ⟨barrier, ?_⟩
-  rw [show btcdAMD64NewEngineBase + (842#64 + (7#64 + 8689663)) = btcdAMD64Barrier by decide,
+  rw [show btcdAMD64NewEngineBase + (842#64 + (7#64 + 8763999)) = btcdAMD64Barrier by decide,
     both _ _ flag, disabled, ite_eq_right (by decide)]
   x86_block image
   simp only [zeroAdd, rsp, BitVec.add_assoc, BitVec.reduceAdd]

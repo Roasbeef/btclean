@@ -34,8 +34,8 @@ theorem leads_sliceDeleteUnlock {p : Word} (code : Linked G.p BtcdCacheRV64.imag
     (lock : Owned G.p.readable G.p.writable 4 (p, 4))
     (closure : Shown G.p.readable 8 (r 26 + 8#64, 8))
     (arg : readLE m (r 26 + 8#64) 8 = p) (taken : readLE m p 4 = 1#64) :
-    Leads G.p G.lib ⟨0x2ef778#64, r, m⟩
-      (Returned G ⟨0x2ef778#64, r, m⟩ [(p, 4)] 0 fun _ heap => readLE heap p 4 = 0#64) := by
+    Leads G.p G.lib ⟨0x2f4798#64, r, m⟩
+      (Returned G ⟨0x2f4798#64, r, m⟩ [(p, 4)] 0 fun _ heap => readLE heap p 4 = 0#64) := by
   go_start 24
   go_run
   go_return
@@ -67,12 +67,12 @@ private theorem leads_sliceDeleteEach (lib : CoinMapDelete G V) (rules : CoinMap
       keyAt heap (r 2 + 8#64) 36 = keyAt m (r 2 + 8#64) 36 →
       readLE heap sp 8 = r 1 →
       readLE heap (sp + 64#64) 8 = sp + 48#64 →
-      readLE heap (sp + 48#64) 8 = 0x2ef778#64 →
+      readLE heap (sp + 48#64) 8 = 0x2f4798#64 →
       readLE heap (sp + 56#64) 8 = p →
       readLE heap (sp + 120#64) 8 = p →
       readLE heap p 4 = 1#64 →
       q 2 = sp → q 27 = G.thread → q 10 = p → q 5 = BitVec.ofNat 64 i →
-      Leads G.p G.lib ⟨0x2ef744#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2f4764#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheDeleteBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun _ heap =>
           ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
             (sliceView G.p V).holds heap p ms'

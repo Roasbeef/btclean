@@ -49,12 +49,12 @@ private theorem leads_lowTarget (rt : Runtime G)
     (value : Big heap a b u v x) (few : v ≤ 64)
     (mid : Midway G 216 r m q heap)
     (at_ : q 0 = a) :
-    Leads G.p G.lib ⟨0x7c22c8#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c9808#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CheckPowBase, r, f, m, fs⟩ [(r 4 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   xgo_resume 216
   xgo_run
   xgo_call rt.sprintf _ _ _ _ _ [(a, 32), (b, 8 * v)] 1 with q heap ⟨text, fresh, string⟩
@@ -89,12 +89,12 @@ private theorem leads_highTarget (rt : Runtime G)
     (mid : Midway G 216 r m q heap)
     (slot : readLE heap (r 4 + 18446744073709551512#64) 8 = a)
     (slot' : readLE heap (r 4 + 16#64) 8 = r 3) :
-    Leads G.p G.lib ⟨0x7c222c#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c976c#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CheckPowBase, r, f, m, fs⟩ [(r 4 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have shown' := max.shown
   have own' := max.own
   have words' := max.words
@@ -143,12 +143,12 @@ private theorem leads_highHash (rt : Runtime G)
     (mid : Midway G 216 r m q heap)
     (slot : readLE heap (r 4 + 18446744073709551512#64) 8 = a)
     (slot' : readLE heap (r 4 + 18446744073709551504#64) 8 = a') :
-    Leads G.p G.lib ⟨0x7c2197#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c96d7#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CheckPowBase, r, f, m, fs⟩ [(r 4 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 9)) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   xgo_resume 216
   xgo_run
   xgo_call rt.sprintf _ _ _ _ _ [(a', 32), (b', 8 * v'), (a, 32), (b, 8 * v)] 2 with q heap

@@ -29,8 +29,8 @@ theorem leads_nodesFork (code : Linked G.p BtcdBestRV64.image m)
     (spots : ∀ s ∈ [(v + 8#64, 24), (p, 8 * cap)], s ∈ X ∧ Lasting G m s)
     (array : Owned G.p.readable G.p.writable 8 (p, 8 * cap)) (view : ViewIn G S m v p t cap l)
     (chain : ChainAt G S (u 11) a) :
-    Leads G.p G.lib ⟨0x2dc72e#64, r, m⟩ fun q =>
-      ∃ c, ForkAt S (u 11) a t l c ∧ q.pc = 0x2dc776#64 ∧ q.regs 5 = u 11 ∧
+    Leads G.p G.lib ⟨0x2deba6#64, r, m⟩ fun q =>
+      ∃ c, ForkAt S (u 11) a t l c ∧ q.pc = 0x2debee#64 ∧ q.regs 5 = u 11 ∧
         q.regs 10 = back S (u 11) (a.length - c) ∧
         ReorgWalk G S A u i v D L (back S (u 11) (a.length - c)) new e X L xs vs q.regs q.mem ∧
           (∀ s ∈ X, Same s m q.mem) ∧ Same (D, 48) m q.mem := by
@@ -83,7 +83,7 @@ theorem leads_nodesTip (code : Linked G.p BtcdBestRV64.image m)
     (walk : ReorgWalk G S A u i v D L f new e X L xs vs r m) (none : ListAt m D [] [])
     (spots : ∀ s ∈ [(v + 8#64, 24), (p, 8 * cap)], s ∈ X ∧ Lasting G m s)
     (array : Owned G.p.readable G.p.writable 8 (p, 8 * cap)) (view : ViewIn G S m v p t cap l) :
-    Leads G.p G.lib ⟨0x2dc8b8#64, r, m⟩ fun q => q.pc = 0x2dc8dc#64 ∧ q.regs 10 = t ∧
+    Leads G.p G.lib ⟨0x2ded30#64, r, m⟩ fun q => q.pc = 0x2ded54#64 ∧ q.regs 10 = t ∧
       ReorgWalk G S A u i v D L f new e (X ++ elements xs) D [] [] q.regs q.mem ∧
         ListAt q.mem L xs vs ∧ ∀ s ∈ X ++ elements xs, Same s m q.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list', far, owned, fresh⟩ := id walk

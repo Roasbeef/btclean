@@ -88,7 +88,7 @@ theorem appendTrue (image : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeChec
   simp only [place main d, shift main d, store64]
   row_store write align
   row_store write align
-  have addr : site + (110#64 + (8183808 + -1034)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (110#64 + (8241152 + -1650)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 296) (word (d + 1)))
       (StackPush.slot main d + 8) (r 5)) (StackPush.slot main d + 16) (r 5))
       btcdRV64Barrier 4 = 0 :=
@@ -145,7 +145,7 @@ theorem appendEmpty (image : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeChe
   simp only [place main d, shift main d, store64]
   row_store write align
   row_store write align
-  have addr : site + (100#64 + (8183808 + 488)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (100#64 + (8241152 + -128)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 296) (word (d + 1)))
       (StackPush.slot main d + 8) 0) (StackPush.slot main d + 16) 0)
       btcdRV64Barrier 4 = 0 :=

@@ -57,8 +57,8 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
         (Function.update t os[i] (some e)) heap →
       LoadKept u v z os.length p heap → q 2 = u 2 + 18446744073709551536#64 → q 27 = G.thread →
       q 5 = BitVec.ofNat 64 (i + 1) → q 10 = d + 8#64 → q 11 = BitVec.ofNat 64 os.length →
-      Leads G.p G.lib ⟨0x2f2efa#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f2f6a#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f875a#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f87ca#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, other, far, coins,
     fresh, same⟩ := state
   obtain ⟨back, count, saved, saved', total, map⟩ := kept
@@ -95,7 +95,7 @@ theorem leads_loadPut {i : Nat} {e : Option CoinEntry} {post : State → Prop}
     have rt := lib.rt
     have barrier := rt.flag
     go_run
-    go_meet_keep pools 0x2f2ee8 [6 ↦ y, 10] with q' last
+    go_meet_keep pools 0x2f8748 [6 ↦ y, 10] with q' last
     go_run 0x7a
     have store : Changes [(q 10, 8)] last (Btcd.RiscV.storeLE 8 last (q 10) y) := by region
     have kept := same_all bytes (pools.same (by region) store)

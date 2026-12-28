@@ -40,7 +40,7 @@ structure BoxLibrary (serve : Word → State → State) : Prop where
   /-- The script tokenizer. -/
   tokens : TokenLibrary (program serve)
   /-- The method `Debugf` of the logger does nothing. -/
-  debug : serve 0x2bb4a0#64 = silent
+  debug : serve 0x2bd950#64 = silent
 
 /-- The simple program meets the contracts for a block. -/
 theorem simple_box : BoxLibrary fun pc => (table.lookup pc).getD id :=

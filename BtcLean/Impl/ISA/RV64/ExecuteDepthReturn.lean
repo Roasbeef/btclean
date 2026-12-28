@@ -39,7 +39,7 @@ def DepthRejected (live : Word → Prop) (m : Memory) (old vm main ra g : Word)
   t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧
   t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 11) 16 0x5a8a0e 38 ∧ DepthFields t.mem vm main size ∧
+  Spend.ErrorAt t.mem (t.regs 11) 16 0x5ba5f2 38 ∧ DepthFields t.mem vm main size ∧
   Preserved live old 296 m t.mem ∧ (t.regs 10 == 0) = verdict
 
 /-- Step, the loop and the public wrapper return the converted

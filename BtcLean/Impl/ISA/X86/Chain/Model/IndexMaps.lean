@@ -120,10 +120,10 @@ private theorem fresh_entry {g : Nat → BitVec 8} {old : List (Word × Nat)}
 
 /-- The simple library meets the contracts for the block index. The same address also
 serves the sets, which have other types. -/
-theorem indexLibrary (find : serve 0x410b20#64 = findIn)
-    (add : ∀ s : State, s.regs 0 = nodesType → serve 0x4110e0#64 s = addIn s)
-    (mark : serve 0x4126a0#64 = markIn) (small : serve 0x486580#64 = smallMap)
-    (start : serve 0x422300#64 = startIn) (next : serve 0x422360#64 = nextIn) :
+theorem indexLibrary (find : serve 0x410e80#64 = findIn)
+    (add : ∀ s : State, s.regs 0 = nodesType → serve 0x411440#64 s = addIn s)
+    (mark : serve 0x412a00#64 = markIn) (small : serve 0x486940#64 = smallMap)
+    (start : serve 0x422680#64 = startIn) (next : serve 0x4226e0#64 = nextIn) :
     IndexLibrary (program serve) indexMaps where
   mono _ _ _ := le_rfl
   nodes_same := by
@@ -165,7 +165,7 @@ theorem indexLibrary (find : serve 0x410b20#64 = findIn)
       exact ⟨some, RV64.Go.words_shown (i := 1) (n := 6)
         ((entry_low one low).shown one.shown) (by decide), rfl⟩
   find S r f' m fs ms f n type map ready _ := by
-    obtain ⟨shown, value⟩ := findIn_spec ⟨0x410b20#64, r, f', m, fs⟩ map
+    obtain ⟨shown, value⟩ := findIn_spec ⟨0x410e80#64, r, f', m, fs⟩ map
     exact leads_back find rfl ready .refl ⟨rfl, rfl, rfl, rfl, rfl⟩ ⟨shown, value ms f n map⟩
   assign S r f' m fs ms f n type map ready able apart _ := by
     obtain ⟨⟨shown, ⟨t, mem, part⟩, zero, l, links, few, rfl⟩, low⟩ := map

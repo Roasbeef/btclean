@@ -37,15 +37,15 @@ theorem leads_fetchCoins (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl 
     (coins : BlockCoins G S V m p bs txs hs t n) (holds : C.holds S m (r 11) cs U n')
     (list : OutPointsAt G S (r 12) os) (len_ : r 13 = BitVec.ofNat 64 os.length)
     (few : os.length < 2 ^ 24) (some_ : os ≠ []) :
-    Leads G.p G.lib ⟨0x2f2fd0#64, r, m⟩
-      (Returned G ⟨0x2f2fd0#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ cs))
+    Leads G.p G.lib ⟨0x2f8830#64, r, m⟩
+      (Returned G ⟨0x2f8830#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ cs))
         (fetchCoinsCost G V C t os n n') fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧
           LoadListResult G S V C m p (r 11) bs txs hs cs n n' U (t, t.missing os) heap) := by
   have pool := ready.pool able apart (n := 160) (by omega) rfl
   have ready' := ready.known
   have fresh : ∀ s ∈ hs ++ cs, Fresh G m m (hs ++ cs) s := pool.fresh m
-  have own : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have own : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   have pos : 0 < os.length := List.length_pos_of_ne_nil some_
   have enough : G.fee + 2 * (36 * os.length) ≤ fetchCoinsCost G V C t os n n' := by
     unfold fetchCoinsCost

@@ -36,8 +36,8 @@ theorem leads_length {t : Nat} (prog : Program p heap)
     (changes : Changes [(r 2 - 304#64, 304), (r 2 + 8#64, 40)] m heap)
     (zero : ∃ old, (∀ j < 72, old (r 2 - 104#64 + BitVec.ofNat 64 j) = 0) ∧
       Changes [(r 2 - 104#64, 1)] old heap) (mark : readLE heap (r 2 - 104#64) 1 = 128#64) :
-    Leads p lib ⟨4141022#64, u, heap⟩ fun t =>
-      t.pc = 4141124#64 ∧ DigestStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨4179846#64, u, heap⟩ fun t =>
+      t.pc = 4179948#64 ∧ DigestStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   have code := prog.methods .sha256CheckSum
   have bound := GoDigest.padSize_bounds msg.length
@@ -108,8 +108,8 @@ set_option maxHeartbeats 400000 in
 /-- The function clears the array of the result and that of the padding. -/
 theorem leads_zeros (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : DigestCall p m r msg) : Leads p lib ⟨4140856#64, r, m⟩ fun t =>
-      t.pc = 4140982#64 ∧ ZeroStage p m r msg t.regs t.mem := by
+    (call : DigestCall p m r msg) : Leads p lib ⟨4179680#64, r, m⟩ fun t =>
+      t.pc = 4179806#64 ∧ ZeroStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   have code := prog.methods .sha256CheckSum
   have sum : readLE m (r 10 + 104#64) 8 = BitVec.ofNat 64 msg.length := stream.total
@@ -118,7 +118,7 @@ theorem leads_zeros (prog : Program p m)
     absurd (room.large (k := 16) (by decide) (by decide)) no
   rv_run code 40
   refine (leads_clear (n := 4) (d := 5) (a := r 2 + 8#64)
-    (exit := 4140934#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 4179758#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -129,7 +129,7 @@ theorem leads_zeros (prog : Program p m)
   have code := code.frozen same
   rv_run code 88
   refine (leads_clear (n := 9) (d := 11) (a := r 2 + 18446744073709551512#64)
-    (exit := 4140982#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 4179806#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -145,8 +145,8 @@ theorem leads_zeros (prog : Program p m)
 /-- The part up to the call of Write. -/
 theorem leads_pad (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : DigestCall p m r msg) (stage : ZeroStage p m r msg u heap) :
-    Leads p lib ⟨4140982#64, u, heap⟩ fun t =>
-      t.pc = 4141124#64 ∧ DigestStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨4179806#64, u, heap⟩ fun t =>
+      t.pc = 4179948#64 ∧ DigestStage p m r msg t.regs t.mem := by
   have call' := call
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call'
   obtain ⟨prog, u2, u27, u10, u5, ra, changes, zero⟩ := stage

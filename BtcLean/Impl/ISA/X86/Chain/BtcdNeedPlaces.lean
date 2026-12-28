@@ -68,8 +68,8 @@ theorem leads_needPlaces {post : State → Prop}
         (placeAll (txs.zipIdx.drop i) f) txs.length heap →
       Midway G 600 u start q heap → NeedKept u v b a height txs.length cap p heap →
       q 3 = BitVec.ofNat 64 txs.length →
-      Leads G.p G.lib ⟨0x7c0d11#64, q, g, heap, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7c0d0c#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8171#64, q, g, heap, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7c816c#64, q, g, heap, fs⟩ post := by
   induction j with
   | zero =>
     intro i q g heap hs ms new f eq state mid kept at0 at2 at3 at1 done

@@ -131,7 +131,7 @@ theorem jump {m : Memory} {r : Nat → Word} {fs : Word} {f : Flags} {p : Permis
   have zeroAdd (x : Word) : 0 + x = x := BitVec.zero_add _
   have addZero (x : Word) : x + 0 = x := BitVec.add_zero _
   simp only [zeroAdd, addZero, BtcLean.Impl.Btcd.RiscV.readByte, ← BitVec.add_assoc]
-  have base : btcdAMD64DispatchOpcodeBase + 47#64 + 3#64 + 7#64 + 3673607 =
+  have base : btcdAMD64DispatchOpcodeBase + 47#64 + 3#64 + 7#64 + 3721063 =
       btcdAMD64OpcodeTargetsBase := by decide
   have scale (x : BitVec 8) : x.zeroExtend 64 <<< 3 = BitVec.ofNat 64 (8 * x.toNat) := by
     rw [Nat.mul_comm, BitVec.ofNat_mul, BitVec.shiftLeft_eq_mul_twoPow]

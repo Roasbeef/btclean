@@ -45,7 +45,7 @@ theorem requestLong (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m
       Framed m s.mem sp 296 ∧ readLE s.mem sp 8 = btcdAMD64NewEngineBase + 1295 ∧
       readLE s.mem (sp + 192) 8 = readLE m (sp + 192) 8 ∧
       readLE s.mem (sp + 200) 8 = readLE m (sp + 200) 8 ∧
-      Spend.ErrorAt s.mem (sp + 128) 13 0xada2fb 49) := by
+      Spend.ErrorAt s.mem (sp + 128) 13 0xae7fdb 49) := by
   have initial : Framed m m sp 296 := fun _ _ _ => rfl
   x86_block mapped
   rw [index, ite_eq_right (by interval_cases i <;> decide)]

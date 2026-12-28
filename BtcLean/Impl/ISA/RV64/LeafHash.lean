@@ -208,9 +208,9 @@ theorem leafMessage {ptr room : Word} (code : Linked p I start (leaf, btcdRV64Ta
   rv_window text ex
   obtain ⟨⟨g0, g1, g2⟩, w0, w1, w2⟩ := tag_words .leaf tag frame
   dsimp only [TapTag.rv64] at g0 g1 g2 w0 w1 w2
-  rw [show leaf + (7905442#64 + -1826) = btcdRV64TapLeafTagBase by decide,
-    show leaf + (7905450#64 + -1826) = btcdRV64TapLeafTagBase + 8 by decide,
-    show leaf + (7905458#64 + -1826) = btcdRV64TapLeafTagBase + 16 by decide, w0, w1, w2]
+  rw [show leaf + (7958690#64 + 1142) = btcdRV64TapLeafTagBase by decide,
+    show leaf + (7958698#64 + 1142) = btcdRV64TapLeafTagBase + 8 by decide,
+    show leaf + (7958706#64 + 1142) = btcdRV64TapLeafTagBase + 16 by decide, w0, w1, w2]
   simp only [h.stack, base, roomy]
   rw [show word msg.length - 0 = word msg.length from BitVec.sub_zero _,
     show room - 0 = room from BitVec.sub_zero _,

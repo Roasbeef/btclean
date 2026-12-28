@@ -38,9 +38,9 @@ def AsksFour (off next : Nat) : Prop :=
     Span p.readable (op + 8) 8 → Span p.readable (op + 16) 8 →
     CheckedArrives p s fun u =>
       Enters btcdAMD64ConcatString4Base (btcdAMD64DispatchOpcodeBase + word next) sp g s.mem u ∧
-      u.regs 0 = 0 ∧ u.regs 3 = 0xabab13 ∧ u.regs 1 = 19 ∧
+      u.regs 0 = 0 ∧ u.regs 3 = 0xac85d4 ∧ u.regs 1 = 19 ∧
       u.regs 7 = readLE s.mem (op + 8) 8 ∧ u.regs 6 = readLE s.mem (op + 16) 8 ∧
-      u.regs 8 = 0xab9a1e ∧ u.regs 9 = 18 ∧ u.regs 10 = 0xacf31f ∧ u.regs 11 = 37
+      u.regs 8 = 0xac74cc ∧ u.regs 9 = 18 ∧ u.regs 10 = 0xadcf29 ∧ u.regs 11 = 37
 
 /-- Decode a block that joins four strings. -/
 macro (name := dispatchAskFour) "dispatch_ask_four" : tactic => `(tactic| (

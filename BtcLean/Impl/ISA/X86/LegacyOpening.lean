@@ -166,7 +166,7 @@ private theorem askOne (h : Kept p H layout sp g depth I start mem l cost s.mem)
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2563840#64 = btcdAMD64SingleTypeBase)⟩
+    (by decide : here + 2603840#64 = btcdAMD64SingleTypeBase)⟩
 
 /-- The routine asks for the script code without separators. -/
 private theorem askFilter (h : Kept p H layout sp g depth I start mem l cost s.mem)

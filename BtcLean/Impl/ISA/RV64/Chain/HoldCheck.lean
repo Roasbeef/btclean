@@ -32,7 +32,7 @@ theorem HoldRun.accepted (run : HoldRun G V C S H f n s t l W c depth e q m)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 40)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = 0#64)
       (fun _ _ => { c with view := some (p, B :: vs), inputs := Option.none }) post) :
-    Leads G.p G.lib ⟨0x2f6538#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2fc0d0#64, q, m⟩ post := by
   subst place
   exact run.grown lib coins ((coins.check S q m s.coins c B vs (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)
@@ -53,7 +53,7 @@ theorem HoldRun.refused (run : HoldRun G V C S H f n s t l W c depth e q m)
     (next : HoldTurns G V C S H f n [(q 2 + 8#64, 40)] s t l W (c.count + B.size) depth
       (e - C.cost T) m (q 1) (fun q _ => q 10 = ruleErrorTable)
       (fun _ _ => { c with view := Option.none, inputs := Option.none }) post) :
-    Leads G.p G.lib ⟨0x2f6538#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2fc0d0#64, q, m⟩ post := by
   subst place
   exact run.grown lib coins ((coins.check S q m s.coins c B vs (run.ready (qs := []) link sub
     (fun _ mem => nomatch mem) deep ((coins.mono fits).trans cheap)

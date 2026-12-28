@@ -45,11 +45,11 @@ theorem leads_cacheLost {claim : (Nat → Word) → Memory → Prop} (rt : Runti
     (finish : ∀ q last, q 10 ≠ 0#64 → Still S.I S.start last → (∀ s ∈ hs, Same s m last) →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551392#64)
         (cacheSpendHolds (u 2) v) hs last → claim q last) :
-    Leads G.p G.lib ⟨0x2f08ba#64, r, m⟩
+    Leads G.p G.lib ⟨0x2f592a#64, r, m⟩
       (Returned G ⟨btcdRV64CacheSpendBase, u, start⟩ ws cost claim) := by
   delta cacheSpendHolds at *
-  have type_ : Within S.I (0x51b7e0#64, 48) := type.own
-  have size : readLE S.start 0x51b7e0#64 8 = 36#64 := type.read 0 8 36 (by decide)
+  have type_ : Within S.I (0x52c880#64, 48) := type.own
+  have size : readLE S.start 0x52c880#64 8 = 36#64 := type.read 0 8 36 (by decide)
   replace now := now.input own
   replace pool := pool.input own
   have able := now.able

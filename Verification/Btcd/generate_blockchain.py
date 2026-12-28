@@ -115,7 +115,7 @@ def main():
         parser.error("use a clean checkout of Perennial at " + PERENNIAL)
     if run(["git", "rev-parse", FORK + "^{commit}"], fork) != FORK:
         parser.error("the btcd checkout does not contain commit " + FORK)
-    env = dict(os.environ, GOTOOLCHAIN="go1.26.11", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
+    env = dict(os.environ, GOTOOLCHAIN="go1.26.12", CGO_ENABLED="0", GOFLAGS="", GOEXPERIMENT="")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         goose = work / "goose"

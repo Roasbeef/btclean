@@ -42,11 +42,11 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
       (idsCost G c.txs + e) m) (mid : Midway G 88 c.u c.start r m) (regs : RootRegisters c r)
     (one : ∀ q g, RootState G S c d cap c.txs.length [h] more (idsCost G c.txs + e) m →
       Midway G 88 c.u c.start q m → q 0 = c.s → q 2 = c.u 4 + 8#64 →
-      Leads G.p G.lib ⟨0x7b6db4#64, q, g, m, fs⟩ post)
+      Leads G.p G.lib ⟨0x7bbbd4#64, q, g, m, fs⟩ post)
     (many : ∀ d' cap' n roots more' q g heap, n % 2 = 0 → n ≤ 2 ^ 62 → Level n roots h →
       RootState G S c d' cap' n roots more' e heap → Midway G 88 c.u c.start q heap → q 0 = c.s →
-      q 2 = c.u 4 + 8#64 → Leads G.p G.lib ⟨0x7b6e23#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6cf3#64, r, f, m, fs⟩ post := by
+      q 2 = c.u 4 + 8#64 → Leads G.p G.lib ⟨0x7bbc43#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bbb13#64, r, f, m, fs⟩ post := by
   have few := fix.few
   have ⟨store', result, list', len', flag'⟩ := regs
   have old := st
@@ -99,7 +99,7 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
       (mid : Midway G 88 c.u c.start q heap)
       (st : RootState G S c d' cap' (c.txs.length + 1) (carry c.txs.length
         (leaf c.witness n c.txs[n] :: rest) y) more' e heap) :
-      Leads G.p G.lib ⟨0x7b6da5#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7bbbc5#64, q, g, heap, fs⟩ post := by
     rw [← eq] at st
     have old := st
     root_open fix st mid
@@ -113,7 +113,7 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
   · rw [ite_eq_left (by decide)]
     xgo_run
     rw [last_shift]
-    refine leads_rootAsk (h := c.txs[n].txid) (back := 0x7b6d6c#64) fix
+    refine leads_rootAsk (h := c.txs[n].txid) (back := 0x7bbb8c#64) fix
       (old.locals fix code sizes (by region)) (by xgo_midway) (by xtx_fact) (by xgo_side) last
       (by xtx_fact) (.inl ⟨rfl, rfl⟩) ?_
     intro new q g heap mid st shown far value _
@@ -123,7 +123,7 @@ theorem leads_rootLast (fix : RootRoom G S c) (pos : 0 < c.txs.length)
   · rw [ite_eq_right (by decide)]
     xgo_run
     rw [last_shift]
-    refine leads_rootAsk (h := c.txs[n].wtxid) (back := 0x7b6d25#64) fix
+    refine leads_rootAsk (h := c.txs[n].wtxid) (back := 0x7bbb45#64) fix
       (old.locals fix code sizes (by region)) (by xgo_midway) (by xtx_fact) (by xgo_side) last
       (by xtx_fact) (.inr ⟨rfl, rfl⟩) ?_
     intro new q g heap mid st shown far value _

@@ -25,21 +25,21 @@ structure ErrorLibrary (G : Program) : Prop where
   sprintf : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word)
     (l : List (Word × Nat)) (k : Nat),
     Ready G S r m [(r 4 + 8#64, 40)] ((r 1, 16 * k) :: l) G.deep G.fee →
-    0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb29c39 ∧ (r 3).toNat ≤ 4096 →
+    0x977000 ≤ (r 0).toNat ∧ (r 0).toNat + (r 3).toNat ≤ 0xb385b9 ∧ (r 3).toNat ≤ 4096 →
     r 7 = BitVec.ofNat 64 k → r 6 = BitVec.ofNat 64 k → k ≤ 8 →
     Shown (reads G.p) 8 (r 1, 16 * k) →
     (∀ i < k, CoinPrintable G m l (readLE m (r 1 + BitVec.ofNat 64 (16 * i + 8)) 8)
       (readLE m (r 1 + BitVec.ofNat 64 (16 * i)) 8)) →
-    Leads G.p G.lib ⟨0x4f2660#64, r, g, m, fs⟩
-      (Returned G ⟨0x4f2660#64, r, g, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x4f2aa0#64, r, g, m, fs⟩
+      (Returned G ⟨0x4f2aa0#64, r, g, m, fs⟩ [(r 4 + 8#64, 40)] G.fee fun q heap =>
         (q 3).toNat ≤ 2 ^ 16 ∧ Fresh G.base m heap [] (q 0, (q 3).toNat) ∧
           Owned (reads G.p) (writes G.p) 1 (q 0, (q 3).toNat))
   /-- `convTstring` stores the address and the length of a string. For the empty string it
   returns a shared zero value. -/
   convString : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word),
     Ready G S r m [(r 4 + 8#64, 16)] [] G.deep G.fee →
-    Leads G.p G.lib ⟨0x485ea0#64, r, g, m, fs⟩
-      (Returned G ⟨0x485ea0#64, r, g, m, fs⟩ [(r 4 + 8#64, 16)] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x486260#64, r, g, m, fs⟩
+      (Returned G ⟨0x486260#64, r, g, m, fs⟩ [(r 4 + 8#64, 16)] G.fee fun q heap =>
         q 0 ≠ 0#64 ∧ Held G.base (r 4) heap (q 0, 16) ∧ Unseen G.base m (q 0, 16) ∧
           Shown (reads G.p) 8 (q 0, 16) ∧ readLE heap (q 0 + 8#64) 8 = r 3 ∧
           (r 3 ≠ 0#64 → readLE heap (q 0) 8 = r 0))

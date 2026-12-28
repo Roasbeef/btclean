@@ -90,7 +90,7 @@ theorem leads_coinConnect (lib : CoinRuntime G V) (gl : CoinInputs G S) (code : 
       saved', at_, list, map⟩
     have still := now.world.still
     have keep := height_low low
-    xgo_join pool 0x7bfc80 [2 ↦ if tx.Coinbase then 1#64 else 0#64, 0 ↦ r 0, 3 ↦ r 3,
+    xgo_join pool 0x7c7120 [2 ↦ if tx.Coinbase then 1#64 else 0#64, 0 ↦ r 0, 3 ↦ r 3,
       1 ↦ BitVec.ofNat 64 height, 7 ↦ r 7] with q heap
     · have len := box.msg.ins.len
       simp only [BitVec.add_assoc, addLiterals] at len

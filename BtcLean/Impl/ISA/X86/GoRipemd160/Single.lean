@@ -27,7 +27,7 @@ set_option maxRecDepth 65536
 theorem leads_single (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : SingleCall p m r n c) :
-    Leads p lib ⟨7872448#64, r, f, m, fs⟩ (Returned savedGo ⟨7872448#64, r, f, m, fs⟩
+    Leads p lib ⟨7884640#64, r, f, m, fs⟩ (Returned savedGo ⟨7884640#64, r, f, m, fs⟩
       [(r 4 - 696#64, 696), (r 4 + 8#64, 32)] fun _ out =>
         slice out (r 4 + 8#64) 20 = Ripemd160.ripemd160 (slice m (r 0) n)) := by
   obtain ⟨link, df, zeroLow, zeroHigh, stack, top, args, guard, room, src, count,

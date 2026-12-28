@@ -25,7 +25,7 @@ theorem leads_rootReturn (st : CalcFrame G S u start writes cost bs txs hs more 
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (top : r 2 = u 2 + 18446744073709551464#64) (thread : r 27 = G.thread)
     (value : Symbolic.Bytes m (u 2 + 18446744073709551472#64) h.bytes) :
-    Leads G.p G.lib ⟨0x2e93f0#64, r, m⟩ (Returned G ⟨entry, u, start⟩ writes cost fun _ heap =>
+    Leads G.p G.lib ⟨0x2ece80#64, r, m⟩ (Returned G ⟨entry, u, start⟩ writes cost fun _ heap =>
       ∃ new, NewCaches G start hs bs txs new heap ∧ Symbolic.Bytes heap (u 2 + 8#64) h.bytes) := by
   obtain ⟨jumps, code, sizes, now, boxes, frame, args, back⟩ := st
   have still := now.world.still

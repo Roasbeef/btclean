@@ -71,7 +71,7 @@ theorem testSuccess (h : Access p sp g data bytes)
   rv_block mapped
   rw [yes, ite_eq_right (by decide)]
   rv_block mapped
-  have addr : btcdRV64ScanBase + (120#64 + (2#64 + (4#64 + (0x746000 + (-1774))))) =
+  have addr : btcdRV64ScanBase + (120#64 + (2#64 + (4#64 + (0x753000 + (1146))))) =
       btcdRV64SuccessBase := by decide
   obtain ⟨opcode, _, flag⟩ := live.2 op
   rw [stack, ptr, addr, readByte m (record _ _), opcode,

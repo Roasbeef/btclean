@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.RV64.Reflect
 open BtcLean.Impl.ISA.Reflect
 
 /-- The address of the first of the four tables. -/
-def tablesBase : Nat := 0xa1aa80
+def tablesBase : Nat := 0xa2aa80
 
 /-- The entries of the four tables in the order of their addresses. -/
 def tableEntries : List Nat :=
@@ -49,7 +49,7 @@ def loopRegs : List Value := (List.range 32).map fun i => match i with
 
 /-- The state before the rounds of a block. Names 6 to 21 are the words of the block. -/
 def loopStart : Snapshot where
-  pc := 0x2b3e7c
+  pc := 0x2b62bc
   regs := loopRegs
   cells := [pairs .name 6 8, five .name 1, tableEntries.map fun k => .whole (.addr 0 k)]
 

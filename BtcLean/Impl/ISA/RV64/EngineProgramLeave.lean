@@ -89,7 +89,7 @@ theorem leaveFetch {q len cap : Word} (mapped : Mapped btcdRV64NewEngineBase btc
   have two := one.write (off := 120) (v := cap) (width := 8) (by decide)
   have code := two.mapped safe mapped
   rv_block code
-  have place : btcdRV64NewEngineBase + (1652#64 + (8204288 + -164)) = btcdRV64Barrier := rfl
+  have place : btcdRV64NewEngineBase + (1652#64 + (8261632 + -676)) = btcdRV64Barrier := rfl
   rw [place, two _ _ away, off, ite_eq_left (by decide)]
   refine ⟨flag, ?_⟩
   rv_block code

@@ -57,8 +57,8 @@ theorem leads_lockStep (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
         readLE heap (u 2 + 18446744073709551488#64) 8 →
       readLE last (u 2 + 18446744073709551608#64) 8 =
         readLE heap (u 2 + 18446744073709551608#64) 8 →
-      Leads G.p G.lib ⟨0x2dc44e#64, q, last⟩ post) :
-    Leads G.p G.lib ⟨0x2dc4ea#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2de8c6#64, q, last⟩ post) :
+    Leads G.p G.lib ⟨0x2de962#64, q, heap⟩ post := by
   have state' := state
   have kept' := kept
   obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
@@ -133,7 +133,7 @@ theorem leads_lockStep (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
       have rest (q' : Nat → Word) (top : q' 2 = u 2 + 18446744073709551392#64)
           (thread : q' 27 = G.thread) (at5 : q' 5 = BitVec.ofNat 64 (height - 1))
           (at7 : q' 7 = BitVec.ofNat 64 (relativeLockValue x.input.sequence)) :
-          Leads G.p G.lib ⟨0x2dc522#64, q', heap⟩ post := by
+          Leads G.p G.lib ⟨0x2de99a#64, q', heap⟩ post := by
         have own' := node.1.own
         have shown' := node.1.shown
         have at_ := node.1.height
@@ -181,10 +181,10 @@ theorem leads_lockStep (lib : CoinRuntime G V) (sort : SortLibrary G) (gl : Sequ
         simp only [↓readPut] at top' thread''
         clear kept
         have clock := median_small (h' :: l')
-        have limit : readLE S.start 0x5d0d40#64 8 = 18446744011573954815#64 :=
+        have limit : readLE S.start 0x5e2fc0#64 8 = 18446744011573954815#64 :=
           gl.limit.read 0 8 18446744011573954815 (by decide)
-        have limitShown : Shown G.p.readable 8 (0x5d0d40#64, 8) := gl.limitShown
-        have limitOwn : Within S.I (0x5d0d40#64, 8) := gl.limit.own
+        have limitShown : Shown G.p.readable 8 (0x5e2fc0#64, 8) := gl.limitShown
+        have limitOwn : Within S.I (0x5e2fc0#64, 8) := gl.limit.own
         go_run
         go_keep pool' leads_medianTime (h := h') (l := l') lib.rt sort jumps header gl.coins.types
           gl.tables gl.globals with v₂ last ⟨wall, ext, -⟩

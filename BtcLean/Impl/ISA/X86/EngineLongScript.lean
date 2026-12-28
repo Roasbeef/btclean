@@ -37,7 +37,7 @@ def LongReturn (live : Word → Prop) (m : Memory) (r : Nat → Word) (sp fs : W
   t.regs 0 = 0 ∧ t.regs 3 = btcdAMD64ErrorITabBase ∧ t.regs 1 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 1) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 1) 13 0xada2fb 49 ∧ Preserved live sp 296 m t.mem ∧
+  Spend.ErrorAt t.mem (t.regs 1) 13 0xae7fdb 49 ∧ Preserved live sp 296 m t.mem ∧
   ∀ execute : Word → Bool, (if t.regs 3 = 0 then execute (t.regs 0) else false) = verdict
 
 /-- NewEngine refuses the spend because of a long script. The runtime answers two allocations
@@ -46,7 +46,7 @@ def RejectedLong (p : Permissions) (live : Word → Prop) (respond : State → O
     (sp fs : Word) (r : Nat → Word) (f : Flags) (m : Memory) (verdict : Bool) : Prop :=
   ∃ vm pair s t, ViaPair p live respond sp fs vm pair r f m s ∧ s.pc = btcdAMD64ConvTBase ∧
     Mapped btcdAMD64ConvTBase btcdAMD64ConvT s.mem ∧ s.regs 0 = errorType btcdAMD64ErrorITab ∧
-    UserSpan p.readable (s.regs 3) 24 ∧ Spend.ErrorAt s.mem (s.regs 3) 13 0xada2fb 49 ∧
+    UserSpan p.readable (s.regs 3) 24 ∧ Spend.ErrorAt s.mem (s.regs 3) 13 0xae7fdb 49 ∧
     respond s = some t ∧ Returns p t (LongReturn live m r sp fs verdict)
 
 /-- After the two allocations the runtime can copy an error. -/

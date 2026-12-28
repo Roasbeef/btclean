@@ -101,13 +101,13 @@ theorem complain (b : Stage p H layout rs sp g depth I start first [(136, 8, lin
   go_step text run []
   go_put user code k text 104 8 (word 28) rfl
   go_step text run []
-  go_put user code k text 112 8 (here + 3326870#64) rfl
+  go_put user code k text 112 8 (here + 3370677#64) rfl
   go_step text run []
   go_put user code k text 120 8 (word 31) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2781280#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2822400#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The routine returns the converted error. -/
 theorem refuse (b : Stage p H layout rs sp g depth I start first [(136, 8, link)] cost s.mem)

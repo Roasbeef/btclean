@@ -75,7 +75,7 @@ private theorem leads_askVersion (rt : Runtime G) (hashes : HashLibrary G)
     (word : readLE heap (r 15 + 240#64) 8 = w₁) (word' : readLE heap (r 15 + 248#64) 8 = w₂)
     (fine : ruleCode P fast ctx =
       if P.version.versionRule.check ctx = false then some 3 else none) :
-    Leads G.p G.lib ⟨0x2f54e0#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fae58#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => ∃ e, ContextVerdict P fast skip ctx (good ctx.height ctx.header.hash) last e ∧
           RuleVerdict G m heap q e) := by
@@ -107,7 +107,7 @@ theorem leads_headerContext (rt : Runtime G) (big : BigLibrary G) (math : BigAri
     (code : Linked G.p BtcdHeaderRV64.image m) (context : Linked G.p BtcdContextRV64.image m)
     (points : Linked G.p BtcdCheckpointRV64.image m) (time : Linked G.p BtcdTimeRV64.image m)
     (types : BtcdTypes S) (logs : LogTypes S) (tables : BtcdTables G S) (globals : BtcdGlobals G S)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (ready : Ready G S r m [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] [] (G.deep + 496 + 312)
       (50 * G.fee + 1264))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 56))
@@ -126,18 +126,18 @@ theorem leads_headerContext (rt : Runtime G) (big : BigLibrary G) (math : BigAri
           ∃ e, ContextVerdict P fast skip (.onTop (h' :: l) h)
             (good (l.length + 1) h.hash) last e ∧ RuleVerdict G m heap q e) := by
   have parts := context_parts code
-  have shown : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeHeight : readLE S.start 0x5db868#64 8 = 0x2dad70#64 :=
-    tables.blockNode.constant.read 32 8 0x2dad70 (by decide)
-  have nodeTime : readLE S.start 0x5db880#64 8 = 0x2dad90#64 :=
-    tables.blockNode.constant.read 56 8 0x2dad90 (by decide)
-  have shown₂ : Shown G.p.readable 8 (0x5dc268#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0x5dc268#64, 72) := tables.chain.constant.own
-  have interval : readLE S.start 0x5dc280#64 8 = 0x2f6f70#64 :=
-    tables.chain.constant.read 24 8 0x2f6f70 (by decide)
-  have params : readLE S.start 0x5dc288#64 8 = 0x2f6f60#64 :=
-    tables.chain.constant.read 32 8 0x2f6f60 (by decide)
+  have shown : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeHeight : readLE S.start 0x5edb48#64 8 = 0x2dd1f8#64 :=
+    tables.blockNode.constant.read 32 8 0x2dd1f8 (by decide)
+  have nodeTime : readLE S.start 0x5edb60#64 8 = 0x2dd218#64 :=
+    tables.blockNode.constant.read 56 8 0x2dd218 (by decide)
+  have shown₂ : Shown G.p.readable 8 (0x5ee548#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0x5ee548#64, 72) := tables.chain.constant.own
+  have interval : readLE S.start 0x5ee560#64 8 = 0x2fc9a0#64 :=
+    tables.chain.constant.read 24 8 0x2fc9a0 (by decide)
+  have params : readLE S.start 0x5ee568#64 8 = 0x2fc990#64 :=
+    tables.chain.constant.read 32 8 0x2fc990 (by decide)
   have shown₃ := globals.zone_shown
   have own₃ := globals.zone_own
   have local_ := globals.zone

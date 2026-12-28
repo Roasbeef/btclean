@@ -25,7 +25,7 @@ open Wide
 
 variable {p : Permissions} {lib : Library} {m : Memory} {r : Nat → Word} {f : Flags} {fs : Word}
 
-private theorem last_pc : last.pc = 0x90f231 := by decide +kernel
+private theorem last_pc : last.pc = 0x91b5b1 := by decide +kernel
 
 /-- The old words two to eight are in the frame. -/
 def oldSlot (k : Nat) : Nat := 0x128 - 4 * k
@@ -57,14 +57,14 @@ theorem leads_pass (data : BlockData p m)
     (gap : Apart (r 4, 336) (r 3, 64)) (fixed : Apart (r 4, 336) constants)
     {s : Array UInt32} (size : s.size = 8)
     (words : ∀ k < 8, (r (word k)).truncate 32 = s[k]!.toBitVec) :
-    Leads p lib ⟨0x90f2ab#64, r, f, m, fs⟩ fun w => w.pc = 0x90f231#64 ∧ w.fsBase = fs ∧
+    Leads p lib ⟨0x91b62b#64, r, f, m, fs⟩ fun w => w.pc = 0x91b5b1#64 ∧ w.fsBase = fs ∧
       Changes [(r 4, 336)] m w.mem ∧ Keeps keptRegs w.regs r ∧
       (w.regs 15).truncate 32 = s[0]!.toBitVec ∧
       (∀ k, 1 ≤ k → k < 8 →
         (readLE w.mem (r 4 + BitVec.ofNat 64 (oldSlot k)) 4).truncate 32 = s[k]!.toBitVec) ∧
       ∀ k < 8, (rounds s (slice m (r 3) 64))[k]!.toBitVec =
         s[k]!.toBitVec + (w.regs (word k)).truncate 32 := by
-  have call : PassCall run p ⟨0x90f2ab#64, r, f, m, fs⟩ := by
+  have call : PassCall run p ⟨0x91b62b#64, r, f, m, fs⟩ := by
     refine ⟨rfl, data.code, frame, chunk, gap, fun s mem => ?_, fun A i s at_ j inside => ?_⟩
     · obtain rfl := List.mem_singleton.mp mem
       exact ⟨rfl, rfl, rfl, data.table.2, fixed⟩
@@ -85,12 +85,12 @@ theorem leads_pass (data : BlockData p m)
   · have := old k lt
     rw [← show w.regs 4 = r 4 from kept 4 (by decide)]
     interval_cases k <;> exact this
-  · have hs : Words setting.table (assignment run ⟨0x90f2ab#64, r, f, m, fs⟩) s (names 1 8) := by
+  · have hs : Words setting.table (assignment run ⟨0x91b62b#64, r, f, m, fs⟩) s (names 1 8) := by
       refine names_words run.opens (by decide) (by decide) (by decide) size fun j lt => ?_
       change ite _ _ _ = _
       rw [ite_eq_left (by change 1 + j ≤ 8; omega), Nat.add_sub_cancel_left, same j lt]
       exact words j lt
-    have hb : Words setting.table (assignment run ⟨0x90f2ab#64, r, f, m, fs⟩)
+    have hb : Words setting.table (assignment run ⟨0x91b62b#64, r, f, m, fs⟩)
         (block (BtcLean.Sha256.toWords (slice m (r 3) 64).toArray) 0) (names 9 16) := by
       refine names_words run.opens (by decide) (by decide) (by decide) (block_size _ _)
         fun j lt => ?_

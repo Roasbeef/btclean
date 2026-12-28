@@ -73,8 +73,8 @@ theorem leads_blockNext (lib : BlockLibrary G S pool) (args : BlockArgs G r)
     rw [Nat.add_mul, Nat.one_mul] at budget
     omega
   go_rest 296
-  have type : Within S.I (0x532a00#64, 48) := lib.tables.transaction.own
-  have size : readLE S.start 0x532a00#64 8 = 64#64 :=
+  have type : Within S.I (0x543ca0#64, 48) := lib.tables.transaction.own
+  have size : readLE S.start 0x543ca0#64 8 = 64#64 :=
     lib.tables.transaction.read 0 8 64 (by decide)
   have small : (BitVec.ofNat 64 txs.length).toNat = txs.length :=
     Nat.mod_eq_of_lt (by omega)

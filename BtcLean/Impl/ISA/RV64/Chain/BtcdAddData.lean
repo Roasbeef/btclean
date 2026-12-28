@@ -45,7 +45,7 @@ theorem leads_addData (rt : Runtime G) (msg : MessageLibrary G) (types : MerkleT
     rw [← BitVec.toNat_inj, BitVec.toNat_add]
     simp only [BitVec.toNat_ofNat]
     omega
-  refine leads_shared 0x2d2136#64 (fun u => u 2 = r 2 + 18446744073709551536#64 ∧
+  refine leads_shared 0x2d45ce#64 (fun u => u 2 = r 2 + 18446744073709551536#64 ∧
     u 27 = G.thread ∧ u 10 = r 10 ∧ u 11 = r 11 ∧ u 12 = BitVec.ofNat 64 n) ?_ fun finish => ?_
   · intro u ⟨top, thread', at10, at11, at12⟩
     have small : (BitVec.ofNat 64 n).toInt = n := by

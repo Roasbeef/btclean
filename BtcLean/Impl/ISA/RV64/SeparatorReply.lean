@@ -88,7 +88,7 @@ theorem lookup (reads : Reads p.readable c size) (op : UInt8) :
     rfl
   rw [at_]
   refine ⟨?_, reads.records.field _ 8 (by omega)⟩
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat, show btcdRV64OpcodesBase.toNat = 0xa74aa0 from rfl]
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, show btcdRV64OpcodesBase.toNat = 0xa84c60 from rfl]
   omega
 
 /-- The call meets the conditions of a token read. -/

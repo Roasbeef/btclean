@@ -51,10 +51,10 @@ private theorem leads_scriptDiffers {q : Nat → Word} {heap : Memory} {cost : N
     (args : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32)) (link : (r 1).toNat % 2 = 0)
     (thread' : r 27 = G.thread) (top : q 2 = r 2 + 18446744073709551496#64)
     (thread : q 27 = G.thread) (back : readLE heap (r 2 + 18446744073709551496#64) 8 = r 1) :
-    Leads G.p G.lib ⟨0x2f5316#64, q, heap⟩ (Returned G ⟨btcdRV64CompareScriptBase, r, m⟩
+    Leads G.p G.lib ⟨0x2fac8e#64, q, heap⟩ (Returned G ⟨btcdRV64CompareScriptBase, r, m⟩
       [(r 2 + 8#64, 32)] cost fun q _ => q 10 = ruleErrorTable) := by
-  have type : Within S.I (0x51b560#64, 48) := ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run

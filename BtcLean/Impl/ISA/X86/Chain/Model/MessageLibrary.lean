@@ -61,8 +61,8 @@ theorem message_eq (h : Message G S m l c bytes) (still : Still S.I S.start m) :
 variable {serve : Word → State → State}
 
 /-- The simple library meets the contracts that the merkle root needs. -/
-theorem messageLibrary (one : serve 0x751020#64 = doubleHash)
-    (two : serve 0x750f60#64 = sliceHash) (three : serve 0x48aea0#64 = grow) :
+theorem messageLibrary (one : serve 0x753d60#64 = doubleHash)
+    (two : serve 0x753ca0#64 = sliceHash) (three : serve 0x48b260#64 = grow) :
     MessageLibrary (program serve) where
   doubleHash S r f m fs l bytes ready message :=
     leads_putHash one ready (by decide) (message_eq message ready.world.still)

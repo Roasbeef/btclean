@@ -79,9 +79,9 @@ theorem leads_tokenNext (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     have slot_shown := table.slot_shown
     have slot_own := table.slot_own
     have slot := table.slot
-    have first : Shown G.p.readable 1 (0xa74aa0#64, 1) :=
+    have first : Shown G.p.readable 1 (0xa84c60#64, 1) :=
       ⟨Nat.mod_one _, by simpa using table.shown.read.field 0 1 (by decide)⟩
-    have record : 0xa74aa0#64 + BitVec.ofNat 64 op.toNat <<< 5 = opcodeRecord op := by
+    have record : 0xa84c60#64 + BitVec.ofNat 64 op.toNat <<< 5 = opcodeRecord op := by
       rw [shift_left, Nat.mul_comm]
       rfl
     rw [← record] at own shown width

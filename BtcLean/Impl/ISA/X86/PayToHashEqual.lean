@@ -32,7 +32,7 @@ set_option maxRecDepth 32768
 abbrev here : Word := btcdAMD64OpcodeEqualBase
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8672912#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8747120#64 = btcdAMD64Barrier := by decide
 
 /-- The frame of the routine and its argument slots. -/
 abbrev layout : Layout := ⟨112, 40⟩
@@ -155,7 +155,7 @@ theorem truth (h : Kept p H layout sp g depth I start first (saved ptr vm link l
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2373024#64 = GoType.one.base by decide⟩
+    show here + 2411904#64 = GoType.one.base by decide⟩
 
 /-- For a false answer the opcode takes the nil slice. -/
 theorem falsity (h : Kept p H layout sp g depth I start first (saved ptr vm link len) cost s.mem)

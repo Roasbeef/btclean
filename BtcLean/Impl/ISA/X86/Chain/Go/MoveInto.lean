@@ -41,7 +41,7 @@ theorem leads_moveInto (rt : Runtime G) (now : Now G.base S A sp depth w l new k
       Spares l [(sp + 8#64, 24)] m' heap →
       Pool G.base S A sp l hs heap ∧ (∀ s ∈ hs, Same s m heap) → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4223c0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x422780#64, r, g, m', fs⟩ post := by
   subst top
   have left {v : List (Word × Nat)} {u : List (Word × Nat)} (h : Covered v u) :
       Covered v (u ++ hs) := fun s mem => by

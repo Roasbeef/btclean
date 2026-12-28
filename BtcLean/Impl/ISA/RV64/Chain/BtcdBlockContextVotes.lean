@@ -28,7 +28,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {bs : List Wo
 /-- checkBlockContext and the functions below it, together with the votes in the block index.
 The premises `delay` and `witness` say that the votes give the heights `csv` and `segwit`. -/
 theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCode G m)
-    (logger : Logger G S 0xa77560#64 t o f) (libs' : PeriodLibs G S V W t' o' g g')
+    (logger : Logger G S 0xa87720#64 t o f) (libs' : PeriodLibs G S V W t' o' g g')
     (code' : VoteInput G S) (site : VoteSite G S V N.T (r 10) N.i k n)
     (window : WindowAt G S (r 10) N.period N.threshold)
     (forks : DeploymentsAt G S (r 10) a N.F N.p) (two : 2 ≤ N.period)

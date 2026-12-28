@@ -219,7 +219,7 @@ theorem signed (h : Held p H layout S s.mem [(0, 8, link)] s.mem)
     rw [← same] at text low
     refine from_pc run.pc ?_
     rv_step text 124 run [r5, r15]
-    have at_ : here + 4612872#64 = btcdRV64BinaryLowHashBase := by decide
+    have at_ : here + (112#64 + (4689920 + -1056)) = btcdRV64BinaryLowHashBase := by decide
     rw [at_, low, ite_eq_right (by decide)]
     exact ⟨⟨by decide, lowRun.1.field 0 8 (by decide)⟩, _, .refl, ⟨rfl, run.stack, run.thread⟩, r5,
       ⟨r10, r11, r12, r13, r14, r15, r16⟩, same⟩
@@ -230,7 +230,7 @@ theorem signed (h : Held p H layout S s.mem [(0, 8, link)] s.mem)
     rv_step text 218 run [r5, r15]
     rw [ite_eq_left (by decide)]
     rv_step text 226 run [r5, r15]
-    have at_ : here + (218#64 + (4616192 + -1778)) = btcdRV64BinaryHighHashBase := by decide
+    have at_ : here + 4690744#64 = btcdRV64BinaryHighHashBase := by decide
     rw [at_, high]
     refine ⟨⟨by decide, highRun.1.field 0 8 (by decide)⟩, ?_⟩
     rv_step text 258 run [r5, r15]

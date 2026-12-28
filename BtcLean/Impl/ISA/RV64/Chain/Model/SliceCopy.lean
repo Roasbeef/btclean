@@ -25,7 +25,7 @@ def copySlice (s : State) : State :=
 variable {serve : Word → State → State}
 
 /-- The simple library copies slices. -/
-theorem sliceCopy (at_ : serve 0x7aa98#64 = copySlice) : SliceCopy (program serve) := by
+theorem sliceCopy (at_ : serve 0x7ad80#64 = copySlice) : SliceCopy (program serve) := by
   intro S r m e n room ready type size _ count few small total _ _
   have width : (readLE m (r 10) 8).toNat = e ∨ n = 0 := by
     by_cases none : n = 0
@@ -41,7 +41,7 @@ theorem sliceCopy (at_ : serve 0x7aa98#64 = copySlice) : SliceCopy (program serv
     · rw [eq]
     · rfl
   have grows : Grows (r 2) [(r 2 + 8#64, 40), (r 11, e * n)] 0 m
-      (copySlice ⟨0x7aa98#64, r, m⟩).mem := by
+      (copySlice ⟨0x7ad80#64, r, m⟩).mem := by
     refine .stores (serve := serve) (S := S) (w := [(r 11, e * n)]) (fun x off => ?_)
       (fun s mem => ready.able s (.tail _ mem)) fun s mem => .tail _ mem
     refine ite_eq_right ?_

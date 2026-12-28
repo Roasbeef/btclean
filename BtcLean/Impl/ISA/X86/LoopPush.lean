@@ -172,7 +172,7 @@ private theorem bytes_last {n : Nat} {m : Memory} {ptr : Word} (ex : UserSpan j.
     (row : UserSpan j.p.writable (StackPush.slot j.pl.main n) 8) :
     CheckedArrives j.p s (NilAt 426 q v.g (storeLE 8 m (StackPush.slot j.pl.main n) ptr)) := by
   obtain ⟨run, base, idx, rfl, text⟩ := h
-  have place : btcdAMD64DispatchOpcodeBase + 8656720#64 = btcdAMD64Barrier := by decide
+  have place : btcdAMD64DispatchOpcodeBase + 8730928#64 = btcdAMD64Barrier := by decide
   refine from_pc run.pc ?_
   x86_block text 417
   x86_norm [base, idx, octuple, row_words]
@@ -223,7 +223,7 @@ private theorem empty_last {n : Nat} {m : Memory} (ex : UserSpan j.p.executable
     (row : UserSpan j.p.writable (StackPush.slot j.pl.main n) 8) :
     CheckedArrives j.p s (NilAt 230 q v.g (storeLE 8 m (StackPush.slot j.pl.main n) 0)) := by
   obtain ⟨run, base, idx, rfl, text⟩ := h
-  have place : btcdAMD64DispatchOpcodeBase + 8656720#64 = btcdAMD64Barrier := by decide
+  have place : btcdAMD64DispatchOpcodeBase + 8730928#64 = btcdAMD64Barrier := by decide
   refine from_pc run.pc ?_
   x86_block text 217
   x86_norm [base, idx, octuple, row_words]

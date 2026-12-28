@@ -76,7 +76,7 @@ theorem PushAfter.nilDrop {capacity : Word}
     (apart : DisjointRead main 24 vm 440) (free : StackClear live old)
     (regions : DropLive live protect old vm main) (runtime : Runtime p respond protect t)
     (size : bytes.length ≤ 10000) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 t u ∧
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 t u ∧
       u.pc = btcdRV64EngineStepBase + 292 ∧ u.regs 2 = base old ∧ u.regs 27 = r 27 ∧
       StepData live m old vm main ra u.mem := by
   obtain ⟨w, run, call⟩ := state.drop ctx env images engine size (by decide)

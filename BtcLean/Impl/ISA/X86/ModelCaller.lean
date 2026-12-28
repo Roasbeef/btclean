@@ -62,7 +62,7 @@ private theorem opcode_low (op : UInt8) :
     simp only [Tokenizer.record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.truncate_eq_setWidth,
       BitVec.toNat_setWidth, BitVec.reduceToNat]
     omega
-  have below : 0xf9c028 ≤ btcdAMD64OpcodesBase.toNat ∧
+  have below : 0xfb1048 ≤ btcdAMD64OpcodesBase.toNat ∧
     btcdAMD64OpcodesBase.toNat + 256 * 32 ≤ 0xfe0000 := by decide
   unfold Low
   rw [pos]

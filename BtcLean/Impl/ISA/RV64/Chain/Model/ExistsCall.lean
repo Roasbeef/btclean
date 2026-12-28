@@ -21,8 +21,8 @@ open Go Wide
 
 /-- The function has `spill` bytes for its arguments, `depth` bytes of stack
 besides that of the library, and the cost of `calls` library calls. The program has a logger. -/
-theorem exists_called {serve : Word → State → State} (debug : serve 0x2bb4a0#64 = silent)
-    (info : serve 0x2bb590#64 = silent) (l : List (BitVec 8)) (small : l.length ≤ 0x100000)
+theorem exists_called {serve : Word → State → State} (debug : serve 0x2bd950#64 = silent)
+    (info : serve 0x2bda40#64 = silent) (l : List (BitVec 8)) (small : l.length ≤ 0x100000)
     (r : Nat → Word) {spill depth calls : Nat} (words : spill ≤ 0x1000) (deep : depth ≤ 0x100000)
     (cheap : calls ≤ 0x400) :
     ∃ (S : Given) (q : Nat → Word) (m : Memory),

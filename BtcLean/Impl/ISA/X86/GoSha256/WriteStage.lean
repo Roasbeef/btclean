@@ -52,7 +52,7 @@ structure WriteStage (p : Permissions) (m : Memory) (r : Nat → Word) (n : Nat)
 /-- The state after the return. -/
 abbrev Wrote (m : Memory) (r : Nat → Word) (f : Flags) (fs : Word) (n : Nat) (msg : List UInt8) :
     State → Prop :=
-  Returned savedGo ⟨9497408#64, r, f, m, fs⟩ (written r) fun q heap =>
+  Returned savedGo ⟨9547456#64, r, f, m, fs⟩ (written r) fun q heap =>
     q 0 = BitVec.ofNat 64 n ∧ q 3 = 0 ∧ q 1 = 0 ∧
       ShaStream.At heap (r 0) (msg ++ slice m (r 3) n)
 
@@ -72,7 +72,7 @@ set_option maxRecDepth 65536
 /-- The end of the function. -/
 theorem closing (call : WriteCall p m r n c msg) (stage : WriteStage p m r n msg n u heap)
     (u1 : u 1 = BitVec.ofNat 64 n) :
-    Leads p lib ⟨9497736#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨9547784#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   obtain ⟨link, -, stack, top, args, guard, room, digest, src, count, cap, fits, small, stream,
     total, apart, spare⟩ := call
   obtain ⟨prog, u4, kept, df, frame, ptr, size, changes, held, used, sum, variant⟩ := stage
@@ -91,7 +91,7 @@ theorem keeping (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user 
     (u1 : u 1 = BitVec.ofNat 64 n) (u0 : u 0 = r 0)
     (u3 : k < n → u 3 = r 3 + BitVec.ofNat 64 k) (u2 : u 2 = BitVec.ofNat 64 (n - k))
     (le : k ≤ n) (few : n - k < 64) (whole : k = n ∨ (msg.length + k) % 64 = 0) :
-    Leads p lib ⟨9497672#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨9547720#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have fin {u g heap} := closing (lib := lib) (u := u) (f := f) (g := g) (fs := fs)
     (heap := heap) call
   obtain ⟨link, -, stack, top, args, guard, room, digest, src, count, cap, fits, small, stream,

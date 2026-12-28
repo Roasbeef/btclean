@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.Tokenizer (errorType)
 /-- The error code and string header occupy the last three words
 of the executeOpcode frame. -/
 def overStores (m : Memory) (sp : Word) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 48) 15) (sp + 56) 0x5a5886) (sp + 64) 35
+  storeLE 8 (storeLE 8 (storeLE 8 m (sp + 48) 15) (sp + 56) 0x5b7421) (sp + 64) 35
 
 /-- Each saved word outside the frame survives the three writes. -/
 theorem overStores_framed (m : Memory) (sp : Word) :
@@ -40,7 +40,7 @@ theorem overStores_framed (m : Memory) (sp : Word) :
 to code 15 with the linked message address and size. -/
 theorem overStores_fields (m : Memory) (sp : Word) :
     readLE (overStores m sp) sp 8 = readLE m sp 8 ∧
-    Spend.ErrorAt (overStores m sp) (sp + 48) 15 0x5a5886 35 := by
+    Spend.ErrorAt (overStores m sp) (sp + 48) 15 0x5b7421 35 := by
   constructor
   · have same : readLE (overStores m sp) (sp + 0) 8 = readLE m (sp + 0) 8 := by
       simp (disch := decide) only [overStores, DisjointRead.read_field]
@@ -92,7 +92,7 @@ theorem countOverLimit (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64Execut
   rv_block first
   simp only [top, store64]
   refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide), ?_⟩
-  have second := first.afterStore 8 0x5a5886 (gap.storeField 56 8 (by decide))
+  have second := first.afterStore 8 0x5b7421 (gap.storeField 56 8 (by decide))
   rv_block second
   simp only [top, store64]
   refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide), ?_⟩

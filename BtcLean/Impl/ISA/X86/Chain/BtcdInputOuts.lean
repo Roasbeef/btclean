@@ -27,8 +27,8 @@ theorem leads_inputOuts {post : State → Prop} (connect : Linked G.p BtcdConnec
     i + k = xs.length → r 2 = BitVec.ofNat 64 xs.length → r 1 = BitVec.ofNat 64 i →
     r 3 = BitVec.ofNat 64 t → r 6 = d →
     (∀ q g, q 3 = BitVec.ofNat 64 (t + ((xs.drop i).map fun o => o.value.toNat).sum) →
-      Keeps [0, 4, 5, 9, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7c4f3e#64, q, g, m, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7c4f39#64, r, g, m, fs⟩ post := by
+      Keeps [0, 4, 5, 9, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7cc57e#64, q, g, m, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7cc579#64, r, g, m, fs⟩ post := by
   induction k with
   | zero =>
     intro i t r g count len index total list next

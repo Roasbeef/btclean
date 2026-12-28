@@ -41,7 +41,7 @@ theorem leads_rootMethod {d : Word} (rt : Runtime G) (msg : MessageLibrary G)
     (top : Shown (reads G.p) 8 (u 4, 8)) (link : Canonical (readLE start (u 4) 8))
     (thread : u 14 = G.thread) (zero : u 46 = 0#64 ∧ u 47 = 0#64)
     (cells : Away (u 4, 8) (boxCells bs)) (mid : Midway G 160 u start r m)
-    (ret : readLE m (u 4 + 18446744073709551456#64) 8 = 0x7b4ef6#64)
+    (ret : readLE m (u 4 + 18446744073709551456#64) 8 = 0x7b9c56#64)
     (at_ : StoreAt m (u 4 + 18446744073709551576#64) d cap 0 [])
     (self : r 0 = u 4 + 18446744073709551576#64) (list : r 3 = a)
     (len : r 1 = BitVec.ofNat 64 txs.length)
@@ -92,13 +92,13 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
     (at_bs : ∀ i < txs.length, bs[i]? = some (S.data (a + BitVec.ofNat 64 (8 * i))))
     (pos : 0 < txs.length) (few : txs.length < 2 ^ 62)
     (short : ∀ tx ∈ txs, tx.strippedSize < 2 ^ 31 ∧ (Codec.encode tx).length < 2 ^ 32) :
-    Leads G.p G.lib ⟨0x7b4e90#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x7b9bf0#64, r, f, m, fs⟩
       (Returned G ⟨entry, u, g, start, fs⟩ writes_ cost fun _ heap =>
         ∃ new, NewCaches G.base start hs bs txs new heap ∧
           Symbolic.Bytes heap (u 4 + 8#64) (Merkle.root (leaves witness txs)).bytes) := by
   calc_open st
-  have own : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have width : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0xa17480#64, 48) := types.hash.own
+  have width : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   xgo_run
   refine leads_have (fun heap => Boxes G.base S ⟨u 4, writes_, cost, start⟩
     (u 4 + 18446744073709551456#64) (calcRanges (u 4)) bs txs hs [] heap)
@@ -107,7 +107,7 @@ theorem leads_rootCreate (rt : Runtime G) (msg : MessageLibrary G) (types : Btcd
     (cost := G.fee + 2 * (32 * cap))
     (out := fun q heap => Fresh G.base (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 m
       (u 4 + 18446744073709551568#64) (BitVec.ofNat 64 cap)) (u 4 + 18446744073709551456#64)
-        0x7b4ea5#64) heap [] (q 0, 32 * cap) ∧ Owned (reads G.p) (writes G.p) 8 (q 0, 32 * cap))
+        0x7b9c05#64) heap [] (q 0, 32 * cap) ∧ Owned (reads G.p) (writes G.p) 8 (q 0, 32 * cap))
     now boxes ?_ (by region) (by region) (by xtx_fact) (by region) (by region) (by omega) ?_
   · refine (rt.makeSlice S _ _ _ _ 32 0 cap 8 ?_ (by simpa only [↓readPut] using own)
       (by simpa only [↓readPut] using width) (by xtx_fact) (by xtx_fact) (by decide)

@@ -40,7 +40,7 @@ theorem leads_verifyDetachStep (rt : Runtime G) (blocks : BlockLibrary G) (lib :
     (head : DetachHead J k q) (rows : DetachRows J xs F c m k) (settled : c.ahead = none)
     (view : c.view = some (p, xs.drop k ++ F)) (fits : c.count + 5 * B.size ≤ T)
     (cheap : detachCost G C T ≤ e) :
-    Leads G.p G.lib ⟨0x2ddf98#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧
+    Leads G.p G.lib ⟨0x2e0470#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧
       DetachHead J (k + 1) o.regs ∧ ∃ cs c', MoreLoaded c c' ∧ c'.count ≤ c.count + 5 * B.size ∧
         c'.view = some (p, xs.drop (k + 1) ++ F) ∧ HoldRun G V C S H (verifyFrame H.sp J) n
           { s with coins := cs } t l W c' depth (e - detachCost G C T) o.regs o.mem ∧
@@ -108,7 +108,7 @@ private theorem leads_detachFrom (rt : Runtime G) (blocks : BlockLibrary G)
       DetachHead J k q → DetachRows J xs F c' m k → MoreLoaded c c' →
       c'.view = some (p, xs.drop k ++ F) → c'.count + switchCount (xs.drop k) ≤ T →
       left * detachCost G C T ≤ e →
-      Leads G.p G.lib ⟨0x2ddf98#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧
+      Leads G.p G.lib ⟨0x2e0470#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧
         DetachHead J J.vs.length o.regs ∧ ∃ cs c'', MoreLoaded c c'' ∧
           c''.count ≤ c'.count + switchCount (xs.drop k) ∧ c''.view = some (p, F) ∧
           HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W c'' depth
@@ -157,7 +157,7 @@ theorem leads_detachLoop (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (down : Downward G C S c.stored J.vs xs F) (chain : c.chain = xs ++ F)
     (head : DetachHead J 0 q) (settled : c.ahead = none) (view : c.view = some (p, xs ++ F))
     (fits : c.count + switchCount xs ≤ T) (cheap : J.vs.length * detachCost G C T ≤ e) :
-    Leads G.p G.lib ⟨0x2ddf98#64, q, m⟩ fun o => o.pc = 0x2ddf98#64 ∧
+    Leads G.p G.lib ⟨0x2e0470#64, q, m⟩ fun o => o.pc = 0x2e0470#64 ∧
       DetachHead J J.vs.length o.regs ∧ ∃ cs c', MoreLoaded c c' ∧
         c'.count ≤ c.count + switchCount xs ∧ c'.view = some (p, F) ∧
         HoldRun G V C S H (verifyFrame H.sp J) n { s with coins := cs } t l W c' depth

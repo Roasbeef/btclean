@@ -344,7 +344,7 @@ private theorem opIf_stores : Stores btcdRV64OpIfBase btcdRV64OpIf := by cond_st
 private theorem opIf_grows : Grows btcdRV64OpIfBase btcdRV64OpIf := by cond_grows btcdRV64OpIf
 
 private theorem opIf_renews : Renews btcdRV64OpIfBase btcdRV64OpIf := by
-  cond_renews btcdRV64OpIf (6#64 + (8196096 + -2010))
+  cond_renews btcdRV64OpIf (6#64 + (8249344 + 1470))
 
 /-- The code of opcodeIf. -/
 theorem opIf_code : Code btcdRV64OpIfBase btcdRV64OpIf false :=
@@ -373,7 +373,7 @@ private theorem opNotIf_grows : Grows btcdRV64OpNotIfBase btcdRV64OpNotIf := by
   cond_grows btcdRV64OpNotIf
 
 private theorem opNotIf_renews : Renews btcdRV64OpNotIfBase btcdRV64OpNotIf := by
-  cond_renews btcdRV64OpNotIf (6#64 + (8192000 + 1862))
+  cond_renews btcdRV64OpNotIf (6#64 + (8249344 + 1246))
 
 /-- The code of opcodeNotIf. -/
 theorem opNotIf_code : Code btcdRV64OpNotIfBase btcdRV64OpNotIf true :=

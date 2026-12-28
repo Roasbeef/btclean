@@ -28,7 +28,7 @@ theorem leads_verifyDone (parts : Linked G.p VerifyPart.image m) (site : VerifyS
     (slots : VerifySlots H.sp H.b p J m)
     (run : HoldRun G V C S H (verifyFrame H.sp J) n s t l W c depth e q m)
     (head : AttachHead J J.ws.length q) (even : J.back.toNat % 2 = 0) :
-    Leads G.p G.lib ⟨0x2de3e8#64, q, m⟩ fun o => o.pc = J.back ∧ o.mem = m ∧
+    Leads G.p G.lib ⟨0x2e08c0#64, q, m⟩ fun o => o.pc = J.back ∧ o.mem = m ∧
       o.regs 2 = H.sp + 408#64 ∧ o.regs 27 = G.thread ∧ VerifyResult J o.regs := by
   obtain ⟨back, chain, down, up, view, room, three⟩ := slots
   obtain ⟨store, cache, cache', index, high, frame, spill, own₁, own₂, own₃, few, few', lists,

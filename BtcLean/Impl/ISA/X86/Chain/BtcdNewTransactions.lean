@@ -53,7 +53,7 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S) (code : L
   · exact types.txPointer.own
   · exact types.txPointer.read 0 8 8 (by decide)
   xgo_run
-  xgo_meet 0x778f72 [0, 6] with q heap
+  xgo_meet 0x77bfd2 [0, 6] with q heap
   xgo_run 128
   xgo_width 184 1 b.txs.val.length [0, 4, 5, 14, 46, 47, 48] with v one
   xgo_run 234

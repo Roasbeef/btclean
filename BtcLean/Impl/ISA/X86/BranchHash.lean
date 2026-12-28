@@ -282,9 +282,9 @@ theorem branchMessage (user : Canonical p)
   dsimp only [TapTag.x86] at g0 g1 g2 w0 w1 w2
   x86_block text
   simp only [zeroAdd, run.stack, a1]
-  rw [show branch + (412#64 + (7#64 + 8373149)) = btcdAMD64TapBranchTagBase by decide,
-    show branch + (412#64 + (7#64 + (7#64 + 8373150))) = btcdAMD64TapBranchTagBase + 8 by decide,
-    show branch + (412#64 + (7#64 + (7#64 + (7#64 + 8373151)))) = btcdAMD64TapBranchTagBase + 16 by
+  rw [show branch + (412#64 + (7#64 + 8446877)) = btcdAMD64TapBranchTagBase by decide,
+    show branch + (412#64 + (7#64 + (7#64 + 8446878))) = btcdAMD64TapBranchTagBase + 8 by decide,
+    show branch + (412#64 + (7#64 + (7#64 + (7#64 + 8446879)))) = btcdAMD64TapBranchTagBase + 16 by
       decide, w0, w1, w2]
   refine ⟨g0, g1, g2, h.get user (by decide), put user h.locals code 184 8 (of_decide_eq_true rfl)
     (by decide) (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_⟩

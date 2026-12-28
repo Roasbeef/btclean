@@ -42,14 +42,14 @@ private theorem leads_futureError (rt : Runtime G)
     (slot : readLE heap (r 2 + 8#64) 8 = r 10)
     (top : q 2 = r 2 + 18446744073709551520#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread) {V : Option Nat → Prop} (verdict : V (some 6)) :
-    Leads G.p G.lib ⟨0x2f48c4#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fa23c#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderSanityBase, r, m⟩ [(r 2 + 8#64, 40)] (12 * G.fee) fun q heap =>
         ∃ e, V e ∧ RuleVerdict G m heap q e) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0x57aee0#64, 48) := types.time.own
-  have size' : readLE S.start 0x57aee0#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0x58c840#64, 48) := types.time.own
+  have size' : readLE S.start 0x58c840#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
   have shown := head.shown
   have mine := head.own
   have zone := head.zone
@@ -88,7 +88,7 @@ theorem leads_headerSanity (rt : Runtime G) (big : BigLibrary G) (hashes : HashL
     (ready : Ready G S r m [(r 2 + 8#64, 40)] [] (G.deep + 344 + 96) (12 * G.fee))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
     (head : HeaderAt G S (r 10) h) (max : BigAt G S (r 11) d len cap limit)
-    (source : r 12 = 0x5d9970#64) (at_ : r 13 = p) :
+    (source : r 12 = 0x5ebc50#64) (at_ : r 13 = p) :
     Leads G.p G.lib ⟨btcdRV64HeaderSanityBase, r, m⟩
       (Returned G ⟨btcdRV64HeaderSanityBase, r, m⟩ [(r 2 + 8#64, 40)] (12 * G.fee) fun q heap =>
         ∃ e, SanityVerdict limit h (r 14 &&& 2#64 == 0#64) times e ∧ RuleVerdict G m heap q e) := by
@@ -97,10 +97,10 @@ theorem leads_headerSanity (rt : Runtime G) (big : BigLibrary G) (hashes : HashL
   have own := head.own
   have nanos := head.nanos
   have seconds := head.time
-  have shown' : Shown G.p.readable 8 (0x5d9970#64, 48) := tables.medianTime.shown
-  have own' : Within S.I (0x5d9970#64, 48) := tables.medianTime.constant.own
-  have method : readLE S.start 0x5d9990#64 8 = 0x2e8a80#64 :=
-    tables.medianTime.constant.read 32 8 0x2e8a80 (by decide)
+  have shown' : Shown G.p.readable 8 (0x5ebc50#64, 48) := tables.medianTime.shown
+  have own' : Within S.I (0x5ebc50#64, 48) := tables.medianTime.constant.own
+  have method : readLE S.start 0x5ebc70#64 8 = 0x2ec510#64 :=
+    tables.medianTime.constant.read 32 8 0x2ec510 (by decide)
   have shown₂ := globals.zone_shown
   have own₂ := globals.zone_own
   have zone := globals.zone

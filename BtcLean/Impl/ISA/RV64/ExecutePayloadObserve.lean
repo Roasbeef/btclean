@@ -131,7 +131,7 @@ theorem FirstPush.observed
     (nonempty : 0 < pk.length) (bound : pk.length ≤ 10000)
     (parsed : Script.Token.read pk[0] (pk.drop 1) = some (token, []))
     (positive : 0 < token.data.length) :
-    ∃ prior v, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ prior v, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s ra) v ∧
       PayloadFinal live m old vm main ra (sliceBase (r 10) 0 (r 12).toNat token.opcode)
         (word token.data.length) (sliceCapacity 0 (r 12).toNat token.opcode) prior ∧

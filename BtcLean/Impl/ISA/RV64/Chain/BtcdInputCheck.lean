@@ -51,12 +51,12 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (next : ∀ q c, coinOf (t.entry o) = some c → c.isMature height →
       sum + c.output.value.toNat ≤ maxMoney → q 2 = u 2 + 18446744073709551280#64 →
       q 27 = G.thread → q 10 = BitVec.ofNat 64 (sum + c.output.value.toNat) →
-      Leads G.p G.lib ⟨0x2f60da#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2fbafa#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x2f6160#64, q, heap⟩
+    Leads G.p G.lib ⟨0x305600#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim) := by
   have missing : (coinOf (t.entry o) = none) → ∀ q, q 2 = u 2 + 18446744073709551280#64 →
-      q 27 = G.thread → Leads G.p G.lib ⟨0x2f63c8#64, q, heap⟩
+      q 27 = G.thread → Leads G.p G.lib ⟨0x2fbde8#64, q, heap⟩
         (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim) :=
     fun no q top thread => inputError_missing lib gl one two small deep (by omega) frame args away
       link thread' q heap new state kept top thread place fun q last hs' at_ coins fresh =>
@@ -66,9 +66,9 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
     coins⟩ := state
   obtain ⟨back, tx_, number, view, params, map⟩ := kept
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.gl.limitsShown
-  have max : readLE S.start 0x5d08c8#64 8 = 2100000000000000#64 :=
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have max : readLE S.start 0x5e2b40#64 8 = 2100000000000000#64 :=
     gl.gl.limits.read 88 8 2100000000000000 (by decide)
   have money : maxMoney = 2100000000000000 := by decide
   rw [money] at fits finish next
@@ -100,7 +100,7 @@ theorem leads_inputCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
     have wide := e.coin.output.value.toNat_lt
     have amounts (q : Nat → Word) (mature : e.coin.isMature height)
         (top : q 2 = u 2 + 18446744073709551280#64) (thread : q 27 = G.thread) (at5 : q 5 = a) :
-        Leads G.p G.lib ⟨0x2f61a4#64, q, heap⟩
+        Leads G.p G.lib ⟨0x2fbbc4#64, q, heap⟩
           (Returned G ⟨btcdRV64ConnectInputsBase, u, start⟩ ws cost claim) := by
       have large (no : ¬sum + e.coin.output.value.toNat ≤ 2100000000000000) :
           ∀ c, coinOf (t.entry o) = some c → c.isMature height →

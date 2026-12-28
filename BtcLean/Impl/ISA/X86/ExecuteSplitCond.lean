@@ -59,7 +59,7 @@ theorem PushData.lockingConditionAt (bound : d < 1000)
     (drop : DropImages p live old m)
     (regions : DropLive live protect old vm (StackPush.slot main d))
     (runtime : Runtime p respond protect t) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v ∧
       PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity d v := by
   have obj := (returnedFrame h).engine
   have space := PushSpace.ofReturned (.of h) env image ctx outside
@@ -90,7 +90,7 @@ theorem PushData.lockingCondition
     (drop : DropImages p live old m)
     (regions : DropLive live protect old vm (StackPush.slot main 1))
     (runtime : Runtime p respond protect t) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v ∧
       PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity 1 v :=
   data.lockingConditionAt (ordinal := 1) (by decide) saved trace arrival h env images image ctx
     clear free outside drop regions runtime
@@ -110,7 +110,7 @@ theorem SplitStack.condition
     (drop : DropImages p live old m)
     (regions : DropLive live protect old vm (StackPush.slot main 1))
     (runtime : Runtime p respond protect t) (bound : pk.length ≤ 10000) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v ∧
       PushCondition live m old fs vm main (r 5) ra (r 14)
         (sliceBase (r 0) 0 (r 1).toNat second.opcode) (word second.data.length)
         (sliceCapacity 0 (r 1).toNat second.opcode) 1 v := by

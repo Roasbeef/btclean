@@ -75,16 +75,16 @@ inductive SwitchPart where
 
 /-- The image of each part. -/
 def SwitchPart.image : SwitchPart → CodeImage
-  | .start => ⟨0x2dd7b8#64, switchStartBytes⟩
-  | .view => ⟨0x2dd80e#64, switchViewBytes⟩
-  | .error => ⟨0x2dd8c2#64, switchErrorBytes⟩
-  | .undo => ⟨0x2dd8d0#64, switchUndoBytes⟩
-  | .fork => ⟨0x2dd99e#64, switchForkBytes⟩
-  | .redo => ⟨0x2dd9c8#64, switchRedoBytes⟩
-  | .missing => ⟨0x2dda6a#64, switchMissingBytes⟩
-  | .forkLog => ⟨0x2dda74#64, switchForkLogBytes⟩
-  | .oldLog => ⟨0x2ddb26#64, switchOldLogBytes⟩
-  | .newLog => ⟨0x2ddbc0#64, switchNewLogBytes⟩
+  | .start => ⟨0x2dfc90#64, switchStartBytes⟩
+  | .view => ⟨0x2dfce6#64, switchViewBytes⟩
+  | .error => ⟨0x2dfd9a#64, switchErrorBytes⟩
+  | .undo => ⟨0x2dfda8#64, switchUndoBytes⟩
+  | .fork => ⟨0x2dfe76#64, switchForkBytes⟩
+  | .redo => ⟨0x2dfea0#64, switchRedoBytes⟩
+  | .missing => ⟨0x2dff42#64, switchMissingBytes⟩
+  | .forkLog => ⟨0x2dff4c#64, switchForkLogBytes⟩
+  | .oldLog => ⟨0x2dfffe#64, switchOldLogBytes⟩
+  | .newLog => ⟨0x2ea610#64, switchNewLogBytes⟩
   | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 set_option maxRecDepth 65536 in

@@ -45,8 +45,8 @@ theorem leads_moveText (rt : Runtime G) {bytes : List UInt8} {n : Nat}
     (ready : Ready G S r m [(r 10, n)] [] G.deep 0) (size : r 12 = BitVec.ofNat 64 n)
     (small : n < 2 ^ 32) (own : Owned G.p.readable G.p.writable 1 (r 10, n))
     (text : Text G S (r 11) bytes) (len : bytes.length = n) :
-    Leads G.p G.lib ⟨0x81cd8#64, r, m⟩
-      (Returned G ⟨0x81cd8#64, r, m⟩ [(r 10, n)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x81fc0#64, r, m⟩
+      (Returned G ⟨0x81fc0#64, r, m⟩ [(r 10, n)] 0 fun _ heap =>
         Symbolic.Bytes heap (r 10) bytes) := by
   subst len
   refine (rt.memmove S r m _ (ready.inputs ?_) size small own text.shown).mono fun s back =>
@@ -55,7 +55,7 @@ theorem leads_moveText (rt : Runtime G) {bytes : List UInt8} {n : Nat}
 
 set_option maxRecDepth 65536 in
 /-- The commitment is at `d` and the reserved value at `p`. The function goes on at
-`0x2e97a4` if the hash differs from the commitment and otherwise at `0x2e981e`. -/
+`0x2ed234` if the hash differs from the commitment and otherwise at `0x2ed2ae`. -/
 theorem leads_witnessHash {post : Btcd.RiscV.State → Prop} (libs : WitnessLibs G S)
     (room : WitnessRoom G c) {b : BtcLean.Block} (box : BlockBoxAt G S (c.r 10) b)
     (txs : c.txs = b.txs.val) (at_bs : ∀ i < c.txs.length,
@@ -71,11 +71,11 @@ theorem leads_witnessHash {post : Btcd.RiscV.State → Prop} (libs : WitnessLibs
       Shown G.p.readable 1 (h, 32) → h ≠ 0#64 →
       Away (h, 32) [(c.sp, 304), (c.sp + 312#64, 8)] → q 10 = h → q 11 = 32#64 →
       readLE heap (c.sp + 208#64) 8 = d → readLE heap (c.sp + 168#64) 8 = 32#64 →
-      Leads G.p G.lib ⟨0x2e97a4#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2ed234#64, q, heap⟩ post)
     (good : Sha256.sha256d ((Merkle.root (leaves true c.txs)).bytes ++ w.val) = v.val →
       ∀ more q heap, WitnessState G S c more e q heap →
-      Leads G.p G.lib ⟨0x2e981e#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2e96ca#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2ed2ae#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2ed15a#64, r, m⟩ post := by
   obtain ⟨rt, lib, msg, digest, sort, gl, magic, types, types', type, table⟩ := libs
   obtain ⟨now, boxes, ⟨jumps, code, merkle, sizes⟩, top, thread, back, self⟩ := st
   have frame := room.frame
@@ -89,7 +89,7 @@ theorem leads_witnessHash {post : Btcd.RiscV.State → Prop} (libs : WitnessLibs
   rw [← txs] at at11
   go_run
   refine (fun call => call _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact)
-    (by tx_fact)) (?_ : ∀ u : Nat → Word, u 1 = 0x2e96d6#64 → u 2 = c.sp → u 27 = G.thread →
+    (by tx_fact)) (?_ : ∀ u : Nat → Word, u 1 = 0x2ed166#64 → u 2 = c.sp → u 27 = G.thread →
       u 10 = S.data (c.r 10 + 72#64) → u 11 = BitVec.ofNat 64 c.txs.length → u 13 = 1#64 →
       Leads G.p G.lib ⟨btcdRV64MerkleRootBase, u, _⟩ post)
   intro u ret top thread at10 at11 at13

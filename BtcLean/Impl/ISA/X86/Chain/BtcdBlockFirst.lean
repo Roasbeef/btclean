@@ -45,8 +45,8 @@ theorem last_index (v : UInt32) : BitVec.setWidth 32 (BitVec.ofNat 64 v.toNat) =
   omega
 
 set_option maxRecDepth 65536 in
-/-- The function goes on at `0x7c2da6` if the first transaction is a coinbase and
-otherwise at `0x7c2ba8`. -/
+/-- The function goes on at `0x7ca2e6` if the first transaction is a coinbase and
+otherwise at `0x7ca0e8`. -/
 theorem leads_sanityFirst {post : State → Prop} (lib : BlockLibrary G)
     (gl : Globals G S) (room : SanityRoom G c) {tx : Tx} {rest : List Tx}
     (txs_ : c.txs = tx :: rest) (items : Pointers G.base S (BoxAt G.base S) a c.txs)
@@ -58,10 +58,10 @@ theorem leads_sanityFirst {post : State → Prop} (lib : BlockLibrary G)
       readLE heap (c.u 4 + 18446744073709551552#64) 8 = q 2 → q 0 = a →
       q 3 = BitVec.ofNat 64 c.txs.length → q 6 = BitVec.ofNat 64 rest.length →
       (rest ≠ [] → q 2 = a + 8#64) → q 1 = BitVec.ofNat 64 0 →
-      Leads G.p G.lib ⟨0x7c2da6#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ca2e6#64, q, g, heap, fs⟩ post)
     (no : ¬tx.Coinbase → ∀ q g heap, SanityState G S c more e q heap →
-      Leads G.p G.lib ⟨0x7c2ba8#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2af9#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca0e8#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca039#64, r, f, m, fs⟩ post := by
   sanity_open room st
   have rows := items
   rw [txs_] at rows

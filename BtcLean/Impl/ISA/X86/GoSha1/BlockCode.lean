@@ -16,7 +16,7 @@ set_option maxRecDepth 4096
 
 /-- The linked code of `crypto/sha1.blockGeneric`. -/
 def blockCode : CodeNumeral where
-  base := 0x599260
+  base := 0x598c20
   size := 773
   code := hex_bytes%
     "554889e54883ec7048899c24880000004889842480000000488d1424440f113a440f117a10440f11"

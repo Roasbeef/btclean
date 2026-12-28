@@ -66,7 +66,7 @@ theorem leads_processBody
         (f (hashKey B.header.prevBlockHash)) bs →
       joinCost G V C B i k s.dirty.card bs c.chain j ≤ cost)
     (cheap : 14 * G.fee + 2 * C.cost N + sanityCost G Z B.txs.val + cost + O.cost ≤ e) :
-    Leads G.p G.lib ⟨0x2ea04a#64, q, m⟩
+    Leads G.p G.lib ⟨0x2edb2a#64, q, m⟩
       (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have lib := libs.best.index
   have coins := libs.best.coins

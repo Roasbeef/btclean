@@ -92,7 +92,7 @@ theorem leads_rewindLoop (rt : Runtime G) (pools : ScriptPools G pool)
     rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
     go_run
     rw [shift, BitVec.add_comm _ s.array]
-    go_meet 0x29cc60 [6 ↦ c.box, 7 ↦ s.array + BitVec.ofNat 64 (8 * front.length),
+    go_meet 0x29f030 [6 ↦ c.box, 7 ↦ s.array + BitVec.ofNat 64 (8 * front.length),
       8 ↦ BitVec.ofNat 64 (front.length + 1), 9 ↦ BitVec.ofNat 64 front.length, 10 ↦ a,
       15 ↦ s.array + BitVec.ofNat 64 (8 * front.length)] with q heap₁
     go_run
@@ -140,7 +140,7 @@ theorem leads_rewindLoop (rt : Runtime G) (pools : ScriptPools G pool)
     rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
     go_run
     rw [shift, BitVec.add_comm _ s.array]
-    go_meet_keep owned 0x29cc60 [5 ↦ BitVec.ofNat 64 front.length, 6 ↦ c.box,
+    go_meet_keep owned 0x29f030 [5 ↦ BitVec.ofNat 64 front.length, 6 ↦ c.box,
       7 ↦ s.array + BitVec.ofNat 64 (8 * j), 8 ↦ BitVec.ofNat 64 (front.length + 1),
       9 ↦ BitVec.ofNat 64 j, 10 ↦ a, 15 ↦ s.array + BitVec.ofNat 64 (8 * j)] with q₂ heap₂
     go_run 144

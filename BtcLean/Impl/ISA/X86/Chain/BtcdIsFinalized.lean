@@ -39,10 +39,10 @@ private theorem leads_finalLoop {post : State → Prop}
     (len : r 2 = BitVec.ofNat 64 n) (index : r 0 = BitVec.ofNat 64 i)
     (rows : Pointers G.base S (InputAt G.base S) (r 1 + BitVec.ofNat 64 i <<< 3) xs)
     (yes : (∀ x ∈ xs, x.input.sequence.toNat = 4294967295) → ∀ q g,
-      Keeps [4, 5, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7c16bc#64, q, g, m, fs⟩ post)
+      Keeps [4, 5, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7c8bfc#64, q, g, m, fs⟩ post)
     (no : (¬∀ x ∈ xs, x.input.sequence.toNat = 4294967295) → ∀ q g,
-      Keeps [4, 5, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7c16b9#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c16aa#64, r, f, m, fs⟩ post := by
+      Keeps [4, 5, 14, 46, 47, 48] q r → Leads G.p G.lib ⟨0x7c8bf9#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c8bea#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f i with
   | nil =>
     xgo_run 124
@@ -126,7 +126,7 @@ theorem leads_isFinalized (code : Linked G.p BtcdBlockContextAMD64.image m)
       (at1 : u 1 = BitVec.ofNat 64
         (if tx.body.lockTime.toNat < 500000000 then height else time))
       (kept : Keeps [4, 5, 14, 46, 47, 48] u r) : Leads G.p G.lib
-        ⟨0x7c168a#64, u, g, Btcd.RiscV.storeLE 8 m (r 4 + 40#64) (r 6), fs⟩
+        ⟨0x7c8bca#64, u, g, Btcd.RiscV.storeLE 8 m (r 4 + 40#64) (r 6), fs⟩
         (Returned G ⟨btcdAMD64IsFinalizedBase, r, f, m, fs⟩ [(r 4 + 40#64, 8)] 0 fun q _ =>
           ∃ flag, (q 0).setWidth 8 = (if flag then 1#8 else 0#8) ∧
             (flag = true ↔ FinalAt tx height time)) := by

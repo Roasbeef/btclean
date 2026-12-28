@@ -30,7 +30,7 @@ structure CloneTables (body : TxBody) (b u : State) : Prop where
   /-- Only pre-existing permissions are needed in this interval. -/
   trace : CheckedTrace permissions b u
   /-- The next mapped entry consumes an output-pointer descriptor. -/
-  request : CloneRequest (p := permissions) cloneSP 114 0x4c12a0 body.outputs.val.length u
+  request : CloneRequest (p := permissions) cloneSP 114 0x4d1a80 body.outputs.val.length u
   /-- The first result and exact second count are stored in the frame. -/
   mem : u.mem = storeLE 8 (storeLE 8 b.mem (cloneSP + 224) TxCopy.inputTable)
     (cloneSP + 56) (word body.outputs.val.length)

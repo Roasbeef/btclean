@@ -23,16 +23,16 @@ open BtcLean.Impl.ISA.Symbolic
 open Go Wide
 
 /-- The table of the methods of a database of the package `ffldb`. -/
-abbrev databaseTable : Word := 0xb04f20#64
+abbrev databaseTable : Word := 0xb13240#64
 
 variable {serve : Word → State → State} {S : Given} {V : IndexView} {i : Word}
 
 /-- The index at `i` has a database. -/
-theorem database (at_ : serve 0x82d380#64 = nothing)
+theorem database (at_ : serve 0x835540#64 = nothing)
     (method : Constant S updateMethod.1 updateMethod.2) (even : i.toNat % 8 = 0)
     (fits : i.toNat + 16 ≤ 2 ^ 47) (own : Within S.I (i, 16))
     (table : readLE S.start i 8 = databaseTable) :
-    Database (program serve) V S i 0x82d380#64 where
+    Database (program serve) V S i 0x835540#64 where
   shown := (low_small fits).shown ⟨even, fits.trans (by decide), fun _ _ => trivial⟩
   own := own
   shown' := by
@@ -43,8 +43,8 @@ theorem database (at_ : serve 0x82d380#64 = nothing)
     exact method.own
   method := by
     rw [table]
-    exact Pinned.read_words (l := [0x82d380#64]) method.mapped (i := 0) (by decide)
-  canonical := show (0x82d380#64).toNat < 2 ^ 47 by decide
+    exact Pinned.read_words (l := [0x835540#64]) method.mapped (i := 0) (by decide)
+  canonical := show (0x835540#64).toNat < 2 ^ 47 by decide
   update S r g m fs hs K ready _ _ _ _ _ _ :=
     leads_back at_ rfl ready (Grows.refl.le (Nat.zero_le _)) ⟨rfl, rfl, rfl, rfl, rfl⟩
       fun some => absurd rfl some

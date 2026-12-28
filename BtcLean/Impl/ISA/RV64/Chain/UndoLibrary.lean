@@ -32,7 +32,7 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16) →
     Owned G.p.readable G.p.writable 8 (x, 8) → StoreSite G S b f →
     r 10 = readLE S.start (b + 40#64) 8 → Shown G.p.readable 8 (r 11, 24) →
-    (readLE m (r 11) 8 = 0x2de7c8#64 ∨ readLE m (r 11) 8 = 0x2de6c8#64) →
+    (readLE m (r 11) 8 = 0x2e0d60#64 ∨ readLE m (r 11) 8 = 0x2e0c60#64) →
     readLE m (r 11 + 8#64) 8 = x → readLE m (r 11 + 16#64) 8 = n →
     ChainAt G S n (B.header :: a) → C.holds S m b cs c → c.stored B.header.hash = some B →
     Linked G.p C.code m →
@@ -51,7 +51,7 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16) →
     Owned G.p.readable G.p.writable 8 (y, 24) → Owned G.p.readable G.p.writable 8 (z, 16) →
     StoreSite G S b f → r 10 = readLE S.start (b + 40#64) 8 → Shown G.p.readable 8 (r 11, 32) →
-    readLE m (r 11) 8 = 0x2de738#64 → readLE m (r 11 + 8#64) 8 = y →
+    readLE m (r 11) 8 = 0x2e0cd0#64 → readLE m (r 11 + 8#64) 8 = y →
     readLE m (r 11 + 16#64) 8 = z → readLE m (r 11 + 24#64) 8 = x →
     Shown G.p.readable 8 (x, 8) → C.holds S m b cs c → c.blocks (readLE m x 8) B n →
     B ∈ c.chain → Linked G.p C.code m →
@@ -68,8 +68,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     Ready G S r m [(r 2 + 8#64, 8)] cs C.deep (C.cost (c.count + B.size)) →
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 8) →
     C.holds S m b cs c → c.blocks (r 10) B n → Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2b7490#64, r, m⟩
-      (Returned G ⟨0x2b7490#64, r, m⟩ ((r 2 + 8#64, 8) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x2b9910#64, r, m⟩
+      (Returned G ⟨0x2b9910#64, r, m⟩ ((r 2 + 8#64, 8) :: cs) (C.cost (c.count + B.size))
         fun q heap => Shown G.p.readable 1 (q 10, 32) ∧ Lasting G heap (q 10, 32) ∧
           (∀ x, Hits (q 10, 32) x → G.heap.live m x → S.I x ∨ ∃ s ∈ cs, Hits s x) ∧
           (∀ k (lt : k < B.header.hash.bytes.length),
@@ -84,8 +84,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     Within S.I (b + 184#64, 8) → r 11 = S.data (b + 184#64) → C.holds S m b cs c →
     c.ahead = none → c.blocks (r 12) B n → c.view = some (r 10, l) →
     BlockPasses C.pow C.params (C.after l') B → Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2f3460#64, r, m⟩
-      (Returned G ⟨0x2f3460#64, r, m⟩ ((r 2 + 8#64, 24) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x2f8c90#64, r, m⟩
+      (Returned G ⟨0x2f8c90#64, r, m⟩ ((r 2 + 8#64, 24) :: cs) (C.cost (c.count + B.size))
         fun q heap => q 10 = 0#64 ∧
           Coins G C S b cs (c.count + B.size) m heap { c with inputs := some B })
   /-- The method `disconnectTransactions` of a view removes the coins that its last block
@@ -98,8 +98,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     C.holds S m b cs c → c.ahead = none → c.blocks (r 13) B (l.length + 1) →
     c.spent (r 14, r 15) B → c.view = some (r 10, B :: l) → c.inputs = some B →
     BlockPasses C.pow C.params (C.after l) B → Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2f29f8#64, r, m⟩
-      (Returned G ⟨0x2f29f8#64, r, m⟩ ((r 2 + 8#64, 56) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x2f8268#64, r, m⟩
+      (Returned G ⟨0x2f8268#64, r, m⟩ ((r 2 + 8#64, 56) :: cs) (C.cost (c.count + B.size))
         fun q heap => q 10 = 0#64 ∧ Coins G C S b cs (c.count + B.size) m heap
           { c with view := some (r 10, l), inputs := none })
   /-- The method `connectTransactions` of a view spends the coins of the next block and
@@ -111,8 +111,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     r 12 = 0#64 → C.holds S m b cs c → c.ahead = none → c.blocks (r 11) B (l.length + 1) →
     c.view = some (r 10, l) → c.inputs = some B → BlockPasses C.pow C.params (C.after l) B →
     C.exist (C.after l) B → Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2f26f0#64, r, m⟩
-      (Returned G ⟨0x2f26f0#64, r, m⟩ ((r 2 + 8#64, 24) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x2f7f60#64, r, m⟩
+      (Returned G ⟨0x2f7f60#64, r, m⟩ ((r 2 + 8#64, 24) :: cs) (C.cost (c.count + B.size))
         fun q heap => q 10 = 0#64 ∧ Coins G C S b cs (c.count + B.size) m heap
           { c with view := some (r 10, B :: l), inputs := none })
   /-- `disconnectBlock` saves the block index and the coins of the view. Then it removes
@@ -135,8 +135,8 @@ structure UndoLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     c.ahead = none → c.view = some (r 13, rest) → c.blocks (r 12) B (rest.length + 1) →
     c.stored P.header.hash = some P → BlockPasses C.pow C.params (C.after rest) B →
     Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2dd0d0#64, r, m⟩
-      (Returned G ⟨0x2dd0d0#64, r, m⟩
+    Leads G.p G.lib ⟨0x2df5a0#64, r, m⟩
+      (Returned G ⟨0x2df5a0#64, r, m⟩
         ([(r 2 + 8#64, 32), (i + 24#64, 24), (i + 56#64, 8), (v, 32)] ++
           ((p, 8 * cap) :: (hs ++ cs))) (C.cost (c.count + (B.size + P.size)))
         fun q heap => q 10 = 0#64 ∧ LockAt heap (i + 24#64) 0#64 0#64 0#64 ∧

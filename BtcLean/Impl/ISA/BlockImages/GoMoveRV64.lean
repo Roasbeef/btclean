@@ -13,7 +13,7 @@ namespace BtcLean.Impl.ISA.BlockImages
 set_option maxRecDepth 65536
 
 /-- Linked address of runtime.memmove. -/
-def btcdRV64MemmoveBase : BitVec 64 := 0x81cd8
+def btcdRV64MemmoveBase : BitVec 64 := 0x81fc0
 
 /-- Bytes of runtime.memmove in increasing address order. -/
 def btcdRV64Memmove : Array (BitVec 8) := #[

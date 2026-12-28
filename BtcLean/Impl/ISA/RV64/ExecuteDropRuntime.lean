@@ -88,7 +88,7 @@ def Dropped (protect : Word → Prop) (m : Memory) (sp g : Word) (t : State) : P
   t.pc = btcdRV64EngineStepBase + 292 ∧ t.regs 2 = sp + 56 ∧ t.regs 27 = g ∧
   t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 11) 28 0x5b0457 46 ∧ Preserved protect sp 56 m t.mem
+  Spend.ErrorAt t.mem (t.regs 11) 28 0x5c2110 46 ∧ Preserved protect sp 56 m t.mem
 
 /-- The checked DropN call and response box the local error and retire
 the return instruction to Step. -/
@@ -104,7 +104,7 @@ theorem DropRequest.finish
     (itab : Span protect btcdRV64ErrorITabBase btcdRV64ErrorITab.size)
     (read : Span p.readable sp 56) (align : sp.toNat % 8 = 0)
     (link : Span protect sp 8) :
-    ∃ t, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start t ∧
+    ∃ t, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start t ∧
       Dropped protect heap sp g t := by
   obtain ⟨pc, dest, top, thread, ty, arg, frame, saved, fields⟩ := req
   rw [← arg] at fields

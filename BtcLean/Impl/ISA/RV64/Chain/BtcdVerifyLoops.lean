@@ -47,7 +47,7 @@ theorem leads_verifyLoops (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     (size : s.dirty.card + J.ws.length ≤ N) (even : J.back.toNat % 2 = 0)
     (fits : c.count + switchCount xs + switchCount ys ≤ T)
     (cheap : verifyCost G V C T N J.vs.length J.ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2ddf98#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
+    Leads G.p G.lib ⟨0x2e0470#64, q, m⟩ fun o => o.pc = J.back ∧ o.regs 2 = H.sp + 408#64 ∧
       o.regs 27 = G.thread ∧ ∃ s' c' q',
         (VerifyResult J o.regs ∧ VerifyPassed G V C S H J (verifyFrame H.sp J) n s t l W c xs ys F
           depth s' c' (e - verifyCost G V C T N J.vs.length J.ws.length) q' o.mem) ∨

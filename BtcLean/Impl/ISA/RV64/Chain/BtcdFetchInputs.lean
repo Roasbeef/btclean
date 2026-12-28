@@ -45,8 +45,8 @@ theorem leads_fetchInputs (lib : CoinRuntime G V) (blocks : BlockLibrary G)
       bs[i]? = some (S.data (S.data (r 12 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (small : ∀ tx ∈ B.txs.val, Bounded tx) (some_ : B.txs.val ≠ [])
     (few : B.txs.val.length < 2 ^ 24) (most : inCount B.txs.val.tail < 2 ^ 24) :
-    Leads G.p G.lib ⟨0x2f3460#64, r, m⟩
-      (Returned G ⟨0x2f3460#64, r, m⟩ ([(r 2 + 8#64, 24)] ++ (hs ++ cs))
+    Leads G.p G.lib ⟨0x2f8c90#64, r, m⟩
+      (Returned G ⟨0x2f8c90#64, r, m⟩ ([(r 2 + 8#64, 24)] ++ (hs ++ cs))
         (fetchInputsCost G V C M B.txs.val n n' (t.needAll B.txs.val height).2.length)
         fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧ LoadListResult G S V C m p (r 11) bs B.txs.val hs
           cs (needKeys B.txs.val n) n' U (t.needAll B.txs.val height) heap) := by

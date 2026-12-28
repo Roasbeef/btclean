@@ -83,18 +83,18 @@ inductive VerifyPart where
 
 /-- The image of each part. -/
 def VerifyPart.image : VerifyPart → CodeImage
-  | .start => ⟨0x2ddcb0#64, verifyStartBytes⟩
-  | .fork => ⟨0x2dddba#64, verifyForkBytes⟩
-  | .slices => ⟨0x2dde8e#64, verifySlicesBytes⟩
-  | .load => ⟨0x2ddf8a#64, verifyLoadBytes⟩
-  | .fetch => ⟨0x2de060#64, verifyFetchBytes⟩
-  | .spent => ⟨0x2de0c8#64, verifySpentBytes⟩
-  | .undo => ⟨0x2de166#64, verifyUndoBytes⟩
-  | .attach => ⟨0x2de3b6#64, verifyAttachBytes⟩
-  | .check => ⟨0x2de476#64, verifyCheckBytes⟩
-  | .mark => ⟨0x2de54c#64, verifyMarkBytes⟩
-  | .done => ⟨0x2de5e2#64, verifyDoneBytes⟩
-  | .above => ⟨0x2de602#64, verifyAboveBytes⟩
+  | .start => ⟨0x2e0188#64, verifyStartBytes⟩
+  | .fork => ⟨0x2e0292#64, verifyForkBytes⟩
+  | .slices => ⟨0x2e0366#64, verifySlicesBytes⟩
+  | .load => ⟨0x2e0462#64, verifyLoadBytes⟩
+  | .fetch => ⟨0x2e0538#64, verifyFetchBytes⟩
+  | .spent => ⟨0x2e05a0#64, verifySpentBytes⟩
+  | .undo => ⟨0x2e063e#64, verifyUndoBytes⟩
+  | .attach => ⟨0x2e088e#64, verifyAttachBytes⟩
+  | .check => ⟨0x2e094e#64, verifyCheckBytes⟩
+  | .mark => ⟨0x2e0a24#64, verifyMarkBytes⟩
+  | .done => ⟨0x2e0aba#64, verifyDoneBytes⟩
+  | .above => ⟨0x2e0ada#64, verifyAboveBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

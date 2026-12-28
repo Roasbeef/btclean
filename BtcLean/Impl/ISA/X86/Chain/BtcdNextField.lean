@@ -26,13 +26,13 @@ def NextField (width : Word) (kind : UInt8) : Prop :=
     Owned (reads G.p) (writes G.p) 8 (u 4 + 8#64, 8) →
     Owned (reads G.p) (writes G.p) 8 (u 0, 88) →
     NextState G S u start d cap script.length off r m →
-    r 0 = u 0 → r 1 = d → r 2 = 0xfaeb20#64 → r 3 = BitVec.ofNat 64 (32 * op.toNat) →
+    r 0 = u 0 → r 1 = d → r 2 = 0xfc3ce0#64 → r 3 = BitVec.ofNat 64 (32 * op.toNat) →
     r 6 = width → r 7 = opcodeRecord op → r 8 = BitVec.ofNat 64 cap →
     r 12 = BitVec.ofNat 64 script.length → r 13 = BitVec.ofNat 64 off →
     r 15 = BitVec.ofNat 64 off → readLE m (u 4 + 8#64) 8 = u 0 →
     Text G.base S d script → script.length < 2 ^ 31 →
     script.length ≤ cap → cap < 2 ^ 63 → script.drop off = op :: tail →
-    Leads G.p G.lib ⟨0x7a0025#64, r, f, m, fs⟩ (Returned G
+    Leads G.p G.lib ⟨0x7a3045#64, r, f, m, fs⟩ (Returned G
       ⟨btcdAMD64TokenNextBase, u, f₀, start, fs⟩
       [(u 4 + 8#64, 8), (u 0, 88)] (2 * G.fee) (NextOut G start (u 0) d cap off script))
 

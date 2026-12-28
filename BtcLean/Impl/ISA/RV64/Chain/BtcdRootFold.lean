@@ -48,8 +48,8 @@ theorem leads_rootShift {m : Memory} {r : Nat → Word} (fix : RootRoom G S c) (
     (digit : r 7 = BitVec.ofNat 64 j)
     (next : ∀ i q heap, j ≤ i → count / 2 ^ i % 2 = 1 → Level (count / 2 ^ i) roots h →
       RootState G S c d cap (count / 2 ^ i) roots more e heap → q 2 = c.sp → q 27 = G.thread →
-      q 10 = c.s → Leads G.p G.lib ⟨0x2eaf40#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2eaf28#64, r, m⟩ post := by
+      q 10 = c.s → Leads G.p G.lib ⟨0x2eeab0#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2eea98#64, r, m⟩ post := by
   have own := fix.store
   have code := st.code
   have jumps := st.jumps
@@ -91,8 +91,8 @@ theorem leads_rootAgain {m : Memory} {r : Nat → Word} {x : Hash256} {rest : Li
     (thread : r 27 = G.thread) (store : r 10 = c.s)
     (next : ∀ d' cap' q heap, RootState G S c d' cap' (count + 1) (carry count (x :: rest) x) more
       e heap → q 2 = c.sp → q 27 = G.thread → q 10 = c.s →
-      Leads G.p G.lib ⟨0x2eaf0c#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2eaf40#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2eea7c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2eeab0#64, r, m⟩ post := by
   have own := fix.store
   have frame := fix.frame
   have args := fix.args
@@ -143,8 +143,8 @@ theorem leads_rootFold {d : Word} {cap count : Nat} {roots : List Hash256} {m : 
     (st : RootState G S c d cap count roots more (2 * G.fee * t + e) m) (top : r 2 = c.sp)
     (thread : r 27 = G.thread) (store : r 10 = c.s)
     (next : ∀ d' cap' n e' q heap, RootState G S c d' cap' n [h] more e' heap → q 2 = c.sp →
-      q 27 = G.thread → q 10 = c.s → Leads G.p G.lib ⟨0x2eaf0c#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2eaf0c#64, r, m⟩ post := by
+      q 27 = G.thread → q 10 = c.s → Leads G.p G.lib ⟨0x2eea7c#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2eea7c#64, r, m⟩ post := by
   have pow : 2 ^ t < 2 ^ 63 := Nat.pow_lt_pow_right (by decide) small
   rcases roots with _ | ⟨x, _ | ⟨y, rest⟩⟩
   · exact absurd rfl level.some

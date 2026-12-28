@@ -30,7 +30,7 @@ variable {G : Program} {S : Given} {r : Nat → Word} {m : Memory} {f : Flags} {
 
 set_option maxRecDepth 65536 in
 /-- The loop over the inputs of one transaction. The function goes on at
-`0x7b55e4` when an input has witness items and otherwise at `0x7b55a5`. -/
+`0x7ba344` when an input has witness items and otherwise at `0x7ba305`. -/
 theorem leads_witnessInputs {post : State → Prop}
     (code : Linked G.p BtcdWitnessAMD64.image m) (still : Still S.I S.start m)
     {n : Nat} (small : n < 2 ^ 63) (xs : List SegwitInput) {i : Nat} (count : i + xs.length = n)
@@ -38,11 +38,11 @@ theorem leads_witnessInputs {post : State → Prop}
     (rows : Pointers G.base S (InputAt G.base S) (r 8 + BitVec.ofNat 64 i <<< 3) xs)
     (bad : ¬(∀ x ∈ xs, x.witness.val = []) → ∀ q g,
       Keeps [0, 1, 3, 4, 5, 14, 46, 47, 48] q r →
-      Leads G.p G.lib ⟨0x7b55e4#64, q, g, m, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ba344#64, q, g, m, fs⟩ post)
     (good : (∀ x ∈ xs, x.witness.val = []) → ∀ q g,
       Keeps [0, 1, 3, 4, 5, 14, 46, 47, 48] q r →
-      Leads G.p G.lib ⟨0x7b55a5#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b55c5#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ba305#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ba325#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f i with
   | nil =>
     xgo_run 1157
@@ -73,18 +73,18 @@ theorem leads_witnessInputs {post : State → Prop}
       exact bad (fun all => by simp [all.1] at pos) _ _ (by x_keeps)
 
 set_option maxRecDepth 65536 in
-/-- The loop over the transactions. The function goes on at `0x7b55e4` when a
-transaction has witness data and otherwise at `0x7b55d7`. -/
+/-- The loop over the transactions. The function goes on at `0x7ba344` when a
+transaction has witness data and otherwise at `0x7ba337`. -/
 theorem leads_witnessNone {post : State → Prop}
     (code : Linked G.p BtcdWitnessAMD64.image m) (still : Still S.I S.start m)
     {n : Nat} (small : n < 2 ^ 63) (txs : List Tx) {i : Nat} (count : i + txs.length = n)
     (len : r 3 = BitVec.ofNat 64 n) (index : r 1 = BitVec.ofNat 64 i)
     (rows : Pointers G.base S (BoxAt G.base S) (r 0 + BitVec.ofNat 64 i <<< 3) txs)
     (bad : ¬(∀ tx ∈ txs, tx.isSegWit = false) → ∀ q g, Keeps [4, 5, 14, 46, 47, 48] q r →
-      Leads G.p G.lib ⟨0x7b55e4#64, q, g, m, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ba344#64, q, g, m, fs⟩ post)
     (good : (∀ tx ∈ txs, tx.isSegWit = false) → ∀ q g, Keeps [4, 5, 14, 46, 47, 48] q r →
-      Leads G.p G.lib ⟨0x7b55d7#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b55a8#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ba337#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ba308#64, r, f, m, fs⟩ post := by
   induction txs generalizing r f i with
   | nil =>
     xgo_run 1207

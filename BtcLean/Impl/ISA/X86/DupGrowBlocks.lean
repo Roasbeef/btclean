@@ -71,7 +71,7 @@ theorem asks
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, ⟨rfl, rfl, rfl⟩,
-    show here + 2241760#64 = GoElement.bytes.base by decide⟩
+    show here + 2280160#64 = GoElement.bytes.base by decide⟩
 
 /-- After the call DupN stores the new table in the header and loads its registers again. -/
 theorem renews
@@ -97,7 +97,7 @@ theorem renews
   go_step text run [known% h 136 8 stk, r1]
   refine ⟨h.get user 136 8 (by decide), ?_⟩
   refine b.store user code header mine 16 8 rfl (by decide) fun m1 eq1 b e1 text => ?_
-  have flag : here + BitVec.ofNat 64 8624848 = btcdAMD64Barrier := by decide
+  have flag : here + BitVec.ofNat 64 8699056 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, Quiet.now quiet b.kept.frame, ite_eq_left (by decide)]
   refine ⟨Canonical.read user (by
@@ -137,7 +137,7 @@ theorem appends
   refine from_pc run.pc ?_
   obtain ⟨r0, r1, r3⟩ := regs
   obtain ⟨r11, r12, r9, r10, r2⟩ := row
-  go_row user code quiet text run b free here 8624848 x r9 r10 r2 [r0, r11, r12]
+  go_row user code quiet text run b free here 8699056 x r9 r10 r2 [r0, r11, r12]
   go_step text 111 run []
   exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, run.stack, run.thread, run.low, run.high⟩,
     ⟨r0, r1, by simpa [put] using less_low r3⟩, b⟩

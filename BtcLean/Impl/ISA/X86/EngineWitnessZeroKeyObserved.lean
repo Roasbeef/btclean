@@ -46,7 +46,7 @@ structure ZeroKeyObserved (m : Memory) (flags : Script.Flags) (hash : List UInt8
   /-- The original comparison and encoding results determine the error fields. -/
   fields : if Hash160.hash160 [] = hash then
       match zeroKeyFault flags signature with
-      | none => ErrorAt out.mem (out.regs 3) 10 0xad607b 44
+      | none => ErrorAt out.mem (out.regs 3) 10 0xae3d2e 44
       | some fault =>
         ErrorAt out.mem (out.regs 3) (word fault.code) fault.message.2.1 fault.message.2.2
     else ErrorAt out.mem (out.regs 3) 21 (window 6) 21

@@ -125,7 +125,7 @@ theorem PushAfter.condition
     (runtime : Runtime p respond protect (invoke s ra))
     (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
     (size : bytes.length ≤ 10000) (bound : tokens.length ≤ 1000) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
       (invoke s ra) u ∧
       PushCondition p live m old vm main ra (r 27) (r 10) (r 12).toNat tokens u := by
   have engine := (returnedFrame h).engine

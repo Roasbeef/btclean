@@ -42,7 +42,7 @@ theorem HoldRun.small (run : HoldRun G V C S H f n s t l W c depth e q m) (lib :
     (next : ∀ hs q' heap, C.empty heap (q' 10) hs ∧ Guests G S H s hs heap →
       HoldRun G V C S (H.hosting hs heap) f n s t l W c depth (e - G.fee) q' heap →
       Spares f [] m heap → Frozen G.p m heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x7a688#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x7a970#64, q, m⟩ post := by
   have none {v : List (Word × Nat)} : Covered [] v := fun _ mem => (nomatch mem)
   refine leads_renew (rs := []) (hs := []) run.now .nil run.pool (fun _ mem => (nomatch mem))
     (coins.small S q m (run.now.ready .refl link run.top run.thread none none none deep cheap

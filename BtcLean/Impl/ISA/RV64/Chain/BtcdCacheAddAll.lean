@@ -103,8 +103,8 @@ theorem leads_cacheCoinbase {tx : Tx} {x v b : Word} (lib : BlockLibrary G)
     (args : Owned G.p.readable G.p.writable 8 (x + 8#64, 24)) (box : BoxAt G S b tx)
     (top : r 2 = x + 18446744073709551480#64) (thread : r 27 = G.thread) (at11 : r 11 = b)
     (saved : readLE m (x + 8#64) 8 = v) (saved' : readLE m (x + 16#64) 8 = b) :
-    Leads G.p G.lib ⟨0x2f0480#64, r, m⟩ (Meet G S A (x + 18446744073709551480#64) depth
-      (cacheAllHolds x v) (cacheAllHolds x v) new hs k m m 0x2f04dc#64 fun q =>
+    Leads G.p G.lib ⟨0x2f54f0#64, r, m⟩ (Meet G S A (x + 18446744073709551480#64) depth
+      (cacheAllHolds x v) (cacheAllHolds x v) new hs k m m 0x2f554c#64 fun q =>
         q 2 = x + 18446744073709551480#64 ∧ q 27 = G.thread ∧
           q 5 = (if tx.Coinbase then 1#64 else 0#64) ∧ q 11 = b) := by
   delta cacheAllHolds at *
@@ -248,7 +248,7 @@ theorem leads_cacheAddEach {body : TxBody} {d : Word} {base : Bool} {N : Nat} {S
       CoinsAt G S W heap (u 10 + 24#64) ms es f t n → n + j ≤ N →
       CacheAddSlots u body base height q heap → q 7 = BitVec.ofNat 64 i →
       q 5 = BitVec.ofNat 64 body.outputs.val.length → q 6 = d + BitVec.ofNat 64 (8 * i) →
-      Leads G.p G.lib ⟨0x2f0582#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2f55f2#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheAddAllBase, u, heap⟩
           (cacheAllHolds (u 2) (u 10) ++ (ms ++ es) ++ ks)
           (cacheAllCost G W (body.outputs.val.drop i) N) fun q last =>

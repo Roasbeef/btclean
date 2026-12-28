@@ -56,7 +56,7 @@ private theorem leads_sign
     (one : Apart (a, 32) (d, 8 * cap))
     (value : Big heap a d len cap z) (small : cap ≤ 64) (sign : 0 ≤ z)
     (at_ : q 0 = a) (kept : readLE heap (r 4 + 8#64) 4 = w) :
-    Leads G.p G.lib ⟨0x7a0953#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a3973#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CompactToBigBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (3 * G.fee)
         fun q heap =>
         NewBig G m heap (q 0) (if w &&& 8388608#64 = 0#64 then z else -z)) := by
@@ -178,28 +178,28 @@ private theorem leads_shift (rt : Runtime G) (big : BigLibrary G)
     (expo : readLE heap (r 4 + 18446744073709551556#64) 4 = BitVec.ofNat 64 (e + 3))
     (low : e < 256)
     (at_ : q 6 = d) (at' : q 3 = BitVec.ofNat 64 len) (kept : readLE heap (r 4 + 8#64) 4 = c) :
-    Leads G.p G.lib ⟨0x7a08ae#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a38ce#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CompactToBigBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (3 * G.fee)
         fun q heap =>
         NewBig G m heap (q 0)
           (if c &&& 8388608#64 = 0#64 then ((v * 256 ^ e : Nat) : Int)
             else -(v * 256 ^ e : Nat))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa32580#64, 48) := type.own
-  have size : readLE S.start 0xa32580#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0xa3f640#64, 48) := type.own
+  have size : readLE S.start 0xa3f640#64 8 = 32#64 := type.read 0 8 32 (by decide)
   have plus := plus small
   xgo_resume 120
   xgo_run
   xgo_call rt.newObject _ _ _ _ _ 32 8 with u heap ⟨fresh, obj, zeros⟩
   xgo_run
-  xgo_meet 0x7a08fa [0, 7 ↦ d, 8] with q heap
+  xgo_meet 0x7a391a [0, 7 ↦ d, 8] with q heap
   xgo_run
   have shift := shift_amount low
   refine leads_have (fun heap => Limbs heap d len len v) (limbs.same (by region)) fun limbs => ?_
   xgo_call big.lsh _ _ _ _ _ len len v with q heap ⟨len', cap', less, size, room, more, slice,
     limbs⟩
   xgo_run
-  xgo_meet 0x7a094c [0, 2] with w heap
+  xgo_meet 0x7a396c [0, 2] with w heap
   xgo_run 403
   rw [shift] at less
   rw [shift, show 2 ^ (8 * e) = 256 ^ e from pow_mul 2 8 e] at limbs
@@ -233,20 +233,20 @@ private theorem leads_small (rt : Runtime G)
     (limbs : Limbs heap d len len v) (few : len ≤ 1)
     (mant : readLE heap (r 4 + 18446744073709551552#64) 4 = BitVec.ofNat 64 v) (small : v < 2 ^ 23)
     (at_ : q 3 = d) (at' : q 1 = BitVec.ofNat 64 len) (kept : readLE heap (r 4 + 8#64) 4 = c) :
-    Leads G.p G.lib ⟨0x7a0826#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a3846#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CompactToBigBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (3 * G.fee)
         fun q heap =>
         NewBig G m heap (q 0) (if c &&& 8388608#64 = 0#64 then (v : Int) else -(v : Int))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa32580#64, 48) := type.own
-  have size : readLE S.start 0xa32580#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0xa3f640#64, 48) := type.own
+  have size : readLE S.start 0xa3f640#64 8 = 32#64 := type.read 0 8 32 (by decide)
   have plus := plus small
   rw [← narrow (lt_trans small (by decide))] at plus
   xgo_resume 120
   xgo_run
   xgo_call rt.newObject _ _ _ _ _ 32 8 with u heap ⟨fresh, obj, zeros⟩
   xgo_run
-  xgo_meet 0x7a0870 [0, 1 ↦ d] with q heap
+  xgo_meet 0x7a3890 [0, 1 ↦ d] with q heap
   xgo_run 403
   refine leads_sign (S := S) (k := 0) (a := u 0) (d := d) (len := len) (cap := len) (z := v)
     code ready ?_ ?_ spill obj words (by region) ?_ (by omega) (Int.natCast_nonneg _) ?_ ?_
@@ -273,8 +273,8 @@ theorem leads_compactToBig (rt : Runtime G) (big : BigLibrary G)
       (Returned G ⟨btcdAMD64CompactToBigBase, r, f, m, fs⟩ [(r 4 + 8#64, 8)] (3 * G.fee)
         fun q heap => NewBig G m heap (q 0) (compactBig (bitsOf (r 0)))) := by
   have flag := rt.flag
-  have own : Within S.I (0x9d2400#64, 48) := word.own
-  have size : readLE S.start 0x9d2400#64 8 = 8#64 := word.read 0 8 8 (by decide)
+  have own : Within S.I (0x9dec00#64, 48) := word.own
+  have size : readLE S.start 0x9dec00#64 8 = 8#64 := word.read 0 8 8 (by decide)
   xgo_start 120
   xgo_run
   have bound : compactSize (bitsOf (r 0)) < 256 :=

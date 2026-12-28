@@ -39,9 +39,9 @@ structure ProcessGiven (G : Program) (V : IndexView) (C : CoinView) (S : Given)
   /-- The type of the closure that saves a block. -/
   save : Constant S btcdRV64StoreClosureTypeBase btcdRV64StoreClosureType
   /-- The method `Tracef` of the logger. -/
-  trace : ∃ t o f, LogMethod G S 0xa77560#64 112#64 t o f
+  trace : ∃ t o f, LogMethod G S 0xa87720#64 112#64 t o f
   /-- Its method `Debugf`. -/
-  debug : ∃ t o f, Logger G S 0xa77560#64 t o f
+  debug : ∃ t o f, Logger G S 0xa87720#64 t o f
   /-- The pointers to the two maps of the orphan pool can be read. -/
   maps : Shown G.p.readable 8 (b + 216#64, 16)
   /-- No function changes them. -/

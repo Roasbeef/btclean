@@ -38,7 +38,7 @@ theorem leads_repeatLoad (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl 
     (len : readLE heap (u 2 + 18446744073709551496#64) 8 = BitVec.ofNat 64 os.length)
     (data : readLE heap (u 2 + 18446744073709551544#64) 8 = d)
     (head : RepeatHead G (u 2) a d txs.length os.length room txs.length q) :
-    Leads G.p G.lib ⟨0x2f5e88#64, q, heap⟩
+    Leads G.p G.lib ⟨0x305c78#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectNoRepeatsBase, u, m⟩ ws cost fun q last =>
         Verdict (∀ o ∈ os, t.shown U o = none) (q 10) ∧
           LoadListResult G S V C m p c bs txs hs₀ cs n n' U (t, t.missing os) last) := by

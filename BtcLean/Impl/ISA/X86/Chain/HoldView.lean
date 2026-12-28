@@ -35,7 +35,7 @@ theorem HoldCall.small (run : HoldCall G V C S H f n s t l W c depth e q m)
       HoldRun G V C S (H.hosting hs heap) f n s t l W c depth (e - G.fee) q' heap →
       Spares f [] m heap → Frozen (user G.p) m heap →
       Leads G.p G.lib ⟨readLE m H.sp 8, q', g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x486580#64, q, g, m, fs⟩ post := by
+    Leads G.p G.lib ⟨0x486940#64, q, g, m, fs⟩ post := by
   have none {v : List (Word × Nat)} : Covered [] v := fun _ mem => (nomatch mem)
   refine leads_renew (rs := []) (hs := []) run.now .nil run.pool (fun _ mem => (nomatch mem))
     (coins.small S q g m fs (leads_ready run.now .refl run.link run.high (fun _ mem => nomatch mem)

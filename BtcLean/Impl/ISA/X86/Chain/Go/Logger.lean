@@ -22,7 +22,7 @@ every value that `Sprintf` can print. A `time.Duration` has a method that
 gives its text. -/
 def Loggable (G : Program) (m : Memory) (l : List (Word × Nat)) (p t : Word) : Prop :=
   Printable G m l p t ∨
-    t = 0xa6e300#64 ∧ Shown (reads G.p) 8 (p, 8) ∧ Covered [(p, 8)] l
+    t = 0xa7b820#64 ∧ Shown (reads G.p) 8 (p, 8) ∧ Covered [(p, 8)] l
 
 /-- The variable at `v` has a logger. Its methods are at `t`, and its object is
 at `o`. The method at the offset `k` starts at `f`. -/
@@ -48,7 +48,7 @@ structure LogMethod (G : Program) (S : Given) (v k t o f : Word) : Prop where
   call : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word) (l : List (Word × Nat))
     (n : Nat),
     Ready G S r m [(r 4 + 8#64, 48)] ((r 7, 16 * n) :: l) G.deep G.fee → r 0 = o →
-    0x977000 ≤ (r 3).toNat ∧ (r 3).toNat + (r 1).toNat ≤ 0xb29c39 ∧ (r 1).toNat ≤ 4096 →
+    0x977000 ≤ (r 3).toNat ∧ (r 3).toNat + (r 1).toNat ≤ 0xb385b9 ∧ (r 1).toNat ≤ 4096 →
     r 6 = BitVec.ofNat 64 n → r 8 = BitVec.ofNat 64 n → n ≤ 8 →
     Shown (reads G.p) 8 (r 7, 16 * n) →
     (∀ i < n, Loggable G m l (readLE m (r 7 + BitVec.ofNat 64 (16 * i + 8)) 8)

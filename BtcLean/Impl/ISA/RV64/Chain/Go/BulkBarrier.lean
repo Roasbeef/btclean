@@ -24,7 +24,7 @@ structure BulkBarrier (G : Program) : Prop where
     Within S.I (r 13, 48) → readLE S.start (r 13) 8 = BitVec.ofNat 64 n →
     r 12 = BitVec.ofNat 64 k → k ≤ n → k % 8 = 0 → n ≤ 4096 →
     Shown G.p.readable 8 (r 10, n) → Shown G.p.readable 8 (r 11, n) →
-    Leads G.p G.lib ⟨0x2a870#64, r, m⟩
-      (Returned G ⟨0x2a870#64, r, m⟩ [(r 2 + 8#64, 32)] 0 fun _ _ => True)
+    Leads G.p G.lib ⟨0x2ab58#64, r, m⟩
+      (Returned G ⟨0x2ab58#64, r, m⟩ [(r 2 + 8#64, 32)] 0 fun _ _ => True)
 
 end BtcLean.Impl.ISA.RV64.Go

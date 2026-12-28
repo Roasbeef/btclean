@@ -35,7 +35,7 @@ theorem HoldCall.accepted (run : HoldCall G V C S H f n s t l W c depth e q m)
     (next : HoldTurns G V C S H f n [(q 4 + 8#64, 40)] s t l W (c.count + B.size) depth
       (e - C.cost T) m fs (fun q _ => q 0 = 0#64)
       (fun _ _ => { c with view := some (p, B :: vs), inputs := Option.none }) post) :
-    Leads G.p G.lib ⟨0x7c5080#64, q, o, m, fs⟩ post := by
+    Leads G.p G.lib ⟨0x7cc8a0#64, q, o, m, fs⟩ post := by
   subst place
   exact run.grown lib coins ((coins.check S q o m fs s.coins c B vs (run.ready (qs := []) sub
     (fun _ mem => nomatch mem) (by rw [run.regs.top]; region) deep ((coins.mono fits).trans cheap)
@@ -56,7 +56,7 @@ theorem HoldCall.refused (run : HoldCall G V C S H f n s t l W c depth e q m)
     (next : HoldTurns G V C S H f n [(q 4 + 8#64, 40)] s t l W (c.count + B.size) depth
       (e - C.cost T) m fs (fun q _ => q 0 = ruleErrorTable)
       (fun _ _ => { c with view := Option.none, inputs := Option.none }) post) :
-    Leads G.p G.lib ⟨0x7c5080#64, q, o, m, fs⟩ post := by
+    Leads G.p G.lib ⟨0x7cc8a0#64, q, o, m, fs⟩ post := by
   subst place
   exact run.grown lib coins ((coins.check S q o m fs s.coins c B vs (run.ready (qs := []) sub
     (fun _ mem => nomatch mem) (by rw [run.regs.top]; region) deep ((coins.mono fits).trans cheap)

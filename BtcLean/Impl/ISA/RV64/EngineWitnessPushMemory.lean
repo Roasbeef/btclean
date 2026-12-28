@@ -59,7 +59,7 @@ theorem tables : LiveTables memory btcdRV64Slot btcdRV64OpcodesBase btcdRV64Succ
 containing the size of a three-word Go error. -/
 theorem errorSize :
     readLE memory (btcdRV64ErrorITabBase + 8) 8 = errorType btcdRV64ErrorITab ∧
-    errorType btcdRV64ErrorITab = 0x51b880 ∧
+    errorType btcdRV64ErrorITab = 0x52c920 ∧
     readLE memory (errorType btcdRV64ErrorITab) 8 = 24 := by
   have h : Text.Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab memory :=
     Segment.mapped (i := 43) ordered rfl
@@ -67,7 +67,7 @@ theorem errorSize :
   exact ⟨value, by decide +kernel, Segment.readField (i := 40) ordered rfl⟩
 
 /-- The entire replay message occupies the 46 bytes named by DropN. -/
-theorem dropMessage : dropText.size = 46 ∧ Text.Mapped 0x5b0457 dropText memory :=
+theorem dropMessage : dropText.size = 46 ∧ Text.Mapped 0x5c2110 dropText memory :=
   ⟨by decide +kernel, Segment.mapped (i := 42) ordered rfl⟩
 
 /-- The runtime guard lies below all constructor and execution frames. -/

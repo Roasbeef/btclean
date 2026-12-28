@@ -129,7 +129,7 @@ theorem reserve (h : Kept p H layout sp g depth I start first [(120, 8, link)] 0
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2341760 = btcdAMD64ByteTypeBase), rfl, r3.trans len⟩
+    (by decide : here + 2380704 = btcdAMD64ByteTypeBase), rfl, r3.trans len⟩
 
 /-- The loop starts with an empty output. -/
 theorem started (h : Kept p H layout sp g depth I start first (args link src size cap pat n) cost

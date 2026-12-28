@@ -33,7 +33,7 @@ private theorem zeroAdd (x : Word) : 0 + x = x := BitVec.zero_add x
 /-- The three local error words and the call to convT overwrite
 the old PopBool link and three condition scratch slots. -/
 def falseStores (m : Memory) (sp : Word) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (sp + 344) 10) (sp + 352) 0xad607b)
+  storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (sp + 344) 10) (sp + 352) 0xae3d2e)
     (sp + 360) 44) (sp + 320) (btcdAMD64CheckErrorConditionBase + 381)
 
 /-- The four stores remain inside the execution frame. -/
@@ -49,7 +49,7 @@ theorem falseStores_framed (m : Memory) (sp : Word) :
 continuation after the conversion call. -/
 theorem falseStores_fields (m : Memory) (sp : Word) :
     readLE (falseStores m sp) (sp + 320) 8 = btcdAMD64CheckErrorConditionBase + 381 ∧
-    Spend.ErrorAt (falseStores m sp) (sp + 344) 10 0xad607b 44 := by
+    Spend.ErrorAt (falseStores m sp) (sp + 344) 10 0xae3d2e 44 := by
   simp (disch := decide) only [Spend.ErrorAt, falseStores, BitVec.add_assoc,
     BitVec.reduceAdd, BitVec.ofNat_eq_ofNat, DisjointRead.read_field, Scan.read_eight]
   trivial

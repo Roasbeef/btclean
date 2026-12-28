@@ -40,7 +40,7 @@ theorem table_opens : setting.table.opens 24 = true := by decide +kernel
 theorem news_length : news.length = 8 := by decide +kernel
 
 /-- The addresses of the recorded states. -/
-theorem state_pcs : last.pc = 0x3f6b3a ∧ again.pc = loopStart.pc := by decide +kernel
+theorem state_pcs : last.pc = 0x4002e2 ∧ again.pc = loopStart.pc := by decide +kernel
 
 /-- The address of the next block. -/
 theorem last_chunk : (last.reg 29).fits (.addr 3 64) = true := by decide +kernel
@@ -57,11 +57,11 @@ theorem last_state : Cells.fitsRow (nth [] 1 last.cells)
     (pairs (fun i => nth (.const 0) i news) 0 4) = true := by decide +kernel
 
 /-- The branch after a block compares the addresses. -/
-theorem fetch_loop : blockCode.fetch 0x3f6b3a = some (.beq 28 29 8, 4) := by rfl
+theorem fetch_loop : blockCode.fetch 0x4002e2 = some (.beq 28 29 8, 4) := by rfl
 
 /-- The branch continues with the jump back or with the return. -/
-theorem targets : setting.target 0x3f6b3a true = 0x3f6b42 ∧
-    setting.target 0x3f6b3a false = back.pc := by decide +kernel
+theorem targets : setting.target 0x4002e2 true = 0x4002ea ∧
+    setting.target 0x4002e2 false = back.pc := by decide +kernel
 
 /-- The jump back starts with the registers and the memory after the block. -/
 theorem last_back : last.fitsData back = true := by decide +kernel

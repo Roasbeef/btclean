@@ -28,7 +28,7 @@ def Closes (p : Permissions) (live : Word → Prop) (respond : State → Option 
         (readLE t.mem (StackPush.slot main d + 8) 8).toNat ∧
       Span during (StackPush.slot main d) 24) ∧
     Runtime p respond during t ∧
-    ∀ prior u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 t u →
+    ∀ prior u, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 t u →
       SavedCalls prior (base old) vm ra → Preserved live old 296 m prior →
       PoppedStack prior (base old) vm g d false u →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive u
@@ -45,7 +45,7 @@ def KeyCalls (p : Permissions) (live : Word → Prop) (respond : State → Optio
   let c := engineCall r vm pair script cap pos sig key
   ∃ protect, DropLive live protect old vm main ∧ Span protect pair 48 ∧
     Span protect main (24 * (d + 1)) ∧ Runtime p respond protect start ∧
-    ∀ u step w, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u →
+    ∀ u step w, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start u →
       CheckedTrace p u w →
       AtCheckSig p live m old vm main ra (r 27) (r 10) 1 pk key.byteSize (r 12).toNat (d + 2)
         1 0 step w →

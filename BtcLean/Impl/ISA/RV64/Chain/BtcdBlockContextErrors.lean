@@ -37,18 +37,18 @@ set_option maxRecDepth 65536 in
 /-- The block is too heavy. -/
 theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRoom G c)
     (st : BlockContextState G S D old c more (3 * G.fee + e) q heap) :
-    ContextError G D old c 0x2f5c4c#64 q heap := by
+    ContextError G D old c 0x2fb5c4#64 q heap := by
   obtain ⟨now, stock, ⟨jumps, -, -, -, -, -, code, -, -, -⟩, top, thread, back, chain, self, node,
     msg⟩ := st
   have rt := libs.witness.rt
   have frame := room.frame
   have still := now.world.still
   have skirts := now.skirts
-  have type : Within S.I (0x51b560#64, 48) := libs.witness.gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 :=
+  have type : Within S.I (0x52c600#64, 48) := libs.witness.gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 :=
     libs.witness.gl.ruleError.read 0 8 24 (by decide)
-  have limit : Within S.I (0x5d0d18#64, 8) := libs.weight.own
-  have limit' : Shown G.p.readable 8 (0x5d0d18#64, 8) := libs.weightShown
+  have limit : Within S.I (0x5e2f98#64, 8) := libs.weight.own
+  have limit' : Shown G.p.readable 8 (0x5e2f98#64, 8) := libs.weightShown
   unfold ContextError
   go_hold limit
   replace stock := stock.input limit
@@ -56,7 +56,7 @@ theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRo
   go_stock rt.convT64 with u heap ⟨some, held, unseen, box, value⟩
   replace stock := gain _ unseen
   go_run
-  go_stock rt.sprintf _ _ _ [(u 10, 8), (0x5d0d18#64, 8)] 2 with v heap ⟨short, text, own⟩
+  go_stock rt.sprintf _ _ _ [(u 10, 8), (0x5e2f98#64, 8)] 2 with v heap ⟨short, text, own⟩
   · go_prints
   · go_prints
   replace stock := gain _ text.unseen
@@ -73,15 +73,15 @@ theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoo
     (st : BlockContextState G S D old c more (idCost G tx + 2 * G.fee + e) q heap) {i : Nat}
     (at_b : c.bs[i]? = some b) (one : c.txs[i]? = some tx) (box : BoxAt G S b tx)
     (small : tx.strippedSize < 2 ^ 31) (slot : readLE heap (c.sp + 112#64) 8 = b) :
-    ContextError G D old c 0x2f5b7a#64 q heap := by
+    ContextError G D old c 0x2fb4f2#64 q heap := by
   obtain ⟨now, stock, ⟨jumps, -, -, -, -, -, code, -, merkle, sizes⟩, top, thread, back, chain,
     self, node, msg⟩ := st
   have rt := libs.witness.rt
   have frame := room.frame
   have still := now.world.still
   have skirts := now.skirts
-  have type : Within S.I (0x51b560#64, 48) := libs.witness.gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 :=
+  have type : Within S.I (0x52c600#64, 48) := libs.witness.gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 :=
     libs.witness.gl.ruleError.read 0 8 24 (by decide)
   have mem : (b + 8#64, 24) ∈ boxCells c.bs :=
     List.mem_map.mpr ⟨_, List.mem_of_getElem? at_b, rfl⟩
@@ -93,7 +93,7 @@ theorem contextError_final (libs : BlockContextLibs G S) (room : BlockContextRoo
   unfold ContextError
   go_run
   refine (fun call => call _ (by tx_fact) (by tx_fact) (by tx_fact) (by tx_fact))
-    (?_ : ∀ u : Nat → Word, u 1 = 0x2f5b80#64 → u 2 = c.sp → u 27 = G.thread → u 10 = b →
+    (?_ : ∀ u : Nat → Word, u 1 = 0x305970#64 → u 2 = c.sp → u 27 = G.thread → u 10 = b →
       Leads G.p G.lib ⟨btcdRV64TxHashBase, u, _⟩ _)
   intro u ret top thread at10
   have cost : idCost G tx = 4 * G.fee + 2 * tx.strippedSize := rfl

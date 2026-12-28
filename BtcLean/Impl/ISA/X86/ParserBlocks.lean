@@ -228,7 +228,7 @@ theorem no_key (h : Kept p H layout sp g depth I start first (saved q sig key ki
   dsimp only at text ex
   refine from_pc run.pc ?_
   have link' : readLE s.mem (sp + 80#64) 8 = link := h.holds (80, 8, link) (by field_mem)
-  obtain ⟨r1, r2, v1, v2⟩ := parse_error (a := here + 8383696#64) (b := here + 8383704#64) h user
+  obtain ⟨r1, r2, v1, v2⟩ := parse_error (a := here + 8457392#64) (b := here + 8457400#64) h user
     error (by decide) (by decide)
   go_step text run [bad]
   rw [ite_eq_left (by decide)]
@@ -252,7 +252,7 @@ theorem answer {ok : Bool}
   dsimp only at text ex
   refine from_pc run.pc ?_
   have link' : readLE s.mem (sp + 80#64) 8 = link := h.holds (80, 8, link) (by field_mem)
-  obtain ⟨r1, r2, v1, v2⟩ := parse_error (a := here + 8383696#64) (b := here + 8383704#64) h user
+  obtain ⟨r1, r2, v1, v2⟩ := parse_error (a := here + 8457392#64) (b := here + 8457400#64) h user
     error (by decide) (by decide)
   cases ok
   · go_step text run [bit]

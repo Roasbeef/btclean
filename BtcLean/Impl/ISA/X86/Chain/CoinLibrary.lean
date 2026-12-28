@@ -58,8 +58,8 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
   /-- `makemap_small` returns an empty map for the entries of a view. -/
   small : ∀ (S : Given) (r : Nat → Word) (g : Flags) (m : Memory) (fs : Word), Ready G S r m []
     [] G.deep G.fee →
-    Leads G.p G.lib ⟨0x486580#64, r, g, m, fs⟩
-      (Returned G ⟨0x486580#64, r, g, m, fs⟩ [] G.fee fun q heap =>
+    Leads G.p G.lib ⟨0x486940#64, r, g, m, fs⟩
+      (Returned G ⟨0x486940#64, r, g, m, fs⟩ [] G.fee fun q heap =>
         ∃ hs, (∀ s ∈ hs, Fresh G.base m heap [] s) ∧ C.empty heap (q 0) hs)
   /-- `checkConnectBlock` checks the block behind the blocks of the view. If the block
   is right, then the view shows the coins behind it. -/
@@ -71,8 +71,8 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     c.ahead = none → c.blocks (r 1) B (l.length + 1) → c.view = some (r 7, l) → r 6 = 0#64 →
     BlockPasses C.pow C.params (C.after l) B → B.header.hash ≠ C.params.genesis.header.hash →
     Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x7c5080#64, r, g, m, fs⟩
-      (Returned G ⟨0x7c5080#64, r, g, m, fs⟩ ((r 4 + 8#64, 40) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x7cc8a0#64, r, g, m, fs⟩
+      (Returned G ⟨0x7cc8a0#64, r, g, m, fs⟩ ((r 4 + 8#64, 40) :: cs) (C.cost (c.count + B.size))
         fun q heap => Verdict (C.accepts (C.after l) B) (q 0) ∧
           (C.accepts (C.after l) B → Coins G.base C S b cs (c.count + B.size) m heap
             { c with view := some (r 7, B :: l), inputs := none }) ∧
@@ -86,8 +86,8 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     (∀ s ∈ cs, Able G.base S s) → Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 8) →
     C.holds S m b cs c → c.blocks (r 0) B n → B.txs.val ≠ [] →
     Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x7a5c80#64, r, g, m, fs⟩
-      (Returned G ⟨0x7a5c80#64, r, g, m, fs⟩ ((r 4 + 8#64, 8) :: cs) (C.cost (c.count + B.size))
+    Leads G.p G.lib ⟨0x7a8d20#64, r, g, m, fs⟩
+      (Returned G ⟨0x7a8d20#64, r, g, m, fs⟩ ((r 4 + 8#64, 8) :: cs) (C.cost (c.count + B.size))
         fun q heap => q 0 = BitVec.ofNat 64 (spendCount B) ∧
           Coins G.base C S b cs (c.count + B.size) m heap c)
   /-- `(*utxoCache).connectTransactions` changes the coins of the cache. It adds the coins
@@ -106,8 +106,8 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     (readLE m (r 1) 8, 40 * cap) ∈ cs →
     Owned (reads G.p) (writes G.p) 8 (readLE m (r 1) 8, 40 * cap) → cap = spendCount B →
     Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x7bdf60#64, r, g, m, fs⟩
-      (Returned G ⟨0x7bdf60#64, r, g, m, fs⟩ ([(r 4 + 8#64, 24), (r 1, 24)] ++ cs)
+    Leads G.p G.lib ⟨0x7c4ae0#64, r, g, m, fs⟩
+      (Returned G ⟨0x7c4ae0#64, r, g, m, fs⟩ ([(r 4 + 8#64, 24), (r 1, 24)] ++ cs)
         (C.cost (c.count + B.size)) fun q heap =>
           (C.exist (C.after c.chain) B → q 0 = 0#64 ∧
             Coins G.base C S b cs (c.count + B.size) m heap { c with
@@ -136,8 +136,8 @@ structure CoinLibrary (G : Program) (V : IndexView) (C : CoinView) (b : Word) : 
     c.blocks (r 1) B (c.chain.length + 1) → c.spent (r 7, r 6) B →
     BlockPasses C.pow C.params (C.after c.chain) B → C.exist (C.after c.chain) B →
     Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x7a4b20#64, r, g, m, fs⟩
-      (Returned G ⟨0x7a4b20#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7a7b40#64, r, g, m, fs⟩
+      (Returned G ⟨0x7a7b40#64, r, g, m, fs⟩
         ([(r 4 + 8#64, 48), (i + 24#64, 24), (i + 56#64, 8), (v, 32)] ++
           ((p, 8 * cap) :: (hs ++ cs))) (C.cost (c.count + B.size))
         fun q heap => q 0 = 0#64 ∧ LockAt heap (i + 24#64) 0#64 0#64 0#64 ∧

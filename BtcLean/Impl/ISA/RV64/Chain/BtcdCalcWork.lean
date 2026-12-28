@@ -39,8 +39,8 @@ theorem leads_calcWork (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
       (Returned G ⟨btcdRV64CalcWorkBase, r, m⟩ [(r 2 + 8#64, 8)] (8 * G.fee) fun q heap =>
         NewBig G m heap (q 10) (blockProof (bitsOf (r 10)))) := by
   have flag := rt.flag
-  have own : Within S.I (0x50aea0#64, 48) := types.bigInt.own
-  have size : readLE S.start 0x50aea0#64 8 = 32#64 := types.bigInt.read 0 8 32 (by decide)
+  have own : Within S.I (0x51bf40#64, 48) := types.bigInt.own
+  have size : readLE S.start 0x51bf40#64 8 = 32#64 := types.bigInt.read 0 8 32 (by decide)
   obtain ⟨a1, d1, l1, c1, one⟩ := globals.one
   obtain ⟨a2, d2, l2, c2, most⟩ := globals.most
   go_start 72

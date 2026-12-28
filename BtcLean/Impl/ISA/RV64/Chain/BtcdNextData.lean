@@ -50,7 +50,7 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
     (field : Script.Token.lengthFieldSize op = k)
     (read : Script.Token.read op tail =
       if n ≤ body.length then some (⟨op, body.take n⟩, body.drop n) else none) :
-    Leads G.p G.lib ⟨0x2d8ca0#64, r, m⟩ Done := by
+    Leads G.p G.lib ⟨0x2e54f0#64, r, m⟩ Done := by
   subst negative
   have barrier := rt.flag
   have fail := @leads_nextFail2
@@ -80,13 +80,13 @@ theorem leads_nextData (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRe
       go_run
       rw [toInt_small (by omega), ite_eq_left (by omega)]
       go_run
-      go_meet 0x2d8d6c [5 ↦ opcodeRecord op, 9 ↦ p, 10 ↦ u 10,
+      go_meet 0x2db204 [5 ↦ opcodeRecord op, 9 ↦ p, 10 ↦ u 10,
         18 ↦ BitVec.ofNat 64 (cap - off - 1 - k), 21 ↦ BitVec.ofNat 64 n] with w heap
       go_run
       rw [narrow_ofNat, signed_small large, toNat_small (by omega), toNat_small (by omega),
         ite_eq_right (by omega)]
       go_run
-      go_meet 0x2d8d9c [9 ↦ p, 10 ↦ u 10] with v heap
+      go_meet 0x2db234 [9 ↦ p, 10 ↦ u 10] with v heap
       go_run
       go_return
       have moved : BitVec.ofNat 64 off +

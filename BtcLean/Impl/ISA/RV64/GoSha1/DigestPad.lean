@@ -27,7 +27,7 @@ set_option maxRecDepth 65536
 
 /-- The function clears the bytes of the result. -/
 theorem leads_enter (prog : Program p m) (call : DigestCall p m r msg) :
-    Leads p lib ⟨1362664#64, r, m⟩ fun t => t.pc = 1362784#64 ∧ t.regs 10 = r 10 ∧
+    Leads p lib ⟨1360920#64, r, m⟩ fun t => t.pc = 1361040#64 ∧ t.regs 10 = r 10 ∧
       DigestFrame p m r [(r 2 - 296#64, 296), (r 2 + 8#64, 32)] t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   have code := prog.methods .sha1CheckSum
@@ -43,20 +43,20 @@ theorem leads_enter (prog : Program p m) (call : DigestCall p m r msg) :
 theorem leads_zeros (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : DigestCall p m r msg) (u10 : u 10 = r 10)
     (stage : DigestFrame p m r [(r 2 - 296#64, 296), (r 2 + 8#64, 32)] u heap) :
-    Leads p lib ⟨1362784#64, u, heap⟩ fun t =>
-      t.pc = 1362860#64 ∧ t.regs 10 = r 10 ∧ t.regs 5 = BitVec.ofNat 64 msg.length ∧
+    Leads p lib ⟨1361040#64, u, heap⟩ fun t =>
+      t.pc = 1361116#64 ∧ t.regs 10 = r 10 ∧ t.regs 5 = BitVec.ofNat 64 msg.length ∧
         (∀ j < 72, t.mem (r 2 - 92#64 + BitVec.ofNat 64 j) = 0) ∧
         DigestFrame p m r [(r 2 - 296#64, 296), (r 2 + 8#64, 32)] t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, changes⟩ := stage
   have code := prog.methods .sha1CheckSum
   have sum : readLE m (r 10 + 96#64) 8 = BitVec.ofNat 64 msg.length := stream.total
-  have flag : Shown p.readable 1 (11122643#64, 1) := prog.flag
-  have off : readLE heap 11122643#64 1 = 0#64 := prog.off
+  have flag : Shown p.readable 1 (11188723#64, 1) := prog.flag
+  have off : readLE heap 11188723#64 1 = 0#64 := prog.off
   rv_run code
   rv_run code 158
   refine (leads_clear (n := 9) (d := 11) (a := r 2 + 18446744073709551524#64)
-    (exit := 1362860#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 1361116#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -79,7 +79,7 @@ theorem leads_length {t : Nat} (keep : ∀ s t, lib.ready s → lib.reply s t �
     (size : t = GoDigest.padSize msg.length)
     (zero : ∃ old, (∀ j < 72, old (r 2 - 92#64 + BitVec.ofNat 64 j) = 0) ∧
       Changes [(r 2 - 92#64, 1)] old heap) (mark : readLE heap (r 2 - 92#64) 1 = 128#64) :
-    Leads p lib ⟨1362900#64, u, heap⟩ fun t => t.pc = 1362998#64 ∧
+    Leads p lib ⟨1361156#64, u, heap⟩ fun t => t.pc = 1361254#64 ∧
       DigestFrame p m r [(r 10, 104), (r 2 - 296#64, 296), (r 2 + 8#64, 32)] t.regs t.mem ∧
         GoShortDigest.Stream .sha1 t.mem (r 10)
           (msg ++ Core.ShortHash.sha1.padding msg.length) := by
@@ -135,7 +135,7 @@ theorem leads_pad (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.
     (stage : DigestFrame p m r [(r 2 - 296#64, 296), (r 2 + 8#64, 32)] u heap)
     (u10 : u 10 = r 10) (u5 : u 5 = BitVec.ofNat 64 msg.length)
     (zero : ∀ j < 72, heap (r 2 - 92#64 + BitVec.ofNat 64 j) = 0) :
-    Leads p lib ⟨1362860#64, u, heap⟩ fun t => t.pc = 1362998#64 ∧
+    Leads p lib ⟨1361116#64, u, heap⟩ fun t => t.pc = 1361254#64 ∧
       DigestFrame p m r [(r 10, 104), (r 2 - 296#64, 296), (r 2 + 8#64, 32)] t.regs t.mem ∧
         GoShortDigest.Stream .sha1 t.mem (r 10)
           (msg ++ Core.ShortHash.sha1.padding msg.length) := by

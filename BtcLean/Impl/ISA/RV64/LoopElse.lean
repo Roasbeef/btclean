@@ -32,11 +32,11 @@ def AsksFour (off next : Nat) : Prop :=
     TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size → r 11 = entry →
     DataAccess p.readable (entry + 8) 8 → DataAccess p.readable (entry + 16) 8 →
     CheckedArrives p ⟨btcdRV64DispatchOpcodeBase + word off, r, m⟩ fun t =>
-      t.pc = btcdRV64ConcatString4Tramp0Base ∧
+      t.pc = btcdRV64ConcatString4TrampolineBase ∧
         t.regs 1 = btcdRV64DispatchOpcodeBase + word next ∧ t.regs 2 = r 2 ∧
-        t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧ t.regs 11 = 0x593321 ∧ t.regs 12 = 19 ∧
+        t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧ t.regs 11 = 0x5a4dbb ∧ t.regs 12 = 19 ∧
         t.regs 13 = readLE m (entry + 8) 8 ∧ t.regs 14 = readLE m (entry + 16) 8 ∧
-        t.regs 15 = 0x59223f ∧ t.regs 16 = 18 ∧ t.regs 17 = 0x5a7aaa ∧ t.regs 8 = 37 ∧ t.mem = m
+        t.regs 15 = 0x5a3cc6 ∧ t.regs 16 = 18 ∧ t.regs 17 = 0x5b968d ∧ t.regs 8 = 37 ∧ t.mem = m
 
 variable {j : Job} {lib : Library} {v : Visit} {m0 m : Memory} {r : Nat → Word} {op : UInt8}
   {off next last back cost : Nat} {l : List (Nat × Word)} {e : ScriptError} {pc : Word}

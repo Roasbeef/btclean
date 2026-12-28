@@ -25,7 +25,7 @@ variable {G : Program} {S : Given} {c : SanityCall} {e height segwit : Nat} {b :
   {f : Flags} {fs : Word}
 
 set_option maxRecDepth 65536 in
-/-- The last part of the function starts at `0x7c43ba`. -/
+/-- The last part of the function starts at `0x7cb91a`. -/
 theorem leads_contextWitness (libs : BlockContextLibs G S)
     (state : Deployment G S (c.u 0) (c.u 1) 3#64 (segwit ≤ height))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.u 3) b) (same : c.txs = b.txs.val)
@@ -36,7 +36,7 @@ theorem leads_contextWitness (libs : BlockContextLibs G S)
     {g : Flags} {m : Memory}
     (st : BlockContextState G S c more (witnessCost G c.txs + 4 * G.fee + e) r m)
     (at0 : r 0 = c.u 0) :
-    Leads G.p G.lib ⟨0x7c43ba#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7cb91a#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost fun q heap =>
         Verdict (WitnessPart b height segwit) (q 0) ∧
           (WitnessPart b height segwit →

@@ -47,12 +47,12 @@ theorem leads_orphan (rt : Runtime G) (parts : Linked G.p BtcdAcceptAMD64.image 
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64)
     (slot : readLE heap (u 4 + 18446744073709551504#64) 8 = p)
     (shown : Shown (reads G.p) 1 (p, 32)) (input : Within S.I (p, 32)) :
-    Leads G.p G.lib ⟨0x7a207f#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a509f#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64AcceptHeaderBase, u, f, m, fs⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 40)))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   replace now := now.input input
   xgo_resume 248
   xgo_run
@@ -83,12 +83,12 @@ theorem leads_badParent (rt : Runtime G) (parts : Linked G.p BtcdAcceptAMD64.ima
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64)
     (slot : readLE heap (u 4 + 18446744073709551504#64) 8 = p)
     (shown : Shown (reads G.p) 1 (p, 32)) (input : Within S.I (p, 32)) :
-    Leads G.p G.lib ⟨0x7a1ffa#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a501a#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64AcceptHeaderBase, u, f, m, fs⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 41)))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   replace now := now.input input
   xgo_resume 248
   xgo_run
@@ -117,14 +117,14 @@ theorem leads_broken (rt : Runtime G) (parts : Linked G.p BtcdAcceptAMD64.image 
       [(u 4 + 18446744073709551360#64, 256), (u 4, 8), (i + 40#64, 4), (v, 4)] [] (3 * G.fee)
       heap)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64) :
-    Leads G.p G.lib ⟨0x7a1f62#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a4f82#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64AcceptHeaderBase, u, f, m, fs⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 44)))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   xgo_resume 248
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with v heap ⟨fresh₀, object, copy₀⟩
@@ -154,14 +154,14 @@ theorem leads_descends (rt : Runtime G) (parts : Linked G.p BtcdAcceptAMD64.imag
       [(u 4 + 18446744073709551360#64, 256), (u 4, 8), (i + 40#64, 4), (v, 4)] [] (3 * G.fee)
       heap)
     (free : readLE heap (i + 40#64) 4 = 0#64) (free' : readLE heap v 4 = 0#64) :
-    Leads G.p G.lib ⟨0x7a1ecb#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7a4eeb#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64AcceptHeaderBase, u, f, m, fs⟩ (acceptWrites u i v) cost
         (Stopped S i v (Refused G m (some 41)))) := by
   have flag := rt.flag
-  have own : Within S.I (0xa42ba0#64, 48) := types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have own' : Within S.I (0xa0a820#64, 48) := types.hash.own
-  have size' : readLE S.start 0xa0a820#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0xa4fc60#64, 48) := types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own' : Within S.I (0xa17480#64, 48) := types.hash.own
+  have size' : readLE S.start 0xa17480#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   xgo_resume 248
   xgo_run
   xgo_call rt.convTnoptr _ _ _ _ _ 32 1 with v heap ⟨fresh₀, object, copy₀⟩

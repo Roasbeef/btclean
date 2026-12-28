@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Go Wide
 
 /-- The size of the keys of a set type. -/
-def keySize (t : Word) : Nat := if t = 0x4d8800#64 then 36 else 32
+def keySize (t : Word) : Nat := if t = 0x4e91c0#64 then 36 else 32
 
 /-- A part of the ranges `ms` that does not meet the header at `p`. -/
 def Cell (ms : List (Word × Nat)) (p : Word) (r : Word × Nat) : Prop :=
@@ -125,7 +125,7 @@ theorem keySize_eq {g : Nat} (type : (t, k, g) ∈ setTypes) : keySize t = k ∧
   · cases type
 
 /-- No set has the type of the map of the block index. -/
-theorem setType_ne {g : Nat} (type : (t, k, g) ∈ setTypes) : t ≠ 0x4db9e0#64 := by
+theorem setType_ne {g : Nat} (type : (t, k, g) ∈ setTypes) : t ≠ 0x4ec3a0#64 := by
   rcases type with _ | ⟨_, _ | ⟨_, type⟩⟩
   · decide
   · decide
@@ -169,8 +169,8 @@ theorem link_bytes {key : Word} (room : 8 * ((16 + k + 7) / 8) ≤ heap.room m)
 
 /-- The simple library meets the contracts for sets. The same address also serves
 the map of the block index, which has another type. -/
-theorem setLibrary (find : serve 0x1d390#64 = findKey)
-    (add : ∀ s : State, s.regs 10 ≠ 0x4db9e0#64 → serve 0x1d610#64 s = addKey s) :
+theorem setLibrary (find : serve 0x1d648#64 = findKey)
+    (add : ∀ s : State, s.regs 10 ≠ 0x4ec3a0#64 → serve 0x1d8c8#64 s = addKey s) :
     SetLibrary (program serve) sets where
   mono a b le := Nat.mul_le_mul_left 56 le
   bound := by
@@ -197,14 +197,14 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey)
       fun x one two => apart x one (lt_of_lt_of_le two eight)⟩
   find S r m k g ms K c type map ready _ := by
     refine leads_serve find .refl (Grows.refl.returned rfl rfl ?_)
-    have := has_iff (s := ⟨0x1d390#64, r, m⟩) map
+    have := has_iff (s := ⟨0x1d648#64, r, m⟩) map
     dsimp only at this
     rw [(keySize_eq type).1] at this
     simp only [ite_true, this]
   insert S r m k g ms K c type map ready owns _ _ := by
     obtain ⟨size, few⟩ := keySize_eq type
-    have add := add ⟨0x1d610#64, r, m⟩ (setType_ne type)
-    have known := has_iff (s := ⟨0x1d610#64, r, m⟩) map
+    have add := add ⟨0x1d8c8#64, r, m⟩ (setType_ne type)
+    have known := has_iff (s := ⟨0x1d8c8#64, r, m⟩) map
     dsimp only at known
     rw [size] at known
     obtain ⟨header, l, nodes, nodup, rfl, rfl⟩ := map
@@ -212,7 +212,7 @@ theorem setLibrary (find : serve 0x1d390#64 = findKey)
     have card := List.toFinset_card_of_nodup nodup
     have shown : Shown access.readable 1 (r 11, 1) :=
       ⟨Nat.mod_one _, (r 11).isLt, fun _ _ => trivial⟩
-    by_cases has : Has ⟨0x1d610#64, r, m⟩
+    by_cases has : Has ⟨0x1d8c8#64, r, m⟩
     · refine leads_served add ?_ ?_
       · simp only [addKey, ite_eq_left has]
         exact .refl

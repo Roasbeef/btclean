@@ -55,7 +55,7 @@ theorem FirstPush.switch
     (nonempty : 0 < bytes.length) (size : bytes.length ≤ 10000)
     (parsed : Script.Token.read bytes[0] (bytes.drop 1) = some (token, []))
     (length : r 11 = word pk.length) (nz : r 11 ≠ 0) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
         (invoke s ra) u ∧
       PushReady live m old vm main ra (r 27) (r 10) 1 pk 0 (r 12).toNat 1 0 0 u ∧
       PushItem p live m old main script 0 0 sigCap.toNat token u.mem ∧

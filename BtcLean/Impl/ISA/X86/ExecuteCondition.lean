@@ -105,7 +105,7 @@ theorem zeroCondition (ret : Returned p live respond old fs vm pair main alt r f
     (item : DisjointRead main 24 (child old) 440) (drop : DropImages p live old m)
     (regions : DropLive live protect old vm main)
     (size : r 3 = 1) (ra : Word) (runtime : Runtime p respond protect (invoke s ra)) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 (invoke s ra) u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 (invoke s ra) u ∧
       AtCondition live m old fs vm main (r 5) ra (r 14) 0 0 0 u := by
   obtain ⟨t, path, req⟩ := zeroDropped ret env images ctx code stack free apart item drop
     regions.original regions.link size ra runtime

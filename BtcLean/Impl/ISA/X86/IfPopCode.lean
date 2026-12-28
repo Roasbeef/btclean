@@ -255,13 +255,13 @@ theorem rejects {ptr : Word} {n : Nat}
     go_step text run []
     go_put user code k text 16 8 (word 58) rfl
     go_step text run []
-    go_put user code k text 24 8 (here + 3492005#64) rfl
+    go_put user code k text 24 8 (here + 3536217#64) rfl
     go_step text run []
     go_put user code k text 32 8 (word 65) rfl
     go_step text run []
     exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, 234, _, _, .inr rfl, k,
       ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-      show here + 2832896#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+      show here + 2874016#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
   rw [ite_eq_right (by decide)]
   go_step text 183 288 run [size, at_]
   go_step text 183 288 run [size, at_, value]
@@ -270,12 +270,12 @@ theorem rejects {ptr : Word} {n : Nat}
   go_step text run []
   go_put user code k text 16 8 (word 58) rfl
   go_step text run []
-  go_put user code k text 24 8 (here + 3502709#64) rfl
+  go_put user code k text 24 8 (here + 3546921#64) rfl
   go_step text run []
   go_put user code k text 32 8 (word 72) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, 165, _, _, .inl rfl, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2832896#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2874016#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 end BtcLean.Impl.ISA.X86.IfPop

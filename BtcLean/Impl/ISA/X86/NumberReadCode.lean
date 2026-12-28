@@ -163,13 +163,13 @@ theorem complain (h : Kept p H layout sp g depth I start first [(48, 8, link)] 0
   go_step text run []
   go_put user code k text 16 8 (word 19) rfl
   go_step text run []
-  go_put user code k text 24 8 (here + 3428480#64) rfl
+  go_put user code k text 24 8 (here + 3472806#64) rfl
   go_step text run []
   go_put user code k text 32 8 (word 53) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2797856#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2838976#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The routine returns the converted error. -/
 theorem refuse {cost : Nat} {l : Segwit.Fields} (mem : (48, 8, link) ∈ l)

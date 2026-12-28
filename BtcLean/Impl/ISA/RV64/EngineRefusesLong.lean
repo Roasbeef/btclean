@@ -40,7 +40,7 @@ def TooLong (live : Word → Prop) (m : Memory) (r : Nat → Word) (sp : Word) (
   t.regs 10 = 0 ∧ t.regs 11 = btcdRV64ErrorITabBase ∧ t.regs 12 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 12) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 12) 13 0x5b29e3 49 ∧ Preserved live sp 296 m t.mem ∧
+  Spend.ErrorAt t.mem (t.regs 12) 13 0x5c469c 49 ∧ Preserved live sp 296 m t.mem ∧
   ∀ execute : Word → Bool, (if t.regs 11 = 0 then execute (t.regs 10) else false) = verdict
 
 /-- Two allocations, the copy of the error for a script that is too long, and the return. -/
@@ -50,7 +50,7 @@ def RejectedLong (p : Permissions) (live : Word → Prop) (respond : State → O
     s.pc = btcdRV64ConvTBase ∧ Mapped btcdRV64ConvTBase btcdRV64ConvT s.mem ∧
     s.regs 2 = sp ∧ s.regs 1 = btcdRV64NewEngineBase + 984 ∧
     s.regs 10 = errorType btcdRV64ErrorITab ∧ s.regs 11 = sp + 136 ∧
-    Span p.readable (s.regs 11) 24 ∧ Spend.ErrorAt s.mem (s.regs 11) 13 0x5b29e3 49 ∧
+    Span p.readable (s.regs 11) 24 ∧ Spend.ErrorAt s.mem (s.regs 11) 13 0x5c469c 49 ∧
     respond s = some t ∧ Returns p t (TooLong live m r sp verdict)
 
 /-- From the two allocations on, the runtime copies an error. -/

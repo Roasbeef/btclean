@@ -79,7 +79,7 @@ theorem pushes
   rw [ite_eq_right (by decide)]
   go_step text run [w136, limit, count, b.holds.table, next_count]
   refine ⟨h.get user 136 8 (by decide), load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free here 8674768 x item.ptr item.size item.room
+  go_append user code quiet text run b free here 8748976 x item.ptr item.size item.room
   have k := b.stage.kept
   have ret := known% k 96 8 link
   go_step text run [ret, BitVec.add_assoc]

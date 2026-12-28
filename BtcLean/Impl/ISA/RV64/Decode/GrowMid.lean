@@ -63,8 +63,8 @@ theorem leads_growMid (rt : Runtime G) (msg : MessageLibrary G) (tables : Decode
   have cap := arena.cap
   have used := arena.used
   have alive := arena.alive
-  have type : Within S.I (0x496a20#64, 48) := tables.bytesPointer.own
-  have size : readLE S.start 0x496a20#64 8 = 8#64 := tables.bytesPointer.read 0 8 8 (by decide)
+  have type : Within S.I (0x4a7060#64, 48) := tables.bytesPointer.own
+  have size : readLE S.start 0x4a7060#64 8 = 8#64 := tables.bytesPointer.read 0 8 8 (by decide)
   have front : Shown G.p.readable 8 (s.array, 8 * s.chunks.length) :=
     ⟨slots.aligned, by simpa using slots.read.field 0 (8 * s.chunks.length) (by dsimp only; omega)⟩
   have boxes : Slots heap s.array s.chunks.length fun j => (s.chunks[j]?.map Chunk.box).getD 0#64 :=
@@ -89,7 +89,7 @@ theorem leads_growMid (rt : Runtime G) (msg : MessageLibrary G) (tables : Decode
       (by region)).copy copied
     have chunk₁ : ChunkAt G heap₁ c i := chunk.same (by region)
     go_run
-    go_meet 0x29cb4e [5 ↦ r 10, 10, 11] with q₂ heap₂
+    go_meet 0x29ef1e [5 ↦ r 10, 10, 11] with q₂ heap₂
     have boxes₂ := boxes₁.same (heap := storeLE 8 heap₂ (r 10) (q 10)) (by region)
     have chunk₂ : ChunkAt G heap₂ c i := chunk₁.same (by region)
     go_run 230

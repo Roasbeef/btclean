@@ -273,10 +273,10 @@ macro "if_grow " base:ident type:num : tactic => `(tactic| (
       show $base + BitVec.ofNat 64 $type = btcdAMD64IntTypeBase by decide⟩))
 
 private theorem if_grows : Grows btcdAMD64OpIfBase btcdAMD64OpIf 96 147 := by
-  if_grow btcdAMD64OpIfBase 2332832
+  if_grow btcdAMD64OpIfBase 2371648
 
 private theorem not_grows : Grows btcdAMD64OpNotIfBase btcdAMD64OpNotIf 99 155 := by
-  if_grow btcdAMD64OpNotIfBase 2332544
+  if_grow btcdAMD64OpNotIfBase 2371360
 
 /-- After growslice the function stores the new array with its capacity. Then it
 stores the new word and the new length and returns nil. -/
@@ -333,10 +333,10 @@ macro "if_renew " base:ident join:num flag:num : tactic => `(tactic| (
       ⟨back, rfl, run.thread, run.low, run.high⟩⟩))
 
 private theorem if_renews : Renews btcdAMD64OpIfBase btcdAMD64OpIf 147 := by
-  if_renew btcdAMD64OpIfBase 202 8677584
+  if_renew btcdAMD64OpIfBase 202 8751792
 
 private theorem not_renews : Renews btcdAMD64OpNotIfBase btcdAMD64OpNotIf 155 := by
-  if_renew btcdAMD64OpNotIfBase 210 8677296
+  if_renew btcdAMD64OpNotIfBase 210 8751504
 
 /-- The code of one of the two functions. The number `join` is the place where all
 cases meet, and `next` is the return address of growslice. -/

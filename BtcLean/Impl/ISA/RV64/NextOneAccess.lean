@@ -44,7 +44,7 @@ theorem checked_width (r : Nat → Word) (m : Memory) (data : Word)
     CheckedArrives p ⟨btcdRV64NextBase + 74, r, m⟩
       (AtWidth r m data pos bytes.length bytes[pos]) := by
   let op := bytes[pos]
-  have slot : btcdRV64NextBase + (74#64 + (0x79e000 + 0x416)) = btcdRV64Slot := by decide
+  have slot : btcdRV64NextBase + (74#64 + (0x7ac000 + 0x13e)) = btcdRV64Slot := by decide
   have byte : readLE m (data + BitVec.ofNat 64 pos) 1 = op.toBitVec.zeroExtend 64 := by
     rw [readByte, view.contents pos lt]
   rv_block mapped
@@ -87,7 +87,7 @@ theorem checked_testOne (r : Nat → Word) (m : Memory) (pos : Nat)
         else btcdRV64NextBase + 146) ∧
       t.mem = BtcLean.Impl.Btcd.RiscV.Tokenizer.advanceCursor m (r 10) (BitVec.ofNat 64 pos) ∧
       t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = r 10 ∧ t.regs 5 = r 5) := by
-  have addr : btcdRV64NextBase + (134#64 + (0x7c3000 + 0x252)) = btcdRV64Barrier := by decide
+  have addr : btcdRV64NextBase + (134#64 + (0x7d1000 + -0x26)) = btcdRV64Barrier := by decide
   have read : DisjointRead (r 10 + 28) 4 btcdRV64Barrier 4 := flag.storeField 28 4 (by decide)
   rv_block mapped
   rw [cursor]

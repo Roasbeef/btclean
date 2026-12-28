@@ -64,7 +64,7 @@ private theorem last_call
     (u3 : u 3 = r 3 + BitVec.ofNat 64 k) (u2 : u 2 = BitVec.ofNat 64 (n - k))
     (u7 : u 7 = BitVec.ofNat 64 (c - k)) (whole : (msg.length + k) % 64 = 0) (some : 0 < b)
     (le : k + 64 * b ≤ n) (few : n < k + 64 * b + 64) (small : 64 * b ≤ 65536) :
-    Leads p lib ⟨9497816#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+    Leads p lib ⟨9547864#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have fin {k u g heap} := keeping (k := k) (u := u) (f := f) (g := g) (fs := fs) (heap := heap)
     keep call
   have full {mid out} := more_blocks (q := b) (mid := mid) (out := out) call stage whole le
@@ -111,8 +111,8 @@ private theorem step
       v 6 = BitVec.ofNat 64 (64 * (b - 1024)) → v 0 = r 0 →
       v 3 = r 3 + BitVec.ofNat 64 (k + w) → v 2 = BitVec.ofNat 64 (n - (k + w)) →
       v 7 = BitVec.ofNat 64 (c - (k + w)) →
-      Leads p lib ⟨9497816#64, v, g, out, fs⟩ (Wrote m r f fs n msg)) :
-    Leads p lib ⟨9497816#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+      Leads p lib ⟨9547864#64, v, g, out, fs⟩ (Wrote m r f fs n msg)) :
+    Leads p lib ⟨9547864#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   have full {mid out} := more_blocks (q := 1024) (mid := mid) (out := out) call stage whole
     (by omega)
   obtain ⟨link, -, stack, top, args, guard, room, digest, src, count, cap, fits, big, stream,
@@ -157,7 +157,7 @@ theorem leads_chunks
       u 6 = BitVec.ofNat 64 (64 * b) → u 0 = r 0 → u 3 = r 3 + BitVec.ofNat 64 k →
       u 2 = BitVec.ofNat 64 (n - k) → u 7 = BitVec.ofNat 64 (c - k) →
       (msg.length + k) % 64 = 0 → 0 < b → k + 64 * b ≤ n → n < k + 64 * b + 64 →
-      Leads p lib ⟨9497816#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
+      Leads p lib ⟨9547864#64, u, g, heap, fs⟩ (Wrote m r f fs n msg) := by
   intro b
   induction b using Nat.strong_induction_on with
   | _ b ih =>

@@ -30,8 +30,8 @@ theorem leads_repeatAncestor {post : State → Prop} (connect : Linked G.p BtcdC
     (still : Still S.I S.start m) {t : Nat} (chain : ChainAt G S (r 5) l) (lt : t < l.length)
     (goal : r 6 = BitVec.ofNat 64 t)
     (next : ∀ q, ChainAt G S (q 5) (l.drop (l.length - 1 - t)) →
-      Keeps [1, 2, 6, 10, 11, 27] q r → Leads G.p G.lib ⟨0x2f3be0#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2f3c04#64, r, m⟩ post := by
+      Keeps [1, 2, 6, 10, 11, 27] q r → Leads G.p G.lib ⟨0x2f9558#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2f957c#64, r, m⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -113,7 +113,7 @@ theorem leads_neededRest {q : Nat → Word} {heap : Memory} {a b : Word} (lib : 
     (back : readLE heap (u 2 + 18446744073709551584#64) 8 = u 1)
     (top : q 2 = u 2 + 18446744073709551584#64) (thread : q 27 = G.thread)
     (at10 : q 10 = a) (at11 : q 11 = b) :
-    Leads G.p G.lib ⟨0x2f3b8a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9502#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectRepeatsBase, u, start⟩ [(u 2 + 8#64, 16)] 0 fun q _ =>
         q 10 = if P.Bip30Enforced l h then 1#64 else 0#64) := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩ := code

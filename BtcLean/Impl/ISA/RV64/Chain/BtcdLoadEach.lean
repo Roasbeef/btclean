@@ -56,8 +56,8 @@ theorem leads_loadEach {post : State → Prop}
     (∀ q heap hs new,
       LoadState G S V A (u 2) v depth new k p hs₀ hs ks (n + j) (t.load ((os.zip es).drop i))
         heap → LoadKept u v z os.length p heap → q 2 = u 2 + 18446744073709551536#64 →
-      q 27 = G.thread → Leads G.p G.lib ⟨0x2f2fbe#64, q, heap⟩ post) →
-    Leads G.p G.lib ⟨0x2f2efa#64, q, heap⟩ post := by
+      q 27 = G.thread → Leads G.p G.lib ⟨0x2f881e#64, q, heap⟩ post) →
+    Leads G.p G.lib ⟨0x2f875a#64, q, heap⟩ post := by
   have few := list.few
   induction j with
   | zero =>
@@ -120,7 +120,7 @@ theorem leads_loadEach {post : State → Prop}
           (at5 : r 5 = BitVec.ofNat 64 i) (at6 : r 6 = y)
           (slot : readLE m (u 2 + 18446744073709551576#64) 8 = BitVec.ofNat 64 i)
           (place : readLE m (u 2 + 18446744073709551608#64) 8 = a) :
-          Leads G.p G.lib ⟨0x2f2f6a#64, r, m⟩ post := by
+          Leads G.p G.lib ⟨0x2f87ca#64, r, m⟩ post := by
         refine leads_loadPut lib list lt state kept entry mine apart made deep (by omega) frame args
           view away top thread at5 at6 slot place ?_
         intro q heap hs' new state kept top thread at5 at10 at11

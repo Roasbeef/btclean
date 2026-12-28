@@ -72,7 +72,7 @@ theorem leads_bestEnd (rt : Runtime G) (lib : IndexLibrary G V) (db : Database G
     (chain : readLE m (u 2 + 8#64) 8 = u 10)
     (run : HoldState G V S (bestSite ⟨u 2, rs, cost, m₀⟩ old kept base u i v) (bestFrame u) [] s t
       l W depth e q m) (cheap : 3 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2def0c#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
+    Leads G.p G.lib ⟨0x2e1654#64, q, m⟩ (Returned G ⟨btcdRV64BestConnectBase, u, m₀⟩ rs cost
       fun q' heap => q' 10 = (if q 10 = 0#64 then 1#64 else 0#64) ∧ q' 11 = q 10 ∧ q' 12 = q 11 ∧
         (∀ r ∈ s.coins, Same r m heap) ∧ ∃ hs,
           (∀ r ∈ BestStore.ranges { s with marks := hs, dirty := ∅ }, Fresh G m₀ heap old r) ∧

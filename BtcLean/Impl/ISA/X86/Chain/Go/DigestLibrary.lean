@@ -24,8 +24,8 @@ structure DigestLibrary (G : Program) : Prop where
     Ready G S r m [(r 4 + 8#64, 56)] [(r 0, bytes.length)] G.deep G.fee →
     r 3 = BitVec.ofNat 64 bytes.length → bytes.length < 2 ^ 32 →
     Shown (reads G.p) 1 (r 0, bytes.length) → Symbolic.Bytes m (r 0) bytes →
-    Leads G.p G.lib ⟨0x587d20#64, r, f, m, fs⟩
-      (Returned G ⟨0x587d20#64, r, f, m, fs⟩ [(r 4 + 8#64, 56)] G.fee fun _ heap =>
+    Leads G.p G.lib ⟨0x5876e0#64, r, f, m, fs⟩
+      (Returned G ⟨0x5876e0#64, r, f, m, fs⟩ [(r 4 + 8#64, 56)] G.fee fun _ heap =>
         Symbolic.Bytes heap (r 4 + 8#64) (Sha256.sha256 bytes))
 
 end BtcLean.Impl.ISA.X86.Go

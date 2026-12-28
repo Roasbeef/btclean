@@ -85,7 +85,7 @@ theorem leads_find (lib : SetLibrary G V) (now : Now G.base S A sp depth w l new
       Pool G.base S A sp l hs heap ∧ V.holds (r 0) heap (r 3) (ps ++ hs) K c ∧
         (q 3).setWidth 8 = (if b ∈ K then 1#8 else 0#8) → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x410de0#64, r, f, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411140#64, r, f, m', fs⟩ post := by
   subst top bytes
   have big := (now.with_pool pool).hold key
   have ready : Ready G S r m' [(r 4 + 8#64, 24)] ((r 1, n) :: (ps ++ hs)) G.deep 0 := by
@@ -136,7 +136,7 @@ theorem leads_insert (lib : SetLibrary G V)
         V.holds (r 0) heap (r 3) (ps ++ hs') (insert b K) c' ∧
         Shown (reads G.p) 1 (q 0, 1) → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4110e0#64, r, f, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411440#64, r, f, m', fs⟩ post := by
   subst top bytes
   have both := now.with_pool pool
   have big := both.hold key

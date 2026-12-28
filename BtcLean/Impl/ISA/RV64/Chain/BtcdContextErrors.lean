@@ -39,12 +39,12 @@ theorem leads_wrongBits (rt : Runtime G)
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread)
     (top : q 2 = r 2 + 18446744073709551304#64) (thread : q 27 = G.thread)
     (back : readLE heap (r 2 + 18446744073709551304#64) 8 = r 1) :
-    Leads G.p G.lib ⟨0x2f5878#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fb1f0#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -83,16 +83,16 @@ theorem leads_oldTime (rt : Runtime G)
     (back : readLE heap (r 2 + 18446744073709551304#64) 8 = r 1)
     (at_ : readLE heap (r 2 + 8#64) 8 = r 10)
     (zone' : readLE heap (r 2 + 18446744073709551600#64) 8 = localZone) :
-    Leads G.p G.lib ⟨0x2f57e6#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fb15e#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 5)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
-  have own' : Within S.I (0x57aee0#64, 48) := types.time.own
-  have size' : readLE S.start 0x57aee0#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
+  have own' : Within S.I (0x58c840#64, 48) := types.time.own
+  have size' : readLE S.start 0x58c840#64 8 = 24#64 := types.time.read 0 8 24 (by decide)
   have shown := head.shown
   have mine := head.own
   have zone := head.zone
@@ -139,12 +139,12 @@ theorem leads_oldVersion (rt : Runtime G)
     (top : q 2 = r 2 + 18446744073709551304#64) (thread : q 27 = G.thread)
     (back : readLE heap (r 2 + 18446744073709551304#64) 8 = r 1)
     (at_ : q 6 = r 10) :
-    Leads G.p G.lib ⟨0x2f5518#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fae90#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 3)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   have own' := head.own
@@ -178,12 +178,12 @@ theorem leads_badCheckpoint (rt : Runtime G)
     (link : (r 1).toNat % 2 = 0) (thread' : r 27 = G.thread)
     (top : q 2 = r 2 + 18446744073709551304#64) (thread : q 27 = G.thread)
     (back : readLE heap (r 2 + 18446744073709551304#64) 8 = r 1) :
-    Leads G.p G.lib ⟨0x2f5778#64, q, heap⟩
+    Leads G.p G.lib ⟨0x304c18#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 11)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -218,16 +218,16 @@ theorem leads_oldFork (rt : Runtime G)
     (back : readLE heap (r 2 + 18446744073709551304#64) 8 = r 1)
     (slot : readLE heap (r 2 + 18446744073709551448#64) 8 = nodeTable)
     (slot' : readLE heap (r 2 + 18446744073709551480#64) 8 = o) :
-    Leads G.p G.lib ⟨0x2f56e4#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fb05c#64, q, heap⟩
       (Returned G ⟨btcdRV64HeaderContextBase, r, m⟩ [(r 2 + 8#64, 56), (r 15 + 240#64, 16)] cost
         fun q heap => RuleVerdict G m heap q (some 12)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have shown₁ : Shown G.p.readable 8 (0x5db848#64, 64) := tables.blockNode.shown
-  have own₁ : Within S.I (0x5db848#64, 64) := tables.blockNode.constant.own
-  have nodeHeight : readLE S.start 0x5db868#64 8 = 0x2dad70#64 :=
-    tables.blockNode.constant.read 32 8 0x2dad70 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have shown₁ : Shown G.p.readable 8 (0x5edb28#64, 64) := tables.blockNode.shown
+  have own₁ : Within S.I (0x5edb28#64, 64) := tables.blockNode.constant.own
+  have nodeHeight : readLE S.start 0x5edb48#64 8 = 0x2dd1f8#64 :=
+    tables.blockNode.constant.read 32 8 0x2dd1f8 (by decide)
   have shown₂ := node.shown
   have own₂ := node.own
   have height := node.height

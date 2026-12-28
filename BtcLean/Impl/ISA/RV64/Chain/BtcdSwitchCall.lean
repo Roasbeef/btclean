@@ -51,10 +51,10 @@ theorem leads_switchCall (rt : Runtime G) (blocks : BlockLibrary G) (lib : Index
     (cache' : Within S.I (H.b + 184#64, 8)) (index : Shown G.p.readable 8 (H.b + 160#64, 16))
     (size : s.dirty.card + ws.length ≤ N) (fits : c.count + switchCount xs + switchCount ys ≤ T)
     (cheap : checkCost G V C T N vs.length ws.length ≤ e) :
-    Leads G.p G.lib ⟨0x2dd7b8#64, q, m⟩ fun o => ∃ J s' c' e',
-      J = ⟨D, L, ds, ls, vs, ws, J.one, J.two, J.three, 0x2dd7ec#64⟩ ∧
+    Leads G.p G.lib ⟨0x2dfc90#64, q, m⟩ fun o => ∃ J s' c' e',
+      J = ⟨D, L, ds, ls, vs, ws, J.one, J.two, J.three, 0x2dfcc4#64⟩ ∧
       e ≤ e' + checkCost G V C T N vs.length ws.length ∧
-      ((o.pc = 0x2dd7ec#64 ∧ SwitchSite G S (H.inner sp b m) g J ∧ VerifyResult J o.regs ∧
+      ((o.pc = 0x2dfcc4#64 ∧ SwitchSite G S (H.inner sp b m) g J ∧ VerifyResult J o.regs ∧
           VerifyPassed G V C S (H.inner sp b m) J (switchFrame sp J) (verifyArrays J ++ n) s t l W
             c xs ys F (d + 408) s' c' e' o.regs o.mem ∧ readLE o.mem sp 8 = q 1 ∧
           readLE o.mem (sp + 256#64) 8 = H.b ∧ readLE o.mem (sp + 264#64) 8 = D ∧

@@ -106,7 +106,7 @@ theorem scriptAnnex (code : Linked p I start scriptText)
     (fill.writes.read (mine.spare (quiet.1.mono fun _ h => h.2))).trans
       ((h.locals.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
   rv_window text ex
-  rw [show script + (8155356#64 + -1764) = btcdRV64Barrier by decide, off]
+  rw [show script + (8208604#64 + 1700) = btcdRV64Barrier by decide, off]
   refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
   rw [ite_eq_right (by decide)]
   rv_window text ex

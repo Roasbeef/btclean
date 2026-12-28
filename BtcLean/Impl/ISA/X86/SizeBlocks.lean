@@ -109,7 +109,7 @@ theorem complains
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2828128#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2869248#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The function returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(48, 8, link)] cost s.mem)
@@ -122,7 +122,7 @@ theorem refuses (b : Stage p H layout rs sp g depth I start first [(48, 8, link)
   have text := code.now k.frame
   dsimp only at text ex
   have ret := known% k 48 8 link
-  have table : here + (3592064 : Word) = btcdAMD64ErrorITabBase := by decide
+  have table : here + (3637536 : Word) = btcdAMD64ErrorITabBase := by decide
   refine from_pc run.pc ?_
   go_step text run []
   refine ⟨k.get user 88 8 (by decide), ?_⟩

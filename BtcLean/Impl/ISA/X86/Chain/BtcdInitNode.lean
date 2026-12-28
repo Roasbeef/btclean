@@ -64,8 +64,8 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
   have bits := head.bits
   have version := head.version
   have nonce := head.nonce
-  have type : Within S.I (0xa845e0#64, 48) := types.blockNode.own
-  have size : readLE S.start 0xa845e0#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
+  have type : Within S.I (0xa91e80#64, 48) := types.blockNode.own
+  have size : readLE S.start 0xa91e80#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
   xgo_start 248
   xgo_run
   xgo_call hashes.headerHash _ _ _ _ _ h with q heap hash₀
@@ -107,7 +107,7 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
     · interval_cases k
       all_goals simp only [readMemory, Nat.reduceMul, BitVec.add_assoc, addLiterals,
         BitVec.add_zero]
-    xgo_meet 0x7a2385 [3 ↦ r 0] with u heap
+    xgo_meet 0x7a53a5 [3 ↦ r 0] with u heap
     refine leads_linkNode rt math code ready ?_ ?_ spill obj sum slice ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_ ?_ (node.same (by region)) (value.same (by region) (by region)) few parent low
     · xgo_midway
@@ -128,7 +128,7 @@ theorem leads_initNode (rt : Runtime G) (big : BigLibrary G) (math : BigArithmet
     · interval_cases k
       all_goals simp only [readMemory, Nat.reduceMul, BitVec.add_assoc, addLiterals,
         BitVec.add_zero]
-    xgo_meet 0x7a2385 [3 ↦ r 0] with u heap
+    xgo_meet 0x7a53a5 [3 ↦ r 0] with u heap
     refine leads_linkNode rt math code ready ?_ ?_ spill obj sum slice ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_ ?_ (node.same (by region)) (value.same (by region) (by region)) few parent low
     · xgo_midway

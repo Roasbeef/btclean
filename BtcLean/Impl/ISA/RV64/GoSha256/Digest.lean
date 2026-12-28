@@ -46,8 +46,8 @@ structure OutputStage (p : Permissions) (m : Memory) (r : Nat → Word) (msg : L
 /-- The array for the bytes of the hash is cleared. -/
 theorem leads_empty (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : DigestCall p m r msg) (stage : DigestStage p m r msg u heap) :
-    Leads p lib ⟨4141124#64, u, heap⟩ fun t =>
-      t.pc = 4141180#64 ∧ t.regs 5 = r 10 ∧ DigestStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨4179948#64, u, heap⟩ fun t =>
+      t.pc = 4180004#64 ∧ t.regs 5 = r 10 ∧ DigestStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, changes, held⟩ := stage
   have code := prog.methods .sha256CheckSum
@@ -57,7 +57,7 @@ theorem leads_empty (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
   rv_run code
   rv_run code 286
   refine (leads_clear (n := 4) (d := 6) (a := r 2 + 18446744073709551584#64)
-    (exit := 4141180#64) rfl (by decide) (by decide) keep ?_).bind ?_
+    (exit := 4180004#64) rfl (by decide) (by decide) keep ?_).bind ?_
   · intro i lt heap same
     have code := code.frozen same
     rv_round code lt
@@ -86,8 +86,8 @@ local macro "rv_word " code:ident cut:num i:num bytes:ident changed:ident : tact
 
 /-- The words of the state become the bytes of the hash. -/
 theorem leads_words (call : DigestCall p m r msg) (stage : DigestStage p m r msg u heap)
-    (u5 : u 5 = r 10) : Leads p lib ⟨4141180#64, u, heap⟩ fun t =>
-      t.pc = 4141470#64 ∧ OutputStage p m r msg t.regs t.mem := by
+    (u5 : u 5 = r 10) : Leads p lib ⟨4180004#64, u, heap⟩ fun t =>
+      t.pc = 4180294#64 ∧ OutputStage p m r msg t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, digest, stream, total, apart⟩ := call
   obtain ⟨prog, u2, u27, ra, ptr, changes, held⟩ := stage
   have code := prog.methods .sha256CheckSum
@@ -117,7 +117,7 @@ set_option maxHeartbeats 1000000 in
 /-- The hash goes to the frame of the caller. -/
 theorem leads_result (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : DigestCall p m r msg) (stage : OutputStage p m r msg u heap) :
-    Leads p lib ⟨4141470#64, u, heap⟩ (GoReturned ⟨4140856#64, r, m⟩
+    Leads p lib ⟨4180294#64, u, heap⟩ (GoReturned ⟨4179680#64, r, m⟩
       [(r 10, 120), (r 2 - 304#64, 304), (r 2 + 8#64, 40)] fun _ out =>
         slice out (r 2 + 8#64) 32 = Sha256.sha256 msg ∧
           ShaStream.At out (r 10) (msg ++ Sha256.padding msg.length)) := by
@@ -126,7 +126,7 @@ theorem leads_result (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
   have code := prog.methods .sha256CheckSum
   refine (leads_duplicate (n := 4) (w := 5) u7
     (u8.trans (show _ = r 2 + 18446744073709551584#64 from BitVec.sub_eq_add_neg _ _))
-    (exit := 4141542#64) (by decide) (by decide) ?_ keep ?_).bind ?_
+    (exit := 4180366#64) (by decide) (by decide) ?_ keep ?_).bind ?_
   · region
   · intro i lt x heap same
     have code := code.frozen same
@@ -146,7 +146,7 @@ theorem leads_result (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p
 message any more. -/
 theorem leads_digest (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : DigestCall p m r msg) : Leads p lib ⟨4140856#64, r, m⟩ (GoReturned ⟨4140856#64, r, m⟩
+    (call : DigestCall p m r msg) : Leads p lib ⟨4179680#64, r, m⟩ (GoReturned ⟨4179680#64, r, m⟩
       [(r 10, 120), (r 2 - 304#64, 304), (r 2 + 8#64, 40)] fun _ out =>
         slice out (r 2 + 8#64) 32 = Sha256.sha256 msg ∧
           ShaStream.At out (r 10) (msg ++ Sha256.padding msg.length)) := by

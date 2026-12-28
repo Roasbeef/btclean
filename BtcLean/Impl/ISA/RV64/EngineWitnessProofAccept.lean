@@ -35,7 +35,7 @@ variable {result : State} {count : Nat}
 receives nil, the empty stack and the original verified byte. -/
 def VerifierAccepted (m : Memory) (result : State) : Prop :=
   ∃ before t, ViaConversion permissions (prior 5) respond
-      (btcdRV64DropNBase + 82) 28 0x5b0457 46 result before ∧
+      (btcdRV64DropNBase + 82) 28 0x5c2110 46 result before ∧
     (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep permissions before t ∧
     PushReturned live m old (window 0) 0x5000 0x6000 0 true t ∧ t.mem acceptedPtr = 1
 

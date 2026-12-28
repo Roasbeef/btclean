@@ -36,7 +36,7 @@ def DropRequest (m : Memory) (sp fs bp g : Word) (s : State) : Prop :=
   s.regs 46 = 0 ∧ s.regs 47 = 0 ∧ s.regs 0 = errorType btcdAMD64ErrorITab ∧
   s.regs 3 = sp + 88 ∧ Framed m s.mem sp 120 ∧
   readLE s.mem (sp + 56) 8 = btcdAMD64DropNBase + 76 ∧
-  readLE s.mem (sp + 112) 8 = bp ∧ Spend.ErrorAt s.mem (sp + 88) 28 0xad7d6f 46
+  readLE s.mem (sp + 112) 8 = bp ∧ Spend.ErrorAt s.mem (sp + 88) 28 0xae5a4f 46
 
 /-- With a zero count the linked method checks the guard and calls
 the conversion helper with a local error 28. -/

@@ -37,8 +37,8 @@ theorem leads_doubleHashSlice (rt : Runtime G) (digest : DigestLibrary G)
           Owned G.p.readable G.p.writable 8 (q 10, 32) ∧
           Symbolic.Bytes heap (q 10) (Sha256.sha256d bytes)) := by
   subst length
-  have own : Within S.I (0x4a8820#64, 48) := type.own
-  have wide : readLE S.start 0x4a8820#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0x4b9000#64, 48) := type.own
+  have wide : readLE S.start 0x4b9000#64 8 = 32#64 := type.read 0 8 32 (by decide)
   have len := Sha256.sha256_length bytes
   have len' := Sha256.sha256d_length bytes
   go_start 104

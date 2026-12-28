@@ -98,8 +98,8 @@ theorem leads_listStep (rt : Runtime G) (types : MerkleTypes S₀) (more : Exten
       (∀ i < j, readLE heap (e + BitVec.ofNat 64 (8 * (i + 1))) 8 = 0#64) →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdMerkleRV64.image heap →
       Linked G.p BtcdSizesRV64.image heap →
-      Leads G.p G.lib ⟨0x2b7738#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2b7738#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2b9918#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2b9918#64, r, m⟩ post := by
   have flag := rt.flag
   have own := more.within own₀
   have block := more.block msg
@@ -144,7 +144,7 @@ theorem leads_listStep (rt : Runtime G) (types : MerkleTypes S₀) (more : Exten
   · exact (more.constant types.txBox).read 0 8 64 (by decide)
   go_run
   rw [Nat.add_sub_cancel] at now
-  go_meet 0x2b778c [5 ↦ t, 10] with v heap
+  go_meet 0x2b9c0c [5 ↦ t, 10] with v heap
   go_run
   rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
   go_run
@@ -203,7 +203,7 @@ theorem leads_listStep (rt : Runtime G) (types : MerkleTypes S₀) (more : Exten
     rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
     go_run
     rw [mask_back (by omega) small]
-    go_meet 0x2b780e [5, 7, 8, 13] with w heap
+    go_meet 0x2b9c8e [5, 7, 8, 13] with w heap
     go_run 442
     have text : Text G S₀ (BitVec.ofNat 64 o + readLE S₀.start (a + 8#64) 8)
         (Codec.encode tx) := by

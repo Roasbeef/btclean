@@ -185,7 +185,7 @@ theorem pushes
   go_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free here 8624848 x r.ptr r.size r.room
+  go_append user code quiet text run b free here 8699056 x r.ptr r.size r.room
   go_step text 111 run []
   exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, run.stack, run.thread, run.low, run.high⟩,
     ⟨rfl, r.all, by simpa [put] using less_low r.left⟩, b.forget fun _ mem => .tail _ mem⟩
@@ -206,13 +206,13 @@ theorem complains (b : Stage p H layout rs sp g depth I start first l cost s.mem
   go_step text run []
   go_put user code k text 96 8 (word 28) rfl
   go_step text run []
-  go_put user code k text 104 8 (here + 3325398#64) rfl
+  go_put user code k text 104 8 (here + 3369205#64) rfl
   go_step text run []
   go_put user code k text 112 8 (word 31) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2779808#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2820928#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The method returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(128, 8, link)] cost s.mem)

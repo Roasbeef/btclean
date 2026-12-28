@@ -42,7 +42,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     (block : SwitchBlock G.base C S c.stored v B a) (loaded : c.blocks w B i)
     (settled : c.ahead = none) (view : c.view = some (p, vs))
     (fits : c.count + 2 * B.size ≤ T) (cheap : 2 * C.cost T ≤ e) :
-    Leads G.p G.lib ⟨0x7a68e9#64, q, o, m, fs⟩ fun out => out.pc = 0x7a6989#64 ∧ out.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7a9989#64, q, o, m, fs⟩ fun out => out.pc = 0x7a9a29#64 ∧ out.fsBase = fs ∧
       ∃ cs j,
       j ≤ c.count + 2 * B.size ∧ HoldRun G V C S H ((z, 16) :: (x, 8) :: verifyFrame H.sp J) n
         { s with coins := cs } t l W { c with inputs := some B, count := j } depth
@@ -69,7 +69,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
   case refine_6 => exact HoldCore.lasting run.toHoldRun last (by region)
   case refine_7 =>
     have same : Same (q₁ 0, 32) heap (Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 8 heap
-        (H.sp + 360#64) (v + 16#64)) H.sp 8022309#64) := by region
+        (H.sp + 360#64) (v + 16#64)) H.sp 8034757#64) := by region
     exact (same _ (hits_offset (B.header.hash.2 ▸ lt))).trans (bytes k lt)
   rw [ite_eq_left trivial] at equal
   xgo_run
@@ -79,7 +79,7 @@ theorem leads_verifyFetch (rt : Runtime G) (blocks : BlockLibrary G) (lib : Inde
     lib coins undo code deep' ?_ ?_ cache' ?_ ?_ settled ?_ view block.passes ?_ ?_
     with [cs', j', q₃, g₃, heap] ⟨le', ok⟩
   xgo_run
-  x_hold_meet 0x7a6978 [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
+  x_hold_meet 0x7a9a18 [2 ↦ z, 0 ↦ 0#64, 3] with q₄ heap
   xgo_run
   refine .done ⟨rfl, rfl, cs', j', ?_, (run.stores lib coins ?_ ?_).less
     (.refl _) (fun r mem => ⟨r, mem, .refl⟩) ?_,

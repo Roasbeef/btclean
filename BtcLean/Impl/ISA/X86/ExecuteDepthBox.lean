@@ -51,7 +51,7 @@ def DepthCopy (live : Word → Prop) (m : Memory) (old fs vm main bp ra g index 
     (size : Nat) (t : State) : Prop :=
   t.pc = btcdAMD64EngineStepBase + 1839 ∧ t.regs 4 = child old + 128 ∧
   t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
-  t.regs 0 ≠ 0 ∧ Spend.ErrorAt t.mem (t.regs 0) 16 0xad0283 38 ∧
+  t.regs 0 ≠ 0 ∧ Spend.ErrorAt t.mem (t.regs 0) 16 0xadde8e 38 ∧
   SavedCalls t.mem (child old) vm bp ra ∧ DepthFields t.mem vm main index size ∧
   Preserved live old 296 m t.mem
 
@@ -64,7 +64,7 @@ theorem PushResult.boxDepth
     (engine : Allocated p live old vm 440) (free : StackClear live old)
     (clear : Clear old vm 440) (box : DepthImages p live old m)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
-    ∃ u, ViaConversion p protect respond (btcdAMD64EngineStepBase + 1839) 16 0xad0283 38 t u ∧
+    ∃ u, ViaConversion p protect respond (btcdAMD64EngineStepBase + 1839) 16 0xadde8e 38 t u ∧
       DepthCopy live m old fs vm main bp ra g index bytes.length u := by
   have method := images.method.after h.kept
   have gap := separate (free _ _ method.2.2.1 method.2.2.2)

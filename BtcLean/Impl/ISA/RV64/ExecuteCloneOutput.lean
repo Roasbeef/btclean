@@ -32,7 +32,7 @@ theorem cloneOutput {tx : Word}
     CheckedArrives p ⟨btcdRV64ShallowCopyTxBase + 90, r, m⟩ (fun t =>
       t.pc = btcdRV64MakeSliceTrampolineBase ∧
       t.regs 1 = btcdRV64ShallowCopyTxBase + 114 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-      t.regs 10 = 0x4c12a0 ∧ t.regs 11 = readLE m (tx + 40) 8 ∧
+      t.regs 10 = 0x4d1a80 ∧ t.regs 11 = readLE m (tx + 40) 8 ∧
       t.regs 12 = readLE m (tx + 40) 8 ∧
       t.mem = storeLE 8 (storeLE 8 m (sp + 224) (r 10)) (sp + 56) (readLE m (tx + 40) 8)) := by
   rv_block mapped

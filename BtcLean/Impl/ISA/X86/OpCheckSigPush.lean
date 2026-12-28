@@ -52,7 +52,7 @@ theorem truth (h : Kept p H layout sp g depth I start first (saved q link sig) c
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2366112#64 = GoType.one.base by decide⟩
+    show here + 2404992#64 = GoType.one.base by decide⟩
 
 /-- For a false answer the opcode takes the nil slice. The policy flag that
 forbids a failed check of a filled signature is off. -/
@@ -84,7 +84,7 @@ theorem falsity (h : Kept p H layout sp g depth I start first (saved q link sig)
     run.high⟩, rfl, rfl, at_.engine, rfl⟩
 
 /-- The place of the write barrier flag. -/
-theorem barrier : here + 8666000#64 = btcdAMD64Barrier := by decide
+theorem barrier : here + 8740208#64 = btcdAMD64Barrier := by decide
 
 /-- Three stores write the words of a slice header with equal length and capacity. -/
 theorem header_stored {m1 m2 m3 m4 : Memory} {a : Word} (one : m2 = storeLE 8 m1 (a + 8) size)
@@ -132,7 +132,7 @@ theorem append (b : Stage p H layout rs sp g depth I start first l cost s.mem)
   go_step text run [top_slot n, ← BitVec.add_assoc, r0, r1]
   refine b.store user code (slot.after e2.grown) mine.2 16 8 rfl (by decide)
     fun m3 eq3 b e3 text => ?_
-  have quiet : readLE m3 (here + 8666000#64) 4 = 0 := (tables.now b.kept.frame).2
+  have quiet : readLE m3 (here + 8740208#64) 4 = 0 := (tables.now b.kept.frame).2
   go_step text run [quiet]
   refine ⟨barrier ▸ user.read (tables.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]
@@ -202,7 +202,7 @@ theorem drop (b : Stage p H layout rs sp g depth I start first l cost s.mem)
   go_step text run [r0, r3, top_slot n, ← BitVec.add_assoc]
   refine b.store user code (slot.after e2.grown) mine.2 16 8 rfl (by decide)
     fun m3 eq3 b e3 text => ?_
-  have quiet : readLE m3 (here + 8666000#64) 4 = 0 := (tables.now b.kept.frame).2
+  have quiet : readLE m3 (here + 8740208#64) 4 = 0 := (tables.now b.kept.frame).2
   go_step text run [quiet]
   refine ⟨barrier ▸ user.read (tables.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]

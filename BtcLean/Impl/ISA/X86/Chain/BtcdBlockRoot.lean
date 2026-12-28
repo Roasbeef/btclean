@@ -43,8 +43,8 @@ theorem leads_equalHash (lib : BlockLibrary G) {x y : List UInt8}
   exact fun s mem => List.mem_singleton.mp mem ▸ own
 
 set_option maxRecDepth 65536 in
-/-- The function goes on at `0x7c2fc5` if the roots differ and otherwise at
-`0x7c2f4a`. -/
+/-- The function goes on at `0x7ca505` if the roots differ and otherwise at
+`0x7ca48a`. -/
 theorem leads_sanityRoot {post : State → Prop} (rt : Runtime G) (lib : BlockLibrary G)
     (mlib : MessageLibrary G) (types : BtcdTypes S) (types' : MerkleTypes S)
     (room : SanityRoom G c) {b : BtcLean.Block} (box : BlockBoxAt G S (c.u 0) b)
@@ -57,11 +57,11 @@ theorem leads_sanityRoot {post : State → Prop} (rt : Runtime G) (lib : BlockLi
     (bad : Merkle.root (c.txs.map Tx.txid) ≠ b.header.merkleRoot → ∀ more q g heap,
       SanityState G S c more e q heap →
       readLE heap (c.u 4 + 18446744073709551464#64) 8 = S.data (c.u 0) + 36#64 →
-      Leads G.p G.lib ⟨0x7c2fc5#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7ca505#64, q, g, heap, fs⟩ post)
     (good : Merkle.root (c.txs.map Tx.txid) = b.header.merkleRoot → ∀ more q g heap,
       SanityState G S c more e q heap → SanitySlots c (S.data (c.u 0 + 72#64)) heap →
-      Leads G.p G.lib ⟨0x7c2f4a#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2efa#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca48a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca43a#64, r, f, m, fs⟩ post := by
   sanity_open room st
   obtain ⟨one_slot, two_slot⟩ := slots_
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c

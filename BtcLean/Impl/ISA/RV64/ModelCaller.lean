@@ -108,7 +108,7 @@ theorem opcode_low (op : UInt8) (j : Nat) (few : n + j ≤ 32) :
     Low (Tokenizer.record btcdRV64OpcodesBase op + word j) n ∧
       (Tokenizer.record btcdRV64OpcodesBase op + word j).toNat % 8 = j % 8 := by
   have small := op.toBitVec.isLt
-  have base : btcdRV64OpcodesBase.toNat % 8 = 0 ∧ 0xa61fd8 ≤ btcdRV64OpcodesBase.toNat ∧
+  have base : btcdRV64OpcodesBase.toNat % 8 = 0 ∧ 0xa72008 ≤ btcdRV64OpcodesBase.toNat ∧
     btcdRV64OpcodesBase.toNat + 256 * 32 ≤ 0xfe0000 := by decide
   have pos : (Tokenizer.record btcdRV64OpcodesBase op + word j).toNat =
       btcdRV64OpcodesBase.toNat + op.toBitVec.toNat * 32 + j := by

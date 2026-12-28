@@ -48,10 +48,10 @@ def link : CloneArray → Word
 
 /-- The four runtime type pointers selected by those linked calls. -/
 def kind : CloneArray → Word
-  | .inPtrs => 0x4c1240
-  | .outPtrs => 0x4c12a0
-  | .inputs => 0x532940
-  | .outputs => 0x509b40
+  | .inPtrs => 0x4d1a20
+  | .outPtrs => 0x4d1a80
+  | .inputs => 0x543be0
+  | .outputs => 0x51ab40
 
 /-- Storage per element of the requested Go type. -/
 def width : CloneArray → Nat

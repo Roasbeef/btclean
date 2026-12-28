@@ -124,7 +124,7 @@ theorem version (user : Canonical p) (deep : 8 ≤ depth)
       (stores.writes.read (own.spare (quiet.1.mono fun _ h => h.2))).trans
         ((saved.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
     x86_block text
-    rw [show btcdAMD64ScriptPathWithVersionBase + (36#64 + (7#64 + 8627141)) = btcdAMD64Barrier by
+    rw [show btcdAMD64ScriptPathWithVersionBase + (36#64 + (7#64 + 8701349)) = btcdAMD64Barrier by
       decide, off]
     refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
     rw [ite_eq_left (by decide)]

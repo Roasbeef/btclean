@@ -40,7 +40,7 @@ theorem askZero (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 2162408#64 = _)⟩
+    (by decide : here + 2221712#64 = _)⟩
 
 /-- The object for the output index. -/
 theorem askVout (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -53,7 +53,7 @@ theorem askVout (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1932904#64 = _)⟩
+    (by decide : here + 1991088#64 = _)⟩
 
 /-- The object for the length prefix. -/
 theorem askPrefix (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -66,7 +66,7 @@ theorem askPrefix (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for OP_DUP. -/
 theorem askDup (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -79,7 +79,7 @@ theorem askDup (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for OP_HASH160. -/
 theorem askHash160 (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -92,7 +92,7 @@ theorem askHash160 (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for the push of 20 bytes. -/
 theorem askPush (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -105,7 +105,7 @@ theorem askPush (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for OP_EQUALVERIFY. -/
 theorem askEqualVerify (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -118,7 +118,7 @@ theorem askEqualVerify (h : Seat p H sp g tab d depth I start first l cost msg m
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for OP_CHECKSIG. -/
 theorem askCheckSig (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -131,7 +131,7 @@ theorem askCheckSig (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 1938984#64 = _)⟩
+    (by decide : here + 1997168#64 = _)⟩
 
 /-- The object for the hash of one output. -/
 theorem askSingle (h : Seat p H sp g tab d depth I start first l cost msg m)
@@ -144,7 +144,7 @@ theorem askSingle (h : Seat p H sp g tab d depth I start first l cost msg m)
   dsimp only at text ex
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, stack, thread, rfl⟩,
-    (by decide : here + 2162408#64 = _)⟩
+    (by decide : here + 2221712#64 = _)⟩
 
 /-- The length prefix, 25. -/
 theorem putPrefix (h : Seat p H sp g tab d depth I start first l cost msg m)

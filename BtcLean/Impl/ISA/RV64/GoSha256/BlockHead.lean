@@ -121,7 +121,7 @@ private theorem start_regs (start : Start P m r) :
 
 /-- The state at the head of the loop fits its description. -/
 private theorem start_holds (ready : P.Ready p m) (some : 0 < P.count) (start : Start P m r) :
-    loopStart.Holds setting.table (startAssignment P m) setting.shapes ⟨4142214#64, r, m⟩ := by
+    loopStart.Holds setting.table (startAssignment P m) setting.shapes ⟨4181038#64, r, m⟩ := by
   refine ⟨rfl, start_regs start, fun i s at_ j inside => ?_⟩
   match i, at_ with
   | 0, at_ =>
@@ -159,7 +159,7 @@ private theorem start_holds (ready : P.Ready p m) (some : 0 < P.count) (start : 
 
 /-- The loop compresses the whole message. -/
 theorem loop (ready : P.Ready p m) (some : 0 < P.count) (start : Start P m r) :
-    Leads p lib ⟨4142214#64, r, m⟩ (AtEnd p P m) := by
+    Leads p lib ⟨4181038#64, r, m⟩ (AtEnd p P m) := by
   have rest : ∀ (left i : Nat) (v : State), left + i + 1 = P.count → AtHead p P m i v →
       Leads p lib v (AtEnd p P m) := by
     intro left

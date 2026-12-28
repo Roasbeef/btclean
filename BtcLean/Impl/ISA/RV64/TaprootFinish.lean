@@ -113,9 +113,9 @@ private theorem passMessage (h : At (here + 1270) fields cost size msg s)
     (Text.readText (by decide) loaded 8 8 (by decide)).trans (by decide +kernel)
   have w2 : readLE q2 (btcdRV64TapSighashTagBase + 16) 8 = 10 :=
     (Text.readText (by decide) loaded 16 8 (by decide)).trans (by decide +kernel)
-  rw [show here + (7922988#64 + -1268) = btcdRV64TapSighashTagBase by decide,
-    show here + (7922996#64 + -1268) = btcdRV64TapSighashTagBase + 8 by decide,
-    show here + (7923004#64 + -1268) = btcdRV64TapSighashTagBase + 16 by decide, w0, w1, w2]
+  rw [show here + (7976236#64 + 1700) = btcdRV64TapSighashTagBase by decide,
+    show here + (7976244#64 + 1700) = btcdRV64TapSighashTagBase + 8 by decide,
+    show here + (7976252#64 + 1700) = btcdRV64TapSighashTagBase + 16 by decide, w0, w1, w2]
   refine ⟨⟨by decide, by simpa using tag.1.field 0 8 (by decide)⟩,
     ⟨by decide, tag.1.field 8 8 (by decide)⟩, ⟨by decide, tag.1.field 16 8 (by decide)⟩, _, .refl,
     ⟨by dsimp only; decide, h.stack, h.thread, seat, h.short⟩, buffer, rfl, rfl, rfl, rfl, ?_, rfl,

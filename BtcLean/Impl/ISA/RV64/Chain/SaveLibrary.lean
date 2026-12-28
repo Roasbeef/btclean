@@ -50,7 +50,7 @@ structure SaveLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     Ready G S r m [(r 2 + 8#64, 24)] ((r 11, 16) :: cs) C.deep (C.cost (c.count + B.size)) →
     (∀ s ∈ cs, Able G S s) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24) →
     SaveSite G S b f → r 10 = readLE S.start (b + 40#64) 8 → Shown G.p.readable 8 (r 11, 16) →
-    readLE m (r 11) 8 = 0x2d9e30#64 → readLE m (r 11 + 8#64) 8 = x → C.holds S m b cs c →
+    readLE m (r 11) 8 = 0x2dc2b8#64 → readLE m (r 11 + 8#64) 8 = x → C.holds S m b cs c →
     c.blocks x B n → c.stored B.header.hash = none → Linked G.p C.code m →
     Leads G.p G.lib ⟨f, r, m⟩
       (Returned G ⟨f, r, m⟩ ((r 2 + 8#64, 24) :: cs) (C.cost (c.count + B.size)) fun q heap =>
@@ -64,12 +64,12 @@ structure SaveLibrary (G : Program) (V : IndexView) (C : CoinView) (b f : Word) 
     Ready G S r m [(r 2 + 8#64, 32), (b + 124#64, 24), (i + 24#64, 24), (v, 4)] s.ranges C.deep
       (C.cost (c.count + B.size)) →
     (∀ r ∈ s.coins, Able G S r) → Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 32) →
-    r 10 = b → r 11 = 0#64 → r 12 = 0x544360#64 → BestSite G S b i v →
+    r 10 = b → r 11 = 0#64 → r 12 = 0x555860#64 → BestSite G S b i v →
     LockAt m (b + 124#64) 0#64 0#64 0#64 →
     BestIndex G V S m i v s t (C.after c.chain).headers W → C.holds S m b s.coins c →
     c.ahead = none → c.blocks (r 13) B n → Linked G.p C.code m →
-    Leads G.p G.lib ⟨0x2e9b38#64, r, m⟩
-      (Returned G ⟨0x2e9b38#64, r, m⟩
+    Leads G.p G.lib ⟨0x2ed5c8#64, r, m⟩
+      (Returned G ⟨0x2ed5c8#64, r, m⟩
         ([(r 2 + 8#64, 32), (b + 124#64, 24), (i + 24#64, 24), (v, 4)] ++ s.coins)
         (C.cost (c.count + B.size)) fun _ heap => LockAt heap (b + 124#64) 0#64 0#64 0#64 ∧
           LockAt heap (i + 24#64) 0#64 0#64 0#64 ∧ readLE heap v 4 = 0#64 ∧

@@ -37,7 +37,7 @@ theorem HoldRun.ask (run : HoldRun G V C S H f n s t l W c depth e q m) (lib : I
     (separate : Separate [(q 2 + 8#64, 16), (y, 1)] [(q 11, 24)])
     (spill : Owned G.p.readable G.p.writable 8 (q 2 + 8#64, 16))
     (cell : Owned G.p.readable G.p.writable 1 (y, 1)) (object : Shown G.p.readable 8 (q 11, 24))
-    (arg : q 10 = readLE S.start (H.b + 40#64) 8) (one : readLE m (q 11) 8 = 0x2e9cf8#64)
+    (arg : q 10 = readLE S.start (H.b + 40#64) 8) (one : readLE m (q 11) 8 = 0x2ed788#64)
     (two : readLE m (q 11 + 8#64) 8 = y) (three : readLE m (q 11 + 16#64) 8 = p)
     (zero : readLE m y 1 = 0#64) (text : Text G S p K.bytes) (none : c.stored K = none)
     (link : (q 1).toNat % 2 = 0) (fits : c.count ≤ T) (cheap : C.cost T ≤ e)
@@ -116,10 +116,10 @@ theorem leads_blockExists (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coi
           run.thread) (.refl _) (fun r mem => ⟨r, mem, .refl⟩) (by omega)⟩
   | false =>
     replace answer : q₁ 10 = 0#64 := by rw [answer, stored]; rfl
-    have size₁ : readLE S.start 0x4a1dc0#64 8 = 1#64 := bool.read 0 8 1 (by decide)
-    have size₂ : readLE S.start 0x519140#64 8 = 24#64 := type.read 0 8 24 (by decide)
-    have own₁ : Within S.I (0x4a1dc0#64, 48) := bool.own
-    have own₂ : Within S.I (0x519140#64, 48) := type.own
+    have size₁ : readLE S.start 0x4b2560#64 8 = 1#64 := bool.read 0 8 1 (by decide)
+    have size₂ : readLE S.start 0x52a140#64 8 = 24#64 := type.read 0 8 24 (by decide)
+    have own₁ : Within S.I (0x4b2560#64, 48) := bool.own
+    have own₂ : Within S.I (0x52a140#64, 48) := type.own
     go_run
     hold_call (run.scratch lib coins ?_ ?_ ?_).objectNear rt lib coins ?_ deep 1 1 ?_ ?_ (by decide)
       rfl rfl ?_ ?_ with [q₂, heap] ⟨cell, zero⟩
@@ -127,7 +127,7 @@ theorem leads_blockExists (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coi
     hold_call (run.scratch lib coins ?_ ?_ ?_).objectNear rt lib coins ?_ deep 24 8 ?_ ?_
       (by decide) rfl rfl ?_ ?_ with [q₃, heap] ⟨object, zeros⟩
     go_run
-    hold_meet 0x2e9cae [5 ↦ q₂ 10, 6 ↦ q 11, 10] with q₄ heap
+    hold_meet 0x2ed73e [5 ↦ q₂ 10, 6 ↦ q 11, 10] with q₄ heap
     go_run
     rw [even_target _ even']
     hold_call (run.scratch lib coins ?_ ?_ ?_).ask (y := q₂ 10) (p := q 11) (K := K) (T := T) lib

@@ -89,8 +89,8 @@ theorem dropReadbacks :
       CheckedTrace permissions mid call ∧ call.pc = btcdAMD64ConvTBase ∧
       call.regs 0 = readLE call.mem (btcdAMD64ErrorITabBase + 8) 8 ∧
       readLE call.mem (call.regs 0) 8 = 24 ∧
-      Mapped 0xad7d6f dropText call.mem ∧ respond call = some back ∧
-      Spend.ErrorAt back.mem (back.regs 0) 28 0xad7d6f 46 ∧
+      Mapped 0xae5a4f dropText call.mem ∧ respond call = some back ∧
+      Spend.ErrorAt back.mem (back.regs 0) 28 0xae5a4f 46 ∧
       CheckedTrace permissions back last ∧
       firstDecode (parcels last.mem last.pc) 15 = some (.ret, 1) ∧
       CheckedStep permissions last t ∧

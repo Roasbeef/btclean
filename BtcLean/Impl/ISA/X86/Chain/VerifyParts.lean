@@ -104,22 +104,22 @@ inductive VerifyPart where
 
 /-- The image of each part. -/
 def VerifyPart.image : VerifyPart → CodeImage
-  | .start => ⟨0x7a63c0#64, verifyStartBytes⟩
-  | .fork => ⟨0x7a6548#64, verifyForkBytes⟩
-  | .slices => ⟨0x7a6683#64, verifySlicesBytes⟩
-  | .next => ⟨0x7a679b#64, verifyNextBytes⟩
-  | .load => ⟨0x7a67f4#64, verifyLoadBytes⟩
-  | .fetch => ⟨0x7a68e9#64, verifyFetchBytes⟩
-  | .spent => ⟨0x7a6989#64, verifySpentBytes⟩
-  | .undo => ⟨0x7a6a59#64, verifyUndoBytes⟩
-  | .rest => ⟨0x7a6dd5#64, verifyRestBytes⟩
-  | .attach => ⟨0x7a6e4a#64, verifyAttachBytes⟩
-  | .append => ⟨0x7a6f18#64, verifyAppendBytes⟩
-  | .check => ⟨0x7a6fb1#64, verifyCheckBytes⟩
-  | .mark => ⟨0x7a7085#64, verifyMarkBytes⟩
-  | .done => ⟨0x7a7186#64, verifyDoneBytes⟩
-  | .fail => ⟨0x7a71b9#64, verifyFailBytes⟩
-  | .above => ⟨0x7a71eb#64, verifyAboveBytes⟩
+  | .start => ⟨0x7a9460#64, verifyStartBytes⟩
+  | .fork => ⟨0x7a95e8#64, verifyForkBytes⟩
+  | .slices => ⟨0x7a9723#64, verifySlicesBytes⟩
+  | .next => ⟨0x7a983b#64, verifyNextBytes⟩
+  | .load => ⟨0x7a9894#64, verifyLoadBytes⟩
+  | .fetch => ⟨0x7a9989#64, verifyFetchBytes⟩
+  | .spent => ⟨0x7a9a29#64, verifySpentBytes⟩
+  | .undo => ⟨0x7a9af9#64, verifyUndoBytes⟩
+  | .rest => ⟨0x7a9e75#64, verifyRestBytes⟩
+  | .attach => ⟨0x7a9eea#64, verifyAttachBytes⟩
+  | .append => ⟨0x7a9fb8#64, verifyAppendBytes⟩
+  | .check => ⟨0x7aa051#64, verifyCheckBytes⟩
+  | .mark => ⟨0x7aa125#64, verifyMarkBytes⟩
+  | .done => ⟨0x7aa226#64, verifyDoneBytes⟩
+  | .fail => ⟨0x7aa259#64, verifyFailBytes⟩
+  | .above => ⟨0x7aa28b#64, verifyAboveBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The parts are loaded with the function. -/

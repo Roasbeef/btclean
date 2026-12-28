@@ -62,8 +62,8 @@ theorem leads_lockEach {xs : List SegwitInput} (lib : CoinRuntime G V) (sort : S
       SequenceLockAt last a
         (t.locks (ancestorMedianTimePast l.length l) ((xs.drop j).map (·.input)) pair) →
       (∀ s ∈ hs ++ ks, Same s heap last) → LockRegs G u a d xs.length xs.length q →
-      Leads G.p G.lib ⟨0x2dc5f6#64, q, last⟩ post) →
-    Leads G.p G.lib ⟨0x2dc462#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2dea6e#64, q, last⟩ post) →
+    Leads G.p G.lib ⟨0x2de8da#64, q, heap⟩ post := by
   induction r with
   | zero =>
     intro j k pair q heap eq cheap state kept lock one two regs done

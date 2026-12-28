@@ -67,9 +67,9 @@ theorem annexReturn (user : Canonical p) (h : ReadyIn 112 annexArea p H sp g dep
         ((frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
     x86_block text
     first
-      | rw [show btcdAMD64KeyPathWithAnnexBase + (129#64 + (7#64 + 8628776)) = btcdAMD64Barrier by
+      | rw [show btcdAMD64KeyPathWithAnnexBase + (129#64 + (7#64 + 8702984)) = btcdAMD64Barrier by
           decide]
-      | rw [show btcdAMD64ScriptPathWithAnnexBase + (129#64 + (7#64 + 8627240)) = btcdAMD64Barrier
+      | rw [show btcdAMD64ScriptPathWithAnnexBase + (129#64 + (7#64 + 8701448)) = btcdAMD64Barrier
           by decide]
     refine ⟨user.read (quiet.1.mono fun _ h => h.1), ?_⟩
     rw [off, ite_eq_left (by decide)]

@@ -53,7 +53,7 @@ theorem leads_markStep (rt : Runtime G) (lib : IndexLibrary G V)
       m)
     (mark : Marking G S A V i d old ks hs K m) (mem : (a + 112#64, 1) ∈ ks)
     (at_ : r 2 = x) (list : r 3 = L) :
-    Leads G.p G.lib ⟨0x7a4a20#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a4a20#64 ∧
+    Leads G.p G.lib ⟨0x7a7a40#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a7a40#64 ∧
       t.regs 3 = L ∧
       t.regs 2 = xs.headD 0#64 ∧ Same (D, 48) m t.mem ∧
       (∀ s ∈ ks, s ≠ (a + 112#64, 1) → Same s m t.mem) ∧
@@ -64,7 +64,7 @@ theorem leads_markStep (rt : Runtime G) (lib : IndexLibrary G V)
   have lone : Away (x, 40) (reorgHolds u i v D L) :=
     walk.pool.away (x, 40) (List.mem_append_right _ (.head _))
   refine leads_then (out := fun q heap => Unlinked G S A u i v D L f new _ (ks ++ hs) x a xs vs m fs
-    ⟨0x7a49ee#64, q, g, heap, fs⟩) ((leads_unlink rt code fr walk at_ list).bind fun t both =>
+    ⟨0x7a7a0e#64, q, g, heap, fs⟩) ((leads_unlink rt code fr walk at_ list).bind fun t both =>
       .done ⟨both.2.1, both.1, rfl, rfl, both.2.2⟩) fun q g start out frozen => ?_
   obtain ⟨-, -, same, empty, at_, next, value, walk⟩ := out
   dsimp only at same empty at_ next value walk
@@ -147,7 +147,7 @@ theorem leads_markInvalid (rt : Runtime G) (lib : IndexLibrary G V)
     (walk : ReorgWalk G S A u i v D L f new (e + vs.length * V.total N) (ks ++ hs) L xs vs r m)
     (mark : Marking G S A V i d old ks hs K m) (mem : ∀ a ∈ vs, (a + 112#64, 1) ∈ ks)
     (nodup : vs.Nodup) (at_ : r 2 = xs.headD 0#64) (list : r 3 = L) :
-    Leads G.p G.lib ⟨0x7a4a20#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a4ace#64 ∧
+    Leads G.p G.lib ⟨0x7a7a40#64, r, g, m, fs⟩ fun t => t.fsBase = fs ∧ t.pc = 0x7a7aee#64 ∧
       t.regs 3 = L ∧
       Same (D, 48) m t.mem ∧ (∀ s ∈ ks, (∀ a ∈ vs, s ≠ (a + 112#64, 1)) → Same s m t.mem) ∧
       (∀ a ∈ vs, readLE t.mem (a + 112#64) 1 = (readLE m (a + 112#64) 1 ||| 8#64) &&& 0xff#64) ∧

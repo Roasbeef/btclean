@@ -29,7 +29,7 @@ theorem leads_processUnlock (locks : Linked G.p BtcdLockRV64.image m)
     (ready : Ready G S r m [(p, 24)] [(r 26, 16)] (G.deep + 48 + 16) 0)
     (lock : Owned G.p.readable G.p.writable 4 (p, 24)) (shown : Shown G.p.readable 8 (r 26, 16))
     (at_ : readLE m (r 26 + 8#64) 8 = p) (taken : LockAt m p 1#64 0xc0000000#64 0#64) :
-    Leads G.p G.lib ⟨0x2ea678#64, r, m⟩ (Returned G ⟨0x2ea678#64, r, m⟩ [(p, 24)] 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x2ee0f0#64, r, m⟩ (Returned G ⟨0x2ee0f0#64, r, m⟩ [(p, 24)] 0 fun _ heap =>
       LockAt heap p 0#64 0#64 0#64) := by
   go_start 16
   go_run
@@ -81,31 +81,31 @@ local macro (name := processReturnTactic) "process_return" : tactic => `(tactic|
 
 set_option maxRecDepth 65536 in
 /-- The return after a block that has joined the index. -/
-private theorem returns_done : ReturnsAt G V C 0x2ea25c#64 := by process_return
+private theorem returns_done : ReturnsAt G V C 0x2edd3c#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an orphan that is not valid. -/
-private theorem returns_orphans : ReturnsAt G V C 0x2ea28a#64 := by process_return
+private theorem returns_orphans : ReturnsAt G V C 0x2edd6a#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an error of maybeAcceptBlock. -/
-private theorem returns_accept : ReturnsAt G V C 0x2ea2b8#64 := by process_return
+private theorem returns_accept : ReturnsAt G V C 0x2f7578#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a new orphan. -/
-private theorem returns_orphan : ReturnsAt G V C 0x2ea364#64 := by process_return
+private theorem returns_orphan : ReturnsAt G V C 0x2ede44#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an error of checkBlockSanity. -/
-private theorem returns_sanity : ReturnsAt G V C 0x2ea526#64 := by process_return
+private theorem returns_sanity : ReturnsAt G V C 0x2ee006#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a known orphan. -/
-private theorem returns_orphanKnown : ReturnsAt G V C 0x2ea592#64 := by process_return
+private theorem returns_orphanKnown : ReturnsAt G V C 0x2ee072#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a known block. -/
-private theorem returns_known : ReturnsAt G V C 0x2ea5fe#64 := by process_return
+private theorem returns_known : ReturnsAt G V C 0x2ee0de#64 := by process_return
 
 /-- The function frees the lock and returns its four results. -/
 theorem leads_processReturn (k : ProcessExit) : ReturnsAt G V C k.start := by

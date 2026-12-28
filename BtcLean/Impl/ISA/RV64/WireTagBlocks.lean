@@ -107,7 +107,7 @@ theorem alloc (h : Held p H layout S s.mem (saved type tab sink ptr link) s.mem)
   wire_put code k text 88 z rfl
   rv_step text run [size]
   exact ⟨_, .refl, _, k, ⟨⟨rfl, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + 3372576#64 = _ by decide, rfl, rfl⟩
+    show here + 3441808#64 = _ by decide, rfl, rfl⟩
 
 /-- The routine calls the encoder with the new slice. -/
 theorem fast (h : Held p H layout S s.mem ((88, 8, z) :: saved type tab sink ptr link) s.mem)

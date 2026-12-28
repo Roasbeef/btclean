@@ -69,9 +69,9 @@ theorem leads_joinCosts (lib : CoinRuntime G V) (gl : CoinInputs G S)
         last → JoinKept u p last → JoinSetup u d txs.length flags.p2sh flags.witness last →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread → q 6 = d →
       q 11 = BitVec.ofNat 64 txs.length →
-      Leads G.p G.lib ⟨0x2f6804#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fc39c#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f675a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc2f2#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   induction r with
   | zero =>
@@ -166,7 +166,7 @@ theorem leads_joinCosts (lib : CoinRuntime G V) (gl : CoinInputs G S)
             pool, others, far, coins, same, fresh₂⟩
         have bad' (large : 80000 < sum + c) (q : Nat → Word)
             (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread) :
-            Leads G.p G.lib ⟨0x2f6786#64, q, last⟩
+            Leads G.p G.lib ⟨0x2fc31e#64, q, last⟩
               (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) :=
           joinError_costs lib gl (by omega) (by omega) frame away' link thread' state kept top
             thread fun q last out => bad q last out fun ⟨c', some_, le, _⟩ => by

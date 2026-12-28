@@ -50,7 +50,7 @@ structure HeaderGiven (G : Program) (V : IndexView) (P : HeaderChainParams) (S :
   /-- The global variables. -/
   globals : BtcdGlobals G S
   /-- The logger. -/
-  logger : ∃ t o g f, Logger G S 0xfb1620#64 t o g ∧ InfoLogger G S 0xfb1620#64 t o f
+  logger : ∃ t o g f, Logger G S 0xfc67d0#64 t o g ∧ InfoLogger G S 0xfc67d0#64 t o f
   /-- The index and the view. -/
   places : HeaderSite G.base S b i v
   /-- The parameters of the network. -/

@@ -218,11 +218,11 @@ local macro "wrap_leave" : tactic => `(tactic| (
 
 /-- The instructions name the channel by its distance. -/
 private theorem output_cell :
-    btcdAMD64WriteTxOutBase + 8663256#64 = btcdAMD64BinarySerializer := by decide
+    btcdAMD64WriteTxOutBase + 8737528#64 = btcdAMD64BinarySerializer := by decide
 
 /-- The instructions name the element type of the slice by its distance. -/
 private theorem output_type :
-    btcdAMD64WriteTxOutBase + 2469664#64 = btcdAMD64ByteTypeBase := by decide
+    btcdAMD64WriteTxOutBase + 2508608#64 = btcdAMD64ByteTypeBase := by decide
 
 /-- The instructions name the deferred function by its distance. -/
 private theorem output_defer :
@@ -246,11 +246,11 @@ theorem output_blocks :
 
 /-- The instructions name the channel by its distance. -/
 private theorem outpoint_cell :
-    btcdAMD64WriteOutPointBase + 8666104#64 = btcdAMD64BinarySerializer := by decide
+    btcdAMD64WriteOutPointBase + 8740376#64 = btcdAMD64BinarySerializer := by decide
 
 /-- The instructions name the element type of the slice by its distance. -/
 private theorem outpoint_type :
-    btcdAMD64WriteOutPointBase + 2472512#64 = btcdAMD64ByteTypeBase := by decide
+    btcdAMD64WriteOutPointBase + 2511456#64 = btcdAMD64ByteTypeBase := by decide
 
 /-- The instructions name the deferred function by its distance. -/
 private theorem outpoint_defer :

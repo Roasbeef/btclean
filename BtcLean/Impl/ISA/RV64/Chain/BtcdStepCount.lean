@@ -48,7 +48,7 @@ private theorem leads_stepVote {x c : Nat} {z : BlockHeader} {rest : List BlockH
     (run : StepRun G S d b i r q m heap k) (at5 : q 5 = BitVec.ofNat 64 x)
     (at6 : q 6 = BitVec.ofNat 64 c)
     (size : readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period) :
-    Leads G.p G.lib ⟨0x2ec844#64, q, heap⟩ fun t => t.pc = 0x2ec844#64 ∧
+    Leads G.p G.lib ⟨0x2f18ec#64, q, heap⟩ fun t => t.pc = 0x2f18ec#64 ∧
       StepRun G S d b i r t.regs m t.mem k ∧ t.regs 5 = BitVec.ofNat 64 (x + 1) ∧
       t.regs 6 = BitVec.ofNat 64
         (c + if (F.checker period threshold).condition z = true then 1 else 0) ∧
@@ -60,10 +60,10 @@ private theorem leads_stepVote {x c : Nat} {z : BlockHeader} {rest : List BlockH
   have small := window.small.1
   have shown₅ := nodes.1.shown
   have own₅ := nodes.1.own
-  have voted : readLE S.start 0x5dd388#64 8 = 0x2f81c8#64 :=
-    libs.votes.checker.constant.read 24 8 0x2f81c8 (by decide)
-  have slots : Shown G.p.readable 8 (0x5dd370#64, 88) := libs.votes.checker.shown
-  have slots' : Within S.I (0x5dd370#64, 88) := libs.votes.checker.constant.own
+  have voted : readLE S.start 0x5ef668#64 8 = 0x2fdbf8#64 :=
+    libs.votes.checker.constant.read 24 8 0x2fdbf8 (by decide)
+  have slots : Shown G.p.readable 8 (0x5ef650#64, 88) := libs.votes.checker.shown
+  have slots' : Within S.I (0x5ef650#64, 88) := libs.votes.checker.constant.own
   have shown := ask.shown
   clear libs bulk logs debug
   step_open run
@@ -109,14 +109,14 @@ theorem leads_stepCount (libs : StepLibs G S V t o g g')
     (next : ∀ q heap c, StepRun G S d b i r q m heap k → c ≤ period →
       c = (F.checker period threshold).signalCount (h :: y :: l) →
       readLE heap (r 2 + 18446744073709551584#64) 4 = BitVec.ofNat 64 c →
-      Leads G.p G.lib ⟨0x2ec88e#64, q, heap⟩ post) :
+      Leads G.p G.lib ⟨0x2f1936#64, q, heap⟩ post) :
     ∀ (j x c : Nat) (rest : List BlockHeader) (q : Nat → Word) (heap : Memory),
       x + j = period → ChainAt G S (q 7) rest → j ≤ rest.length → c ≤ x →
       c + (rest.take j).countP (F.checker period threshold).condition =
         (F.checker period threshold).signalCount (h :: y :: l) →
       StepRun G S d b i r q m heap k → q 5 = BitVec.ofNat 64 x → q 6 = BitVec.ofNat 64 c →
       readLE heap (r 2 + 40#64) 4 = BitVec.ofNat 64 period →
-      Leads G.p G.lib ⟨0x2ec844#64, q, heap⟩ post := by
+      Leads G.p G.lib ⟨0x2f18ec#64, q, heap⟩ post := by
   intro j
   induction j with
   | zero =>

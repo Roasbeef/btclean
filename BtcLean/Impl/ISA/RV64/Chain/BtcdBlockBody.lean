@@ -66,7 +66,7 @@ theorem leads_sanityBody (libs : SanityLibs G S V p times) (room : SanityRoom G 
     (st : SanityState G S c more (bodyCost G V c.txs) r m)
     (at10 : r 10 = S.data (c.r 10 + 72#64)) (at11 : r 11 = BitVec.ofNat 64 c.txs.length)
     (at12 : r 12 = BitVec.ofNat 64 cap) :
-    Leads G.p G.lib ⟨0x2f4a18#64, r, m⟩
+    Leads G.p G.lib ⟨0x2fa390#64, r, m⟩
       (Returned G ⟨btcdRV64BlockSanityBase, c.r, c.A.mem⟩ c.A.writes c.A.cost
         (BodyVerdict G c (BodyChecked b))) := by
   obtain ⟨rt, lib, sets, msg, token, -, -, -, gl, types, types', -, -, lengths, opcodes⟩ := libs

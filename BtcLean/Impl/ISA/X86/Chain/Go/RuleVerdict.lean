@@ -18,7 +18,7 @@ open Wide
 
 /-- The address of the method table of `RuleError`. An error value with this
 address in RAX is a RuleError. -/
-abbrev ruleErrorTable : Word := 0xafc300#64
+abbrev ruleErrorTable : Word := 0xb0a5c0#64
 
 /-- The registers `q` return nil or a RuleError with this code. -/
 structure RuleVerdict (G : Program) (m heap : Memory) (q : Nat → Word) (e : Option Nat) : Prop where

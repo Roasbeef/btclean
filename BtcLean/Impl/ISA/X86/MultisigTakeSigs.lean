@@ -94,7 +94,7 @@ theorem askRecord (h : Kept p H layout sp g depth I start first
   go_step text run []
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2840000#64 = GoType.parsed.base by decide⟩
+    show here + 2881280#64 = GoType.parsed.base by decide⟩
 
 /-- The address of the last cell in the way the code computes it. -/
 theorem top_cell (n : Nat) : word (n + 1) <<< 3 + -8 = word (8 * n) := by
@@ -135,7 +135,7 @@ theorem Paused.fileSig (h : Paused p H I sp depth c start first d ops cost
   refine ⟨k'.get user 96 8 (by decide), ?_⟩
   refine h.store user code (b.spent e1) place above 16 8 rfl (by decide)
     fun m2 eq2 h e2 text => ?_
-  have quiet : readLE m2 (here + 8661424#64) 4 = 0 := (flag.now h.frame).2
+  have quiet : readLE m2 (here + 8735632#64) 4 = 0 := (flag.now h.frame).2
   have wall := barrier_at ▸ user.read (flag.barrier.mono fun _ h => h.1)
   have k' := h.stage.kept
   go_step text run [quiet]
@@ -154,7 +154,7 @@ theorem Paused.fileSig (h : Paused p H I sp depth c start first d ops cost
     simpa using (show ¬k < i + 1 by omega))]
   go_step text run [known% k' 280 8 sigs]
   refine ⟨k'.get user 280 8 (by decide), k'.get user 67 1 (by decide), ?_⟩
-  have quiet : readLE m3 (here + 8661424#64) 4 = 0 := (flag.now h.frame).2
+  have quiet : readLE m3 (here + 8735632#64) 4 = 0 := (flag.now h.frame).2
   go_step text run [quiet]
   refine ⟨wall, ?_⟩
   rw [ite_eq_left (by decide)]

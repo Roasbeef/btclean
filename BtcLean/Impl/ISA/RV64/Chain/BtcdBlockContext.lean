@@ -37,7 +37,7 @@ def contextCost (G : Program) (txs : List Tx) : Nat :=
 first transaction is a coinbase. Bit 0 of the flags skips most of the rules. No input lies at
 the address zero. -/
 theorem leads_blockContext (libs : BlockContextLibs G S) (code : BlockContextCode G m)
-    (logger : Logger G S 0xa77560#64 t o f)
+    (logger : Logger G S 0xa87720#64 t o f)
     (state : Deployment G S (r 10) (r 12) 2#64 (csv ≤ l.length + 1))
     (state' : Deployment G S (r 10) (r 12) 3#64 (segwit ≤ l.length + 1))
     (ready : Ready G S r m ([(r 2 + 8#64, 32), (r 10 + 240#64, 16)] ++ boxCells bs) hs

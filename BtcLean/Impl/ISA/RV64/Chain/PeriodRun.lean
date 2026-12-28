@@ -43,7 +43,7 @@ structure PeriodRun (G : Program) (S : Given) (W : StateView) (J : PeriodSite) (
   /-- The return address. -/
   back : readLE heap (r 2 + 18446744073709551416#64) 8 = r 1
   /-- The methods of the question. -/
-  methods : readLE heap (r 2 + 24#64) 8 = 0x5dd370#64
+  methods : readLE heap (r 2 + 24#64) 8 = 0x5ef650#64
   /-- The object of the question. -/
   object : readLE heap (r 2 + 32#64) 8 = r 13
   /-- The cell with the map. -/

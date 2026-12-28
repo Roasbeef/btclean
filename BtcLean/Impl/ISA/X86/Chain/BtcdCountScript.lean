@@ -44,7 +44,7 @@ theorem leads_countLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
     (text : Text G.base S d script)
     (small : script.length < 2 ^ 31) (inside : off ≤ script.length)
     (roomy : script.length ≤ cap) (big : cap < 2 ^ 63) (bound : script.length - off < n) :
-    Leads G.p G.lib ⟨0x7966ac#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x7996cc#64, r, f, m, fs⟩
       (Returned G ⟨btcdAMD64CountScriptBase, u, f₀, start, fs⟩
       [(u 4 + 8#64, 32)] (2 * G.fee) fun q _ =>
         q 0 = BitVec.ofNat 64 (c + sigOpCountFrom accurate previous (script.drop off))) := by
@@ -58,7 +58,7 @@ theorem leads_countLoop (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeR
   have before := (now.stores (m' := Btcd.RiscV.storeLE 8 (Btcd.RiscV.storeLE 1
     (Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551512#64) (BitVec.ofNat 64 c))
     (u 4 + 18446744073709551511#64) (((r 1).setWidth 8).setWidth 64))
-    (u 4 + 18446744073709551488#64) 0x7966bd#64) (by region)).room
+    (u 4 + 18446744073709551488#64) 0x7996dd#64) (by region)).room
   xgo_call leads_tokenNext rt lib table with q heap done
   · exact ⟨by simp only [readMemory], by simp only [readMemory], by simp only [readMemory],
       by simp only [readMemory], by simp only [readMemory]⟩

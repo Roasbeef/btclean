@@ -49,7 +49,7 @@ theorem ProcessState.orphan
       (∀ K e, P' K = some e → K = B.header.hash ∨ P K = some e) →
       ProcessStop G V C O S { H with kept := ks, base := heap } s t W c depth 0 back x fl ms os' f
         T k P' q' heap → Leads G.p G.lib ⟨q 1, q', heap⟩ post) :
-    Leads G.p G.lib ⟨0x2dbeb8#64, q, m⟩ post := by
+    Leads G.p G.lib ⟨0x2de340#64, q, m⟩ post := by
   obtain ⟨pairs, clear, beside⟩ := h.order
   obtain ⟨main, rfl, blocks, store, caches, pool, code⟩ := h
   have run := main.run

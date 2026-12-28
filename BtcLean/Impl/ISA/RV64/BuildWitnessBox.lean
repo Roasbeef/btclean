@@ -89,7 +89,7 @@ theorem requestBox (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64Buil
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = errorType btcdRV64ErrorITab ∧
       t.regs 11 = sp + 64 ∧ Framed m t.mem sp 153 ∧ readLE t.mem sp 8 = readLE m sp 8 ∧
       readLE t.mem (sp + 88) 8 = readLE m (sp + 88) 8 ∧
-      Spend.ErrorAt t.mem (sp + 64) 63 0x5aa906 40) := by
+      Spend.ErrorAt t.mem (sp + 64) 63 0x5bc4e9 40) := by
   have initial : Framed m m sp 153 := fun _ _ _ => rfl
   rv_block mapped
   iterate 3

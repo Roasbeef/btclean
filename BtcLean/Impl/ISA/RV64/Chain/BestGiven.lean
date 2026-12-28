@@ -43,7 +43,7 @@ structure BestGiven (G : Program) (V : IndexView) (S : Given) (b i v g w : Word)
   /-- The type of a spent coin. -/
   output : Constant S btcdRV64SpentOutputTypeBase btcdRV64SpentOutputType
   /-- The logger. -/
-  logger : ∃ t o f, InfoLogger G S 0xa77560#64 t o f
+  logger : ∃ t o f, InfoLogger G S 0xa87720#64 t o f
   /-- The database of the block index. -/
   database : ∃ d, Database G V S i d
   /-- The index and the view. -/

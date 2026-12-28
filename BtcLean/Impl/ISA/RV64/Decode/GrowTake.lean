@@ -39,13 +39,13 @@ private theorem leads_growReceive (rt : Runtime G) (msg : MessageLibrary G)
     (arena : ArenaAt G heap (r 10) s)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16)) (few : i < 4)
     (enough : n ≤ chunkSize i) (larger : s.size < chunkSize i)
-    (u1 : u 1 = 2738912#64)
+    (u1 : u 1 = 2748080#64)
     (u2 : u 2 = r 2 + 18446744073709551512#64) (u27 : u 27 = G.thread)
     (u10 : u 10 = r 2 + 18446744073709551608#64) (u11 : u 11 = readLE S.start (pool i) 8)
     (back : readLE heap (r 2 + 18446744073709551512#64) 8 = r 1)
     (slot : readLE heap (r 2 + 18446744073709551600#64) 8 = pool i)
     (arg : readLE heap (r 2 + 8#64) 8 = r 10) :
-    Leads G.p G.lib ⟨0x23268#64, u, heap⟩
+    Leads G.p G.lib ⟨0x23518#64, u, heap⟩
       (Returned G ⟨btcdRV64ArenaGrowBase, r, m⟩
         [(r 2 + 8#64, 16), (r 10, 72), (s.array, 8 * s.room)] (climb G s.size) fun _ heap =>
           Grown G m (r 10) s n heap) := by

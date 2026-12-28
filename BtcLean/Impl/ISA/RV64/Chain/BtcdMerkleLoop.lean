@@ -66,7 +66,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       moveCost G cap (carry l roots y).length ≤ k)
     (result : ∀ q heap d' cap', RootsMoved G start heap d cap (carry l roots y).length d' cap' →
       StoreAt heap s d' cap' (n + 1) (carry l roots y) → out q heap) :
-    Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2ee3de#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   subst digits
   have stop {r : Nat → Word} {m : Memory} {k : Nat} {roots : List Hash256} {y : Hash256} {h : Nat}
       (few : h < 64) (filled : Filled (n / 2 ^ h) roots) (even : n / 2 ^ h % 2 = 0)
@@ -81,7 +81,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
       (enough : moveCost G cap (roots.length + 1) ≤ k)
       (result : ∀ q heap d' cap', RootsMoved G start heap d cap (roots.length + 1) d' cap' →
         StoreAt heap s d' cap' (n + 1) (y :: roots) → out q heap) :
-      Leads G.p G.lib ⟨0x2ea86e#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+      Leads G.p G.lib ⟨0x2ee3de#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
     have whole := room
     obtain ⟨frame, store, array, args, fa, sa, aa, small⟩ := room
     have leaves := at_.leaves
@@ -147,7 +147,7 @@ theorem leads_addLoop (rt : Runtime G) (msg : MessageLibrary G) (types : BtcdTyp
     go_copy heap
     replace first := (first.same (heap := _) z.length_val (by region)).copy z.length_val.le copy
     go_run
-    go_meet 0x2ea804 [9, 10] with v heap
+    go_meet 0x2ee374 [9, 10] with v heap
     unfold storeRanges at now
     go_run
     replace value := value.same (heap := Btcd.RiscV.storeLE 8 heap s d) y.length_val (by region)

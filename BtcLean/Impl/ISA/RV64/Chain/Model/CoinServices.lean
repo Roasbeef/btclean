@@ -53,10 +53,10 @@ private theorem read_word {m : Memory} {a w : Word}
     Nat.div_add_mod]
 
 /-- The simple program meets the contracts for the messages of the errors. -/
-theorem errorLibrary (format : serve 0xcc9c8#64 = print) (box : serve 0x7a100#64 = boxString) :
+theorem errorLibrary (format : serve 0xcccf0#64 = print) (box : serve 0x7a3e8#64 = boxString) :
     ErrorLibrary (program serve) where
   sprintf S r m l k ready _ _ _ _ _ _ := by
-    have eq : print ⟨0xcc9c8#64, r, m⟩ =
+    have eq : print ⟨0xcccf0#64, r, m⟩ =
         ⟨r 1, fun k => if k = 10 then next m else if k = 11 then 0#64 else r k, m⟩ := rfl
     have grows : Grows (r 2) [(r 2 + 8#64, 40)] 0x10000 m m := Grows.refl.le (Nat.zero_le _)
     refine leads_served ((congrFun format _).trans eq) .refl (grows.returned rfl rfl ?_)
@@ -77,7 +77,7 @@ theorem errorLibrary (format : serve 0xcc9c8#64 = print) (box : serve 0x7a100#64
       omega
     generalize out_ : take m 16 (fun i => if i < 8 then (r 10).extractLsb' (8 * i) 8
       else (r 11).extractLsb' (8 * (i - 8)) 8) = out
-    have eq : boxString ⟨0x7a100#64, r, m⟩ =
+    have eq : boxString ⟨0x7a3e8#64, r, m⟩ =
         ⟨r 1, fun k => if k = 10 then next m else r k, out⟩ := by
       simp only [boxString, out_]
     have bytes : ∀ i < 16, out (next m + BitVec.ofNat 64 i) =
@@ -108,7 +108,7 @@ theorem errorLibrary (format : serve 0xcc9c8#64 = print) (box : serve 0x7a100#64
     · exact read_word fun i lt => (bytes i (by omega)).trans (ite_eq_left lt)
 
 /-- The simple program meets the contract of `fetchEntries` for an empty database. -/
-theorem fetchLibrary (fetch : serve 0x2efc10#64 = fetchEmpty) (D : Nat) :
+theorem fetchLibrary (fetch : serve 0x2f4c78#64 = fetchEmpty) (D : Nat) :
     FetchLibrary (program serve) sliceMap D (fun _ => none) (fun _ => 64) := by
   refine ⟨fun _ _ _ => le_rfl, fun S r m ms es f t n o ready able args coins key _ => ?_⟩
   have room : 8 * ((8 + 7) / 8) ≤ heap.room m := by
@@ -117,7 +117,7 @@ theorem fetchLibrary (fetch : serve 0x2efc10#64 = fetchEmpty) (D : Nat) :
   obtain ⟨value, -⟩ := lookup_spec (key := keyAt m (r 11) 36) coins.map
   rw [key] at value
   generalize out_ : take m 8 (fun i => ((f (spendKey o)).getD 0#64).extractLsb' (8 * i) 8) = out
-  have eq : fetchEmpty ⟨0x2efc10#64, r, m⟩ =
+  have eq : fetchEmpty ⟨0x2f4c78#64, r, m⟩ =
       ⟨r 1, fun j => if j = 10 then next m else if j = 11 then 1#64
         else if j = 13 then 0#64 else r j, out⟩ := by
     simp only [fetchEmpty, key, value, out_]

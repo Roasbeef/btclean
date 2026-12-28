@@ -49,12 +49,12 @@ private theorem leads_lowTarget (rt : Runtime G)
     (back : readLE heap (r 2 + 18446744073709551400#64) 8 = r 1)
     (top : q 2 = r 2 + 18446744073709551400#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread) (at_ : q 10 = a) :
-    Leads G.p G.lib ⟨0x2f4436#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9dae#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -93,12 +93,12 @@ private theorem leads_highTarget (rt : Runtime G)
     (slot' : readLE heap (r 2 + 16#64) 8 = r 11)
     (top : q 2 = r 2 + 18446744073709551400#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread) :
-    Leads G.p G.lib ⟨0x2f43e2#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9d5a#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 8)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have shown' := max.shown
   have own' := max.own
   have words' := max.words
@@ -151,12 +151,12 @@ private theorem leads_highHash (rt : Runtime G)
     (slot' : readLE heap (r 2 + 18446744073709551512#64) 8 = a')
     (top : q 2 = r 2 + 18446744073709551400#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread) :
-    Leads G.p G.lib ⟨0x2f438e#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9d06#64, q, heap⟩
       (Returned G ⟨btcdRV64CheckPowBase, r, m⟩ [(r 2 + 8#64, 24)] (8 * G.fee) fun q heap =>
         RuleVerdict G m heap q (some 9)) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run

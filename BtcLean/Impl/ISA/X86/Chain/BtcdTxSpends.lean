@@ -27,8 +27,8 @@ variable {G : Program} {S : Given} {V : SetView} {r r₀ : Nat → Word} {m m₀
 
 set_option maxRecDepth 65536 in
 /-- The loop over the inputs. The map has the keys of the inputs in `done`. The
-rest of the function goes on at `0x7c1dfd` when two inputs spend the same output
-and otherwise at `0x7c1e4b`. -/
+rest of the function goes on at `0x7c933d` when two inputs spend the same output
+and otherwise at `0x7c938b`. -/
 theorem leads_txSpends {post : State → Prop} {tx d : Word} {e N cost : Nat}
     (sets : SetLibrary G V)
     (ready : Ready G S r₀ m₀ [(r₀ 4 + 8#64, 8)] [] (G.deep + 592) cost)
@@ -37,7 +37,7 @@ theorem leads_txSpends {post : State → Prop} {tx d : Word} {e N cost : Nat}
     (st : TxState G S r₀ m₀ cost tx (e + (V.total N - c)) r m)
     (pool : Pool G.base S ⟨r₀ 4, [(r₀ 4 + 8#64, 8)], cost, m₀⟩ (r₀ 4 + 18446744073709551024#64)
       [(r₀ 4 + 18446744073709551024#64, 592), (r₀ 4 + 8#64, 8), (r₀ 4, 8)] hs m)
-    (map : V.holds 0x9ffb60#64 m (r₀ 4 + 18446744073709551432#64)
+    (map : V.holds 0xa0c540#64 m (r₀ 4 + 18446744073709551432#64)
       ([(r₀ 4 + 18446744073709551432#64, 48), (r₀ 4 + 18446744073709551072#64, 328)] ++ hs)
       (done.map spendKey).toFinset c)
     (count : done.length + xs.length = n)
@@ -48,10 +48,10 @@ theorem leads_txSpends {post : State → Prop} {tx d : Word} {e N cost : Nat}
     (array : readLE m (r₀ 4 + 18446744073709551600#64) 8 = d)
     (unique : done.Nodup)
     (bad : ¬(done ++ xs.map fun s => s.input.prevout).Nodup → ∀ q g heap,
-      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c1dfd#64, q, g, heap, fs⟩ post)
+      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c933d#64, q, g, heap, fs⟩ post)
     (good : (done ++ xs.map fun s => s.input.prevout).Nodup → ∀ q g heap, q 0 = tx →
-      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c1e4b#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c1dca#64, r, f, m, fs⟩ post := by
+      TxState G S r₀ m₀ cost tx e q heap → Leads G.p G.lib ⟨0x7c938b#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c930a#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m done hs c with
   | nil =>
     obtain ⟨now, code, mid, own, arg⟩ := st

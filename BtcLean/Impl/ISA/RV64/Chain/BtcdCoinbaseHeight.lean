@@ -101,20 +101,20 @@ theorem leads_coinbaseHeight (libs : HeightLibs G S) (jumps : Linked G.p BtcdJum
   rw [ptr] at text
   change readLE S.start (readLE S.start (readLE S.start (readLE S.start (r 10) 8 + 8#64) 8) 8 +
     40#64) 8 = p at ptr
-  have type : Within S.I (0x51b560#64, 48) := libs.gl.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := libs.gl.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := libs.gl.ruleError.read 0 8 24 (by decide)
   have rt := libs.rt
   go_start 120
   go_run
   rw [ite_eq_right (count_ne_zero (by omega) (by simp))]
   go_run
   rcases script with _ | ⟨op, rest⟩
-  · have limits : Within S.I (0x5ce600#64, 1008) := libs.gl.scripts.own
-    have limits' : Shown G.p.readable 8 (0x5ce600#64, 1008) := libs.gl.scriptsShown
+  · have limits : Within S.I (0x5e0838#64, 1008) := libs.gl.scripts.own
+    have limits' : Shown G.p.readable 8 (0x5e0838#64, 1008) := libs.gl.scriptsShown
     rw [List.length_nil, ite_eq_left rfl]
     go_hold limits
     go_run
-    go_call rt.sprintf _ _ _ [(0x5ce600#64, 8)] 1 with v heap ⟨short, text, own⟩
+    go_call rt.sprintf _ _ _ [(0x5e0838#64, 8)] 1 with v heap ⟨short, text, own⟩
     · go_prints
     · go_prints
     go_run
@@ -203,7 +203,7 @@ theorem leads_coinbaseHeight (libs : HeightLibs G S) (jumps : Linked G.p BtcdJum
     rfl
   rw [behind]
   go_run
-  refine leads_shared 0x2f507e#64 (fun u => u 2 = r 2 + 18446744073709551496#64 ∧
+  refine leads_shared 0x2fa9f6#64 (fun u => u 2 = r 2 + 18446744073709551496#64 ∧
     u 27 = G.thread ∧ u 5 = 1#64 + p ∧ u 10 = BitVec.ofNat 64 (min op.toNat 4) ∧ u 11 = p ∧
     u 12 = BitVec.ofNat 64 (rest.length + 1) ∧ u 13 = BitVec.ofNat 64 cap) ?_ fun next => ?_
   · intro u ⟨top, thread', at5, at10, at11, at12, at13⟩

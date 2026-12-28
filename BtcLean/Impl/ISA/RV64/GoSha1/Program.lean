@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
 open Wide
 
 /-- The variable `crypto/fips140.enabled`. -/
-abbrev fipsEnabled : Word × Nat := (0xa9b7d3#64, 1)
+abbrev fipsEnabled : Word × Nat := (0xaab9f3#64, 1)
 
 /-- The code and the data of the hash functions in memory. -/
 structure Program (p : Permissions) (m : Memory) : Prop where
@@ -34,7 +34,7 @@ structure Program (p : Permissions) (m : Memory) : Prop where
   /-- It is never written. -/
   flagFixed : Fixed p.writable fipsEnabled
   /-- The FIPS mode is off. -/
-  off : readLE m 0xa9b7d3#64 1 = 0#64
+  off : readLE m 0xaab9f3#64 1 = 0#64
 
 variable {p : Permissions} {m heap : Memory}
 

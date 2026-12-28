@@ -40,7 +40,7 @@ private theorem news_eq : Ripemd160.compressRun setting.table stateWords blockWo
 def kept : List (Nat × Value) := [(2, .addr 1 0), (5, .addr 1 8), (6, .addr 6 0), (10, .addr 2 0),
   (11, .addr 3 0), (12, .addr 4 0), (13, .addr 7 0), (27, .addr 5 0)]
 
-private theorem last_kept : (last.pc.beq 0x2b3dde &&
+private theorem last_kept : (last.pc.beq 0x2b621e &&
     kept.all fun k => (last.reg k.1).fits k.2) = true := by decide +kernel
 
 private theorem last_state : Cells.fitsRow (nth [] 1 last.cells)
@@ -140,7 +140,7 @@ private theorem table_row {t : Table} {A : Assignment} {k : Nat} {x : Word} {l :
     | succ k => exact ih (by simpa using lt) value
 
 private theorem start_holds (ready : Ready p m r b) :
-    loopStart.Holds setting.table (assignment r m b) setting.shapes ⟨2834044#64, r, m⟩ := by
+    loopStart.Holds setting.table (assignment r m b) setting.shapes ⟨2843324#64, r, m⟩ := by
   refine ⟨rfl, start_regs ready, fun i s at_ j inside => ?_⟩
   match i, at_ with
   | 0, at_ =>
@@ -229,7 +229,7 @@ private theorem new_words (ready : Ready p m r b) : Words setting.table (assignm
 
 /-- The rounds of one block. -/
 theorem leads_rounds (ready : Ready p m r b) :
-    Wide.Leads p lib ⟨2834044#64, r, m⟩ fun w => w.pc = 2833886#64 ∧ Frozen p m w.mem ∧
+    Wide.Leads p lib ⟨2843324#64, r, m⟩ fun w => w.pc = 2843166#64 ∧ Frozen p m w.mem ∧
       (∀ k ∈ [2, 5, 6, 10, 11, 12, 13, 27], w.regs k = r k) ∧
       chaining w.mem (r 10) = ShortHash.ripemd160.compress (chaining m (r 10)) b := by
   have fits : setting.WideFits (assignment r m b) p m :=
@@ -273,7 +273,7 @@ theorem leads_rounds (ready : Ready p m r b) :
 
 /-- The rounds of one block write only to the chaining words. -/
 theorem leads_pass (ready : Ready p m r b) :
-    Wide.Leads p lib ⟨2834044#64, r, m⟩ fun w => w.pc = 2833886#64 ∧
+    Wide.Leads p lib ⟨2843324#64, r, m⟩ fun w => w.pc = 2843166#64 ∧
       Changes [(r 10, 20)] m w.mem ∧
       (∀ k ∈ [2, 5, 6, 10, 11, 12, 13, 27], w.regs k = r k) ∧
       chaining w.mem (r 10) = ShortHash.ripemd160.compress (chaining m (r 10)) b := by

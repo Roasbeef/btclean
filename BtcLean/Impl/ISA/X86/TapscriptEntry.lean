@@ -181,7 +181,7 @@ theorem scriptVersion (user : Canonical p) (code : Linked p I start scriptText)
   x86_block text
   simp only [zeroAdd, run.stack, show readLE m2 (sp + 112) 8 = contextAt start r from
     cell (112, 8, contextAt start r) (by field_mem) (by change 120 ≤ 280; decide) stores]
-  rw [show script + (101#64 + (5#64 + (4#64 + (7#64 + 8627931)))) = btcdAMD64Barrier by decide, off]
+  rw [show script + (101#64 + (5#64 + (4#64 + (7#64 + 8702139)))) = btcdAMD64Barrier by decide, off]
   refine ⟨h.get user (by decide), user.read (quiet.1.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]
   x86_block text

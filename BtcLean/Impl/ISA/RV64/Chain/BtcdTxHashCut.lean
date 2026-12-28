@@ -94,7 +94,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G)
     (value : Symbolic.Bytes m n (Serialize.Codec.encode tx.body))
     (result : ∀ q heap, (∀ s ∈ new, Fresh G start heap [] s) → Stored b o f tx tx.txid q heap →
       out q heap) :
-    Leads G.p G.lib ⟨0x2b9166#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2bb5e6#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   unfold hashRanges at now
   obtain ⟨frame, spill, obj, fa, sa, oa, ga⟩ := room
   have barrier := rt.flag
@@ -119,7 +119,7 @@ theorem leads_txHash_end (rt : Runtime G) (msg : MessageLibrary G)
   go_copy heap
   replace hash := hash.copy len.le copy
   go_run
-  go_meet 0x2b9264 [5 ↦ b, 10 ↦ o] with w heap
+  go_meet 0x2bb6e4 [5 ↦ b, 10 ↦ o] with w heap
   go_run
   go_return
   refine result _ _ made ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -149,7 +149,7 @@ theorem leads_txHash_cut (rt : Runtime G) (msg : MessageLibrary G) (types : Merk
     (some : carries tx = true) (small : tx.strippedSize < 2 ^ 31)
     (result : ∀ q heap, (∀ s ∈ new, Fresh G start heap [] s) → Stored b o f tx tx.txid q heap →
       out q heap) :
-    Leads G.p G.lib ⟨0x2b9054#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2bb4d4#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   unfold hashRanges at now
   obtain ⟨frame, spill, obj, fa, sa, oa, ga⟩ := room
   have barrier := rt.flag
@@ -168,8 +168,8 @@ theorem leads_txHash_cut (rt : Runtime G) (msg : MessageLibrary G) (types : Merk
     rw [whole]
     simp only [List.length_append, List.length_cons, List.length_nil]
     omega
-  have type : Within S.I (0x4a1a40#64, 48) := types.byte.own
-  have width : readLE S.start 0x4a1a40#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
+  have type : Within S.I (0x4b21e0#64, 48) := types.byte.own
+  have width : readLE S.start 0x4b21e0#64 8 = 1#64 := types.byte.read 0 8 1 (by decide)
   rw [size] at enough small
   go_run
   go_call leads_txBaseSize with q heap count

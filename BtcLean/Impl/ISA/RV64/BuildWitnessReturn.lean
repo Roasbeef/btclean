@@ -44,7 +44,7 @@ def ViaBox (p : Permissions) (respond : State → Option State) (old : Word) (s 
     call.regs 1 = btcdRV64BuildWitnessProgramBase + 454 ∧ call.regs 2 = frame old ∧
     call.regs 27 = s.regs 27 ∧ call.regs 10 = errorType btcdRV64ErrorITab ∧
     call.regs 11 = frame old + 64 ∧ Span p.readable (call.regs 11) 24 ∧
-    Spend.ErrorAt call.mem (call.regs 11) 63 0x5aa906 40 ∧ respond call = some t
+    Spend.ErrorAt call.mem (call.regs 11) 63 0x5bc4e9 40 ∧ respond call = some t
 
 /-- The Go helper returns the unexpected witness error through its
 link. The caller's older link remains in place. Its other live reads
@@ -53,7 +53,7 @@ def Rejected (live : Word → Prop) (m : Memory) (old : Word) (s t : State) : Pr
   t.pc = s.regs 1 ∧ t.regs 2 = old ∧ t.regs 27 = s.regs 27 ∧
   t.regs 10 = btcdRV64ErrorITabBase ∧ t.regs 11 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
-  DisjointRead old 296 (t.regs 11) 24 ∧ Spend.ErrorAt t.mem (t.regs 11) 63 0x5aa906 40 ∧
+  DisjointRead old 296 (t.regs 11) 24 ∧ Spend.ErrorAt t.mem (t.regs 11) 63 0x5bc4e9 40 ∧
   readLE t.mem old 8 = readLE s.mem old 8 ∧
   Preserved live (frame old) 153 s.mem t.mem ∧ Preserved live old 296 m t.mem
 

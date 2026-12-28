@@ -61,9 +61,9 @@ theorem leads_costEach {xs : List SegwitInput} (lib : CoinRuntime G V) (gl : Coi
       CostKept u p last →
       CostRegs G u d xs.length xs.length
         (sum + BitVec.ofNat 64 (t.witnessSum flags (xs.drop j))) q →
-      Leads G.p G.lib ⟨0x2f79d4#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fd404#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f7a22#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fd452#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectSigCostBase, u, start⟩ ws cost claim) := by
   induction r with
   | zero =>

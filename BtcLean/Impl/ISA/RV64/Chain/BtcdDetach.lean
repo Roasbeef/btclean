@@ -29,7 +29,7 @@ theorem leads_detachStep (rt : Runtime G)
     (walk : ReorgWalk G S A u i v D L f new (e + G.fee) X D xs vs r m)
     (at_ : r 10 = a) (some : a ≠ 0#64) (other : a ≠ f)
     (own : Within S.I (a, 8)) (shown : Shown G.p.readable 8 (a, 8)) :
-    Leads G.p G.lib ⟨0x2dc8dc#64, r, m⟩ fun t => t.pc = 0x2dc8dc#64 ∧
+    Leads G.p G.lib ⟨0x2ded54#64, r, m⟩ fun t => t.pc = 0x2ded54#64 ∧
       (∀ s ∈ X, Same s m t.mem) ∧ Same (L, 48) m t.mem ∧ t.regs 10 = readLE S.start a 8 ∧
         ∃ x, ReorgWalk G S A u i v D L f new e X D (xs ++ [x]) (vs ++ [a]) t.regs t.mem := by
   obtain ⟨⟨now, top, thread, set, slots⟩, pool, list, far, owned, fresh⟩ := id walk
@@ -87,7 +87,7 @@ theorem leads_detach (rt : Runtime G)
     (fr : ReorgFrame G S u i v D L) (path : Above G S a f n) (d : Nat) (sum : k + d = n)
     (walk : ReorgWalk G S A u i v D L f new (e + d * G.fee) X D xs (descend S a k) r m)
     (at_ : r 10 = back S a k) :
-    Leads G.p G.lib ⟨0x2dc8dc#64, r, m⟩ fun t => t.pc = 0x2dc9ea#64 ∧
+    Leads G.p G.lib ⟨0x2ded54#64, r, m⟩ fun t => t.pc = 0x2dee62#64 ∧
       (∀ s ∈ X, Same s m t.mem) ∧ Same (L, 48) m t.mem ∧
         ∃ ys, ReorgWalk G S A u i v D L f new e X D ys (descend S a n) t.regs t.mem := by
   induction d generalizing k xs r m with

@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.X86.Reflect
 open BtcLean.Impl.ISA.Reflect
 
 /-- The address of the round constants. -/
-def constantsBase : Nat := 0xf7eee0
+def constantsBase : Nat := 0xf93ee0
 
 /-- The registers of the chaining words. -/
 def wordRegs : List Nat := [2, 6, 8, 9, 10, 11, 12, 13]
@@ -33,7 +33,7 @@ def rows : List (List Cell) :=
 def blockShapes : List Shape := passShapes 0x150 tables
 
 /-- The state before the rounds of a block. -/
-def loopStart : Snapshot := passStart 0x90f2ab 0x150 wordRegs rows
+def loopStart : Snapshot := passStart 0x91b62b 0x150 wordRegs rows
 
 /-- The rounds of one block. -/
 def blockStages : List (Stage Snapshot) := [
@@ -50,7 +50,7 @@ theorem news_eq : Sha256.compressRun setting.table (names 1 8) (names 9 16) = .o
 noncomputable def run : PassRun where
   code := blockCode
   table := setting.table
-  entry := 0x90f2ab
+  entry := 0x91b62b
   frame := 0x150
   words := wordRegs
   olds := [.reg 15, .slot 0x124, .slot 0x120, .slot 0x11c, .slot 0x118, .slot 0x114, .slot 0x110,

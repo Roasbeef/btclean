@@ -25,7 +25,7 @@ def eachCost (G : Program) (V : SetView) (txs : List Tx) : Nat :=
 
 set_option maxRecDepth 65536 in
 /-- The loop has the index `i`, and the transactions `xs` are left. The function
-goes on at `0x2f4d04` if one of them fails and otherwise at `0x2f4d0e`. -/
+goes on at `0x2fa67c` if one of them fails and otherwise at `0x2fa686`. -/
 theorem leads_sanityEach {post : Btcd.RiscV.State → Prop} (rt : Runtime G) (lib : BlockLibrary G)
     (gl : Globals G S) (sets : SetLibrary G V) (room : SanityRoom G c)
     (few : c.txs.length < 2 ^ 62) (xs : List Tx) {i : Nat} (left : i + xs.length = c.txs.length)
@@ -33,10 +33,10 @@ theorem leads_sanityEach {post : Btcd.RiscV.State → Prop} (rt : Runtime G) (li
     (items : Pointers G S (BoxAt G S) (r 10) xs) (short : ∀ tx ∈ xs, tx.strippedSize < 2 ^ 63)
     (at6 : r 6 = BitVec.ofNat 64 i) (at11 : r 11 = BitVec.ofNat 64 c.txs.length)
     (bad : (¬∀ tx ∈ xs, tx.CheckTransaction) → ∀ q heap, SanityState G S c more e q heap →
-      q 10 = ruleErrorTable → Leads G.p G.lib ⟨0x2f4d04#64, q, heap⟩ post)
+      q 10 = ruleErrorTable → Leads G.p G.lib ⟨0x2fa67c#64, q, heap⟩ post)
     (good : (∀ tx ∈ xs, tx.CheckTransaction) → ∀ q heap, SanityState G S c more e q heap →
-      SanitySlots c a heap → Leads G.p G.lib ⟨0x2f4d0e#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4cf0#64, r, m⟩ post := by
+      SanitySlots c a heap → Leads G.p G.lib ⟨0x2fa686#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa668#64, r, m⟩ post := by
   induction xs generalizing r m i with
   | nil =>
     obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread,

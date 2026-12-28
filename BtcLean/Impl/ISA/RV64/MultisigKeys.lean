@@ -102,7 +102,7 @@ theorem keepKey {row : Word} (seat : Seat p sp vm m) (stack : r 2 = sp)
   row_store write align
   simp only [at_, shift, store64]
   row_store write align
-  have addr : site + (14#64 + (8179712 + 1072)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (14#64 + (8237056 + 456)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 m (row + 8) (r 11)) (row + 16)
     (r 12)) btcdRV64Barrier 4 = 0 :=
     ((far.storeField 16 8 (by decide)).read_store _ _).trans

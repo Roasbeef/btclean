@@ -29,7 +29,7 @@ structure UniqueState (G : Program) (S : Given) (V : SetView) (c : SanityCall) (
   /-- They do not meet the caches. -/
   cross : ∀ s ∈ ms, Away s (boxCells c.bs ++ (c.hs ++ more))
   /-- The map. -/
-  map : V.holds 0xa03240#64 heap (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4) ++ ms) K taken
+  map : V.holds 0xa0fc20#64 heap (c.u 4 + 18446744073709551560#64) (mapRanges (c.u 4) ++ ms) K taken
 
 /-- Less room on the heap. -/
 theorem SanityState.less {G : Program} {S : Given} {c : SanityCall} {more : List (Word × Nat)}

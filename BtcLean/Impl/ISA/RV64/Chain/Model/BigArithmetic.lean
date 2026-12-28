@@ -119,9 +119,9 @@ private theorem sum_small {a a' d d' : Word} {len cap len' cap' : Nat} {x y : In
   omega
 
 /-- The simple library meets the contracts for the arithmetic. -/
-theorem bigArithmetic (one : serve 0x116f30#64 = bytes) (two : serve 0x118240#64 = rsh)
-    (three : serve 0x1164c0#64 = add) (four : serve 0x1169e0#64 = div)
-    (five : serve 0x1167e0#64 = mul) : BigArithmetic (program serve) where
+theorem bigArithmetic (one : serve 0x116458#64 = bytes) (two : serve 0x117768#64 = rsh)
+    (three : serve 0x1159e8#64 = add) (four : serve 0x115f08#64 = div)
+    (five : serve 0x115d08#64 = mul) : BigArithmetic (program serve) where
   bytes S r m d len cap x ready _ _ big _ := by
     refine leads_serve one .refl ((Grows.refl.le (Nat.zero_le _)).returned rfl rfl ?_)
     change BitVec.ofNat 64 ((Nat.size (value m (r 10)).natAbs + 7) / 8) = _

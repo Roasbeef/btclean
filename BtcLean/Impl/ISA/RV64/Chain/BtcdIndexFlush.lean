@@ -26,12 +26,12 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
     (type : Constant S btcdRV64FlushClosureTypeBase btcdRV64FlushClosureType)
     (st : FlushState G V S u start hs d K e r m) (cheap : 3 * G.fee ≤ e) (nodes : Nodes G S K)
     (data : ∃ x ∈ K, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) :
-    FlushEnds G V S u start hs K 0x2db8c2#64 r m := by
+    FlushEnds G V S u start hs K 0x2ddd4a#64 r m := by
   obtain ⟨now, pool, marks, set, taken, back, arg, spot, jumps, locks, code, top, thread, thread',
     link, frame, spill, lock, dirty, away, away'⟩ := st
   have ⟨dbShown, dbOwn, tableShown, tableOwn, method, even, _⟩ := db
-  have size : readLE S.start 0x4f5cc0#64 8 = 16#64 := type.read 0 8 16 (by decide)
-  have shape : Within S.I (0x4f5cc0#64, 48) := type.own
+  have size : readLE S.start 0x506960#64 8 = 16#64 := type.read 0 8 16 (by decide)
+  have shape : Within S.I (0x506960#64, 48) := type.own
   unfold FlushEnds
   delta flushRanges at now pool
   have barrier := rt.flag
@@ -43,7 +43,7 @@ theorem leads_flushUpdate (rt : Runtime G) (lib : IndexLibrary G V) (db : Databa
   replace marks := lib.marks_same marks bytes
   clear live bytes zeros
   go_run
-  go_meet_keep pool 0x2db8f6 [5 ↦ u 10, 10] with v heap
+  go_meet_keep pool 0x2ddd7e [5 ↦ u 10, 10] with v heap
   replace marks := lib.marks_same marks bytes
   clear bytes
   go_run

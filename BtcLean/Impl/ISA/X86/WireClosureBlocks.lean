@@ -84,9 +84,9 @@ theorem tag (h : Kept p H layout sp g depth I start s.mem [(48, 4, mode.zeroExte
     by dsimp only; decide, _, .refl, _, k.forget (List.forall_mem_cons.mpr
       ⟨by field_mem, List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_nil _⟩⟩),
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    ⟨rfl, rfl, show here + 3598272#64 = btcdAMD64LittleEndianITabBase by decide,
-      show here + 8637536#64 = btcdAMD64ZeroBase by decide,
-      show here + 2293984#64 = btcdAMD64Uint32TypeBase by decide, rfl⟩⟩
+    ⟨rfl, rfl, show here + 3644096#64 = btcdAMD64LittleEndianITabBase by decide,
+      show here + 8711744#64 = btcdAMD64ZeroBase by decide,
+      show here + 2332800#64 = btcdAMD64Uint32TypeBase by decide, rfl⟩⟩
 
 /-- The routine returns nil. -/
 theorem leave (h : Kept p H layout sp g depth I start s.mem [(64, 8, link)] 0 s.mem)

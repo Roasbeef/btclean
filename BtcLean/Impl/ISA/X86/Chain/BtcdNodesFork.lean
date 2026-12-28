@@ -33,8 +33,8 @@ theorem leads_nodesFork (code : Linked G.p BtcdBestAMD64.image m)
     (spots : ∀ s ∈ [(v + 8#64, 24), (p, 8 * cap)], s ∈ X ∧ Lasting G.base m s)
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap)) (view : ViewIn G.base S m v p t cap l)
     (chain : ChainAt G.base S (u 3) a) :
-    Leads G.p G.lib ⟨0x7a46dd#64, r, g, m, fs⟩ fun q => q.fsBase = fs ∧
-      ∃ c, ForkAt S (u 3) a t l c ∧ q.pc = 0x7a4740#64 ∧ q.regs 1 = u 3 ∧
+    Leads G.p G.lib ⟨0x7a76fd#64, r, g, m, fs⟩ fun q => q.fsBase = fs ∧
+      ∃ c, ForkAt S (u 3) a t l c ∧ q.pc = 0x7a7760#64 ∧ q.regs 1 = u 3 ∧
         q.regs 0 = back S (u 3) (a.length - c) ∧
         ReorgWalk G S A u i v D L (back S (u 3) (a.length - c)) new e X L xs vs q.regs q.mem ∧
           (∀ s ∈ X, Same s m q.mem) ∧ Same (D, 48) m q.mem := by
@@ -85,12 +85,12 @@ theorem leads_nodesFork (code : Linked G.p BtcdBestAMD64.image m)
     all_goals first | simp only [readMemory] | region
   case refine_21 =>
     have wrote : Changes [(u 4 + 18446744073709551520#64, 96)] m (Btcd.RiscV.storeLE 8 m
-        (u 4 + 18446744073709551520#64) 8013555#64) := by region
+        (u 4 + 18446744073709551520#64) 8025875#64) := by region
     have call := part.same (by region) wrote
     exact view.same (call _ (.head _)) (call _ (.tail _ (.head _)))
   case refine_22 =>
     have wrote : Changes [(u 4 + 18446744073709551520#64, 96)] m (Btcd.RiscV.storeLE 8 m
-        (u 4 + 18446744073709551520#64) 8013555#64) := by region
+        (u 4 + 18446744073709551520#64) 8025875#64) := by region
     exact fun s one => (last s one).grown fun x live => by
       rwa [RV64.Go.live_same (List.forall_mem_singleton.mpr
         (now.able _ (.head _))) wrote]
@@ -104,7 +104,7 @@ theorem leads_nodesTip (code : Linked G.p BtcdBestAMD64.image m)
     (walk : ReorgWalk G S A u i v D L f new e X L xs vs r m) (none : ListAt m D [] [])
     (spots : ∀ s ∈ [(v + 8#64, 24), (p, 8 * cap)], s ∈ X ∧ Lasting G.base m s)
     (array : Owned (reads G.p) (writes G.p) 8 (p, 8 * cap)) (view : ViewIn G.base S m v p t cap l) :
-    Leads G.p G.lib ⟨0x7a489a#64, r, g, m, fs⟩ fun q => q.fsBase = fs ∧ q.pc = 0x7a48c0#64 ∧
+    Leads G.p G.lib ⟨0x7a78ba#64, r, g, m, fs⟩ fun q => q.fsBase = fs ∧ q.pc = 0x7a78e0#64 ∧
       q.regs 0 = t ∧
       ReorgWalk G S A u i v D L f new e (X ++ elements xs) D [] [] q.regs q.mem ∧
         ListAt q.mem L xs vs ∧ ∀ s ∈ X ++ elements xs, Same s m q.mem := by
@@ -147,12 +147,12 @@ theorem leads_nodesTip (code : Linked G.p BtcdBestAMD64.image m)
       exact pool
   case refine_21 =>
     have wrote : Changes [(u 4 + 18446744073709551520#64, 96)] m (Btcd.RiscV.storeLE 8 m
-        (u 4 + 18446744073709551520#64) 8013995#64) := by region
+        (u 4 + 18446744073709551520#64) 8026315#64) := by region
     have call := part.same (by region) wrote
     exact view.same (call _ (.head _)) (call _ (.tail _ (.head _)))
   case refine_22 =>
     have wrote : Changes [(u 4 + 18446744073709551520#64, 96)] m (Btcd.RiscV.storeLE 8 m
-        (u 4 + 18446744073709551520#64) 8013995#64) := by region
+        (u 4 + 18446744073709551520#64) 8026315#64) := by region
     exact fun s one => (last s one).grown fun x live => by
       rwa [RV64.Go.live_same (List.forall_mem_singleton.mpr
         (now.able _ (.head _))) wrote]

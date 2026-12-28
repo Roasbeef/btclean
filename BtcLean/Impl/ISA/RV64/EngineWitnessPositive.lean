@@ -77,8 +77,8 @@ theorem dropReadbacks :
       CheckedTrace permissions mid call ∧ call.pc = btcdRV64ConvTBase ∧
       call.regs 10 = readLE call.mem (btcdRV64ErrorITabBase + 8) 8 ∧
       readLE call.mem (call.regs 10) 8 = 24 ∧
-      Text.Mapped 0x5b0457 dropText call.mem ∧ respond call = some back ∧
-      Spend.ErrorAt back.mem (back.regs 10) 28 0x5b0457 46 ∧
+      Text.Mapped 0x5c2110 dropText call.mem ∧ respond call = some back ∧
+      Spend.ErrorAt back.mem (back.regs 10) 28 0x5c2110 46 ∧
       CheckedTrace permissions back last ∧ (∃ k, fetch last = some (.jalr 0 1 0, k)) ∧
       CheckedStep permissions last t ∧ Accepted live memory old vm 0x5000 (regs 27) true t := by
   obtain ⟨vm, pair, main, alt, s, buf, last, t, ret, path, finish⟩ := positiveRun

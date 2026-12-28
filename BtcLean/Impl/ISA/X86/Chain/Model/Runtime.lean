@@ -165,14 +165,14 @@ private theorem leads_move (at_ : serve pc = move) (size : r 1 = BitVec.ofNat 64
     rw [ite_eq_left (by rw [BitVec.toNat_ofNat]; omega)]
 
 /-- The simple library meets the contracts of the runtime. -/
-theorem runtime (new : serve 0x421c20#64 = newObject) (one : serve 0x4901e0#64 = barrier)
-    (two : serve 0x490200#64 = barrier) (three : serve 0x490220#64 = barrier)
-    (four : serve 0x490240#64 = barrier) (five : serve 0x490260#64 = barrier)
-    (moved : serve 0x4223c0#64 = silent)
-    (slice : serve 0x48adc0#64 = makeSlice) (conv : serve 0x41de00#64 = box)
-    (noptr : serve 0x41de80#64 = box) (conv32 : serve 0x41df80#64 = boxWord 4)
-    (conv64 : serve 0x485e20#64 = boxWord 8) (copy : serve 0x490940#64 = move)
-    (text : serve 0x4f2660#64 = print) :
+theorem runtime (new : serve 0x421fa0#64 = newObject) (one : serve 0x4905a0#64 = barrier)
+    (two : serve 0x4905c0#64 = barrier) (three : serve 0x4905e0#64 = barrier)
+    (four : serve 0x490600#64 = barrier) (five : serve 0x490620#64 = barrier)
+    (moved : serve 0x422780#64 = silent)
+    (slice : serve 0x48b180#64 = makeSlice) (conv : serve 0x41e180#64 = box)
+    (noptr : serve 0x41e200#64 = box) (conv32 : serve 0x41e300#64 = boxWord 4)
+    (conv64 : serve 0x4861e0#64 = boxWord 8) (copy : serve 0x490d00#64 = move)
+    (text : serve 0x4f2aa0#64 = print) :
     Runtime (program serve) where
   flag := ⟨by decide, by decide, fun i lt => ⟨by
     change (barrierFlag + BitVec.ofNat 64 i).toNat < 2 ^ 47

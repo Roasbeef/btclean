@@ -89,7 +89,7 @@ theorem pushes
   refine from_pc run.pc ?_
   go_step text run [w152, limit, count, b.holds.table, next_count]
   refine ⟨h.get user 152 8 (by decide), load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free here 8672912 x at_ size room
+  go_append user code quiet text run b free here 8747120 x at_ size room
   have k := b.stage.kept
   have ret := known% k 112 8 link
   go_step text run [ret, BitVec.add_assoc]

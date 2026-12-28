@@ -50,13 +50,13 @@ theorem leads_stepLocked (libs : StepLibs G S V t o g g') (code : VoteCode G m)
   by_cases high : F.lowest ≤ l.length + 2
   · rw [ite_eq_left (by omega)] at answer
     rw [ite_eq_left high]
-    step_log 0x5e53f0#64 0x5e53f8#64
+    step_log 0x5f76b0#64 0x5f76b8#64
     go_run
     go_return
     exact ⟨rfl, trivial, free⟩
   · rw [ite_eq_right (by omega)] at answer
     rw [ite_eq_right high]
-    step_log 0x5e53f0#64 0x5e53f0#64
+    step_log 0x5f76b0#64 0x5f76b0#64
     go_run
     go_return
     exact ⟨rfl, trivial, free⟩

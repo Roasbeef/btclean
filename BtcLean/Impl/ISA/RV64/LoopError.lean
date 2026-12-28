@@ -40,7 +40,7 @@ structure ErrorCode (G : Ground) (lib : Library) : Prop where
   two : Concats G.p lib G.H
   /-- The trampoline to the concatenation of four strings. -/
   fourJump : Linked G.p G.I G.start
-    (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0)
+    (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline)
   /-- The concatenation of four strings. -/
   fourCode : Linked G.p G.I G.start (btcdRV64ConcatString4Base, btcdRV64ConcatString4)
   /-- The library serves it. -/
@@ -68,8 +68,8 @@ theorem concat2_jump : Jumps p btcdRV64ConcatString2TrampolineBase btcdRV64Conca
   exact ⟨_, .refl, rfl, fun i _ _ => by simp [put, *], rfl⟩
 
 /-- The trampoline to the concatenation of four strings. -/
-theorem concat4_jump : Jumps p btcdRV64ConcatString4Tramp0Base btcdRV64ConcatString4Base
-    btcdRV64ConcatString4Tramp0 := by
+theorem concat4_jump : Jumps p btcdRV64ConcatString4TrampolineBase btcdRV64ConcatString4Base
+    btcdRV64ConcatString4Trampoline := by
   intro r m code ex
   rv_block code
   exact ⟨_, .refl, rfl, fun i _ _ => by simp [put, *], rfl⟩
@@ -130,7 +130,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Body.four (b : Body G f d size args rs f
     (k : ∀ t : State, t.pc = link → t.regs 2 = f → t.regs 27 = r 27 →
       Body G f d size args rs first (cost + G.H.charge (fourSize r)) l t.mem →
       Served G.p lib out t) :
-    Served G.p lib out ⟨btcdRV64ConcatString4Tramp0Base, r, m⟩ := by
+    Served G.p lib out ⟨btcdRV64ConcatString4TrampolineBase, r, m⟩ := by
   have fr := b.stage.frame
   refine .block (concat4_jump r m (code.fourJump.now fr) code.fourJump.1)
     fun ⟨_, r2, m2⟩ ⟨pc2, regs2, mem2⟩ => ?_

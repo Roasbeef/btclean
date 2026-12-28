@@ -139,7 +139,7 @@ theorem PushAfter.observe
     (drop : DropImages p live old m) (checks : CheckImages p live old m)
     (regions : DropLive live protect old vm main) (runtime : Runtime p respond protect t)
     (size : bytes.length ≤ 10000) (bound : d + 1 ≤ 1000) :
-    ∃ u heap, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 t u ∧
+    ∃ u heap, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 t u ∧
       PoppedStack heap (base old) vm (r 27) d (Script.castToBool item) u ∧
       SavedCalls heap (base old) vm ra ∧ Preserved live old 296 m heap := by
   have support := frameAccess image ctx

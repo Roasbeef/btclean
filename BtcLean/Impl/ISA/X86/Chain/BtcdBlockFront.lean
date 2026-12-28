@@ -43,7 +43,7 @@ theorem leads_sanityStart {post : State → Prop} (code : SanityCode G m)
     (next : SanityRoom G (sanityCall r m bs txs hs cost) → ∀ q g heap,
       SanityState G S (sanityCall r m bs txs hs cost) [] cost q heap → q 0 = S.data (r 0) →
       q 3 = r 3 → q 1 = r 1 → q 7 = r 7 → q 6 = r 6 →
-      Leads G.p G.lib ⟨0x7c2aa3#64, q, g, heap, fs⟩ post) :
+      Leads G.p G.lib ⟨0x7c9fe3#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64BlockSanityBase, r, f, m, fs⟩ post := by
   obtain ⟨code, sizes, merkle, sigOps, header, work, time⟩ := code
   have entered := ready.enter_boxes (d := G.deep + 592) (n := 584) caches (by omega) (by decide) rfl
@@ -66,15 +66,15 @@ theorem leads_sanityHead {post : State → Prop} {c : SanityCall}
     {more : List (Word × Nat)} (libs : SanityLibs G S V p times) (room : SanityRoom G c)
     (at_ : BlockAt G S (S.data (c.u 0)) b) (max : BigAt G.base S (r 3) d len cap limit)
     (size : b.size < 2 ^ 32) (st : SanityState G S c more (16 * G.fee + e) r m)
-    (at0 : r 0 = S.data (c.u 0)) (source : r 1 = 0xb00940#64) (clock : r 7 = p)
+    (at0 : r 0 = S.data (c.u 0)) (source : r 1 = 0xb0ec60#64) (clock : r 7 = p)
     (fail : ∀ s error, SanityVerdict limit b.header (r 6 &&& 2#64 == 0#64) times error →
       (error = none → ¬b.LengthWithinLimits) →
       Returned G ⟨btcdAMD64BlockSanityBase, c.u, f₀, c.start, fs⟩ c.writes c.cost
         (fun q _ => q 0 = ruleErrorTable) s → post s)
     (next : SanityVerdict limit b.header (r 6 &&& 2#64 == 0#64) times none →
       b.LengthWithinLimits → ∀ q g heap, SanityState G S c more e q heap →
-      Leads G.p G.lib ⟨0x7c2aec#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2aa3#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7ca02c#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c9fe3#64, r, f, m, fs⟩ post := by
   have reject {s : State} {error : Option Nat}
       (verdict : SanityVerdict limit b.header (r 6 &&& 2#64 == 0#64) times error)
       (no : error = none → ¬b.LengthWithinLimits)
@@ -153,7 +153,7 @@ theorem leads_sanityFront {post : State → Prop} (libs : SanityLibs G S V p tim
     (args : Owned (reads G.p) (writes G.p) 8 (r 4 + 8#64, 40))
     (shown : Shown (reads G.p) 8 (r 0, 8)) (own : Within S.I (r 0, 8))
     (at_ : BlockAt G S (S.data (r 0)) b) (max : BigAt G.base S (r 3) d len cap limit)
-    (source : r 1 = 0xb00940#64) (clock : r 7 = p) (size : b.size < 2 ^ 32)
+    (source : r 1 = 0xb0ec60#64) (clock : r 7 = p) (size : b.size < 2 ^ 32)
     (caches : List.Forall₂ (Caches G.base m hs) bs txs)
     (fail : ∀ s error, SanityVerdict limit b.header (r 6 &&& 2#64 == 0#64) times error →
       (error = none → ¬b.LengthWithinLimits) →
@@ -162,7 +162,7 @@ theorem leads_sanityFront {post : State → Prop} (libs : SanityLibs G S V p tim
     (next : SanityVerdict limit b.header (r 6 &&& 2#64 == 0#64) times none →
       b.LengthWithinLimits → SanityRoom G (sanityCall r m bs txs hs (16 * G.fee + e)) →
       ∀ q g heap, SanityState G S (sanityCall r m bs txs hs (16 * G.fee + e)) [] e q heap →
-      Leads G.p G.lib ⟨0x7c2aec#64, q, g, heap, fs⟩ post) :
+      Leads G.p G.lib ⟨0x7ca02c#64, q, g, heap, fs⟩ post) :
     Leads G.p G.lib ⟨btcdAMD64BlockSanityBase, r, f, m, fs⟩ post := by
   refine leads_sanityStart code ready args shown own at_.shown caches
     fun room q g heap st at0 at3 at1 at7 at6 => ?_

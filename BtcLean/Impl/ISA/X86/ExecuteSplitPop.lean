@@ -114,7 +114,7 @@ theorem SplitStack.observed
     (regions : DropLive live protect old vm (StackPush.slot main 1))
     (runtime : Runtime p respond protect t) (bound : pk.length ≤ 10000)
     (pos : 0 < second.data.length) (size : second.data.length ≤ 520) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 t v ∧
       ObservedAt live m old fs vm (r 5) ra (r 14)
         (if Script.castToBool second.data then 1 else 0) 1 v := by
   obtain ⟨v, via, cond⟩ := done.condition thread tls h env images image ctx clear free outside

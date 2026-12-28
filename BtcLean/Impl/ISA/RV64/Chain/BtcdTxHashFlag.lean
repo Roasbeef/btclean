@@ -31,8 +31,8 @@ theorem leads_hashWitness {post : Btcd.RiscV.State → Prop}
     (len : r 6 = BitVec.ofNat 64 n) (index : r 8 = BitVec.ofNat 64 i)
     (rows : Pointers G S (InputAt G S) (r 7) xs)
     (next : ∀ q, q 9 = (if (xs.any fun s => !s.witness.val.isEmpty) then 1#64 else 0#64) →
-      Keeps [1, 2, 5, 10, 27] q r → Leads G.p G.lib ⟨0x2b929c#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2b9286#64, r, m⟩ post := by
+      Keeps [1, 2, 5, 10, 27] q r → Leads G.p G.lib ⟨0x2bb71c#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2bb706#64, r, m⟩ post := by
   induction xs generalizing r i with
   | nil =>
     obtain rfl : i = n := by simpa using count
@@ -87,7 +87,7 @@ theorem leads_txHash_stored (rt : Runtime G) (msg : MessageLibrary G) (types : M
     (enough : 2 * G.fee + 2 * tx.strippedSize ≤ k) (small : tx.strippedSize < 2 ^ 31)
     (result : ∀ q heap, (∀ s ∈ new, Fresh G start heap [] s) → Stored b o f tx tx.txid q heap →
       out q heap) :
-    Leads G.p G.lib ⟨0x2b904c#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
+    Leads G.p G.lib ⟨0x2bb4cc#64, r, m⟩ (Returned G ⟨pc, u, start⟩ writes cost out) := by
   cases some : carries tx with
   | true =>
     rw [some, ite_eq_left rfl] at answer
@@ -123,8 +123,8 @@ theorem leads_txHash_known (rt : Runtime G) (msg : MessageLibrary G) (types : Bt
     Leads G.p G.lib ⟨btcdRV64TxHashBase, r, m⟩
       (Returned G ⟨btcdRV64TxHashBase, r, m⟩ [(r 2 + 8#64, 8), (r 10 + 8#64, 8)]
         (3 * G.fee + 2 * tx.strippedSize) (NewId G m (r 10) tx f)) := by
-  have own : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown := box.shown
   have cells := box.cells
   have own1 := box.own
@@ -166,10 +166,10 @@ theorem leads_txHash_unknown (rt : Runtime G) (msg : MessageLibrary G) (types : 
         [(r 2 + 8#64, 8), (r 10 + 8#64, 8), (r 10 + 24#64, 8)]
         (4 * G.fee + 2 * tx.strippedSize) fun q heap => ∃ f, Fresh G m heap [] (f, 1) ∧
           Shown G.p.readable 1 (f, 1) ∧ NewId G m (r 10) tx f q heap) := by
-  have own : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
-  have ownB : Within S.I (0x4a1dc0#64, 48) := types'.bool.own
-  have sizeB : readLE S.start 0x4a1dc0#64 8 = 1#64 := types'.bool.read 0 8 1 (by decide)
+  have own : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have ownB : Within S.I (0x4b2560#64, 48) := types'.bool.own
+  have sizeB : readLE S.start 0x4b2560#64 8 = 1#64 := types'.bool.read 0 8 1 (by decide)
   have barrier := rt.flag
   have shown := box.shown
   have cells := box.cells
@@ -198,7 +198,7 @@ theorem leads_txHash_unknown (rt : Runtime G) (msg : MessageLibrary G) (types : 
   have w27 := (kept 27 (by simp)).trans (by tx_fact : _ = G.thread)
   change w 9 = if carries tx then 1#64 else 0#64 at answer
   go_run
-  go_meet 0x2b92bc [5 ↦ r 10, 9 ↦ if carries tx then 1#64 else 0#64, 10 ↦ v 10] with u heap
+  go_meet 0x2bb73c [5 ↦ r 10, 9 ↦ if carries tx then 1#64 else 0#64, 10 ↦ v 10] with u heap
   go_run 460
   refine leads_txHash_stored rt msg types' jumps code sizes (f := v 10) (o := q 10)
     (k := 2 * G.fee + 2 * tx.strippedSize) (new := [(v 10, 1), (q 10, 32)]) (by go_state)

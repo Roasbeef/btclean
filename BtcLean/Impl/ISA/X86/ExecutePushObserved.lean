@@ -62,7 +62,7 @@ theorem PushResult.observed
     (runtime : Runtime p respond protect (invoke s ra))
     (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false)
     (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 (invoke s ra) v ∧
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46 (invoke s ra) v ∧
       ObservedAt live m old fs vm (r 5) ra (r 14)
         (if Spend.pushTruth tokens then 1 else 0) (tokens.length - 1) v := by
   obtain ⟨u, token, _, ⟨pos, size⟩, truth, item, via, cond⟩ :=

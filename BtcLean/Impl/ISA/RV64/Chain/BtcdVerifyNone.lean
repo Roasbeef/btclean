@@ -31,7 +31,7 @@ theorem leads_verifyEmpty (code : Linked G.p VerifyPart.image m)
     (ready : Ready G S r m [(r 2 + 8#64, 24)] [(D, 48), (L, 48)] (G.deep + 408) 0)
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 24)) (one : r 11 = D) (two : r 12 = L)
     (lists : SwitchLists G m D L [] [] [] []) :
-    Leads G.p G.lib ⟨0x2ddcb0#64, r, m⟩ (Returned G ⟨0x2ddcb0#64, r, m⟩ [(r 2 + 8#64, 24)] 0
+    Leads G.p G.lib ⟨0x2e0188#64, r, m⟩ (Returned G ⟨0x2e0188#64, r, m⟩ [(r 2 + 8#64, 24)] 0
       fun q _ => VerifyResult (noPlace D L back) q) := by
   have shownD := lists.shown _ (.head _)
   have shownL := lists.shown _ (.tail _ (.head _))

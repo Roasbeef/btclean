@@ -50,7 +50,7 @@ def NumberOverRun (p : Permissions) (live : Word → Prop) (respond : State → 
   ∃ vm pair main alt s buf protect during mid before t,
     Returned p live respond old vm pair main alt r m script 0 cap s ∧
     ViaNumber p protect respond (numberBase old) (r 27) buf (invoke s ra) mid ∧
-    ViaConversion p during respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5a5886 35 mid before ∧
+    ViaConversion p during respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5b7421 35 mid before ∧
     (∃ k, fetch before = some (.jalr 0 1 0, k)) ∧ CheckedStep p before t ∧
     OverRejected live m old vm ra (r 27) verdict t
 
@@ -81,7 +81,7 @@ theorem executeNumberOverLimit
     (calls : NumberOverCalls p live respond m s.mem old vm main ra (r 27) op n (invoke s ra)) :
     ∃ buf protect during mid before t,
       ViaNumber p protect respond (numberBase old) (r 27) buf (invoke s ra) mid ∧
-      ViaConversion p during respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5a5886 35 mid before ∧
+      ViaConversion p during respond (btcdRV64ExecuteOpcodeBase + 402) 15 0x5b7421 35 mid before ∧
       (∃ k, fetch before = some (.jalr 0 1 0, k)) ∧ CheckedStep p before t ∧
       OverRejected live m old vm ra (r 27) false t := by
   have length : (op :: List.replicate 202 97).length = 203 := by simp

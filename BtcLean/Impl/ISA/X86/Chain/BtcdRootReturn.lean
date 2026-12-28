@@ -25,7 +25,7 @@ set_option maxRecDepth 65536 in
 /-- The end of the function CalcMerkleRoot. -/
 theorem leads_rootReturn (st : CalcFrame G S u start writes_ cost bs txs hs more k r m)
     (value : Symbolic.Bytes m (u 4 + 18446744073709551464#64) h.bytes) :
-    Leads G.p G.lib ⟨0x7b4ef6#64, r, f, m, fs⟩
+    Leads G.p G.lib ⟨0x7b9c56#64, r, f, m, fs⟩
       (Returned G ⟨entry, u, g, start, fs⟩ writes_ cost fun _ heap =>
         ∃ new, NewCaches G.base start hs bs txs new heap ∧
           Symbolic.Bytes heap (u 4 + 8#64) h.bytes) := by

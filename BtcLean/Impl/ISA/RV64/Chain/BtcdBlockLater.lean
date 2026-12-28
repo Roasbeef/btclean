@@ -19,7 +19,7 @@ variable {G : Program} {S : Given} {c : SanityCall} {more : List (Word × Nat)} 
 
 set_option maxRecDepth 65536 in
 /-- The loop has the index `i`, and the transactions `xs` are left. The function
-goes on at `0x2f4c7c` if one of them is a coinbase and otherwise at `0x2f4cd6`. -/
+goes on at `0x2fa5f4` if one of them is a coinbase and otherwise at `0x2fa64e`. -/
 theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary G)
     (gl : Globals G S) (room : SanityRoom G c) {n : Nat} (small : n < 2 ^ 62) (xs : List Tx)
     {i : Nat} (left : i + xs.length = n) (st : SanityState G S c more e r m)
@@ -28,11 +28,11 @@ theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
     (at6 : r 6 = BitVec.ofNat 64 n) (at7 : r 7 = BitVec.ofNat 64 i) (at10 : r 10 = a)
     (at11 : r 11 = BitVec.ofNat 64 c.txs.length)
     (bad : (¬∀ tx ∈ xs, ¬tx.Coinbase) → ∀ q heap, SanityState G S c more e q heap →
-      Leads G.p G.lib ⟨0x2f4c7c#64, q, heap⟩ post)
+      Leads G.p G.lib ⟨0x2fa5f4#64, q, heap⟩ post)
     (good : (∀ tx ∈ xs, ¬tx.Coinbase) → ∀ q heap, SanityState G S c more e q heap →
       SanitySlots c a heap → q 10 = a → q 11 = BitVec.ofNat 64 c.txs.length →
-      Leads G.p G.lib ⟨0x2f4cd6#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4c0c#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2fa64e#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fa584#64, r, m⟩ post := by
   induction xs generalizing r m i with
   | nil =>
     obtain ⟨now, boxes, ⟨jumps, code, sizes, merkle, sigOps, header, work, time⟩, top, thread,
@@ -66,7 +66,7 @@ theorem leads_sanityLater {post : Btcd.RiscV.State → Prop} (lib : BlockLibrary
         (saved : readLE heap (c.sp + 136#64) 8 = BitVec.ofNat 64 n) (at5 : q 5 = r 5)
         (at6 : q 6 = BitVec.ofNat 64 n) (at7 : q 7 = BitVec.ofNat 64 i) (at10 : q 10 = a)
         (at11 : q 11 = BitVec.ofNat 64 c.txs.length) :
-        Leads G.p G.lib ⟨0x2f4c08#64, q, heap⟩ post := by
+        Leads G.p G.lib ⟨0x2fa580#64, q, heap⟩ post := by
       have code := st.code.sanity
       have top := st.top
       have thread := st.thread

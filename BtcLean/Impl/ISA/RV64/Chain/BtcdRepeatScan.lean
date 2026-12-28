@@ -52,7 +52,7 @@ theorem leads_repeatScan (lib : CoinRuntime G V) (types : BtcdTypes S)
     q 2 = u 2 + 18446744073709551296#64 → q 27 = G.thread →
     q 5 = d + BitVec.ofNat 64 (36 * i) → q 6 = BitVec.ofNat 64 i →
     (∀ o ∈ os.take i, t.gone o) →
-    Leads G.p G.lib ⟨0x2f5eba#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fb8da#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectNoRepeatsBase, u, start⟩ ws cost fun q last =>
         Verdict (∀ o ∈ os, t.gone o) (q 10) ∧ (∀ s ∈ hs ++ ks, Same s m last) ∧
           Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551296#64) depth
@@ -152,7 +152,7 @@ theorem leads_repeatScan (lib : CoinRuntime G V) (types : BtcdTypes S)
             simp only [readMemory]
           have go_on (q : Nat → Word) (top : q 2 = u 2 + 18446744073709551296#64)
               (thread : q 27 = G.thread) (gone : t.gone os[i]) :
-              Leads G.p G.lib ⟨0x2f5eae#64, q, last⟩
+              Leads G.p G.lib ⟨0x2fb8ce#64, q, last⟩
                 (Returned G ⟨btcdRV64ConnectNoRepeatsBase, u, start⟩ ws cost fun q last =>
                   Verdict (∀ o ∈ os, t.gone o) (q 10) ∧ (∀ s ∈ hs ++ ks, Same s m last) ∧
                     Now G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551296#64) depth

@@ -23,8 +23,8 @@ variable {G : Program} {S : Given} {b : BtcLean.Block} {r : Nat → Word} {m : M
 theorem leads_countWidth {n : Nat} {post : Btcd.RiscV.State → Prop}
     (code : Linked G.p BtcdMerkleRV64.image m) (few : n ≤ 2 ^ 20) (at5 : r 5 = BitVec.ofNat 64 n)
     (next : ∀ q, q 2 = r 2 → q 27 = r 27 → q 10 = r 10 → q 5 = BitVec.ofNat 64 (width n) →
-      Leads G.p G.lib ⟨0x2b770c#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2b76de#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2b9b8c#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2b9b5e#64, r, m⟩ post := by
   have value : (BitVec.ofNat 64 n).toNat = n := by rw [BitVec.toNat_ofNat]; omega
   unfold width at next
   go_run
@@ -80,7 +80,7 @@ theorem leads_newTransactions (rt : Runtime G) (types : MerkleTypes S)
   · exact types.txPointer.own
   · exact types.txPointer.read 0 8 8 (by decide)
   go_run
-  go_meet 0x2b76d0 [6, 10] with q heap
+  go_meet 0x2b9b50 [6, 10] with q heap
   go_run 126
   refine leads_countWidth code few (by simp only [↓readPut]) fun v top thread at10 at5 => ?_
   replace top : v 2 = r 2 + 18446744073709551528#64 :=

@@ -48,7 +48,7 @@ theorem complains (b : Stage p H layout rs sp g depth I start first [] cost s.me
   rv_put code k text 48 (word 46) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, k, ⟨⟨by dsimp only; decide, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + (68#64 + (2383872 + -1020)) = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + (68#64 + (2445312 + -2036)) = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The method returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)

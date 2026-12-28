@@ -32,7 +32,7 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
       n m₁ heap) (kept : JoinKept u p heap)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2f6786#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc31e#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
     pool, others, far, coins, same, fresh⟩ := state
@@ -42,10 +42,10 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', clear'', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5d0870#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5d0870#64, 1192) := gl.gl.limitsShown
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
+  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
   replace now := now.input limits
   replace others := others.input limits
   have still := now.world.still
@@ -60,7 +60,7 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have was := others
   have able := now.able
   go_run
-  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5d0870#64, 1192)] 2 with q₂ heap
+  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5e2ae8#64, 1192)] 2 with q₂ heap
     ⟨short, text, own⟩
   · go_prints
   · go_prints
@@ -85,7 +85,7 @@ theorem joinError_fees (lib : CoinRuntime G V) (gl : CoinInputs G S)
       n m₁ heap) (kept : JoinKept u p heap)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2f6876#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc40e#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
     pool, others, far, coins, same, fresh⟩ := state
@@ -95,8 +95,8 @@ theorem joinError_fees (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', clear'', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -117,7 +117,7 @@ theorem joinError_amount (lib : CoinRuntime G V) (gl : CoinInputs G S)
       n m₁ heap) (kept : JoinKept u p heap)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2f69ec#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc584#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
     pool, others, far, coins, same, fresh⟩ := state
@@ -127,8 +127,8 @@ theorem joinError_amount (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', clear'', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   have was := others
@@ -172,7 +172,7 @@ theorem joinError_locks (lib : CoinRuntime G V) (gl : CoinInputs G S)
       n m₁ heap) (kept : JoinKept u p heap)
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2f6adc#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc674#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
     pool, others, far, coins, same, fresh⟩ := state
@@ -182,8 +182,8 @@ theorem joinError_locks (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', clear'', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   have was := others

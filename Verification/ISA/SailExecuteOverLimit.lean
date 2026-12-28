@@ -56,7 +56,7 @@ theorem paired_executePushOverLimit (ramOK : UserRAM p) (flags : BtcLean.Script.
       PairedExcess p live m r old vm main ra bytes tokens s t ∧
       Execute.DepthLive live protect old vm ∧
       PairedConversion p DepthText protect respond (btcdRV64EngineStepBase + 1284)
-        16 0x5a8a0e 38 t u ∧
+        16 0x5ba5f2 38 t u ∧
       PairedReturnIn p DepthText u (Execute.DepthRejected live m old vm main ra (r 27)
         bytes.length (scriptCheck flags coins i tx)) := by
   obtain ⟨env, clean, pushOnly, minimal, witness, stack, runtime, apart, free, image, first,

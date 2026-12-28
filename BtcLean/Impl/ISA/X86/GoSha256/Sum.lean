@@ -30,8 +30,8 @@ set_option maxRecDepth 65536
 /-- The hash of a copy of the digest is in the frame. -/
 theorem leads_hash (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
-    (call : SumCall p m r msg) : Leads p lib ⟨9498080#64, r, f, m, fs⟩ fun t =>
-      t.pc = 9498438#64 ∧ t.fsBase = fs ∧ t.regs 3 = r 4 - 184#64 ∧
+    (call : SumCall p m r msg) : Leads p lib ⟨9548128#64, r, f, m, fs⟩ fun t =>
+      t.pc = 9548486#64 ∧ t.fsBase = fs ∧ t.regs 3 = r 4 - 184#64 ∧
         SumStage p m r msg t.regs t.mem := by
   obtain ⟨link, df, zeroLow, zeroHigh, stack, top, args, guard, flag, room, digest, stream, total,
     apart⟩ := call
@@ -69,7 +69,7 @@ theorem leads_place (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (u
     (dst : Owned (reads p) (writes p) 1 (r 3 + BitVec.ofNat 64 n, 32))
     (gap : List.Pairwise Apart [(r 4 - 864#64, 904), (r 14 + 16#64, 8), (r 14 + 216#64, 1),
       (r 3 + BitVec.ofNat 64 n, 32)]) :
-    Leads p lib ⟨9498438#64, u, g, heap, fs⟩ (Returned savedGo ⟨9498080#64, r, f, m, fs⟩
+    Leads p lib ⟨9548486#64, u, g, heap, fs⟩ (Returned savedGo ⟨9548128#64, r, f, m, fs⟩
       [(r 4 - 864#64, 864), (r 4 + 8#64, 32), (r 14 + 216#64, 1),
         (r 3 + BitVec.ofNat 64 n, 32)] fun q out =>
         q 0 = r 3 ∧ q 3 = BitVec.ofNat 64 (n + 32) ∧ q 1 = r 7 ∧
@@ -103,7 +103,7 @@ theorem leads_sum (prog : Program p m)
     (dst : Owned (reads p) (writes p) 1 (r 3 + BitVec.ofNat 64 n, 32))
     (gap : List.Pairwise Apart [(r 4 - 864#64, 904), (r 14 + 16#64, 8), (r 14 + 216#64, 1),
       (r 3 + BitVec.ofNat 64 n, 32)]) :
-    Leads p lib ⟨9498080#64, r, f, m, fs⟩ (Returned savedGo ⟨9498080#64, r, f, m, fs⟩
+    Leads p lib ⟨9548128#64, r, f, m, fs⟩ (Returned savedGo ⟨9548128#64, r, f, m, fs⟩
       [(r 4 - 864#64, 864), (r 4 + 8#64, 32), (r 14 + 216#64, 1),
         (r 3 + BitVec.ofNat 64 n, 32)] fun q out =>
         q 0 = r 3 ∧ q 3 = BitVec.ofNat 64 (n + 32) ∧ q 1 = r 7 ∧

@@ -44,7 +44,7 @@ private theorem tag_sub (k : Taproot.TapTag) : k.rv64.1 ∈ Digest.constantParts
 private theorem row_input (op : UInt8) :
     Span Input (Tokenizer.record btcdRV64OpcodesBase op) 32 := by
   have lt := op.toNat_lt
-  have at_ : (Tokenizer.record btcdRV64OpcodesBase op).toNat = 0xa74aa0 + op.toNat * 32 := by
+  have at_ : (Tokenizer.record btcdRV64OpcodesBase op).toNat = 0xa84c60 + op.toNat * 32 := by
     simp only [Tokenizer.record, btcdRV64OpcodesBase, BitVec.toNat_add, BitVec.toNat_mul,
       BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, UInt8.toNat_toBitVec, BitVec.reduceToNat]
     omega

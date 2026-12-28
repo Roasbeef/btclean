@@ -73,7 +73,7 @@ theorem copyTemp (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep m)
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
       t.mem = lockCopy m sp vm) := by
   have initial : Framed m m vm 440 := fun _ _ _ => rfl
-  have addr : btcdAMD64EngineStepBase + (1562#64 + (7#64 + 0x84b08f)) =
+  have addr : btcdAMD64EngineStepBase + (1562#64 + (7#64 + 0x85d2ef)) =
       btcdAMD64Barrier := by decide
   x86_block mapped
   rw [addr, disabled, ite_eq_left (by decide)]

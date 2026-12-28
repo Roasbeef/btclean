@@ -120,9 +120,9 @@ theorem leads_timeAdd (code : Linked G.p BtcdTimeRV64.image m)
     Leads G.p G.lib ⟨btcdRV64TimeAddBase, r, m⟩
       (Returned G ⟨btcdRV64TimeAddBase, r, m⟩ [(r 2 + 8#64, 32)] 0 fun q _ =>
         q 10 = 0#64 ∧ q 11 = r 11 + v ∧ q 12 = r 12) := by
-  have own : Within S.I (0x5d08f0#64, 8) := inverse.constant.own
-  have shown : Shown G.p.readable 8 (0x5d08f0#64, 8) := inverse.shown
-  have value : readLE S.start 0x5d08f0#64 8 = 0x44b82fa09b5a52cc#64 :=
+  have own : Within S.I (0x5e2b68#64, 8) := inverse.constant.own
+  have shown : Shown G.p.readable 8 (0x5e2b68#64, 8) := inverse.shown
+  have value : readLE S.start 0x5e2b68#64 8 = 0x44b82fa09b5a52cc#64 :=
     inverse.constant.read 0 8 0x44b82fa09b5a52cc (by decide)
   obtain ⟨two, rfl⟩ | ⟨two, rfl⟩ := two
   all_goals

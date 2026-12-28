@@ -65,7 +65,7 @@ theorem executeKeyPushSwitchHolding
     (seq : Spend.KeyHashPushes bytes tokens) (depth : tokens.length ≤ 1000)
     (length : r 3 = word pk.length) (nz : r 3 ≠ 0) (valid : 0 < pk.length)
     (parsed : Spend.Parses pk) :
-    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
         (invoke s ra) v ∧
       PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 pk 0 (r 1).toNat tokens.length 0 0 v ∧
       Plain v.mem vm 1 ∧ CleanOff v.mem vm ∧ readLE v.mem (vm + 168) 8 = 0 ∧

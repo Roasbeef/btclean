@@ -59,7 +59,7 @@ theorem leads_joinLast (lib : CoinRuntime G V) (states : DeploymentStates G S D 
     (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
     (done : ∀ q last, JoinDone G S V D start (u 13) p bs txs hs₀ ds₀ ks t h.hash m₁ q last →
       claim q last) :
-    Leads G.p G.lib ⟨0x2f6bac#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc744#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id chain
   have value := node_.hash.bytes state.now.world.still
@@ -127,7 +127,7 @@ theorem leads_joinScripts [Decidable (active 4#64 l)] {deep : Nat} {price : BtcL
       JoinDone G S V D start (u 13) p bs b.txs.val hs₀ ds₀ ks t h.hash m₁ q last →
       (run → t.ScriptsPass (joinFlags p2sh der check csv segwit (active 4#64 l)) b.txs.val) →
         claim q last) :
-    Leads G.p G.lib ⟨0x2f6b2a#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc6c2#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id chain
   have own_ := node_.own

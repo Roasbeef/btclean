@@ -33,8 +33,8 @@ private theorem leads_stepQuorum {q : Nat → Word} {heap : Memory} (libs : Step
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96) (36 * G.fee + 352))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
     (run : StepRun G S d b i r q m heap (3 * G.fee)) :
-    Leads G.p G.lib ⟨0x2ec9c4#64, q, heap⟩ fun s =>
-      s.pc = 0x2ec9da#64 ∧ StepRun G S d b i r s.regs m s.mem (3 * G.fee) := by
+    Leads G.p G.lib ⟨0x2f1a6c#64, q, heap⟩ fun s =>
+      s.pc = 0x2f1a82#64 ∧ StepRun G S d b i r s.regs m s.mem (3 * G.fee) := by
   obtain ⟨libs, bulk, logs, debug, -⟩ := libs
   obtain ⟨site, fork, window, chain, known, low, long, table, -, blocks, -⟩ := call
   step_open run
@@ -61,7 +61,7 @@ private theorem leads_stepWrite {q : Nat → Word} {heap : Memory} (libs : StepL
     (ready : Ready G S r m [(r 2 + 8#64, 40), (i + 40#64, 4)] [(r 13, 16)]
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96) (36 * G.fee + 352))
     (run : StepRun G S d b i r q m heap (3 * G.fee)) :
-    Leads G.p G.lib ⟨0x2ec9da#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f1a82#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = 1#64 ∧ q 11 = 0#64 ∧ readLE heap (i + 40#64) 4 = 0#64) := by
@@ -92,12 +92,12 @@ private theorem leads_stepWrite {q : Nat → Word} {heap : Memory} (libs : StepL
   go_call libs.rt.convT64 _ _ _ with q₃ heap ⟨some, held, unseen, box, value⟩
   replace free := free_same (m' := heap) free (by region)
   go_run
-  go_meet 0x2eca42 [13, 10] with q₄ heap
+  go_meet 0x2f1aea [13, 10] with q₄ heap
   replace free := free_same (m' := heap) free (by region)
   go_run
   rw [even_target _ trace.even]
-  go_hold (Within.part numbers' (by region : Part (0x5e53e8#64, 1) _))
-  go_call trace.call _ _ _ [(0x5e53e8#64, 1), (q₃ 10, 8)] 2 with q heap ⟨⟩
+  go_hold (Within.part numbers' (by region : Part (0x5f76a8#64, 1) _))
+  go_call trace.call _ _ _ [(0x5f76a8#64, 1), (q₃ 10, 8)] 2 with q heap ⟨⟩
   · simp only [Nat.reduceMul]
     region
   · intro j lt
@@ -118,7 +118,7 @@ private theorem leads_stepShare {q : Nat → Word} {heap : Memory} (libs : StepL
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96) (36 * G.fee + 352))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
     (run : StepRun G S d b i r q m heap (3 * G.fee)) :
-    Leads G.p G.lib ⟨0x2ec9c4#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f1a6c#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = 1#64 ∧ q 11 = 0#64 ∧ readLE heap (i + 40#64) 4 = 0#64) :=
@@ -134,7 +134,7 @@ theorem leads_stepLate {q : Nat → Word} {heap : Memory} (libs : StepLibs G S V
       (G.deep + 128 + 72 + 256 + 192 + 80 + 136 + 32 + 96) (36 * G.fee + 352))
     (spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 40))
     (run : StepRun G S d b i r q m heap (18 * G.fee + 176)) :
-    Leads G.p G.lib ⟨0x2ec920#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f19c8#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (if F.speedy = true ∧
@@ -161,7 +161,7 @@ theorem leads_stepLate {q : Nat → Word} {heap : Memory} (libs : StepLibs G S V
     by_cases over : (F.checker period threshold).endTime ≤ (medianTimePast (h :: y :: l) : Int)
     · rw [ite_eq_left ((SoftFork.end_le below).mp over)] at answer
       rw [ite_eq_left ⟨quick, over⟩]
-      step_log 0x5e53e8#64 0x5e5400#64
+      step_log 0x5f76a8#64 0x5f76c0#64
       go_run
       go_return
       exact ⟨rfl, trivial, free⟩

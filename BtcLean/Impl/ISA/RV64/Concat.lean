@@ -33,11 +33,11 @@ def ConcatArgs (m : Memory) (sp g : Word) (op : UInt8) (why : PushFailure)
     (cur : Nat → Word) : Prop :=
   let ptr := record btcdRV64OpcodesBase op
   cur 1 = afterConcat why ∧ cur 2 = sp ∧ cur 27 = g ∧ cur 10 = 0 ∧
-  cur 11 = 0x587f45 ∧ cur 12 = 7 ∧
+  cur 11 = 0x599986 ∧ cur 12 = 7 ∧
   cur 13 = readLE m (ptr + 8) 8 ∧ cur 14 = readLE m (ptr + 16) 8 ∧
-  cur 15 = (match why with | .payload => 0x5a5935 | _ => 0x5a7acf) ∧
+  cur 15 = (match why with | .payload => 0x5b74d0 | _ => 0x5b96b2) ∧
   cur 16 = (match why with | .payload => 35 | _ => 37) ∧
-  cur 17 = 0x58d780 ∧ cur 8 = 13
+  cur 17 = 0x59f1d8 ∧ cur 8 = 13
 
 /-- The linked call and both trampoline instructions enter concatstring4
 with all arguments, the saved continuation and the caller's stack intact. -/

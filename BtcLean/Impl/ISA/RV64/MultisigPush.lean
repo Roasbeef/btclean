@@ -122,7 +122,7 @@ theorem pushItem {main : Word} {d slots : Nat} (seat : Seat p sp vm m) (stack : 
   simp only [wide, place, shift, store64]
   row_store write align
   row_store write align
-  have addr : site + (110#64 + (8179712 + -916)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (110#64 + (8237056 + -1532)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (vm + 296) (word (d + 1)))
       (StackPush.slot main d + 8) (r 5)) (StackPush.slot main d + 16) (r 5))
       btcdRV64Barrier 4 = 0 :=

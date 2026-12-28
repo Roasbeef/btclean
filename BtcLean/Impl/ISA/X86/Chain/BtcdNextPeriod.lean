@@ -44,7 +44,7 @@ private theorem leads_base (rt : Runtime G) (big : BigLibrary G) (math : BigArit
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
       (node : NodeAt G.base S v h n)
     (node' : NodeAt G.base S v' h' n')
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
@@ -63,21 +63,21 @@ private theorem leads_base (rt : Runtime G) (big : BigLibrary G) (math : BigArit
     (adjusted : u 1 = BitVec.ofNat 64 k)
     (pos : 0 < compactBig (if p.enforceBip94 then h'.bits else h.bits))
     (less : compactBig (if p.enforceBip94 then h'.bits else h.bits) < 2 ^ 256) :
-    Leads G.p G.lib ⟨0x7b3975#64, u, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7b86d5#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact
           (if p.powLimit < (compactBig (if p.enforceBip94 then h'.bits else h.bits)).toNat * k /
               p.targetTimespan then p.powLimit
             else (compactBig (if p.enforceBip94 then h'.bits else h.bits)).toNat * k /
               p.targetTimespan) ∧ q 3 = 0#64 ∧ q 1 = 0#64) := by
-  have shown : Shown (reads G.p) 8 (0xb04ee0#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0xb04ee0#64, 64) := tables.blockNode.constant.own
-  have nodeBits : readLE S.start 0xb04ef8#64 8 = 0x7a2720#64 :=
-    tables.blockNode.constant.read 24 8 0x7a2720 (by decide)
-  have shown₂ : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have params : readLE S.start 0xb06c50#64 8 = 0x7c5ec0#64 :=
-    tables.chain.constant.read 32 8 0x7c5ec0 (by decide)
+  have shown : Shown (reads G.p) 8 (0xb13200#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0xb13200#64, 64) := tables.blockNode.constant.own
+  have nodeBits : readLE S.start 0xb13218#64 8 = 0x7a5740#64 :=
+    tables.blockNode.constant.read 24 8 0x7a5740 (by decide)
+  have shown₂ : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have params : readLE S.start 0xb14f70#64 8 = 0x7cd580#64 :=
+    tables.chain.constant.read 32 8 0x7cd580 (by decide)
   have shown₁ : Shown (reads G.p) _ _ := net.shown
   have field₁ := net.field
   have table := net.params
@@ -182,7 +182,7 @@ theorem leads_period (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic
     (code : Linked G.p BtcdHeaderAMD64.image heap)
     (context : Linked G.p BtcdContextAMD64.image heap)
     (tables : BtcdTables G S) (types : LogTypes S) (ints : BtcdTypes S)
-    (logger : Logger G S 0xfb1620#64 t o j) (net : NetworkAt G.base S a p)
+    (logger : Logger G S 0xfc67d0#64 t o j) (net : NetworkAt G.base S a p)
     (chain : ChainAt G.base S v (h :: l))
     (ready : Ready G S r m [(r 4 + 8#64, 56)] [] (G.deep + 128 + 360) cost)
     (mid : Midway G 352 r m u heap)
@@ -198,7 +198,7 @@ theorem leads_period (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic
     (first : (h :: l)[p.interval - 1]? = .some h')
     (pos : 0 < compactBig (if p.enforceBip94 then h'.bits else h.bits))
     (less : compactBig (if p.enforceBip94 then h'.bits else h.bits) < 2 ^ 256) :
-    Leads G.p G.lib ⟨0x7b386f#64, u, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7b85cf#64, u, g, heap, fs⟩
       (Returned G ⟨btcdAMD64NextDifficultyBase, r, f, m, fs⟩ [(r 4 + 8#64, 56)] cost fun q _ =>
         bitsOf (q 0) = getCompact
           (if p.powLimit < (compactBig (if p.enforceBip94 then h'.bits else h.bits)).toNat *
@@ -206,20 +206,20 @@ theorem leads_period (rt : Runtime G) (big : BigLibrary G) (math : BigArithmetic
             else (compactBig (if p.enforceBip94 then h'.bits else h.bits)).toNat *
               p.clampedTimespan h.time h'.time / p.targetTimespan) ∧ q 3 = 0#64 ∧
           q 1 = 0#64) := by
-  have shown : Shown (reads G.p) 8 (0xb04ee0#64, 64) := tables.blockNode.shown
-  have own : Within S.I (0xb04ee0#64, 64) := tables.blockNode.constant.own
-  have nodeRelative : readLE S.start 0xb04f10#64 8 = 0x7a2780#64 :=
-    tables.blockNode.constant.read 48 8 0x7a2780 (by decide)
-  have nodeTime : readLE S.start 0xb04f18#64 8 = 0x7a2740#64 :=
-    tables.blockNode.constant.read 56 8 0x7a2740 (by decide)
-  have shown₂ : Shown (reads G.p) 8 (0xb06c30#64, 72) := tables.chain.shown
-  have own₂ : Within S.I (0xb06c30#64, 72) := tables.chain.constant.own
-  have interval : readLE S.start 0xb06c48#64 8 = 0x7c5ee0#64 :=
-    tables.chain.constant.read 24 8 0x7c5ee0 (by decide)
-  have maximum : readLE S.start 0xb06c60#64 8 = 0x7c5f20#64 :=
-    tables.chain.constant.read 48 8 0x7c5f20 (by decide)
-  have minimum : readLE S.start 0xb06c68#64 8 = 0x7c5f00#64 :=
-    tables.chain.constant.read 56 8 0x7c5f00 (by decide)
+  have shown : Shown (reads G.p) 8 (0xb13200#64, 64) := tables.blockNode.shown
+  have own : Within S.I (0xb13200#64, 64) := tables.blockNode.constant.own
+  have nodeRelative : readLE S.start 0xb13230#64 8 = 0x7a57a0#64 :=
+    tables.blockNode.constant.read 48 8 0x7a57a0 (by decide)
+  have nodeTime : readLE S.start 0xb13238#64 8 = 0x7a5760#64 :=
+    tables.blockNode.constant.read 56 8 0x7a5760 (by decide)
+  have shown₂ : Shown (reads G.p) 8 (0xb14f50#64, 72) := tables.chain.shown
+  have own₂ : Within S.I (0xb14f50#64, 72) := tables.chain.constant.own
+  have interval : readLE S.start 0xb14f68#64 8 = 0x7cd5a0#64 :=
+    tables.chain.constant.read 24 8 0x7cd5a0 (by decide)
+  have maximum : readLE S.start 0xb14f80#64 8 = 0x7cd5e0#64 :=
+    tables.chain.constant.read 48 8 0x7cd5e0 (by decide)
+  have minimum : readLE S.start 0xb14f88#64 8 = 0x7cd5c0#64 :=
+    tables.chain.constant.read 56 8 0x7cd5c0 (by decide)
   have shown₁ : Shown (reads G.p) _ _ := net.shown
   have own₁ := net.own
   have blocks := net.interval

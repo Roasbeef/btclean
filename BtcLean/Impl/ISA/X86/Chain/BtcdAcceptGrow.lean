@@ -38,7 +38,7 @@ def AcceptGrown (G : Program) (V : IndexView) (P : HeaderChainParams) (S : Given
     (rs : List (Word × Nat)) (cost : Nat) (m₀ : Memory) (old : List (Word × Nat)) (u : Nat → Word)
     (f : Flags) (fs i v p : Word) (s : HeaderStore) (T : Hash256 → List BlockHeader)
     (status : Hash256 → Word) (H : Hash256) (h : BlockHeader) (e : Nat) (t : State) : Prop :=
-  t.pc = 0x7a18b9#64 ∧ t.fsBase = fs ∧ ∃ N s', (∀ r ∈ N, Fresh G.base m₀ t.mem [] r) ∧
+  t.pc = 0x7a48d9#64 ∧ t.fsBase = fs ∧ ∃ N s', (∀ r ∈ N, Fresh G.base m₀ t.mem [] r) ∧
     (∀ r ∈ s'.ranges, Away r N) ∧ (∀ r ∈ s'.ranges, Fresh G.base m₀ t.mem old r) ∧
     Extends S (S.keep t.mem N) ∧ (∀ x, G.heap.live m₀ x → G.heap.live t.mem x) ∧
     (∀ K, T K ≠ [] → statusOf (S.keep t.mem N) s'.node K = status K) ∧
@@ -58,7 +58,7 @@ theorem leads_acceptOld (lib : IndexLibrary G V)
     (parts : Linked G.p BtcdAcceptAMD64.image m)
     (run : AcceptRun G V P S rs cost m₀ old u i v p (s.node (hashKey h.hash)) s T H e q m)
     (known : T h.hash ≠ []) (cheap : k ≤ e) :
-    Leads G.p G.lib ⟨0x7a1852#64, q, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7a4872#64, q, g, m, fs⟩
       (AcceptGrown G V P S rs cost m₀ old u f fs i v p s T (statusOf S s.node) H h k) := by
   obtain ⟨ready, mid, now, pool, fresh, spill, ⟨chain, header, flags, skip, previous, parent,
     node⟩, store⟩ := run
@@ -152,7 +152,7 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
     (up : T h.prevBlockHash ≠ []) (new : T h.hash = []) (heads : HeaderTree P (growTree T h))
     (low : (T h.prevBlockHash).length + 1 < 2 ^ 31)
     (cheap : 11 * G.fee + (V.total s.count + V.total s.dirty.card) ≤ e) :
-    Leads G.p G.lib ⟨0x7a1852#64, q, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7a4872#64, q, g, m, fs⟩
       (AcceptGrown G V P S rs cost m₀ old u f fs i v (s.node (hashKey h.prevBlockHash)) s
         (growTree T h) (Function.update (statusOf S s.node) h.hash 16#64) H h
         (e - (11 * G.fee + (V.total s.count + V.total s.dirty.card)))) := by
@@ -163,15 +163,15 @@ theorem leads_acceptGrow (rt : Runtime G) (big : BigLibrary G) (math : BigArithm
   have siteShown : Shown (reads G.p) _ _ := siteShown
   have object : Owned (reads G.p) (writes G.p) _ _ := object
   delta acceptRanges at now pool ready
-  have type : Within S.I (0xa845e0#64, 48) := types.blockNode.own
-  have size : readLE S.start 0xa845e0#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
+  have type : Within S.I (0xa91e80#64, 48) := types.blockNode.own
+  have size : readLE S.start 0xa91e80#64 8 = 120#64 := types.blockNode.read 0 8 120 (by decide)
   have up' := store.tree.chain h.prevBlockHash
   obtain ⟨lock, free, pointer, nodes, marks, dirty, tree, heads', view, some, few, array, apart,
     apart', off⟩ := store
   xgo_resume 248
   xgo_run
   have was := pool.stores (m' := Btcd.RiscV.storeLE 8 m (u 4 + 18446744073709551360#64)
-    0x7a186c#64) now.able (by region)
+    0x7a488c#64) now.able (by region)
   xgo_keep pool rt.newObject _ _ _ _ _ 120 8 with q₁ heap ⟨made, obj, zeros⟩
   replace pool := pool.cons made was.live
   replace marks := lib.marks_same marks fun s mem => bytes s (List.mem_append_right _ mem)

@@ -56,7 +56,7 @@ theorem code_run (h : Kept p H layout sp g depth I start first [(48, 8, link)] 0
       btcdAMD64ErrorStringPointerTypeBase :=
     (readText (by decide +kernel) (table.now k.frame) 8 8 (by decide +kernel)).trans
       (by decide +kernel)
-  have equal : readLE _ (btcdAMD64ErrorStringPointerTypeBase + 24) 8 = 0xaf4688 :=
+  have equal : readLE _ (btcdAMD64ErrorStringPointerTypeBase + 24) 8 = 0xb028f0 :=
     (readText (by decide +kernel) (type.now k.frame) 24 8 (by decide +kernel)).trans
       (by decide +kernel)
   have flag : readLE _ (btcdAMD64ErrorStringPointerTypeBase + 20) 1 = 0x29 :=

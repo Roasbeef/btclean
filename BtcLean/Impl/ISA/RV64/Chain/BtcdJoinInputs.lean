@@ -82,9 +82,9 @@ theorem leads_joinInputs (lib : CoinRuntime G V) (gl : CoinInputs G S)
         last → JoinKept u p last → JoinSetup u d txs.length p2sh segwit last →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread → q 7 = d →
       q 8 = BitVec.ofNat 64 fees' → q 11 = BitVec.ofNat 64 txs.length →
-      Leads G.p G.lib ⟨0x2f68ba#64, q, last⟩
+      Leads G.p G.lib ⟨0x2fc452#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) →
-    Leads G.p G.lib ⟨0x2f6826#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc3be#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
   obtain ⟨node_, up, skip, work⟩ := id chain
   have own_ := node_.own

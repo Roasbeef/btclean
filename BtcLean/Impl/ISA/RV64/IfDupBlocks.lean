@@ -127,7 +127,7 @@ theorem complains
   rv_put code h text 120 (word 31) rfl
   rv_step text run []
   exact ⟨_, .refl, _, _, h, ⟨⟨by dsimp only; decide, rfl, run.thread⟩, rfl, rfl⟩,
-    show here + 2423480#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2483920#64 = btcdRV64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The function returns the converted error. -/
 theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)] cost s.mem)
@@ -143,7 +143,7 @@ theorem refuses (b : Stage p H layout rs sp g depth I start first [(0, 8, link)]
   refine from_pc run.pc ?_
   rv_step text run []
   refine ⟨k.load 168 (by decide) rfl, ?_⟩
-  have table : here + (3188408 : Word) = btcdRV64ErrorITabBase := by decide
+  have table : here + (3253168 : Word) = btcdRV64ErrorITabBase := by decide
   rv_step text run [table, back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial⟩
 
@@ -278,7 +278,7 @@ theorem pushes
   refine from_pc run.pc ?_
   rv_step text run [limit, count, b.holds.table, next_count]
   refine ⟨load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8191800 x ptr size room [e8, record]
+  rv_append code quiet text run b free main here 8248528 x ptr size room [e8, record]
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, b⟩

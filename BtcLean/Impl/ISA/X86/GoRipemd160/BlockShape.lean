@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.X86.Reflect
 open BtcLean.Impl.ISA.Reflect
 
 /-- The address of the first of the four tables. -/
-def tablesBase : Nat := 0xf54b00
+def tablesBase : Nat := 0xf69b00
 
 /-- The memory of one pass: the words of the block, the other slots of the frame, the saved
 address of the chaining words, the chaining words and the tables. -/
@@ -42,7 +42,7 @@ def startReg (i : Nat) : Cell := match i with
 
 /-- The state before the rounds of a block. Names 6 to 21 are the words of the block. -/
 def blockStart : Snapshot where
-  pc := 0x774c65
+  pc := 0x777c65
   regs := (List.range 49).map startReg
   flags := .none
   cells := [pairs .name 6 8, [.whole .top], List.replicate 8 (.whole .top), [.whole (.addr 3 0)],

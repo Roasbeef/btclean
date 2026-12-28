@@ -32,7 +32,7 @@ def ViaPushBox (p : Permissions) (respond : State → Option State)
     Mapped btcdRV64ConvTBase btcdRV64ConvT s.mem ∧
     s.regs 2 = sp ∧ s.regs 1 = btcdRV64NewEngineBase + 644 ∧
     s.regs 10 = errorType btcdRV64ErrorITab ∧ s.regs 11 = sp + 136 ∧
-    Span p.readable (s.regs 11) 24 ∧ Spend.ErrorAt s.mem (s.regs 11) 48 0x5a5912 35 ∧
+    Span p.readable (s.regs 11) 24 ∧ Spend.ErrorAt s.mem (s.regs 11) 48 0x5b74ad 35 ∧
     respond s = some stop
 
 /-- The nil engine and the nonzero error table skip any Execute
@@ -43,7 +43,7 @@ def PushRejected (live : Word → Prop) (m : Memory) (r : Nat → Word)
   t.regs 10 = 0 ∧ t.regs 11 = btcdRV64ErrorITabBase ∧ t.regs 12 ≠ 0 ∧
   Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab t.mem ∧
   DisjointRead sp 296 (t.regs 12) 24 ∧
-  Spend.ErrorAt t.mem (t.regs 12) 48 0x5a5912 35 ∧ Preserved live sp 296 m t.mem ∧
+  Spend.ErrorAt t.mem (t.regs 12) 48 0x5b74ad 35 ∧ Preserved live sp 296 m t.mem ∧
   ∀ execute : Word → Bool, (if t.regs 11 = 0 then execute (t.regs 10) else false) = verdict
 
 variable {p : Permissions} {live protect : Word → Prop} {m : Memory} {r : Nat → Word}

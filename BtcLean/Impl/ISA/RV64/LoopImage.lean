@@ -45,7 +45,6 @@ def runtimeTexts : List (Word × Array (BitVec 8)) :=
     (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline), (btcdRV64ConvTBase, btcdRV64ConvT),
     (btcdRV64ConcatString2TrampolineBase, btcdRV64ConcatString2Trampoline),
     (btcdRV64ConcatString2Base, btcdRV64ConcatString2),
-    (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0),
     (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64ConcatString4Base, btcdRV64ConcatString4),
     (btcdRV64GrowSliceTrampolineBase, btcdRV64GrowSliceTrampoline),

@@ -176,7 +176,7 @@ theorem keysAsk (h : Kept p H layout sp g depth I start first
   go_step text run [t1]
   exact ⟨h.below user deep, by dsimp only; decide, _, .refl, _, h,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2278336#64 = GoElement.slice.base by decide, rfl, t1⟩
+    show here + 2316736#64 = GoElement.slice.base by decide, rfl, t1⟩
 
 /-- The runtime has returned the table. -/
 theorem keysMade (h : Kept p H layout sp g depth I start first

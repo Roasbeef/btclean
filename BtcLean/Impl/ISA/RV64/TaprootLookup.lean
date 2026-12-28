@@ -76,8 +76,8 @@ private theorem locate (h : Digest (here + 1022) fields cost msg [] s)
     frame.read entry.2
   have cell := h.ready.locals.cached btcdRV64TaprootWriterAssertBase (.tail _ (.head _))
   have hash := env.constants (btcdRV64HashITabBase, btcdRV64HashITab) (by simp [constants])
-  rw [show here + 7922840#64 = btcdRV64TaprootWriterAssertBase by decide,
-    show here + (3179554#64 + -1922) = btcdRV64HashITabBase + 16 by decide,
+  rw [show here + 7979056#64 = btcdRV64TaprootWriterAssertBase by decide,
+    show here + (3240994#64 + 1734) = btcdRV64HashITabBase + 16 by decide,
     show readLE s.mem (v.tx + 32) 8 = _ from frame.read table.2]
   simp only [stack, offset, found, typeHash (hash.now frame)]
   refine ⟨table.1, h.ready.get (by decide), entry.1, ⟨cell.1.1, cell.1.2.1⟩,

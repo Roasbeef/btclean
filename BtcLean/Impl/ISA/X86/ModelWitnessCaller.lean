@@ -69,7 +69,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
       Loaded Relied old (stocked ctx.tx.body i input sig pk items given) base bytes
         (UserSpan permissions.readable base bytes.size) :=
     stocked_symbol r (symbol_root (List.mem_append_right code mem)) (described l mem)
-  have script {a : Word} {n : Nat} (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9bc40) :
+  have script {a : Word} {n : Nat} (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xfb0c60) :
       Span (Lasting Relied old) a n :=
     (Low.held (.inl fits)).mono fun _ h => lasting_relied h.2
   exact {

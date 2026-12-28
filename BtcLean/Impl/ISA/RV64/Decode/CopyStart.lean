@@ -89,8 +89,8 @@ theorem leads_copyStart (site : TxSite G S pool r start ws old)
   replace value : readLE heap (r 15) 4 = BitVec.ofNat 64 lock.toNat :=
     (value _ _ text).trans (field_word _)
   have rest : (bs.drop 4).length + 4 = bs.length := by rw [List.length_drop]; omega
-  have type : Within S.I (0x4a1a40#64, 48) := tables.byte.own
-  have size₁ : readLE S.start 0x4a1a40#64 8 = 1#64 := tables.byte.read 0 8 1 (by decide)
+  have type : Within S.I (0x4b21e0#64, 48) := tables.byte.own
+  have size₁ : readLE S.start 0x4b21e0#64 8 = 1#64 := tables.byte.read 0 8 1 (by decide)
   go_run 66
   rw [BitVec.or_comm (readLE heap (r 15) 1), four_join, value]
   go_run

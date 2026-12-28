@@ -23,25 +23,25 @@ in the ranges `l` or among the inputs. -/
 inductive Message (G : Program) (S : Given) (m : Memory) (l : List (Word × Nat)) (c : Word) :
     List UInt8 → Prop
   /-- The two hashes of `HashMerkleBranches`, which lie in one array. -/
-  | branches (d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x7b4dc0#64)
+  | branches (d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x7b9b20#64)
     (ptr : readLE m (c + 8#64) 8 = d) (size : bytes.length = 64)
     (shown : Shown (reads G.p) 8 (c, 16)) (data : Shown (reads G.p) 1 (d, 64))
     (use : Covered [(c, 16), (d, 64)] l) (value : Symbolic.Bytes m d bytes) :
     Message G S m l c bytes
   /-- The bytes in `Tx.Hash` from which the witnesses have been cut out. -/
-  | raw (d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x77ac20#64)
+  | raw (d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x77dc80#64)
     (ptr : readLE m (c + 8#64) 8 = d)
     (size : readLE m (c + 16#64) 8 = BitVec.ofNat 64 bytes.length) (small : bytes.length < 2 ^ 32)
     (shown : Shown (reads G.p) 8 (c, 32)) (data : Shown (reads G.p) 1 (d, bytes.length))
     (use : Covered [(c, 32), (d, bytes.length)] l) (value : Symbolic.Bytes m d bytes) :
     Message G S m l c bytes
   /-- A transaction without its witness, by the method `SerializeNoWitness`. -/
-  | stripped (tx : Tx) (code : readLE m c 8 = 0x771920#64)
+  | stripped (tx : Tx) (code : readLE m c 8 = 0x7748c0#64)
     (shown : Shown (reads G.p) 8 (c, 16)) (use : Covered [(c, 16)] l)
     (at_ : TxAt G.base S (readLE m (c + 8#64) 8) tx) : Message G S m l c (Codec.encode tx.body)
   /-- The stored bytes in `Tx.Hash`. The closure knows the structure `btcutil.Tx`, whose
   slice is at the distance 40. -/
-  | boxed (b d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x77abc0#64)
+  | boxed (b d : Word) (bytes : List UInt8) (code : readLE m c 8 = 0x77dc20#64)
     (ptr : readLE m (c + 8#64) 8 = b) (data : readLE m (b + 40#64) 8 = d)
     (size : readLE m (b + 48#64) 8 = BitVec.ofNat 64 bytes.length) (small : bytes.length < 2 ^ 32)
     (shown : Shown (reads G.p) 8 (c, 16)) (box : Shown (reads G.p) 8 (b + 40#64, 24))
@@ -49,7 +49,7 @@ inductive Message (G : Program) (S : Given) (m : Memory) (l : List (Word × Nat)
     (use : Covered [(c, 16), (b + 40#64, 24), (d, bytes.length)] l)
     (value : Symbolic.Bytes m d bytes) : Message G S m l c bytes
   /-- A transaction with its witness, by the method `Serialize`. -/
-  | full (tx : Tx) (code : readLE m c 8 = 0x7718c0#64)
+  | full (tx : Tx) (code : readLE m c 8 = 0x774860#64)
     (shown : Shown (reads G.p) 8 (c, 16)) (use : Covered [(c, 16)] l)
     (at_ : TxAt G.base S (readLE m (c + 8#64) 8) tx) : Message G S m l c (Codec.encode tx)
 

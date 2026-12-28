@@ -151,7 +151,7 @@ theorem leads_cacheSpendEach {ins : List SegwitInput} {d : Word} {S₀ : Given} 
       q 2 = u 2 + 18446744073709551560#64 → q 27 = G.thread → q 5 = BitVec.ofNat 64 ins.length →
       q 6 = d + BitVec.ofNat 64 (8 * i) → q 7 = BitVec.ofNat 64 i → q 10 = u 10 →
       q 12 = u 12 →
-      Leads G.p G.lib ⟨0x2f09d4#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2f5a44#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheSpendAllBase, u, heap⟩
           (cacheSpendAllHolds (u 2) (u 10) ++ (ms ++ es ++ zs)) (cacheSpendsCost G cost j N)
           (CacheSpentAll G S W base heap (u 10) (u 12) t (n + j) room

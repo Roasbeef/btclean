@@ -40,8 +40,8 @@ theorem leads_countInputs {post : Btcd.RiscV.State → Prop} {sp back a : Word} 
       q 2 = sp → q 27 = G.thread → q 5 = a →
       Now G S A sp (G.deep + 224) [(sp, 80)] [(sp, 80)] [] k heap →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdSigOpsRV64.image heap →
-      readLE heap sp 8 = back → Leads G.p G.lib ⟨0x2f4534#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4530#64, r, m⟩ post := by
+      readLE heap sp 8 = back → Leads G.p G.lib ⟨0x2f9eac#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9ea8#64, r, m⟩ post := by
   induction xs generalizing r m i t with
   | nil =>
     have still := now.world.still
@@ -91,8 +91,8 @@ theorem leads_countOutputs {post : Btcd.RiscV.State → Prop} {sp back : Word} {
       q 2 = sp → q 27 = G.thread →
       Now G S A sp (G.deep + 224) [(sp, 80)] [(sp, 80)] [] k heap →
       Linked G.p BtcdJumpsRV64.image heap → Linked G.p BtcdSigOpsRV64.image heap →
-      readLE heap sp 8 = back → Leads G.p G.lib ⟨0x2f4578#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f4574#64, r, m⟩ post := by
+      readLE heap sp 8 = back → Leads G.p G.lib ⟨0x2f9ef0#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f9eec#64, r, m⟩ post := by
   induction xs generalizing r m i t with
   | nil =>
     have still := now.world.still

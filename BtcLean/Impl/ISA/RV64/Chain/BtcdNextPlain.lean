@@ -32,7 +32,7 @@ theorem leads_nextPlain (rt : Runtime G) (lib : TokenLibrary G)
     (top : r 2 = u 2 + 18446744073709551512#64) (thread' : r 27 = G.thread)
     (at5 : r 5 = opcodeRecord op) (at6 : r 6 = BitVec.ofNat 64 off) (at10 : r 10 = u 10)
     (small : script.length < 2 ^ 31) (here : script.drop off = op :: tail) (plain : Plain op) :
-    Leads G.p G.lib ⟨0x2d8aa8#64, r, m⟩ Done := by
+    Leads G.p G.lib ⟨0x2daf40#64, r, m⟩ Done := by
   have barrier := rt.flag
   obtain ⟨now, frame, spill, cells, away, far, back, link, thread, ptr, len, space, off', err⟩ :=
     state

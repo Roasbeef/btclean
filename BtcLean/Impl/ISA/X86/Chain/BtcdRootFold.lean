@@ -52,8 +52,8 @@ theorem leads_rootShift {m : Memory} {r : Nat → Word} {f : Flags} (fix : RootR
     (digit : r 1 = BitVec.ofNat 64 j)
     (next : ∀ i q g heap, j ≤ i → count / 2 ^ i % 2 = 1 → Level (count / 2 ^ i) roots h →
       RootState G S c d cap (count / 2 ^ i) roots more e heap → Midway G 88 c.u c.start q heap →
-      q 0 = c.s → q 2 = c.u 4 + 8#64 → Leads G.p G.lib ⟨0x7b6e5a#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6e45#64, r, f, m, fs⟩ post := by
+      q 0 = c.s → q 2 = c.u 4 + 8#64 → Leads G.p G.lib ⟨0x7bbc7a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bbc65#64, r, f, m, fs⟩ post := by
   have some : 0 < count / 2 ^ j := by
     obtain ⟨ys, some, len, -, -⟩ := level
     exact len ▸ List.length_pos_iff.mpr some
@@ -98,8 +98,8 @@ theorem leads_rootAgain {m : Memory} {r : Nat → Word} {x : Hash256} {rest : Li
     (mid : Midway G 88 c.u c.start r m) (store' : r 0 = c.s)
     (next : ∀ d' cap' q g heap, RootState G S c d' cap' (count + 1) (carry count (x :: rest) x) more
       e heap → Midway G 88 c.u c.start q heap → q 0 = c.s → q 2 = c.u 4 + 8#64 →
-      Leads G.p G.lib ⟨0x7b6e23#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6e5a#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7bbc43#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bbc7a#64, r, f, m, fs⟩ post := by
   have old := st
   root_open fix st mid
   obtain ⟨data, size, room, leaves, value, _⟩ := at_
@@ -121,7 +121,7 @@ theorem leads_rootAgain {m : Memory} {r : Nat → Word} {x : Hash256} {rest : Li
   rw [BitVec.add_comm d, slot_shift]
   generalize d + BitVec.ofNat 64 (32 * rest.length) = o at part place clear value ⊢
   xgo_run
-  refine leads_rootAdd (back := 0x7b6e16#64) fix (old.locals fix code sizes (by region))
+  refine leads_rootAdd (back := 0x7bbc36#64) fix (old.locals fix code sizes (by region))
     (by xgo_midway) (by xtx_fact) (by xtx_fact) (by xgo_side)
     (by xgo_hash value with x.length_val) filled big fun d' cap' q g heap mid st same => ?_
   have old := st
@@ -138,8 +138,8 @@ theorem leads_rootFold {d : Word} {cap count : Nat} {roots : List Hash256} {m : 
     (mid : Midway G 88 c.u c.start r m) (store' : r 0 = c.s) (result : r 2 = c.u 4 + 8#64)
     (next : ∀ d' cap' n e' q g heap, RootState G S c d' cap' n [h] more e' heap →
       Midway G 88 c.u c.start q heap → q 0 = c.s → q 2 = c.u 4 + 8#64 →
-      Leads G.p G.lib ⟨0x7b6e23#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7b6e23#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7bbc43#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7bbc43#64, r, f, m, fs⟩ post := by
   induction t generalizing d cap count roots m r f with
   | zero =>
     rcases roots with _ | ⟨x, _ | ⟨y, rest⟩⟩

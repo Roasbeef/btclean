@@ -38,16 +38,16 @@ theorem leads_repeatFound {claim : (Nat → Word) → Memory → Prop} (rt : Run
         (repeatWrites (u 2)) (repeatHolds (u 2) (u 13) (u 10)) new 0 last →
       Pool G S ⟨u 2, ws, cost, start⟩ (u 2 + 18446744073709551296#64)
         (repeatHolds (u 2) (u 13) (u 10)) hs last → claim q last) :
-    Leads G.p G.lib ⟨0x2f5f82#64, r, m⟩
+    Leads G.p G.lib ⟨0x2fb9a2#64, r, m⟩
       (Returned G ⟨btcdRV64ConnectNoRepeatsBase, u, start⟩ ws cost claim) := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩ := code
   delta repeatWrites repeatHolds at *
   obtain ⟨clear, clear', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear'
-  have type : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
-  have type' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have type' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have height := entry.height
   have cells := entry.cells.toShown
   have able := now.able

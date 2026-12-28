@@ -142,7 +142,7 @@ theorem pushes
   refine b.pushRoom w free user code rfl rfl fun _ w text => ?_
   have k := w.stage.kept
   have w104 := known% k 104 8 x.ptr
-  have flag : here + 8625712#64 = btcdAMD64Barrier := by decide
+  have flag : here + 8699920#64 = btcdAMD64Barrier := by decide
   go_step text run []
   rw [flag, quiet.now k.frame, ite_eq_right (by decide)]
   refine ⟨user.read (by simpa using (quiet.1.mono fun _ r => r.1).field 0 4 (by decide)), ?_⟩
@@ -174,11 +174,11 @@ theorem ends
   go_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free1 here 8625712 y r.second.1 r.second.2.1 r.second.2.2
+  go_append user code quiet text run b free1 here 8699920 y r.second.1 r.second.2.1 r.second.2.2
   go_step text run [b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load16, load8, load0⟩ := b.loads user
   refine ⟨load16, load8, load0, ?_⟩
-  go_append user code quiet text run b free2 here 8625712 x r.first.1 r.first.2.1 r.first.2.2
+  go_append user code quiet text run b free2 here 8699920 x r.first.1 r.first.2.1 r.first.2.2
   have k := b.stage.kept
   have ret := known% k 120 8 link
   go_step text run [ret, BitVec.add_assoc]

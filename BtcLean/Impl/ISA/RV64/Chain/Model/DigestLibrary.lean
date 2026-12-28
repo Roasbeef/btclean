@@ -20,7 +20,7 @@ def digest : State → State :=
 variable {serve : Word → State → State}
 
 /-- The simple library meets the contract of `Sum256`. -/
-theorem digestLibrary (one : serve 0x13ebd0#64 = digest) : DigestLibrary (program serve) where
+theorem digestLibrary (one : serve 0x13e500#64 = digest) : DigestLibrary (program serve) where
   sum256 S r m bytes ready size small _ value := by
     refine leads_putText one ready ?_ ?_ ?_
     · exact (Sha256.sha256_length bytes).trans_le (by decide)

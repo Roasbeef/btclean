@@ -62,7 +62,7 @@ theorem executeKeyPushPairDupHolding {sig key : Script.Token}
     (nonempty : 0 < bytes.length) (size : bytes.length ≤ 10000)
     (seq : Spend.KeyHashPushes bytes [sig, key]) (nextByte : 0 < pk.length)
     (length : r 11 = word (118 :: pk).length) (small : (118 :: pk).length ≤ 10000) :
-    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5c2110 46
         (invoke s ra) u ∧
       PushReady live m old vm main ra (r 27) (r 10) 1 (118 :: pk) 0 (r 12).toNat 2 0 0 u ∧
       PushItems p live m old main script sigCap.toNat [sig, key] u.mem ∧

@@ -68,7 +68,7 @@ from generate import PERENNIAL, run
 from generate_txscript import INITEXPRS_GO
 
 HERE = Path(__file__).resolve().parent
-GO = "go1.26.11"
+GO = "go1.26.12"
 FIPS = "crypto/internal/fips140/sha256"
 BYTEORDER = "crypto/internal/fips140deps/byteorder"
 SHA256 = "crypto/sha256"

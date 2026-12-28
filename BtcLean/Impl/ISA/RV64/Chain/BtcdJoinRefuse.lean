@@ -32,11 +32,11 @@ private theorem leads_joinError (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV
     (frame : Owned G.p.readable G.p.writable 8 (sp, 136)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 72#64) 8 = p)
     (shown : Shown G.p.readable 1 (p, 32)) (input : Within S.I (p, 32)) :
-    Leads G.p G.lib ⟨0x2d9cde#64, q, m⟩ (Reached G 0x2d9d26#64 sp m [(sp + 8#64, 128)]
+    Leads G.p G.lib ⟨0x2dc166#64, q, m⟩ (Reached G 0x2dc1ae#64 sp m [(sp + 8#64, 128)]
       (2 * G.fee) fun q _ => q 11 = ruleErrorTable) := by
   have flag := rt.flag
-  have own : Within S.I (0x51b560#64, 48) := types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
+  have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := types.ruleError.read 0 8 24 (by decide)
   replace now := now.input input
   have still := now.world.still
   have skirts := now.skirts
@@ -64,7 +64,7 @@ theorem leads_joinRefuse (rt : Runtime G) (lib : IndexLibrary G V) (coins : Coin
     (even : back'.toNat % 2 = 0) (slot : readLE m (H.sp + 72#64) 8 = S.data p + 4#64)
     {h : Hash256} (text : Text G S (S.data p + 4#64) h.bytes)
     (taken : LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2d9cde#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧
+    Leads G.p G.lib ⟨0x2dc166#64, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 136#64 ∧
       o.regs 27 = G.thread ∧ o.regs 11 = ruleErrorTable ∧
       LockAt o.mem (H.b + 124#64) 1#64 0xc0000000#64 0#64 ∧
       ∃ q, HoldRun G V C S H (joinFrame H) n s t l W c depth 0 q o.mem := by

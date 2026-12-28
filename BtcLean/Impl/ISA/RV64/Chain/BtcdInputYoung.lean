@@ -30,7 +30,7 @@ theorem inputError_young (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (args : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 32))
     (away : Separate (inputWrites (u 2)) [(u 12, 8)]) (link : (u 1).toNat % 2 = 0)
     (thread' : u 27 = G.thread) :
-    InputError G S V u start ws cost depth k height p bs txs hs t n 0x2f61ca#64
+    InputError G S V u start ws cost depth k height p bs txs hs t n 0x2fbbea#64
       (fun _ heap => InputPlace G S (u 2) heap) claim := by
   intro q heap new state kept top thread place finish
   obtain ⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, now, pool,
@@ -41,10 +41,10 @@ theorem inputError_young (lib : CoinRuntime G V) (gl : CoinInputs G S)
   obtain ⟨clear, clear', -⟩ := away
   simp only [List.cons_append, List.nil_append] at clear clear'
   have rt := lib.rt
-  have type : Within S.I (0x51b560#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0x51b560#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have type_ : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size_ : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type_ : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size_ : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   replace now := now.input own
   replace pool := pool.input own
   have still := now.world.still

@@ -46,8 +46,8 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
     (block : c.blocks (readLE m (J.three + BitVec.ofNat 64 (8 * k)) 8) B (c.chain.length + 1))
     (passes : BlockPasses C.pow C.params (C.after c.chain) B) (even : back'.toNat % 2 = 0)
     (fits : c.count + 3 * B.size ≤ T) (cheap : 3 * C.cost T + (G.fee + 80 * T) ≤ e) :
-    Leads G.p G.lib ⟨0x2dd9d2#64, q, m⟩ fun o =>
-      (o.pc = 0x2dd9d2#64 ∧ C.exist (C.after c.chain) B ∧ ConnectHead J f v (k + 1) o.regs ∧
+    Leads G.p G.lib ⟨0x2dfeaa#64, q, m⟩ fun o =>
+      (o.pc = 0x2dfeaa#64 ∧ C.exist (C.after c.chain) B ∧ ConnectHead J f v (k + 1) o.regs ∧
         ∃ s' j, s'.status = s.status ∧ s'.dirty = ∅ ∧ j ≤ c.count + 3 * B.size ∧
           HoldRun G V C S H (switchFrame H.sp J) n s' v (B.header :: l) W { c with
             chain := B :: c.chain
@@ -77,8 +77,8 @@ theorem leads_switchConnect (rt : Runtime G) (lib : IndexLibrary G V)
   have small : ¬(BitVec.ofNat 64 J.ws.length).toNat ≤ (BitVec.ofNat 64 k).toNat := by bv_omega
   have part₃ := word_part J.three lt
   have item₃ := word_owned own₃ lt
-  have own₄ : Within S.I (0x531f80#64, 48) := type.own
-  have bytes : readLE S.start 0x531f80#64 8 = 40#64 := type.read 0 8 40 (by decide)
+  have own₄ : Within S.I (0x543220#64, 48) := type.own
+  have bytes : readLE S.start 0x543220#64 8 = 40#64 := type.read 0 8 40 (by decide)
   hold_facts
   have far₃ : Away (J.three, 8 * J.ws.length) [(H.sp, 248), (H.sp + 256#64, 24)] := by region
   obtain ⟨d, place₃⟩ : ∃ d, J.three + BitVec.ofNat 64 (8 * k) = d := ⟨_, rfl⟩

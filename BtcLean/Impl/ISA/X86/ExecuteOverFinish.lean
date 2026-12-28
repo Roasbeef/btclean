@@ -40,7 +40,7 @@ def OverRejected (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
   t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 15 0xacd11f 35 ∧ OverFields t.mem vm ∧
+  Spend.ErrorAt t.mem (t.regs 3) 15 0xadace1 35 ∧ OverFields t.mem vm ∧
   Preserved live old 296 m t.mem ∧ (t.regs 0 == 0) = verdict
 
 /-- After the opcode return, Step and its two callers pass the
@@ -97,7 +97,7 @@ theorem NopTokenFor.failCount {buf len capacity : Word}
     (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
     (runtime : Runtime p respond protect start) (canonical : ra.toNat < 2 ^ 47) :
     ∃ before u,
-      ViaConversion p protect respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xacd11f 35
+      ViaConversion p protect respond (btcdAMD64ExecuteOpcodeBase + 312) 15 0xadace1 35
         start before ∧
       firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before u ∧
       OverRejected live m old fs vm (r 5) ra (r 14) false u := by

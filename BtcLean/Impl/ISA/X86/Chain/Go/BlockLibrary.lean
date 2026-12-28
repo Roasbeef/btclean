@@ -28,7 +28,7 @@ structure BlockLibrary (G : Program) : Prop where
   /-- `rand` returns any number. -/
   rand : ∀ (S : Given) (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word),
     Ready G S r m [] [] G.deep G.fee →
-    Leads G.p G.lib ⟨0x489340#64, r, f, m, fs⟩
-      (Returned G ⟨0x489340#64, r, f, m, fs⟩ [] G.fee fun _ _ => True)
+    Leads G.p G.lib ⟨0x489700#64, r, f, m, fs⟩
+      (Returned G ⟨0x489700#64, r, f, m, fs⟩ [] G.fee fun _ _ => True)
 
 end BtcLean.Impl.ISA.X86.Go

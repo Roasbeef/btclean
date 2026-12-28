@@ -37,11 +37,11 @@ theorem leads_readRound (rt : Runtime G) (gl : ReadGlobals G S) (tables : Decode
   obtain ⟨now, code, back, top, thread', done, err, table, self', dest', len, space', want,
     ⟨s1, s2, s3, s4, s5, s6⟩, buffer, bytes⟩ := state
   go_rest 64
-  have shown : Shown G.p.readable 8 (0x5d5760#64, 32) := tables.reader.shown
-  have own : Within S.I (0x5d5760#64, 32) := tables.reader.constant.own
-  have method : readLE S.start 0x5d5778#64 8 = 0x107518#64 :=
+  have shown : Shown G.p.readable 8 (0x5e7a00#64, 32) := tables.reader.shown
+  have own : Within S.I (0x5e7a00#64, 32) := tables.reader.constant.own
+  have method : readLE S.start 0x5e7a18#64 8 = 0x107840#64 :=
     tables.reader.constant.read 24 8 _ (by decide)
-  replace table : u 10 = 0x5d5760#64 := table
+  replace table : u 10 = 0x5e7a00#64 := table
   have dest₁ := bytes_owned dest j (n - j) (by omega)
   go_run
   rw [ite_eq_right ((count_le (by omega) (by omega)).not.mpr (by omega))]
@@ -114,9 +114,9 @@ private theorem leads_readFailed (gl : ReadGlobals G S) (tables : DecodeTables G
   go_rest 64
   have shown := gl.errors_shown
   have own := gl.errors_own
-  have eof : readLE S.start 0xa5e960#64 8 = 0x5d5208#64 := gl.eof
-  have unexpected : readLE S.start 0xa5e970#64 8 = 0x5d5208#64 := gl.unexpected
-  replace err : u 6 = 0x5d5208#64 := err
+  have eof : readLE S.start 0xa6e970#64 8 = 0x5e74a8#64 := gl.eof
+  have unexpected : readLE S.start 0xa6e980#64 8 = 0x5e74a8#64 := gl.unexpected
+  replace err : u 6 = 0x5e74a8#64 := err
   go_run
   rw [ite_eq_right ((count_le (by omega) (by omega)).not.mpr (by omega))]
   go_run
@@ -131,7 +131,7 @@ private theorem leads_readFailed (gl : ReadGlobals G S) (tables : DecodeTables G
   · go_run
     go_call leads_interfaceEqual code tables with q later same
     go_run
-    by_cases eq : u 7 = readLE S.start 0xa5e968#64 8
+    by_cases eq : u 7 = readLE S.start 0xa6e978#64 8
     · rw [ite_eq_left eq, ite_eq_right (by decide)]
       go_run
       go_return

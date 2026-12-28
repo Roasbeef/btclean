@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The type `map[chainhash.Hash]int`. -/
-abbrev placeMapType : Word := 0xa031c0#64
+abbrev placeMapType : Word := 0xa0fba0#64
 
 /-- The functions for these maps. -/
 structure PlaceLibrary (G : Program) (V : PlaceView) : Prop where
@@ -48,8 +48,8 @@ structure PlaceLibrary (G : Program) (V : PlaceView) : Prop where
     r 0 = placeMapType → V.holds m (r 3) ms f n →
     Ready G S r m [(r 4 + 8#64, 24)] ((r 1, 32) :: ms) G.deep 0 →
     Shown (reads G.p) 1 (r 1, 32) →
-    Leads G.p G.lib ⟨0x410de0#64, r, g, m, fs⟩
-      (Returned G ⟨0x410de0#64, r, g, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x411140#64, r, g, m, fs⟩
+      (Returned G ⟨0x411140#64, r, g, m, fs⟩ [(r 4 + 8#64, 24)] 0 fun q heap =>
         Shown (reads G.p) 8 (q 0, 8) ∧
           readLE heap (q 0) 8 = (f (keyAt m (r 1) 32)).getD 0#64 ∧
           (q 3).setWidth 8 = if (f (keyAt m (r 1) 32)).isSome then 1#8 else 0#8)
@@ -60,8 +60,8 @@ structure PlaceLibrary (G : Program) (V : PlaceView) : Prop where
     r 0 = placeMapType → V.holds m (r 3) ms f n →
     Ready G S r m [(r 4 + 8#64, 24)] ((r 1, 32) :: ms) G.deep (V.total n) →
     (∀ s ∈ ms, Able G.base S s) → Away (r 1, 32) ms → Shown (reads G.p) 1 (r 1, 32) →
-    Leads G.p G.lib ⟨0x4110e0#64, r, g, m, fs⟩
-      (Returned G ⟨0x4110e0#64, r, g, m, fs⟩ ((r 4 + 8#64, 24) :: ms) (V.total n) fun q heap =>
+    Leads G.p G.lib ⟨0x411440#64, r, g, m, fs⟩
+      (Returned G ⟨0x411440#64, r, g, m, fs⟩ ((r 4 + 8#64, 24) :: ms) (V.total n) fun q heap =>
         ∃ rest, (∀ s ∈ (q 0, 8) :: rest, Fresh G.base m heap ms s) ∧ Away (q 0, 8) rest ∧
           Owned (reads G.p) (writes G.p) 8 (q 0, 8) ∧
           ∀ (heap' : Memory) (w : Word), (∀ s ∈ rest, Same s heap heap') →
@@ -94,7 +94,7 @@ theorem leads_placeHas (lib : PlaceLibrary G V) (now : Now G.base S A sp depth w
         Shown (reads G.p) 8 (q 0, 8) ∧ readLE heap (q 0) 8 = (f b).getD 0#64 ∧
         (q 3).setWidth 8 = (if (f b).isSome then 1#8 else 0#8) →
       Frozen (user G.p) m' heap → Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x410de0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411140#64, r, g, m', fs⟩ post := by
   subst top key
   have ready := ready_pool now pool.split.1 stores link high clear forward low_zero high_zero rfl
     thread sub use own deep (Nat.zero_le k) ⟨by simpa using far, trivial⟩
@@ -127,7 +127,7 @@ theorem leads_placeAssign (lib : PlaceLibrary G V) (now : Now G.base S A sp dept
           V.holds heap' (r 3) ((q 0, 8) :: rest)
             (Function.update f b (some v)) (n + 1)) → Frozen (user G.p) m' heap →
       Leads G.p G.lib ⟨readLE m' (r 4) 8, q, g', heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x4110e0#64, r, g, m', fs⟩ post := by
+    Leads G.p G.lib ⟨0x411440#64, r, g, m', fs⟩ post := by
   subst top
   replace key := (key_same (other.same inner stores _ own)).trans key
   subst key

@@ -71,13 +71,13 @@ theorem leads_connectEach {claim : (Nat → Word) → Memory → Prop}
       ConnectState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 0) (u 3) depth new k p bs txs hs₀ hs zs
         ks (u 1) n' t' (c ++ c') e heap → Midway G 64 u start q heap →
       ConnectKept u height txs.length d p heap →
-      Leads G.p G.lib ⟨0x7bff99#64, q, g, heap, fs⟩
+      Leads G.p G.lib ⟨0x7c7439#64, q, g, heap, fs⟩
         (Returned G ⟨btcdAMD64CoinConnectAllBase, u, g₀, start, fs⟩ ws cost claim)) →
     (∀ q last hs new t' c' n', n' ≤ n + outCount (txs.drop i) →
       t.connectTxs? height (txs.drop i) = none → q 0 ≠ 0#64 →
       ConnectState G S V ⟨u 4, ws, cost, start⟩ (u 4) (u 0) (u 3) depth new k p bs txs hs₀ hs zs
         ks (u 1) n' t' c' e last → claim q last) →
-    Leads G.p G.lib ⟨0x7bff69#64, q, g, heap, fs⟩
+    Leads G.p G.lib ⟨0x7c7409#64, q, g, heap, fs⟩
       (Returned G ⟨btcdAMD64CoinConnectAllBase, u, g₀, start, fs⟩ ws cost claim) := by
   induction j with
   | zero =>

@@ -51,7 +51,7 @@ error words. All three links and the engine fields have survived. -/
 def DepthCopy (live : Word → Prop) (m : Memory) (old vm main ra g : Word)
     (size : Nat) (s : State) : Prop :=
   s.pc = btcdRV64EngineStepBase + 1284 ∧ s.regs 2 = base old ∧ s.regs 27 = g ∧
-  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 16 0x5a8a0e 38 ∧
+  s.regs 10 ≠ 0 ∧ Spend.ErrorAt s.mem (s.regs 10) 16 0x5ba5f2 38 ∧
   DepthLinks s.mem old ra ∧ DepthFields s.mem vm main size ∧ Preserved live old 296 m s.mem
 
 /-- The linked depth check calls convT for error 16 and receives
@@ -64,7 +64,7 @@ theorem PushAfter.boxDepth
     (engine : Allocated p live old vm 440) (free : StackClear live old) (clear : Clear old vm 440)
     (box : DepthImages p live old m) (regions : DepthLive live protect old vm)
     (runtime : Runtime p respond protect t) :
-    ∃ u, ViaConversion p protect respond (btcdRV64EngineStepBase + 1284) 16 0x5a8a0e 38 t u ∧
+    ∃ u, ViaConversion p protect respond (btcdRV64EngineStepBase + 1284) 16 0x5ba5f2 38 t u ∧
       DepthCopy live m old vm main ra g bytes.length u := by
   obtain ⟨pc, rs, out⟩ := t
   have address : pc = btcdRV64EngineStepBase + 214 := h.pc
@@ -90,7 +90,7 @@ theorem PushAfter.boxDepth
   have arg : Span p.readable (call.regs 11) 24 := by
     rw [src]
     exact read.field 224 24 (by decide)
-  have object : Spend.ErrorAt call.mem (call.regs 11) 16 0x5a8a0e 38 := by
+  have object : Spend.ErrorAt call.mem (call.regs 11) 16 0x5ba5f2 38 := by
     rw [same, src]
     exact (depthStores_fields _ _).2
   obtain ⟨u, via, dest, back, thread, keep, nonzero, copy⟩ :=

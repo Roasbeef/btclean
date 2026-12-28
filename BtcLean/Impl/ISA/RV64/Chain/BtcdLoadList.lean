@@ -78,7 +78,7 @@ theorem leads_callLoad (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : 
       q 10 = 0#64 ∧ q 11 = 0#64 ∧
         LoadListResult G S V C A.mem p c bs txs hs cs n n' U (t, os) heap →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f2e80#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x2f86e0#64, r, m'⟩ post := by
   subst top at10 at11 at12
   obtain ⟨vc, vs, rfl, coins, ids, clear'⟩ := coins
   have far₁ : ∀ s ∈ vc ++ cs, Away s ((boxCells bs ++ vs) ++ [(r 12, 36 * room)]) :=

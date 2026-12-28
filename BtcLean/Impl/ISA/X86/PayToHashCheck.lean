@@ -182,7 +182,7 @@ theorem no (h : Kept p H layout sp g depth I start first [(48, 8, link)] cost s.
     (deep : 8 ≤ depth) (run : Runs (here + 314) sp g s) (r3 : s.regs 3 = 0)
     (r0 : (s.regs 0).truncate 8 = 0#8) :
     CheckedArrives p s fun u => ∃ m,
-      Kept p H layout sp g depth I start first [(32, 8, 44), (24, 8, here + 3455611#64),
+      Kept p H layout sp g depth I start first [(32, 8, 44), (24, 8, here + 3499918#64),
         (16, 8, 10), (48, 8, link)] cost m ∧
       Enters btcdAMD64ConvTBase (here + 381) sp g m u ∧
       u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧ u.regs 3 = sp + word 16 := by
@@ -198,13 +198,13 @@ theorem no (h : Kept p H layout sp g depth I start first [(48, 8, link)] cost s.
   go_step text run []
   go_put user code k text 16 8 (10) rfl
   go_step text run []
-  go_put user code k text 24 8 (here + 3455611#64) rfl
+  go_put user code k text 24 8 (here + 3499918#64) rfl
   go_step text run []
   go_put user code k text 32 8 (44) rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    show here + 2853056#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
+    show here + 2894304#64 = btcdAMD64ScriptErrorTypeBase by decide, rfl⟩
 
 /-- The error of the runtime is the answer. -/
 theorem fail (h : Kept p H layout sp g depth I start first l cost s.mem) (known : (48, 8, link) ∈ l)

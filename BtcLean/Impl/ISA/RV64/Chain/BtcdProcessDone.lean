@@ -36,7 +36,7 @@ theorem leads_processDone
     (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
     (place : readLE m (H.sp + 136#64) 8 = p) (text : Text G S p K.bytes)
     (none : ∀ K' x B, P K' = some (x, B) → B.header.prevBlockHash ≠ K) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2ea1d6#64, q, m⟩ fun o => o.pc = 0x2ea25c#64 ∧
+    Leads G.p G.lib ⟨0x2edcb6#64, q, m⟩ fun o => o.pc = 0x2edd3c#64 ∧
       readLE o.mem (H.sp + 60#64) 1 = 0#64 ∧ readLE o.mem (H.sp + 72#64) 8 = 0#64 ∧
         ProcessStop G V C O S { H with base := o.mem } s t W c depth (e - 2 * G.fee) back x fl ms
           os f T k P o.regs o.mem := by

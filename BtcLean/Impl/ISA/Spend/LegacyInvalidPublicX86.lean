@@ -40,7 +40,7 @@ theorem invalidSingle_publicX86 :
         t.pc = 0x5000 ∧ t.regs 4 = old + 208 ∧ t.regs 5 = 0x7318 ∧
         t.regs 14 = 0x6000 ∧ t.fsBase = 0 ∧ t.regs 0 = btcdAMD64ErrorITabBase ∧
         t.regs 3 ≠ 0 ∧ Text.Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-        ErrorAt t.mem (t.regs 3) 10 0xad607b 44 ∧
+        ErrorAt t.mem (t.regs 3) 10 0xae3d2e 44 ∧
         readLE t.mem (window 0 + 296) 8 = 0 ∧ (t.regs 0 == 0) = false := by
   obtain ⟨t, path, ret, test, _⟩ :=
     XLegacyExecute.witness invalidSingle_executeX86 invalidSingle_fields.1.1

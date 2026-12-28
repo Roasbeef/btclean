@@ -41,7 +41,7 @@ private theorem idCost_le {txs : List Tx} {tx : Tx} (mem : tx ∈ txs) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- The registers RSI and RDI have the time at `0x7c422e`. -/
+/-- The registers RSI and RDI have the time at `0x7cb78e`. -/
 theorem leads_contextBody (libs : BlockContextLibs G S)
     (state : Deployment G S (c.u 0) (c.u 1) 3#64 (segwit ≤ l.length + 1))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.u 3) b) (same : c.txs = b.txs.val)
@@ -55,7 +55,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     {more : List (Word × Nat)} {r : Nat → Word} {g : Flags} {m : Memory}
     (st : BlockContextState G S c more (contextBodyCost G c.txs + e) r m) (at6 : r 6 = 0#64)
     (at7 : r 7 = BitVec.ofNat 64 (time + epoch)) :
-    Leads G.p G.lib ⟨0x7c422e#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7cb78e#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (ContextBodyVerdict G c (BodyContext b (l.length + 1) time v.bip34Height segwit))) := by
   context_open room st
@@ -116,7 +116,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
   exact ⟨verdict, new⟩
 
 set_option maxRecDepth 65536 in
-/-- The function asks for the first deployment at `0x7c41da`. -/
+/-- The function asks for the first deployment at `0x7cb73a`. -/
 theorem leads_contextTime (libs : BlockContextLibs G S)
     (state : Deployment G S (c.u 0) (c.u 1) 2#64 (csv ≤ l.length + 1))
     (state' : Deployment G S (c.u 0) (c.u 1) 3#64 (segwit ≤ l.length + 1))
@@ -130,7 +130,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
     (list : ChainAt G.base S (c.u 1) (h' :: l)) {more : List (Word × Nat)} {r : Nat → Word}
     {g : Flags} {m : Memory}
     (st : BlockContextState G S c more (4 * G.fee + 176 + (contextBodyCost G c.txs + e)) r m) :
-    Leads G.p G.lib ⟨0x7c41da#64, r, g, m, fs⟩
+    Leads G.p G.lib ⟨0x7cb73a#64, r, g, m, fs⟩
       (Returned G ⟨btcdAMD64BlockContextBase, c.u, f, c.start, fs⟩ c.writes c.cost
         (ContextBodyVerdict G c (BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)

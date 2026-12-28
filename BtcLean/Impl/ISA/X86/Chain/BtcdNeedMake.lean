@@ -48,16 +48,16 @@ theorem leads_needMake {post : State → Prop} (lib : CoinRuntime G V) (gl : Coi
       readLE heap (u 4 + 18446744073709551184#64) 8 = BitVec.ofNat 64 (txs.length - 1) →
       (1 < txs.length → readLE heap (u 4 + 18446744073709551552#64) 8 = a + 8#64) →
       NeedRegs a d txs.length 0 txs.length 0 q →
-      Leads G.p G.lib ⟨0x7c0d72#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c0d11#64, r, g, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c81d2#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c8171#64, r, g, m, fs⟩ post := by
   obtain ⟨⟨sigs, scripts, merkle, sizes, code⟩, now, pool, mine, -, far, off, coins,
     ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨saved₁, saved₂, list', count', room', map', at_b⟩ := kept
   delta needWrites needHolds at *
   have ready' := ready
   xgo_resume 600
-  have own : Within S.I (0xa42e20#64, 48) := gl.outPoint.own
-  have size : readLE S.start 0xa42e20#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have own : Within S.I (0xa4fee0#64, 48) := gl.outPoint.own
+  have size : readLE S.start 0xa4fee0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   have was := pool.join mine
   have able := now.able
   have living := fun mid (stores : Changes (needWrites (u 4)) m mid) => (now.stores stores).live

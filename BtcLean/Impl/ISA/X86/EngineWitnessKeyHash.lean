@@ -35,7 +35,7 @@ def Run (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Pr
   let r := Split.regs i pk
   ∃ s u, Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
       r .unknown m 0xc000 (word sig.length) (word sig.length) s ∧
-    ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+    ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xae5a4f 46
       (invoke s 0x5000) u ∧
     PushReady live m old 0 (window 0) (window 2) (r 5) 0x5000 (r 14) 0x9000 1 pk 0 25 2 0 0 u ∧
     PushItems permissions u.mem (window 2) 0xc000 sig.length sig.length [signature, key] ∧

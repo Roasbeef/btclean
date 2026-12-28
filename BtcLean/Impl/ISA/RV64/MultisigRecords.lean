@@ -42,7 +42,7 @@ theorem fillSig {ptr len cap rec : Word} (seat : Seat p sp vm m) (stack : r 2 = 
   row_store write align
   piece_run [s88, s112, at_, apart.skip]
   row_store write align
-  have addr : site + (12#64 + (8179712 + 698)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (12#64 + (8237056 + 82)) = btcdRV64Barrier := by subst eq; rfl
   have zero : readLE (storeLE 8 (storeLE 8 m (rec + 8) len) (rec + 16) cap)
       btcdRV64Barrier 4 = 0 :=
     ((far.storeField 16 8 (by decide)).read_store _ _).trans
@@ -86,7 +86,7 @@ theorem seekSig (seat : Seat p sp vm m) (stack : r 2 = sp)
         t.regs 5 = r 5 ∧ t.regs 6 = r 6 ∧ t.regs 9 = (r 11 + -1) <<< 3 + r 5 ∧ t.regs 10 = r 10 ∧
         t.regs 11 = r 11 ∧ t.mem = m) := by
   enter_piece 1130 20
-  have addr : site + (0#64 + (8179712 + 566)) = btcdRV64Barrier := by subst eq; rfl
+  have addr : site + (0#64 + (8237056 + -50)) = btcdRV64Barrier := by subst eq; rfl
   rw [addr, off, ite_eq_left (by decide)]
   subst eq
   exact ⟨flag, _, .refl, rfl, stack, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

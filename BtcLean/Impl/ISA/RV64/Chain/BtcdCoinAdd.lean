@@ -72,7 +72,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
     (finish : ∀ v last, (∀ s ∈ hs, Same s heap last) →
       CoinEntryAt G S last a ⟨⟨out, height, base⟩, false, true, true⟩ →
       (∀ s ∈ (a, 40) :: hs, Held G (u 2 + 18446744073709551536#64) last s) → claim v last) :
-    Leads G.p G.lib ⟨0x2f20a8#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f7918#64, q, heap⟩
       (Returned G ⟨btcdRV64CoinAddBase, u, start⟩ ws cost claim) := by
   obtain ⟨shown, own, value, slice, text⟩ := output
   obtain ⟨cap, space, roomy, big⟩ := slice.room
@@ -83,7 +83,7 @@ theorem leads_coinFill {u q : Nat → Word} {start heap : Memory} {a : Word} {co
   have skirts := now.skirts
   delta viewAddHolds viewAddFrame at *
   go_run
-  go_meet_keep pool 0x2f20e2 [5 ↦ a, 6] with v heap
+  go_meet_keep pool 0x2f7952 [5 ↦ a, 6] with v heap
   have after {last : Memory} (stores : Changes [(a, 40)] heap last) :
       ∀ s ∈ (a, 40) :: hs, Held G (u 2 + 18446744073709551536#64) last s := fun s mem => by
     obtain ⟨now, pool⟩ := now.commit pool (stores.mono (by simp))
@@ -213,8 +213,8 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
     | none =>
       rw [entry] at look
       dsimp only at look
-      have size : readLE S.start 0x531ec0#64 8 = 40#64 := type.read 0 8 40 (by decide)
-      have own_ : Within S.I (0x531ec0#64, 48) := type.own
+      have size : readLE S.start 0x543160#64 8 = 40#64 := type.read 0 8 40 (by decide)
+      have own_ : Within S.I (0x543160#64, 48) := type.own
       have was := pool
       have able := now.able
       go_run
@@ -237,7 +237,7 @@ theorem leads_coinAdd (rt : Runtime G) (tokens : TokenLibrary G) (table : Opcode
         clear own pool bytes
         have barrier := rt.flag
         go_run
-        go_meet_keep pools 0x2f20a2 [6 ↦ y 10, 10] with v heap
+        go_meet_keep pools 0x2f7912 [6 ↦ y 10, 10] with v heap
         go_run 0x100
         have store : Changes [(q 10, 8)] heap (Btcd.RiscV.storeLE 8 heap (q 10) (y 10)) := by
           region

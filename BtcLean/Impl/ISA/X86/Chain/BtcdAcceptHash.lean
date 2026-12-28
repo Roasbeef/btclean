@@ -31,8 +31,8 @@ theorem leads_acceptHash (hashes : HashLibrary G)
     (head : HeaderAt G S (u 3) h) (st : AcceptState G S u m i v p a cost e q heap)
     (word : readLE heap (u 0 + 240#64) 8 = w₁) (word' : readLE heap (u 0 + 248#64) 8 = w₂)
     (cheap : G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x7a1708#64, q, g, heap, fs⟩
-      (AcceptPhase G S u f m fs i v p cost (e - G.fee) out 0x7a1734#64 fun _ heap =>
+    Leads G.p G.lib ⟨0x7a4728#64, q, g, heap, fs⟩
+      (AcceptPhase G S u f m fs i v p cost (e - G.fee) out 0x7a4754#64 fun _ heap =>
         Symbolic.Bytes heap (u 4 + 18446744073709551368#64) h.hash.bytes ∧
           readLE heap (u 0 + 240#64) 8 = w₁ ∧ readLE heap (u 0 + 248#64) 8 = w₂) := by
   obtain ⟨mid, now, ⟨chain, header, flags, skip, previous, parent, node⟩, free, free'⟩ := st

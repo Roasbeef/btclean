@@ -127,7 +127,7 @@ theorem version (deep : 8 ≤ depth)
       (fill.writes.read (own.spare (quiet.1.mono fun _ h => h.2))).trans
         ((low.frame.read (quiet.1.mono fun _ h => h.2)).trans quiet.2)
     rv_window text ex
-    rw [show btcdRV64ScriptPathWithVersionBase + 8152976#64 = btcdRV64Barrier by decide, off]
+    rw [show btcdRV64ScriptPathWithVersionBase + 8209688#64 = btcdRV64Barrier by decide, off]
     refine ⟨⟨by decide, quiet.1.mono fun _ h => h.1⟩, ?_⟩
     rw [ite_eq_left (by decide)]
     rv_window text ex

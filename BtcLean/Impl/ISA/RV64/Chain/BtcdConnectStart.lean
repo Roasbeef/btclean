@@ -34,7 +34,7 @@ theorem leads_bestStart (blocks : BlockLibrary G) (lib : IndexLibrary G V)
     Leads G.p G.lib ⟨btcdRV64BestConnectBase, u, m⟩ fun x =>
       BestRun G V C S ⟨u 2, bestRanges u i v ++ s.ranges, cost, m⟩ s.ranges u i v s t (y :: l) W c
         depth cost x.regs x.mem ∧
-        x.pc = if H = y.hash then 0x2de89e#64 else 0x2dec5c#64 := by
+        x.pc = if H = y.hash then 0x2e0fe6#64 else 0x2e13a4#64 := by
   have pool := ready.pool (l := []) able (fun _ _ _ mem => (nomatch mem)) (n := 288) (by omega) rfl
   have ready' := ready.known (l := [])
   obtain ⟨siteShown, siteOwn, siteIndex, siteView, object, object'⟩ := id site

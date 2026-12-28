@@ -109,23 +109,23 @@ inductive AcceptPart where
 
 /-- The image of each part. -/
 def AcceptPart.image : AcceptPart → CodeImage
-  | .start => ⟨0x2d9e68#64, acceptStartBytes⟩
-  | .hash => ⟨0x2d9ed2#64, acceptHashBytes⟩
-  | .copy => ⟨0x2d9f38#64, acceptCopyBytes⟩
-  | .known => ⟨0x2d9f8a#64, acceptKnownBytes⟩
-  | .checks => ⟨0x2d9fce#64, acceptChecksBytes⟩
-  | .node => ⟨0x2da014#64, acceptNodeBytes⟩
-  | .flush => ⟨0x2da048#64, acceptFlushBytes⟩
-  | .direct => ⟨0x2da07a#64, acceptDirectBytes⟩
-  | .compare => ⟨0x2da10e#64, acceptCompareBytes⟩
-  | .fork => ⟨0x2da152#64, acceptForkBytes⟩
-  | .side => ⟨0x2da276#64, acceptSideBytes⟩
-  | .switch => ⟨0x2da3a6#64, acceptSwitchBytes⟩
-  | .returns => ⟨0x2da4f6#64, acceptReturnsBytes⟩
-  | .descendError => ⟨0x2da536#64, acceptDescendErrorBytes⟩
-  | .brokenError => ⟨0x2da598#64, acceptBrokenErrorBytes⟩
-  | .parentError => ⟨0x2da5f8#64, acceptParentErrorBytes⟩
-  | .orphanError => ⟨0x2da64a#64, acceptOrphanErrorBytes⟩
+  | .start => ⟨0x2dc2f0#64, acceptStartBytes⟩
+  | .hash => ⟨0x2dc35a#64, acceptHashBytes⟩
+  | .copy => ⟨0x2dc3c0#64, acceptCopyBytes⟩
+  | .known => ⟨0x2dc412#64, acceptKnownBytes⟩
+  | .checks => ⟨0x2dc456#64, acceptChecksBytes⟩
+  | .node => ⟨0x2dc49c#64, acceptNodeBytes⟩
+  | .flush => ⟨0x2dc4d0#64, acceptFlushBytes⟩
+  | .direct => ⟨0x2dc502#64, acceptDirectBytes⟩
+  | .compare => ⟨0x2dc596#64, acceptCompareBytes⟩
+  | .fork => ⟨0x2dc5da#64, acceptForkBytes⟩
+  | .side => ⟨0x2dc6fe#64, acceptSideBytes⟩
+  | .switch => ⟨0x2dc82e#64, acceptSwitchBytes⟩
+  | .returns => ⟨0x2dc97e#64, acceptReturnsBytes⟩
+  | .descendError => ⟨0x2dc9be#64, acceptDescendErrorBytes⟩
+  | .brokenError => ⟨0x2dfd10#64, acceptBrokenErrorBytes⟩
+  | .parentError => ⟨0x2dca80#64, acceptParentErrorBytes⟩
+  | .orphanError => ⟨0x2dcad2#64, acceptOrphanErrorBytes⟩
   | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 set_option maxRecDepth 65536 in

@@ -178,7 +178,7 @@ theorem reserve (h : Kept p H layout sp g depth I start first
   go_step text run [sizeAt]
   exact ⟨h.get user 208 8 (by decide), h.below user deep, by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩,
-    (by decide : here + 2304480 = btcdAMD64ByteTypeBase), rfl, rfl⟩
+    (by decide : here + 2343296 = btcdAMD64ByteTypeBase), rfl, rfl⟩
 
 /-- The new buffer takes over the opcodes before the separator. -/
 theorem fill (h : Kept p H layout sp g depth I start first

@@ -65,8 +65,8 @@ structure PadStage (p : Permissions) (m : Memory) (r : Nat → Word) (msg : List
 
 /-- The function clears its arrays and computes the size of the padding. -/
 theorem leads_size (prog : Program p m) (call : DigestCall p m r msg) :
-    Leads p lib ⟨9498656#64, r, f, m, fs⟩ fun t =>
-      t.pc = 9498820#64 ∧ t.fsBase = fs ∧ PadStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨9548704#64, r, f, m, fs⟩ fun t =>
+      t.pc = 9548868#64 ∧ t.fsBase = fs ∧ PadStage p m r msg t.regs t.mem := by
   obtain ⟨link, df, zeroLow, zeroHigh, stack, top, args, guard, room, digest, stream, total,
     apart⟩ := call
   have code := prog.methods .sha256CheckSum
@@ -100,8 +100,8 @@ theorem leads_size (prog : Program p m) (call : DigestCall p m r msg) :
 /-- The end of the padding is the length. Then Write takes the padding. -/
 theorem leads_pad (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : DigestCall p m r msg) (stage : PadStage p m r msg u heap) :
-    Leads p lib ⟨9498820#64, u, g, heap, fs⟩ fun t =>
-      t.pc = 9498838#64 ∧ t.fsBase = fs ∧ DigestStage p m r msg t.regs t.mem := by
+    Leads p lib ⟨9548868#64, u, g, heap, fs⟩ fun t =>
+      t.pc = 9548886#64 ∧ t.fsBase = fs ∧ DigestStage p m r msg t.regs t.mem := by
   obtain ⟨link, -, zeroLow, zeroHigh, stack, top, args, guard, room, digest, stream, total,
     apart⟩ := call
   obtain ⟨prog, u4, kept, df, u0, u1, u2, u3, u8, frame, ptr, changes, zero, mark⟩ := stage
@@ -159,7 +159,7 @@ message any more. -/
 theorem leads_digest (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen (user p) s.mem t.mem)
     (call : DigestCall p m r msg) :
-    Leads p lib ⟨9498656#64, r, f, m, fs⟩ (Returned savedGo ⟨9498656#64, r, f, m, fs⟩
+    Leads p lib ⟨9548704#64, r, f, m, fs⟩ (Returned savedGo ⟨9548704#64, r, f, m, fs⟩
       [(r 0, 120), (r 4 - 632#64, 632), (r 4 + 8#64, 40)] fun _ out =>
         slice out (r 4 + 8#64) 32 = Sha256.sha256 msg ∧
           ShaStream.At out (r 0) (msg ++ Sha256.padding msg.length)) := by

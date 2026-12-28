@@ -30,7 +30,7 @@ structure CloneRows (body : TxBody) (s x : State) : Prop where
   /-- The reload and request use only the old permissions. -/
   trace : CheckedTrace permissions s x
   /-- Both operands are actual source lengths. -/
-  request : CloneRequest (p := permissions) cloneSP 202 0x532940 body.inputs.val.length x
+  request : CloneRequest (p := permissions) cloneSP 202 0x543be0 body.inputs.val.length x
   /-- This interval changes just the count slot. -/
   mem : x.mem = storeLE 8 s.mem (cloneSP + 40) (word body.inputs.val.length)
 

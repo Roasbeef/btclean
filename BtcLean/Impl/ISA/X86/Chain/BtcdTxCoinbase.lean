@@ -20,8 +20,8 @@ open Wide Go BlockRules
 variable {G : Program} {S : Given} {r r₀ : Nat → Word} {m m₀ : Memory} {f : Flags} {fs : Word}
 
 set_option maxRecDepth 65536 in
-/-- The test for a coinbase transaction. The function goes on at `0x7c1ec7` for a
-coinbase and otherwise at `0x7c1ea8`. -/
+/-- The test for a coinbase transaction. The function goes on at `0x7c9407` for a
+coinbase and otherwise at `0x7c93e8`. -/
 theorem leads_txCoinbase {post : State → Prop} {a : Word} {e cost : Nat} (lib : BlockLibrary G)
     (gl : Globals G S) (ready : Ready G S r₀ m₀ [(r₀ 4 + 8#64, 8)] [] (G.deep + 592) cost)
     (slot : Owned (reads G.p) (writes G.p) 8 (r₀ 4 + 8#64, 8))
@@ -29,10 +29,10 @@ theorem leads_txCoinbase {post : State → Prop} {a : Word} {e cost : Nat} (lib 
     (msg : readLE S.start (r₀ 0) 8 = a) {tx : Tx} (at_ : TxAt G.base S a tx)
     (some : slots tx ≠ []) (st : TxState G S r₀ m₀ cost a e r m) (at0 : r 0 = a)
     (yes : tx.Coinbase → ∀ q g heap, q 0 = a → TxState G S r₀ m₀ cost a e q heap →
-      Leads G.p G.lib ⟨0x7c1ec7#64, q, g, heap, fs⟩ post)
+      Leads G.p G.lib ⟨0x7c9407#64, q, g, heap, fs⟩ post)
     (no : ¬tx.Coinbase → ∀ q g heap, q 0 = a → TxState G S r₀ m₀ cost a e q heap →
-      Leads G.p G.lib ⟨0x7c1ea8#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c1e4b#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c93e8#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c938b#64, r, f, m, fs⟩ post := by
   obtain ⟨now, code, mid, own, arg⟩ := st
   have shown : Shown (reads G.p) 8 _ := at_.shown
   have within := at_.own

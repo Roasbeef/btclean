@@ -74,7 +74,7 @@ private theorem in_order (small : n ≤ 4096) :
   simp only [signedWords, List.getElem_map, List.getElem_range]
 
 /-- The simple library meets the contracts. -/
-theorem sortLibrary (one : serve 0x485f40#64 = boxSlice) (two : serve 0x5d9ce0#64 = sortWords) :
+theorem sortLibrary (one : serve 0x486300#64 = boxSlice) (two : serve 0x5d96a0#64 = sortWords) :
     SortLibrary (program serve) where
   convSlice S r f m fs ready _ := by
     refine (leads_take one rfl ready (show 24 + 7 ≤ 0x10000 by decide) (al := 8) rfl).mono

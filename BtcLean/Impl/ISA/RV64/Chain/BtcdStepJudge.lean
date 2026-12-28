@@ -47,7 +47,7 @@ theorem leads_stepJudge {q : Nat → Word} {heap : Memory} {c : Nat}
     (run : StepRun G S d b i r q m heap (18 * G.fee + 176)) (few : c ≤ period)
     (count : c = (F.checker period threshold).signalCount (h :: y :: l))
     (slot : readLE heap (r 2 + 18446744073709551584#64) 4 = BitVec.ofNat 64 c) :
-    Leads G.p G.lib ⟨0x2ec88e#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f1936#64, q, heap⟩
       (Returned G ⟨btcdRV64ThresholdStepBase, r, m⟩ [(r 2 + 8#64, 40), (i + 40#64, 4)]
         (36 * G.fee + 352) fun q heap =>
           q 10 = BitVec.ofNat 64 (stateCode (if (F.checker period threshold).threshold ≤
@@ -77,7 +77,7 @@ theorem leads_stepJudge {q : Nat → Word} {heap : Memory} {c : Nat}
     refine leads_stepLate (m := m) libs' call' ready spill ?_
     step_close
   · rw [ite_eq_left (show (F.checker period threshold).threshold ≤ c by omega)]
-    step_log 0x5e53e8#64 0x5e53f0#64
+    step_log 0x5f76a8#64 0x5f76b0#64
     go_run
     go_return
     exact ⟨rfl, trivial, free⟩

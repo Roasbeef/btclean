@@ -39,7 +39,7 @@ def DepthReturn (p : Permissions) (live : Word → Prop) (respond : State → Op
     (cap : Nat) (tokens : List Script.Token) (start : State) (verdict : Bool) : Prop :=
   ∃ excess protect before t,
     ExcessPush p live m old fs vm main bp ra g data index bytes cap tokens start excess ∧
-    ViaConversion p protect respond (btcdAMD64EngineStepBase + 1839) 16 0xad0283 38
+    ViaConversion p protect respond (btcdAMD64EngineStepBase + 1839) 16 0xadde8e 38
       excess before ∧
     firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
     DepthRejected live m old fs vm main bp ra g index bytes.length verdict t

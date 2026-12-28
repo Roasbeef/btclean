@@ -62,7 +62,7 @@ theorem fills : Fills here btcdAMD64OpCheckMultiSig layout 519 581 560 := by
   go_step text run []
   go_put user code k text 560 8 (67) rfl
   go_step text run []
-  go_put user code k text 568 8 (0xae91e0) rfl
+  go_put user code k text 568 8 (0xaf6f05) rfl
   go_step text run []
   go_put user code k text 576 8 (83) rfl
   go_step text run []

@@ -77,7 +77,7 @@ theorem SigStep.observeWith {bits : Word}
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
+      28 0xae5a4f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
   let r := sigRegisters i (Script.payToPubKeyHashScript h) bits
   obtain ⟨start, ret, _⟩ := state.fixed
   have clear := (objectsClear ret apart).1
@@ -111,7 +111,7 @@ theorem SigStep.observe (state : SigStep m i sig h s e f last)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
-      28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
+      28 0xae5a4f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
   exact SigStep.observeWith (bits := 0) (s := s) (e := e) (f := f)
     (by rw [sigRegisters_clear]; exact state) (by decide) ok ctx size
 

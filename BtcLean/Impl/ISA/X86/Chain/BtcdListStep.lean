@@ -64,8 +64,8 @@ theorem leads_listStep (rt : Runtime G) (types : MerkleTypes S₀) (more : Exten
         (u 4 + 18446744073709551528#64) (G.deep + 24) ((c, 64) :: listCells u a e (j + 1))
         ((c, 64) :: (listCells u a e (j + 1) ++ [(u 4, 8)])) [(c, 64)] k heap →
       (∀ i < j, readLE heap (e + BitVec.ofNat 64 (8 * (i + 1))) 8 = 0#64) →
-      Leads G.p G.lib ⟨0x778fea#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x778fea#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x77c04a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x77c04a#64, r, f, m, fs⟩ post := by
   have flag := rt.flag
   have own := more.within own₀
   have block := extends_block more msg
@@ -113,7 +113,7 @@ theorem leads_listStep (rt : Runtime G) (types : MerkleTypes S₀) (more : Exten
   rename_i clear
   xgo_run
   rw [Nat.add_sub_cancel] at now
-  xgo_meet 0x77904d [0, 1 ↦ t] with v heap
+  xgo_meet 0x77c0ad [0, 1 ↦ t] with v heap
   xgo_run
   rw [ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
   xgo_run

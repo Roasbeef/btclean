@@ -43,7 +43,7 @@ theorem stores {q off n link : Word}
   have get {off : Word} (fits : off.toNat + 8 ≤ 168) (even : off.toNat % 8 = 0) :
       DataAccess p.readable (sp + off) 8 := Spend.rvSlot read aligned fits (by decide) even
   rv_block mapped
-  have place : btcdRV64FetchInputPrevOutBase + (286#64 + (8200192 + 362)) = btcdRV64Barrier := rfl
+  have place : btcdRV64FetchInputPrevOutBase + (286#64 + (8257536 + -254)) = btcdRV64Barrier := rfl
   rw [place, stack, table, offset, quiet, ite_eq_left (by decide)]
   refine ⟨flag, get (by decide) (by decide), get (by decide) (by decide), ?_⟩
   rv_block mapped

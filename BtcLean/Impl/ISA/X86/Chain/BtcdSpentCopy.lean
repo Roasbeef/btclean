@@ -78,7 +78,7 @@ theorem leads_spentCopy (code : Linked G.p BtcdCoinsAMD64.image heap)
     (bytes : ∀ s ∈ hs, Same s m heap) (slots : ∀ s ∈ connectTxSlots (u 4) (u 0), Same s m heap)
     (at2 : r 2 = a) (at3 : r 3 = d + BitVec.ofNat 64 (40 * l.length))
     (at1 : r 1 = u 4 + 18446744073709551528#64) (at8 : r 8 = h) :
-    Leads G.p G.lib ⟨0x7bfe2e#64, r, g, heap, fs⟩ fun t => t.pc = 0x7bfe4a#64 ∧ t.fsBase = fs ∧
+    Leads G.p G.lib ⟨0x7c72ce#64, r, g, heap, fs⟩ fun t => t.pc = 0x7c72ea#64 ∧ t.fsBase = fs ∧
       SpentPushed G S u start ws cost depth new hs k h d (l ++ [e.coin]) n N m a t.regs t.mem := by
   delta connectTxWrites connectTxHolds connectTxSlots at *
   xgo_resume 176

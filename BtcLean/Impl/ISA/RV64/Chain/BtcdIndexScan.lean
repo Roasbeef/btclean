@@ -33,13 +33,13 @@ theorem leads_flushScan (lib : IndexLibrary G V) (code : Linked G.p BtcdIndexRV6
     (visits : V.visits m (sp + 48#64) hs todo)
     (nodes : ∀ x ∈ todo, Shown G.p.readable 1 (x + 112#64, 1) ∧ Within S.I (x + 112#64, 1))
     (top : r 2 = sp) (thread : r 27 = G.thread) :
-    Leads G.p G.lib ⟨0x2db8ac#64, r, m⟩ fun t => t.regs 2 = sp ∧ t.regs 27 = G.thread ∧
+    Leads G.p G.lib ⟨0x2ddd34#64, r, m⟩ fun t => t.regs 2 = sp ∧ t.regs 27 = G.thread ∧
       Now G S A sp depth [(sp, 152), (a, 8), (b, 24), (c, 8)]
         [(sp, 152), (a, 8), (b, 24), (c, 8)] new k t.mem ∧
       Spares [(sp, 152), (a, 8), (b, 24), (c, 8)] [(sp + 8#64, 8), (sp + 48#64, 96)] m t.mem ∧
       Pool G S A sp [(sp, 152), (a, 8), (b, 24), (c, 8)] hs t.mem ∧ (∀ s ∈ hs, Same s m t.mem) ∧
-      ((t.pc = 0x2db8c2#64 ∧ ∃ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) ∨
-        (t.pc = 0x2db956#64 ∧ ∀ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 = 0#64)) := by
+      ((t.pc = 0x2ddd4a#64 ∧ ∃ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 ≠ 0#64) ∨
+        (t.pc = 0x2dddde#64 ∧ ∀ x ∈ todo, readLE S.start (x + 112#64) 1 &&& 1#64 = 0#64)) := by
   induction todo generalizing r m with
   | nil =>
     have key := lib.key visits

@@ -39,8 +39,8 @@ theorem leads_processSanity
     (first : Shown G.p.readable 1 (S.data x, 1)) (size : B.size < 2 ^ 32)
     (check : fl &&& 2#64 = 0#64)
     (cheap : sanityCost G Z B.txs.val ≤ e) :
-    Leads G.p G.lib ⟨0x2ea0e2#64, q, m⟩ fun o =>
-      (o.pc = 0x2ea1ac#64 ∧ SanityVerdict C.pow.powLimit B.header true times none ∧
+    Leads G.p G.lib ⟨0x2edbc2#64, q, m⟩ fun o =>
+      (o.pc = 0x2edc8c#64 ∧ SanityVerdict C.pow.powLimit B.header true times none ∧
         BodyChecked B ∧ readLE o.mem (H.sp + 112#64) 8 = S.data x ∧
         ProcessLater G V C O S H s t W c depth (e - sanityCost G Z B.txs.val) back x fl p B j bxs
           ms os f T k P o) ∨

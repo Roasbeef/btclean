@@ -23,9 +23,9 @@ inductive CoinPrintable (G : Program) (m : Memory) (l : List (Word × Nat)) (p :
   | plain {t : Word} (h : Printable G m l p t) : CoinPrintable G m l p t
   /-- An outpoint. Its method `String` writes the hash and the index. -/
   | outPoint (shown : Shown (reads G.p) 4 (p, 36)) (use : Covered [(p, 36)] l) :
-    CoinPrintable G m l p 0xa42e20#64
+    CoinPrintable G m l p 0xa4fee0#64
   /-- An amount. Its method `String` writes it in bitcoins. -/
   | amount (shown : Shown (reads G.p) 8 (p, 8)) (use : Covered [(p, 8)] l) :
-    CoinPrintable G m l p 0xa305a0#64
+    CoinPrintable G m l p 0xa3d5c0#64
 
 end BtcLean.Impl.ISA.X86.Go

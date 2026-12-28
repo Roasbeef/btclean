@@ -39,7 +39,7 @@ theorem leads_joinPoint {post : State → Prop} (connect : Linked G.p BtcdConnec
     (still : Still S.I S.start heap) (point : LastCheckpointAt G S (u 10) last) {height : Nat}
     (low : height < 2 ^ 31) (at10 : q 10 = u 10) (at15 : q 15 = BitVec.ofNat 64 height)
     (next : ∀ v, v 7 = (if AboveCheckpoint last height then 1#64 else 0#64) →
-      Keeps [1, 2, 6, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2f695c#64, v, heap⟩ post) :
+      Keeps [1, 2, 6, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2fc4f4#64, v, heap⟩ post) :
     Leads G.p G.lib ⟨0x2f6930#64, q, heap⟩ post := by
   have shown₂ := point.shown
   have own₂ := point.own
@@ -85,8 +85,8 @@ theorem leads_joinBip66 {post : State → Prop} (connect : Linked G.p BtcdConnec
     {height : Nat} (low : height < 2 ^ 31) (version : (q 9).toInt = h.signedVersion)
     (at15 : q 15 = BitVec.ofNat 64 height)
     (next : ∀ v, v 16 = (if RuleCounts 3 P.scriptFlags.derSigHeight h height then 1#64 else 0#64) →
-      Keeps [1, 2, 6, 7, 9, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2f697c#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6962#64, q, heap⟩ post := by
+      Keeps [1, 2, 6, 7, 9, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2fc514#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc4fa#64, q, heap⟩ post := by
   have shown := rules.shown
   have own := rules.own
   have first := rules.bip66
@@ -110,8 +110,8 @@ theorem leads_joinBip65 {post : State → Prop} (connect : Linked G.p BtcdConnec
     (at15 : q 15 = BitVec.ofNat 64 height)
     (next : ∀ v, v 6 = (if RuleCounts 4 P.scriptFlags.checkLockTimeVerifyHeight h height then 1#64
         else 0#64) →
-      Keeps [1, 2, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2f699e#64, v, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f6984#64, q, heap⟩ post := by
+      Keeps [1, 2, 10, 14, 15, 27] v q → Leads G.p G.lib ⟨0x2fc536#64, v, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2fc51c#64, q, heap⟩ post := by
   have shown := rules.shown
   have own := rules.own
   have first := rules.bip65
@@ -146,7 +146,7 @@ theorem leads_joinRules (lib : CoinRuntime G V)
         (RuleCounts 3 P.scriptFlags.derSigHeight b.header l.length)
         (RuleCounts 4 P.scriptFlags.checkLockTimeVerifyHeight b.header l.length) last' →
       q 2 = u 2 + 18446744073709551368#64 → q 27 = G.thread → q 10 = u 10 → q 14 = u 11 →
-      Leads G.p G.lib ⟨0x2f69a2#64, q, last'⟩
+      Leads G.p G.lib ⟨0x2fc53a#64, q, last'⟩
         (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim)) :
     Leads G.p G.lib ⟨0x2f6930#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by

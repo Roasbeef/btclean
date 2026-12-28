@@ -58,10 +58,10 @@ abbrev armed (sp chan b : Word) (a : Input) (link : Word) : Fields :=
 variable {p : Permissions} {H : GoHeap} {S : Spot} {b link chan : Word} {a : Input} {s : State}
 
 /-- The first load names the channel by its distance. -/
-theorem cell_at : here + (76#64 + (8220672 + -340)) = btcdRV64BinarySerializer := by decide
+theorem cell_at : here + (76#64 + (8278016 + -868)) = btcdRV64BinarySerializer := by decide
 
 /-- The second load names the channel by its distance. -/
-theorem cell_again : here + (146#64 + (8220672 + -410)) = btcdRV64BinarySerializer := by decide
+theorem cell_again : here + (146#64 + (8278016 + -938)) = btcdRV64BinarySerializer := by decide
 
 /-- The instructions name the deferred function by its distance. -/
 theorem defer_at : here + 264#64 = btcdRV64WriteVarBytesDeferBase := by decide
@@ -153,7 +153,7 @@ theorem miss {m : Memory} (h : Held p H layout S m (saved a link) s.mem)
   rv_step text run []
   rv_step stub run []
   exact ⟨_, .refl, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
-    show here + (112#64 + (2105344 + -1392)) = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
+    show here + (112#64 + (2162688 + -416)) = btcdRV64ByteTypeBase by decide, rfl, rfl⟩
 
 /-- The routine uses the new slice. -/
 theorem made {m : Memory} (h : Held p H layout S m (saved a link) s.mem)

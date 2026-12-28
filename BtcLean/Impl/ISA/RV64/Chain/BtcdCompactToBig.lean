@@ -50,7 +50,7 @@ private theorem leads_sign
     (back : readLE heap (r 2 + 18446744073709551488#64) 8 = r 1)
     (top : q 2 = r 2 + 18446744073709551488#64) (thread : q 27 = r 27)
     (at_ : q 10 = a) (kept : readLE heap (r 2 + 8#64) 4 = w) :
-    Leads G.p G.lib ⟨0x2d9422#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2db8aa#64, q, heap⟩
       (Returned G ⟨btcdRV64CompactToBigBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q heap =>
         NewBig G m heap (q 10) (if w &&& 8388608#64 = 0#64 then z else -z)) := by
   have len_ := value.size
@@ -126,14 +126,14 @@ private theorem leads_shift (rt : Runtime G) (big : BigLibrary G)
     (top : q 2 = r 2 + 18446744073709551488#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread)
     (at_ : q 8 = d) (at' : q 7 = BitVec.ofNat 64 len) (kept : readLE heap (r 2 + 8#64) 4 = c) :
-    Leads G.p G.lib ⟨0x2d93a0#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2db828#64, q, heap⟩
       (Returned G ⟨btcdRV64CompactToBigBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q heap =>
         NewBig G m heap (q 10)
           (if c &&& 8388608#64 = 0#64 then ((v * 256 ^ e : Nat) : Int)
             else -(v * 256 ^ e : Nat))) := by
   have flag := rt.flag
-  have own : Within S.I (0x50aea0#64, 48) := type.own
-  have size : readLE S.start 0x50aea0#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0x51bf40#64, 48) := type.own
+  have size : readLE S.start 0x51bf40#64 8 = 32#64 := type.read 0 8 32 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -143,14 +143,14 @@ private theorem leads_shift (rt : Runtime G) (big : BigLibrary G)
     rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_ofNat]; omega)]
     omega
   simp only [ite_eq_right plus] at jumps code ⊢
-  go_meet 0x2d93de [10, 13 ↦ d, 15] with q heap
+  go_meet 0x2db866 [10, 13 ↦ d, 15] with q heap
   go_run
   have shift := shift_amount low
   refine leads_have (fun heap => Limbs heap d len len v) (limbs.same (by region)) fun limbs => ?_
   go_call big.lsh _ _ _ len len v with q heap ⟨len', cap', less, size, room, more, slice,
     limbs⟩
   go_run
-  go_meet 0x2d941c [5, 10] with w heap
+  go_meet 0x2db8a4 [5, 10] with w heap
   go_run 354
   rw [shift] at less
   rw [shift, show 2 ^ (8 * e) = 256 ^ e from pow_mul 2 8 e] at limbs
@@ -186,12 +186,12 @@ private theorem leads_small (rt : Runtime G)
     (top : q 2 = r 2 + 18446744073709551488#64) (thread : q 27 = G.thread)
     (thread' : r 27 = G.thread)
     (at_ : q 7 = d) (at' : q 6 = BitVec.ofNat 64 len) (kept : readLE heap (r 2 + 8#64) 4 = c) :
-    Leads G.p G.lib ⟨0x2d9330#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2db7b8#64, q, heap⟩
       (Returned G ⟨btcdRV64CompactToBigBase, r, m⟩ [(r 2 + 8#64, 8)] cost fun q heap =>
         NewBig G m heap (q 10) (if c &&& 8388608#64 = 0#64 then (v : Int) else -(v : Int))) := by
   have flag := rt.flag
-  have own : Within S.I (0x50aea0#64, 48) := type.own
-  have size : readLE S.start 0x50aea0#64 8 = 32#64 := type.read 0 8 32 (by decide)
+  have own : Within S.I (0x51bf40#64, 48) := type.own
+  have size : readLE S.start 0x51bf40#64 8 = 32#64 := type.read 0 8 32 (by decide)
   have still := now.world.still
   have skirts := now.skirts
   go_run
@@ -201,7 +201,7 @@ private theorem leads_small (rt : Runtime G)
     rw [BitVec.toInt_eq_toNat_of_lt (by rw [BitVec.toNat_ofNat]; omega)]
     omega
   simp only [ite_eq_right plus] at jumps code ⊢
-  go_meet 0x2d9370 [5 ↦ d, 10] with q heap
+  go_meet 0x2db7f8 [5 ↦ d, 10] with q heap
   go_run 354
   refine leads_sign (S := S) (k := 0) (a := u 10) (d := d) (len := len) (cap := len) (z := v)
     code ?_ frame spill obj words (by region) (by region) ?_ (by omega)
@@ -228,8 +228,8 @@ theorem leads_compactToBig (rt : Runtime G) (big : BigLibrary G)
       (Returned G ⟨btcdRV64CompactToBigBase, r, m⟩ [(r 2 + 8#64, 8)] (3 * G.fee) fun q heap =>
         NewBig G m heap (q 10) (compactBig (bitsOf (r 10)))) := by
   have flag := rt.flag
-  have own : Within S.I (0x4ab100#64, 48) := word.own
-  have size : readLE S.start 0x4ab100#64 8 = 8#64 := word.read 0 8 8 (by decide)
+  have own : Within S.I (0x4bb8e0#64, 48) := word.own
+  have size : readLE S.start 0x4bb8e0#64 8 = 8#64 := word.read 0 8 8 (by decide)
   go_start 128
   go_run
   rw [mantissa_eq, exponent_eq]

@@ -26,7 +26,7 @@ def eachCost (G : Program) (V : SetView) (txs : List Tx) : Nat :=
 
 set_option maxRecDepth 65536 in
 /-- The loop has the index `i`, and the transactions `xs` are left. The function
-goes on at `0x7c2ef1` if one of them fails and otherwise at `0x7c2efa`. -/
+goes on at `0x7ca431` if one of them fails and otherwise at `0x7ca43a`. -/
 theorem leads_sanityEach {post : State → Prop} (rt : Runtime G) (lib : BlockLibrary G)
     (gl : Globals G S) (sets : SetLibrary G V) (room : SanityRoom G c)
     (few : c.txs.length < 2 ^ 62) (xs : List Tx) {i : Nat} (left : i + xs.length = c.txs.length)
@@ -35,10 +35,10 @@ theorem leads_sanityEach {post : State → Prop} (rt : Runtime G) (lib : BlockLi
     (short : ∀ tx ∈ xs, tx.strippedSize < 2 ^ 63) (at0 : r 0 = a)
     (at1 : r 1 = BitVec.ofNat 64 i) (at3 : r 3 = BitVec.ofNat 64 c.txs.length)
     (bad : (¬∀ tx ∈ xs, tx.CheckTransaction) → ∀ q g heap, SanityState G S c more e q heap →
-      q 0 = ruleErrorTable → Leads G.p G.lib ⟨0x7c2ef1#64, q, g, heap, fs⟩ post)
+      q 0 = ruleErrorTable → Leads G.p G.lib ⟨0x7ca431#64, q, g, heap, fs⟩ post)
     (good : (∀ tx ∈ xs, tx.CheckTransaction) → ∀ q g heap, SanityState G S c more e q heap →
-      SanitySlots c a heap → Leads G.p G.lib ⟨0x7c2efa#64, q, g, heap, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c2ed6#64, r, f, m, fs⟩ post := by
+      SanitySlots c a heap → Leads G.p G.lib ⟨0x7ca43a#64, q, g, heap, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7ca416#64, r, f, m, fs⟩ post := by
   induction xs generalizing r f m i with
   | nil =>
     sanity_open room st

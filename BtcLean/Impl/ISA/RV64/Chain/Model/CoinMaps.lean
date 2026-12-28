@@ -195,25 +195,25 @@ theorem assign_leads {pc : Word} (at_ : serve pc ⟨pc, r, m⟩ = assignKey k �
 
 /-- The simple program meets the contracts for the maps from outpoints to coins. -/
 theorem coinMapLibrary
-    (find : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d118#64 s = access_ 36 s)
-    (has : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d390#64 s = access_ 36 s)
-    (add : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d610#64 s = assignKey 36 s)
-    (small : serve 0x7a688#64 = smallMap) : CoinMapLibrary (program serve) coinMaps where
+    (find : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d3d0#64 s = access_ 36 s)
+    (has : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d648#64 s = access_ 36 s)
+    (add : ∀ s : State, s.regs 10 = coinMapType → serve 0x1d8c8#64 s = assignKey 36 s)
+    (small : serve 0x7a970#64 = smallMap) : CoinMapLibrary (program serve) coinMaps where
   mono _ _ _ := le_rfl
   more := assoc_more
   same := assoc_same le_rfl
   find S r m ms f n type map ready _ := by
     have aligned : (r 2).toNat % 8 = 0 := ready.stack.aligned
     have high : (r 2).toNat ≤ 0x30000000 := ready.stack.high
-    exact access_leads (find ⟨0x1d118#64, r, m⟩ type) le_rfl map aligned (by omega)
+    exact access_leads (find ⟨0x1d3d0#64, r, m⟩ type) le_rfl map aligned (by omega)
       (ready.able _ (.head _)) fun _ _ shown value _ _ _ => ⟨shown, value⟩
   has S r m ms f n type map ready _ := by
     have aligned : (r 2).toNat % 8 = 0 := ready.stack.aligned
     have high : (r 2).toNat ≤ 0x30000000 := ready.stack.high
-    exact access_leads (has ⟨0x1d390#64, r, m⟩ type) le_rfl map aligned (by omega)
+    exact access_leads (has ⟨0x1d648#64, r, m⟩ type) le_rfl map aligned (by omega)
       (ready.able _ (.head _)) fun _ _ shown value found _ _ => ⟨shown, value, found⟩
   assign S r m ms f n type map ready able _ _ :=
-    assign_leads (add ⟨0x1d610#64, r, m⟩ type) le_rfl map ready able
+    assign_leads (add ⟨0x1d8c8#64, r, m⟩ type) le_rfl map ready able
   small S r m ready := by
     have room : 8 * ((8 + 7) / 8) ≤ heap.room m := by
       have : 0x10000 ≤ heap.room m := ready.room
@@ -234,8 +234,8 @@ theorem coinMapLibrary
 
 /-- The simple program meets the contracts for the maps from ids to positions. -/
 theorem placeLibrary
-    (has : ∀ s : State, s.regs 10 = placeMapType → serve 0x1d390#64 s = access_ 32 s)
-    (add : ∀ s : State, s.regs 10 = placeMapType → serve 0x1d610#64 s = assignKey 32 s) :
+    (has : ∀ s : State, s.regs 10 = placeMapType → serve 0x1d648#64 s = access_ 32 s)
+    (add : ∀ s : State, s.regs 10 = placeMapType → serve 0x1d8c8#64 s = assignKey 32 s) :
     PlaceLibrary (program serve) placeMaps where
   mono _ _ _ := le_rfl
   same := assoc_same (by decide)
@@ -243,10 +243,10 @@ theorem placeLibrary
   has S r m ms f n type map ready _ := by
     have aligned : (r 2).toNat % 8 = 0 := ready.stack.aligned
     have high : (r 2).toNat ≤ 0x30000000 := ready.stack.high
-    exact access_leads (has ⟨0x1d390#64, r, m⟩ type) (by decide) map aligned (by omega)
+    exact access_leads (has ⟨0x1d648#64, r, m⟩ type) (by decide) map aligned (by omega)
       (ready.able _ (.head _)) fun _ _ shown value found _ _ => ⟨shown, value, found⟩
   assign S r m ms f n type map ready able _ _ :=
-    assign_leads (add ⟨0x1d610#64, r, m⟩ type) (by decide) map ready able
+    assign_leads (add ⟨0x1d8c8#64, r, m⟩ type) (by decide) map ready able
 
 /-- A mark changes only the marks of the nodes. -/
 theorem strike_changes : Changes (l.map fun x => (x + 16#64, 8)) m (strike m k key l) := by
@@ -372,7 +372,7 @@ noncomputable def mapDelete (s : State) : State :=
     strike s.mem 36 (keyAt s.mem (s.regs 12) 36) (nodesOf s.mem (s.regs 11))⟩
 
 /-- The simple program meets the contract for `mapdelete`. -/
-theorem coinMapDelete (delete : serve 0x7a708#64 = mapDelete) :
+theorem coinMapDelete (delete : serve 0x7a9f0#64 = mapDelete) :
     CoinMapDelete (program serve) coinMaps where
   delete S r m ms f n _ map able ready _ := by
     have used : ∀ s ∈ ms, ∀ x, Hits s x →
@@ -387,7 +387,7 @@ theorem coinMapDelete (delete : serve 0x7a708#64 = mapDelete) :
       rw [nodesOf, dite_eq_left any]
       exact any.choose_spec.unique chain
     obtain ⟨after, all⟩ := assoc_strike (key := keyAt m (r 12) 36) map chain
-    have out : mapDelete ⟨0x7a708#64, r, m⟩ =
+    have out : mapDelete ⟨0x7a9f0#64, r, m⟩ =
         ⟨r 1, r, strike m 36 (keyAt m (r 12) 36) l⟩ := by
       simp only [mapDelete, same]
     have inside (x : Word) (own : x ∈ l) (y : Word) (hit : Hits (x + 16#64, 8) y) :
@@ -410,7 +410,7 @@ theorem coinMapDelete (delete : serve 0x7a708#64 = mapDelete) :
 
 /-- The simple program meets the contracts for the map slice of the coin cache. -/
 theorem mapSliceLibrary (get : serve btcdRV64CacheGetBase = sliceGet)
-    (put : serve 0x2ef468#64 = slicePut) (delete : serve btcdRV64CacheDeleteBase = sliceDelete) :
+    (put : serve 0x2f4488#64 = slicePut) (delete : serve btcdRV64CacheDeleteBase = sliceDelete) :
     MapSliceLibrary (program serve) sliceMap 0x1000 where
   mono _ _ _ := le_rfl
   more := assoc_more

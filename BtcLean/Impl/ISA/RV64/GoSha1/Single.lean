@@ -37,7 +37,7 @@ structure SingleStage (p : Permissions) (m : Memory) (r : Nat → Word) (u : Nat
 
 /-- The function clears the bytes of the result. -/
 theorem leads_blank (prog : Program p m) (call : SingleCall p m r n c) :
-    Leads p lib ⟨1364960#64, r, m⟩ fun t => t.pc = 1365088#64 ∧
+    Leads p lib ⟨1363216#64, r, m⟩ fun t => t.pc = 1363344#64 ∧
       (t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
@@ -53,7 +53,7 @@ theorem leads_blank (prog : Program p m) (call : SingleCall p m r n c) :
 /-- The function makes a new digest. -/
 theorem leads_fresh (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (regs : u 10 = r 10 ∧ u 11 = r 11 ∧ u 12 = r 12) :
-    Leads p lib ⟨1365088#64, u, heap⟩ fun t => t.pc = 1365238#64 ∧
+    Leads p lib ⟨1363344#64, u, heap⟩ fun t => t.pc = 1363494#64 ∧
       (t.regs 5 = r 2 - 104#64 ∧ t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12) ∧
         SingleStage p m r t.regs t.mem ∧
           GoShortDigest.Stream .sha1 t.mem (r 2 - 104#64) [] := by
@@ -61,8 +61,8 @@ theorem leads_fresh (call : SingleCall p m r n c) (stage : SingleStage p m r u h
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
   obtain ⟨u10, u11, u12⟩ := regs
   have code := prog.methods .sha1Single
-  have flag : Shown p.readable 1 (11122643#64, 1) := prog.flag
-  have off : readLE heap 11122643#64 1 = 0#64 := prog.off
+  have flag : Shown p.readable 1 (11188723#64, 1) := prog.flag
+  have off : readLE heap 11188723#64 1 = 0#64 := prog.off
   rv_run code
   rv_run code 278
   refine .done ⟨rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨‹_›, ?_, ?_, ?_, ?_⟩, .initial fun i lt => ?_, ?_, ?_⟩
@@ -80,8 +80,8 @@ theorem leads_taken (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
     (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (empty : GoShortDigest.Stream .sha1 heap (r 2 - 104#64) [])
     (regs : u 5 = r 2 - 104#64 ∧ u 10 = r 10 ∧ u 11 = r 11 ∧ u 12 = r 12) :
-    Leads p lib ⟨1365238#64, u, heap⟩ fun t =>
-      t.pc = 1365250#64 ∧ SingleStage p m r t.regs t.mem ∧
+    Leads p lib ⟨1363494#64, u, heap⟩ fun t =>
+      t.pc = 1363506#64 ∧ SingleStage p m r t.regs t.mem ∧
         GoShortDigest.Stream .sha1 t.mem (r 2 - 104#64) (slice m (r 10) n) := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, total, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
@@ -107,8 +107,8 @@ theorem leads_taken (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
 theorem leads_local (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
     (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (held : GoShortDigest.Stream .sha1 heap (r 2 - 104#64) msg) (total : msg.length + 72 < 2 ^ 63) :
-    Leads p lib ⟨1365250#64, u, heap⟩ fun t =>
-      t.pc = 1365424#64 ∧ t.regs 6 = r 2 - 124#64 ∧ SingleStage p m r t.regs t.mem ∧
+    Leads p lib ⟨1363506#64, u, heap⟩ fun t =>
+      t.pc = 1363680#64 ∧ t.regs 6 = r 2 - 124#64 ∧ SingleStage p m r t.regs t.mem ∧
         slice t.mem (r 2 - 124#64) 20 = Sha1.sha1 msg := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
   obtain ⟨prog, u2, u27, ra, changes⟩ := stage
@@ -131,7 +131,7 @@ theorem leads_local (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p 
 /-- The hash goes to the frame of the caller. -/
 theorem leads_placed (call : SingleCall p m r n c) (stage : SingleStage p m r u heap)
     (u6 : u 6 = r 2 - 124#64) (bytes : slice heap (r 2 - 124#64) 20 = Sha1.sha1 msg) :
-    Leads p lib ⟨1365424#64, u, heap⟩ (GoReturned ⟨1364960#64, r, m⟩
+    Leads p lib ⟨1363680#64, u, heap⟩ (GoReturned ⟨1363216#64, r, m⟩
       [(r 2 - 464#64, 464), (r 2 + 8#64, 32)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Sha1.sha1 msg) := by
   obtain ⟨link, stack, args, guard, room, src, count, cap, fits, small, -, apart, spare⟩ := call
@@ -147,7 +147,7 @@ theorem leads_placed (call : SingleCall p m r n c) (stage : SingleStage p m r u 
 /-- Sum returns the hash of the message. -/
 theorem leads_single (prog : Program p m)
     (keep : ∀ s t, lib.ready s → lib.reply s t → Frozen p s.mem t.mem)
-    (call : SingleCall p m r n c) : Leads p lib ⟨1364960#64, r, m⟩ (GoReturned ⟨1364960#64, r, m⟩
+    (call : SingleCall p m r n c) : Leads p lib ⟨1363216#64, r, m⟩ (GoReturned ⟨1363216#64, r, m⟩
       [(r 2 - 464#64, 464), (r 2 + 8#64, 32)] fun _ out =>
         slice out (r 2 + 8#64) 20 = Sha1.sha1 (slice m (r 10) n)) := by
   refine (leads_blank prog call).bind fun ⟨_, u, h⟩ ⟨at_, regs, one⟩ => ?_

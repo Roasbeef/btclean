@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.Symbolic
 open Wide
 
 /-- The address of the local time zone. -/
-abbrev localZone : Word := 0xfb3c00#64
+abbrev localZone : Word := 0xfc8de0#64
 
 /-- The structure at `a` is this header. -/
 structure HeaderAt (G : Program) (S : Given) (a : Word) (h : BlockHeader) : Prop where

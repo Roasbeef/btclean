@@ -51,8 +51,8 @@ theorem leads_needMake {post : State → Prop} (lib : CoinRuntime G V) (gl : Coi
       NeedKept u v b a height txs.length cap p heap → NeedAt G A d txs.length [] heap →
       readLE heap (u 2 + 18446744073709551192#64) 8 = BitVec.ofNat 64 (txs.length - 1) →
       NeedRegs G (u 2) a d txs.length 0 txs.length 0 q →
-      Leads G.p G.lib ⟨0x2f3298#64, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x2f3256#64, r, m⟩ post := by
+      Leads G.p G.lib ⟨0x2f8af8#64, q, heap⟩ post) :
+    Leads G.p G.lib ⟨0x2f8ab6#64, r, m⟩ post := by
   obtain ⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, now, pool, mine, -, far,
     off, coins, ⟨f, map, at_f⟩, fresh⟩ := state
   obtain ⟨back, saved, saved', list', count', room', map', at_b⟩ := kept
@@ -62,8 +62,8 @@ theorem leads_needMake {post : State → Prop} (lib : CoinRuntime G V) (gl : Coi
   simp only [List.cons_append, List.nil_append] at clear clear' clear''
   have still := now.world.still
   have skirts := now.skirts
-  have own : Within S.I (0x51b7e0#64, 48) := gl.outPoint.own
-  have size : readLE S.start 0x51b7e0#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
+  have own : Within S.I (0x52c880#64, 48) := gl.outPoint.own
+  have size : readLE S.start 0x52c880#64 8 = 36#64 := gl.outPoint.read 0 8 36 (by decide)
   have was := pool.join mine
   have able := now.able
   have living := now.live

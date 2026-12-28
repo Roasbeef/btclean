@@ -88,10 +88,10 @@ theorem leads_growEnd (rt : Runtime G) {s : Arena} {n i cap k : Nat} {c : Chunk}
   go_rest 104
   go_run
   rw [slot, shift, BitVec.add_comm _ d]
-  go_meet 0x29cb7e [5 ↦ c.box, 6 ↦ r 10, 8 ↦ d + BitVec.ofNat 64 (8 * s.chunks.length)]
+  go_meet 0x29ef4e [5 ↦ c.box, 6 ↦ r 10, 8 ↦ d + BitVec.ofNat 64 (8 * s.chunks.length)]
     with q heap₁
   go_run
-  go_meet 0x29cbb2 [5 ↦ c.data, 6 ↦ r 10] with q heap₂
+  go_meet 0x29ef82 [5 ↦ c.data, 6 ↦ r 10] with q heap₂
   go_run
   go_return
   have after := now.stores

@@ -25,8 +25,8 @@ structure CoinMapDelete (G : Program) (V : CoinMapView) : Prop where
     r 10 = coinMapType → V.holds m (r 11) ms f n → (∀ s ∈ ms, Able G S s) →
     Ready G S r m [(r 2 + 8#64, 24)] ((r 12, 36) :: ms) G.deep 0 →
     Shown G.p.readable 1 (r 12, 36) →
-    Leads G.p G.lib ⟨0x7a708#64, r, m⟩
-      (Returned G ⟨0x7a708#64, r, m⟩ ([(r 2 + 8#64, 24)] ++ ms) 0 fun _ heap =>
+    Leads G.p G.lib ⟨0x7a9f0#64, r, m⟩
+      (Returned G ⟨0x7a9f0#64, r, m⟩ ([(r 2 + 8#64, 24)] ++ ms) 0 fun _ heap =>
         ∃ ms', (∀ s ∈ ms', Fresh G m heap ms s) ∧
           V.holds heap (r 11) ms' (Function.update f (keyAt m (r 12) 36) none) n)
 
@@ -51,7 +51,7 @@ theorem leads_coinDelete (lib : CoinMapDelete G V) (now : Now G S A sp depth w l
           ∀ s ∈ ms', Fresh G A.mem heap ms s) ∧
         V.holds heap (r 11) ms' (Function.update f b none) n) →
       Frozen G.p m' heap → Leads G.p G.lib ⟨r 1, q, heap⟩ post) :
-    Leads G.p G.lib ⟨0x7a708#64, r, m'⟩ post := by
+    Leads G.p G.lib ⟨0x7a9f0#64, r, m'⟩ post := by
   subst top key
   have ready := now.ready_pool pool stores link rfl thread sub use own deep
     (Nat.zero_le k) ⟨by simpa using far, trivial⟩

@@ -92,8 +92,8 @@ private theorem halves {a : Word} {k l : Nat} (small : k + l < 2 ^ 63) :
   bv_omega
 
 /-- The simple pools meet their contracts. -/
-theorem scriptPools (send : serve 0x23230#64 = decline) (receive : serve 0x23268#64 = decline)
-    (put : serve 0x8a768#64 = silent) (get : serve 0x8a7f8#64 = fetch) :
+theorem scriptPools (send : serve 0x234e0#64 = decline) (receive : serve 0x23518#64 = decline)
+    (put : serve 0x8aa50#64 = silent) (get : serve 0x8aae0#64 = fetch) :
     ScriptPools (program serve) poolAt where
   send S r m c i _ _ _ _ _ _ _ :=
     (leads_decline send fun q heap (zero : q 10 = 0#64) => by rw [zero]; rfl).mono fun _ => .inl
@@ -112,12 +112,12 @@ theorem scriptPools (send : serve 0x23230#64 = decline) (receive : serve 0x23268
       omega
     have other : r 10 ≠ arenaPool := fun eq => by
       rw [eq] at base
-      change 0xa67520 = _ at base
+      change 0xa77540 = _ at base
       omega
     have kind : ((r 10).toNat - 0x0e001008) / 64 = i := by omega
     generalize hw : [next m + 24#64, BitVec.ofNat 64 (chunkSize i),
       BitVec.ofNat 64 (chunkSize i)] = words
-    have eq : fetch ⟨0x8a7f8#64, r, m⟩ = ⟨r 1, fun k => if k = 10 then chunkType else
+    have eq : fetch ⟨0x8aae0#64, r, m⟩ = ⟨r 1, fun k => if k = 10 then chunkType else
         if k = 11 then next m else r k, record m (24 + chunkSize i) words⟩ := by
       simp only [fetch, ite_eq_right other, kind, hw]
     have grows : Grows (r 2) [(r 2 + 8#64, 8)] ((program serve).fee + 2 * chunkSize i) m
@@ -151,7 +151,7 @@ theorem scriptPools (send : serve 0x23230#64 = decline) (receive : serve 0x23268
     · exact halves (k := 24) (show 24 + chunkSize i < 2 ^ 63 by omega)
   getArena S r m ready at_ := by
     have room := room_for (n := 72) ready (show 72 + 7 ≤ 0x10000 by decide)
-    have eq : fetch ⟨0x8a7f8#64, r, m⟩ = ⟨r 1, fun k => if k = 10 then arenaType else
+    have eq : fetch ⟨0x8aae0#64, r, m⟩ = ⟨r 1, fun k => if k = 10 then arenaType else
         if k = 11 then next m else r k, record m 72 []⟩ := by
       simp only [fetch, ite_eq_left at_]
     have grows : Grows (r 2) [(r 2 + 8#64, 8)] (program serve).fee m (record m 72 []) :=
@@ -174,7 +174,7 @@ theorem scriptPools (send : serve 0x23230#64 = decline) (receive : serve 0x23268
     (leads_decline send fun q heap (zero : q 10 = 0#64) => by rw [zero]; rfl).mono fun _ => .inl
 
 /-- The simple library meets the contracts of the other functions. -/
-theorem decodeLibrary (string : serve 0x7a100#64 = boxString) (text : serve 0xcc9c8#64 = print) :
+theorem decodeLibrary (string : serve 0x7a3e8#64 = boxString) (text : serve 0xcccf0#64 = print) :
     DecodeLibrary (program serve) where
   convTstring S r m ready _ := by
     have room := room_for (n := 16) ready (show 16 + 7 ≤ 0x10000 by decide)

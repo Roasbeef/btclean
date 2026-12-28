@@ -26,15 +26,15 @@ theorem inputError_high (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (one : bs[i]? = some (u 0)) (two : txs[i]? = some tx) (small : tx.strippedSize < 2 ^ 31)
     (deep : G.deep + 248 ≤ depth) (cheap : idCost G tx + 4 * G.fee ≤ k)
     (ready : Ready G S u start [(u 4 + 8#64, 32)] [(u 1, 8)] D cost) (big : 344 ≤ D) :
-    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7c4f49#64
+    InputError G S V u g₀ start fs ws cost depth k height p bs txs hs t n 0x7cc589#64
       (fun q _ => q 0 = u 0) claim := by
   intro q g heap new state kept mid at0 finish
   obtain ⟨⟨⟨sigs, scripts, merkle, sizes, code⟩, connect⟩, now, pool, coins⟩ := state
   obtain ⟨tx_, number, view, params, map⟩ := kept
   delta inputWrites inputHolds at *
   have rt := lib.rt
-  have type : Within S.I (0xa42ba0#64, 48) := gl.types.ruleError.own
-  have size : readLE S.start 0xa42ba0#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
+  have type : Within S.I (0xa4fc60#64, 48) := gl.types.ruleError.own
+  have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
   xgo_resume 336
   have none : Pool G.base S ⟨u 4, ws, cost, start⟩ (u 4 + 18446744073709551272#64)
     [(u 4 + 18446744073709551272#64, 344), (u 4 + 8#64, 32), (u 4, 8), (u 1, 8)] [] heap :=

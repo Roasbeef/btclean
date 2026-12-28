@@ -46,8 +46,8 @@ theorem leads_loadAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : C
     (view : Shown G.p.readable 8 (r 10, 8)) (map : readLE m (r 10) 8 = p)
     (coins : CoinsIn G S V m p hs t n) (holds : C.holds S m (r 11) cs U n')
     (list : OutPointsAt G S (r 12) os) (len_ : r 13 = BitVec.ofNat 64 os.length) :
-    Leads G.p G.lib ⟨0x2f2e80#64, r, m⟩
-      (Returned G ⟨0x2f2e80#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ cs))
+    Leads G.p G.lib ⟨0x2f86e0#64, r, m⟩
+      (Returned G ⟨0x2f86e0#64, r, m⟩ ([(r 2 + 8#64, 40)] ++ (hs ++ cs))
         (loadAllCost G V C n n' os.length) fun q heap => q 10 = 0#64 ∧ q 11 = 0#64 ∧
           LoadAllResult G S V C m p (r 11) hs cs t n n' U os heap) := by
   have pool := ready.pool able apart (n := 80) (by omega) rfl
@@ -115,7 +115,7 @@ theorem leads_loadAll (lib : CoinRuntime G V) (cache : CacheLibrary G C) (gl : C
       generalize Btcd.RiscV.storeLE 8 heap (r 2 + 18446744073709551584#64)
         (BitVec.ofNat 64 os.length) = base at *
       obtain ⟨own, pools, self, finish⟩ := now.own_run_more (r := r) (N := new)
-        (pc := 0x2f2e80#64) (w' := [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 40)])
+        (pc := 0x2f86e0#64) (w' := [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 40)])
         (l' := [(r 2 + 18446744073709551536#64, 80), (r 2 + 8#64, 40), (r 10, 8)]) pools
         last (by region) (by region) (by region)
         (fun s mem t one => (poolN.away t one s (List.mem_append_left [(r 10, 8)] mem)).symm)

@@ -81,17 +81,17 @@ inductive ConnectPart where
 
 /-- The image of each part. -/
 def ConnectPart.image : ConnectPart → CodeImage
-  | .start => ⟨0x2de838#64, connectStartBytes⟩
-  | .check => ⟨0x2de8ca#64, connectCheckBytes⟩
-  | .mark => ⟨0x2de962#64, connectMarkBytes⟩
-  | .coins => ⟨0x2dea1c#64, connectCoinsBytes⟩
-  | .done => ⟨0x2deb0e#64, connectDoneBytes⟩
-  | .returns => ⟨0x2debbe#64, connectReturnsBytes⟩
-  | .compare => ⟨0x2dec5c#64, connectCompareBytes⟩
-  | .fork => ⟨0x2deca0#64, connectForkBytes⟩
-  | .side => ⟨0x2ded8c#64, connectSideBytes⟩
-  | .switch => ⟨0x2dee82#64, connectSwitchBytes⟩
-  | .end_ => ⟨0x2def88#64, connectEndBytes⟩
+  | .start => ⟨0x2e0f80#64, connectStartBytes⟩
+  | .check => ⟨0x2e1012#64, connectCheckBytes⟩
+  | .mark => ⟨0x2e10aa#64, connectMarkBytes⟩
+  | .coins => ⟨0x2e1164#64, connectCoinsBytes⟩
+  | .done => ⟨0x2e1256#64, connectDoneBytes⟩
+  | .returns => ⟨0x2e1306#64, connectReturnsBytes⟩
+  | .compare => ⟨0x2e13a4#64, connectCompareBytes⟩
+  | .fork => ⟨0x2e13e8#64, connectForkBytes⟩
+  | .side => ⟨0x2e14d4#64, connectSideBytes⟩
+  | .switch => ⟨0x2e15ca#64, connectSwitchBytes⟩
+  | .end_ => ⟨0x2e16d0#64, connectEndBytes⟩
   | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
 
 set_option maxRecDepth 65536 in

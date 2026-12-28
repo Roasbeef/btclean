@@ -24,26 +24,26 @@ set_option maxRecDepth 65536 in
 /-- The line says that the block causes a reorganization. -/
 theorem leads_bestLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m)
     (parts : Linked G.p ConnectPart.image m) (types : BtcdTypes S) (logs : LogTypes S)
-    (logger : InfoLogger G S 0xa77560#64 t o f) (deep : G.deep + 512 ≤ depth)
+    (logger : InfoLogger G S 0xa87720#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, switchRanges sp, 3 * G.fee, m⟩ sp depth (switchRanges sp)
       ((sp, 288) :: (sp + 296#64, 24) :: switchRanges sp) [] (3 * G.fee) m)
     (frame : Owned G.p.readable G.p.writable 8 (sp, 288))
     (spill : Owned G.p.readable G.p.writable 8 (sp + 296#64, 24)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (chain : ChainAt G S a (x :: l))
     (node : readLE m (sp + 304#64) 8 = a) :
-    Leads G.p G.lib ⟨0x2dee8e#64, q, m⟩
-      (Reached G 0x2def02#64 sp m (switchRanges sp) (3 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2e15d6#64, q, m⟩
+      (Reached G 0x2e164a#64 sp m (switchRanges sp) (3 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
-  have own : Within S.I (0x4aab60#64, 48) := logs.one.own
-  have size : readLE S.start 0x4aab60#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
-  have own' : Within S.I (0x4e33c0#64, 48) := types.hash.own
-  have size' : readLE S.start 0x4e33c0#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
+  have own : Within S.I (0x4bb340#64, 48) := logs.one.own
+  have size : readLE S.start 0x4bb340#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
+  have own' : Within S.I (0x4f4000#64, 48) := types.hash.own
+  have size' : readLE S.start 0x4f4000#64 8 = 32#64 := types.hash.read 0 8 32 (by decide)
   have shown₃ := logger.shown
   have own₃ := logger.own
   have shown₄ := logger.shown'
   have own₄ := logger.own'
-  have methods : readLE S.start 0xa77560#64 8 = t := logger.table
-  have object : readLE S.start 0xa77568#64 8 = o := logger.object
+  have methods : readLE S.start 0xa87720#64 8 = t := logger.table
+  have object : readLE S.start 0xa87728#64 8 = o := logger.object
   have method := logger.method
   have shown₁ := chain.1.shown
   have own₁ := chain.1.own
@@ -56,7 +56,7 @@ theorem leads_bestLog (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.image m
   go_run
   go_call rt.convTnoptr _ _ _ 32 1 with q₂ heap ⟨fresh₂, obj₂, copy⟩
   go_run
-  go_meet 0x2deed8 [13, 10] with q₃ heap
+  go_meet 0x2e1620 [13, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(q₂ 10, 32)] 1 with v heap ⟨⟩

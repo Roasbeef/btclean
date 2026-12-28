@@ -42,7 +42,7 @@ caller links and protected inputs. -/
 def PayloadCalls (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (m : Memory) (old vm main ra g : Word) (start : State) : Prop :=
   ∃ during, DropLive live during old vm main ∧ Runtime p respond during start ∧
-    ∀ prior t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start t →
+    ∀ prior t, ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start t →
       SavedCalls prior (base old) vm ra → Preserved live old 296 m prior →
       PoppedFalse prior (base old) vm g t →
       ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive t
@@ -53,7 +53,7 @@ def PayloadReturn (p : Permissions) (live : Word → Prop) (respond : State → 
     (m : Memory) (old vm ra g : Word) (start : State) (verdict : Bool) : Prop :=
   ∃ during before t, (∃ k, fetch before = some (.jalr 0 1 0, k)) ∧ CheckedStep p before t ∧
     if verdict then
-      ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start before ∧
+      ViaConversion p during respond (btcdRV64DropNBase + 82) 28 0x5c2110 46 start before ∧
       Accepted live m old vm ra g verdict t
     else
       ∃ finalLive, ViaErrors p during finalLive respond start before ∧

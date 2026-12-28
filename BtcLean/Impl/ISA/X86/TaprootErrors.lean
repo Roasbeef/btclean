@@ -89,25 +89,25 @@ theorem fail {a b : Word} {code : Array (BitVec 8)} (user : Canonical p)
   have back : readLE s.mem (sp + 184) 8 = link := h.know (184, 8, _) saved
   have loaded := words.now h.locals.frame
   rcases at_ with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-  · have w0 : readLE s.mem btcdAMD64ErrSighashTypeBase 8 = 0xafc4a0 := by
+  · have w0 : readLE s.mem btcdAMD64ErrSighashTypeBase 8 = 0xb0a780 := by
       simpa using (BtcLean.Impl.Btcd.RiscV.Text.readText (by decide) loaded 0 8 (by decide)).trans
         (by decide +kernel)
     x86_block text
     simp only [run.stack]
-    rw [show here + (1713#64 + (7#64 + 8384344)) = btcdAMD64ErrSighashTypeBase by decide,
-      show here + (1713#64 + (7#64 + (7#64 + 8384345))) = btcdAMD64ErrSighashTypeBase + 8 by
+    rw [show here + (1713#64 + (7#64 + 8458040)) = btcdAMD64ErrSighashTypeBase by decide,
+      show here + (1713#64 + (7#64 + (7#64 + 8458041))) = btcdAMD64ErrSighashTypeBase + 8 by
         decide, w0]
     exact ⟨user.read (by simpa using words.1.field 0 8 (by decide)),
       user.read (words.1.field 8 8 (by decide)), h.get user (q := 176) (by decide),
       h.get user (q := 184) (by decide), by erw [back]; exact canonical,
       ⟨back, rfl, run.thread, run.low, run.high⟩, by decide⟩
-  have w0 : readLE s.mem btcdAMD64ErrSighashSingleBase 8 = 0xafc4a0 := by
+  have w0 : readLE s.mem btcdAMD64ErrSighashSingleBase 8 = 0xb0a780 := by
     simpa using (BtcLean.Impl.Btcd.RiscV.Text.readText (by decide) loaded 0 8 (by decide)).trans
       (by decide +kernel)
   x86_block text
   simp only [run.stack]
-  rw [show here + (1543#64 + (7#64 + 8384530)) = btcdAMD64ErrSighashSingleBase by decide,
-    show here + (1543#64 + (7#64 + (7#64 + 8384531))) = btcdAMD64ErrSighashSingleBase + 8 by
+  rw [show here + (1543#64 + (7#64 + 8458226)) = btcdAMD64ErrSighashSingleBase by decide,
+    show here + (1543#64 + (7#64 + (7#64 + 8458227))) = btcdAMD64ErrSighashSingleBase + 8 by
       decide, w0]
   exact ⟨user.read (by simpa using words.1.field 0 8 (by decide)),
     user.read (words.1.field 8 8 (by decide)), h.get user (q := 176) (by decide),

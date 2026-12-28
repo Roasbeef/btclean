@@ -59,8 +59,8 @@ theorem leads_loadEach {post : State → Prop}
       LoadState G S V ⟨u 4, ws, cost', start⟩ (u 4) v depth new k p hs₀ hs ks (n + j)
         (t.load ((os.zip es).drop i)) heap →
       Midway G 80 u start q heap → LoadKept u v z d os.length p heap →
-      Leads G.p G.lib ⟨0x7c099e#64, q, g, heap, fs⟩ post) →
-    Leads G.p G.lib ⟨0x7c08c0#64, q, g, heap, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c7dfe#64, q, g, heap, fs⟩ post) →
+    Leads G.p G.lib ⟨0x7d28a0#64, q, g, heap, fs⟩ post := by
   have few := list.few
   induction j with
   | zero =>
@@ -129,7 +129,7 @@ theorem leads_loadEach {post : State → Prop}
           (apart : ∀ s ∈ vs, Away s (hs ++ ks)) (made : ∀ s ∈ vs, Fresh G.base start m [] s)
           (at1 : r 1 = BitVec.ofNat 64 i) (at2 : r 2 = y)
           (slot : readLE m (u 4 + 18446744073709551568#64) 8 = BitVec.ofNat 64 i) :
-          Leads G.p G.lib ⟨0x7c093f#64, r, g, m, fs⟩ post := by
+          Leads G.p G.lib ⟨0x7c7d9f#64, r, g, m, fs⟩ post := by
         refine leads_loadPut lib list lt ready' big mid state kept entry mine apart made deep
           (by omega) args view at1 at2 slot ?_
         intro q g heap hs' new state mid kept at1 at0 at3

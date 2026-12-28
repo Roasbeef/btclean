@@ -39,7 +39,7 @@ def Request (m : Memory) (sp fs g : Word) (s : State) : Prop :=
   readLE s.mem sp 8 = btcdAMD64BuildWitnessProgramBase + 565 ∧
   readLE s.mem (sp + 88) 8 = readLE m (sp + 88) 8 ∧
   readLE s.mem (sp + 96) 8 = readLE m (sp + 96) 8 ∧
-  Spend.ErrorAt s.mem (sp + 64) 63 0xad21c8 40
+  Spend.ErrorAt s.mem (sp + 64) 63 0xadfdd2 40
 
 /-- After the recognizer returns false, an unmarked engine and
 a nonempty witness reach the linked conversion of ErrWitnessUnexpected. -/

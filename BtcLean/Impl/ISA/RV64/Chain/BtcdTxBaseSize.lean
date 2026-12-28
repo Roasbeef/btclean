@@ -30,8 +30,8 @@ theorem leads_inputs {post : Btcd.RiscV.State → Prop} (code : Linked G.p BtcdS
     (limit : r 6 = 253#64) (index : r 9 = BitVec.ofNat 64 i) (total : r 7 = BitVec.ofNat 64 t)
     (rows : Pointers G S (InputAt G S) (r 11) xs)
     (next : ∀ q, q 7 = BitVec.ofNat 64 (t + (xs.map fun s => inputSize s.input).sum) →
-      Keeps [1, 2, 6, 8, 10, 27] q r → Leads G.p G.lib ⟨0x2ad272#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ad23c#64, r, m⟩ post := by
+      Keeps [1, 2, 6, 8, 10, 27] q r → Leads G.p G.lib ⟨0x2af642#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2af60c#64, r, m⟩ post := by
   induction xs generalizing r i t with
   | nil =>
     go_run
@@ -65,8 +65,8 @@ theorem leads_outputs {post : Btcd.RiscV.State → Prop} (code : Linked G.p Btcd
     (limit : r 6 = 253#64) (index : r 9 = BitVec.ofNat 64 i) (total : r 7 = BitVec.ofNat 64 t)
     (rows : Pointers G S (OutputAt G S) (r 5) xs)
     (next : ∀ q, q 7 = BitVec.ofNat 64 (t + (xs.map outputSize).sum) →
-      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2ad2c6#64, q, m⟩ post) :
-    Leads G.p G.lib ⟨0x2ad28c#64, r, m⟩ post := by
+      Keeps [1, 2, 27] q r → Leads G.p G.lib ⟨0x2af696#64, q, m⟩ post) :
+    Leads G.p G.lib ⟨0x2af65c#64, r, m⟩ post := by
   induction xs generalizing r i t with
   | nil =>
     go_run

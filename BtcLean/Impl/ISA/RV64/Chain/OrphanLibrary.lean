@@ -38,19 +38,19 @@ structure OrphanLibrary (G : Program) (O : OrphanView) (b : Word) : Prop where
   /-- `mapaccess2` says whether the pool has an orphan with the hash at X12. -/
   find : ∀ (S : Given) (r : Nat → Word) (m : Memory) (os : List (Word × Nat)) (P : Orphans)
       (K : Hash256),
-    Ready G S r m [(r 2 + 8#64, 24)] os G.deep 0 → r 10 = 0x4dbae0#64 →
+    Ready G S r m [(r 2 + 8#64, 24)] os G.deep 0 → r 10 = 0x4ec4a0#64 →
     r 11 = S.data (b + 216#64) → Text G S (r 12) K.bytes → O.holds S m b os P →
-    Leads G.p G.lib ⟨0x1d390#64, r, m⟩
-      (Returned G ⟨0x1d390#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q _ =>
+    Leads G.p G.lib ⟨0x1d648#64, r, m⟩
+      (Returned G ⟨0x1d648#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q _ =>
         q 11 = flagWord (P K).isSome)
   /-- `mapaccess1` returns the slice with the orphans that wait for the block with the hash at
   X12. -/
   wait : ∀ (S : Given) (r : Nat → Word) (m : Memory) (os : List (Word × Nat)) (P : Orphans)
       (K : Hash256),
-    Ready G S r m [(r 2 + 8#64, 24)] os G.deep 0 → r 10 = 0x4dbb60#64 →
+    Ready G S r m [(r 2 + 8#64, 24)] os G.deep 0 → r 10 = 0x4ec520#64 →
     r 11 = S.data (b + 224#64) → Text G S (r 12) K.bytes → O.holds S m b os P →
-    Leads G.p G.lib ⟨0x1d118#64, r, m⟩
-      (Returned G ⟨0x1d118#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
+    Leads G.p G.lib ⟨0x1d3d0#64, r, m⟩
+      (Returned G ⟨0x1d3d0#64, r, m⟩ [(r 2 + 8#64, 24)] 0 fun q heap =>
         OrphanSlice G P K (q 10) heap)
   /-- `addOrphanBlock` adds the block at X11 to the pool. It may drop old orphans. -/
   add : ∀ (S : Given) (r : Nat → Word) (m : Memory) (x : Word) (bs : List Word)
@@ -64,8 +64,8 @@ structure OrphanLibrary (G : Program) (O : OrphanView) (b : Word) : Prop where
     List.Forall₂ (Caches G m hs) bs B.txs.val → (blockRanges x bs []).Pairwise Apart →
     (∀ s ∈ blockRanges x bs [], Away s hs) → (∀ s ∈ blockRanges x bs hs, Away s os) →
     O.holds S m b os P → P B.header.hash = none → Linked G.p O.code m →
-    Leads G.p G.lib ⟨0x2dbeb8#64, r, m⟩
-      (Returned G ⟨0x2dbeb8#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ (blockRanges x bs hs ++ os)) O.cost
+    Leads G.p G.lib ⟨0x2de340#64, r, m⟩
+      (Returned G ⟨0x2de340#64, r, m⟩ ([(r 2 + 8#64, 16)] ++ (blockRanges x bs hs ++ os)) O.cost
         fun _ heap => ∃ os' P',
           (∀ s ∈ os', Fresh G m heap (blockRanges x bs hs ++ os) s) ∧ O.holds S heap b os' P' ∧
           P' B.header.hash = some (x, B) ∧
