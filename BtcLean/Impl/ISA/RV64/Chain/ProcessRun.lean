@@ -36,11 +36,12 @@ structure ProcessRun (G : Program) (V : IndexView) (C : CoinView) (S : Given) (H
   cells : BlockCells G S m [] x B j
 
 /-- The part of the frame that has no variable which stays the same until the return. -/
-abbrev processScratch (sp : Word) : List (Word × Nat) := [(sp + 8#64, 128), (sp + 160#64, 120)]
+abbrev processScratch (sp : Word) : List (Word × Nat) :=
+  [(sp + 8#64, 52), (sp + 64#64, 72), (sp + 160#64, 48)]
 
 variable {G : Program} {V : IndexView} {C : CoinView} {S : Given} {H : HoldSite}
   {n n' rs ks : List (Word × Nat)} {s s' : BestStore} {t : Word} {l : List BlockHeader}
-  {W : Word → Word} {c c' : CoinState} {depth e e' : Nat} {back x g p p' : Word}
+  {W : Word → Word} {c c' : CoinState} {depth e e' : Nat} {back x g g' p p' : Word}
   {B : BtcLean.Block} {j : Nat} {q q' : Nat → Word} {m m' heap : Memory}
 
 /-- The state behind a call that writes the arguments, the coins and local variables that the
@@ -59,7 +60,7 @@ theorem ProcessRun.move (h : ProcessRun G V C S H n s t l W c depth e back x g p
   hold_facts
   have cell : Same (x + 8#64, 64) m heap := by region
   have slot : Same (H.sp + 136#64, 8) m heap := by region
-  exact ⟨run, slots.same (by region) (by region) (by region) (by region),
+  exact ⟨run, slots.same (by region) (by region) (by region) (by region) (by region),
     (slot.read .refl).trans place, taken.same (by region), cells.same (by region)
       ((cell.read (by region)).trans cells.height) (List.Subset.refl _)
         fun _ mem => (nomatch mem)⟩
@@ -93,7 +94,28 @@ theorem ProcessRun.put (h : ProcessRun G V C S H n s t l W c depth e back x g p 
   hold_facts
   have cell : Same (x + 8#64, 64) m heap := by region
   exact ⟨run.scratch lib coins (Changes.parts stores (by change Covered _ _; region)) same thread,
-    slots.same (by region) (by region) (by region) (by region), place, taken.same (by region),
+    slots.same (by region) (by region) (by region) (by region) (by region), place,
+    taken.same (by region), cells.same (by region) ((cell.read (by region)).trans cells.height)
+      (List.Subset.refl _) fun _ mem => (nomatch mem)⟩
+
+/-- The function stores the flags that it uses from now on. -/
+theorem ProcessRun.flag (h : ProcessRun G V C S H n s t l W c depth e back x g p B j q m)
+    (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b)
+    (stores : Changes [(H.sp + 60#64, 4)] m heap) (flags : readLE heap (H.sp + 60#64) 4 = g')
+    (same : q' 2 = q 2) (thread : q' 27 = q 27) :
+    ProcessRun G V C S H n s t l W c depth e back x g' p B j q' heap := by
+  obtain ⟨run, slots, place, taken, cells⟩ := h
+  hold_facts
+  have cell : Same (x + 8#64, 64) m heap := by region
+  have slot : Same (H.sp + 136#64, 8) m heap := by region
+  exact ⟨run.scratch lib coins (Changes.parts stores (by change Covered _ _; region)) same thread,
+    ⟨(Same.read (r := (H.sp, 8)) (by region) (by region)).trans slots.back,
+      (Same.read (r := (H.sp + 224#64, 24)) (by region) (by region)).trans slots.chain,
+      (Same.read (r := (H.sp + 224#64, 24)) (by region) (by region)).trans slots.block, flags,
+      (Same.read (r := (H.sp + 208#64, 8)) (by region) (by region)).trans slots.closure,
+      (Same.read (r := (H.sp + 144#64, 16)) (by region) (by region)).trans slots.code,
+      (Same.read (r := (H.sp + 144#64, 16)) (by region) (by region)).trans slots.lock⟩,
+    (slot.read .refl).trans place, taken.same (by region),
     cells.same (by region) ((cell.read (by region)).trans cells.height) (List.Subset.refl _)
       fun _ mem => (nomatch mem)⟩
 

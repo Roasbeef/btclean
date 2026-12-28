@@ -30,7 +30,7 @@ theorem ProcessState.sanity
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (orphans : OrphanLibrary G O H.b)
     (given : SanityLibs G S Z d times) (deep : G.deep + 1160 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288)) (box : BlockBoxAt G S x B)
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216)) (box : BlockBoxAt G S x B)
     (boxes : ∀ i < B.txs.val.length,
       bxs[i]? = some (S.data (S.data (x + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : B.size < 2 ^ 32) (max : BigAt G S (q 11) a len cap limit) (a₀ : q 10 = x)

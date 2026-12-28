@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages BtcLean.Impl.ISA.BlockRules
+open BtcLean.Consensus.Pow
 open BtcLean.Consensus
 open Wide Go
 
@@ -38,9 +39,9 @@ set_option maxRecDepth 65536 in
 /-- The function returns from each of its exits. The rest of the function started with the
 inputs `S'`, which have the objects `N` in addition. -/
 private theorem leads_processClose (libs : ProcessLibs G V C O b g w) (deep : G.deep + 512 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288))
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216))
     (lock : Owned G.p.readable G.p.writable 4 (b + 124#64, 24)) (link : (u 1).toNat % 2 = 0)
-    (top : u 2 = sp + 288#64) (thread : u 27 = G.thread)
+    (top : u 2 = sp + 216#64) (thread : u 27 = G.thread)
     (next : HoldNext G (processOpen u m cost b i v x sp ks s.ranges) H'.entry H'.old)
     (inputs : NewInputs G m S S' N) (same : H'.b = b ∧ H'.i = i ∧ H'.v = v ∧ H'.sp = sp)
     (live : ∀ a, G.heap.live m a → G.heap.live H'.entry.mem a)
@@ -93,7 +94,7 @@ theorem leads_processBlock (libs : ProcessLibs G V C O b g w)
     (code : ProcessCode G C O m) (deep : G.deep + 1600 ≤ depth) (deep' : C.deep + 1088 ≤ depth)
     (deepO : O.deep ≤ depth)
     (ready : Ready G S u m (joinRanges u b i v x)
-      (boxCells bxs ++ (hs ++ (ms ++ os)) ++ s.ranges) (depth + 288) cost)
+      (boxCells bxs ++ (hs ++ (ms ++ os)) ++ s.ranges) (depth + 216) cost)
     (able : ∀ r ∈ boxCells bxs ++ (hs ++ (ms ++ os)) ++ s.ranges, Able G S r)
     (spill : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (b + 124#64, 24)) (off : Off G (v, 32))
@@ -116,6 +117,10 @@ theorem leads_processBlock (libs : ProcessLibs G V C O b g w)
     (free : LockAt m (b + 124#64) 0#64 0#64 0#64) (a₀ : u 10 = b) (a₁ : u 11 = x)
     (flags : u 12 &&& 3#64 = 0#64) (link : (u 1).toNat % 2 = 0) (thread : u 27 = G.thread)
     (fits : c.count ≤ n)
+    (connects : ∀ bs, KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
+        (f (hashKey B.header.prevBlockHash)) bs →
+      chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+        Accepted C (B :: bs))
     (cost_le : ∀ i' ≤ c.count, ∀ j' ≤ c.count + 2 * B.size, ∀ bs : List BtcLean.Block,
       KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
         (f (hashKey B.header.prevBlockHash)) bs →
@@ -130,9 +135,9 @@ theorem leads_processBlock (libs : ProcessLibs G V C O b g w)
             (f (hashKey B.header.prevBlockHash)) bs)) := by
   have lib := libs.best.index
   have coins := libs.best.coins
-  obtain ⟨sp, at_⟩ : ∃ sp, sp = u 2 - 288#64 := ⟨_, rfl⟩
-  have top : u 2 = sp + 288#64 := by rw [at_, BitVec.sub_add_cancel]
-  have eq : u 2 + 8#64 = sp + 296#64 := by
+  obtain ⟨sp, at_⟩ : ∃ sp, sp = u 2 - 216#64 := ⟨_, rfl⟩
+  have top : u 2 = sp + 216#64 := by rw [at_, BitVec.sub_add_cancel]
+  have eq : u 2 + 8#64 = sp + 224#64 := by
     rw [top, BitVec.add_assoc]
     rfl
   have far : ∀ r ∈ boxCells bxs ++ (hs ++ (ms ++ os)), Away r s.ranges := fun r mem => by
@@ -157,8 +162,8 @@ theorem leads_processBlock (libs : ProcessLibs G V C O b g w)
   subst at_pc
   obtain ⟨hb, hi, hv, hsp⟩ := start.same
   have more := start.inputs.more
-  have frame := ready.stack.owned (n := 288) (by omega) (by decide)
-  rw [show u 2 - BitVec.ofNat 64 288 = sp from at_.symm] at frame
+  have frame := ready.stack.owned (n := 216) (by omega) (by decide)
+  rw [show u 2 - BitVec.ofNat 64 216 = sp from at_.symm] at frame
   have begin := ProcessState.begin (S := S') (hs := hs) (ms := ms) (os := os) (bxs := bxs) (m₀ := m)
     (P := P) (f := f) (T := T) (k := k) start.run start.base lib (by rw [hb]; exact libs.orphans)
     start.slots start.taken start.cells

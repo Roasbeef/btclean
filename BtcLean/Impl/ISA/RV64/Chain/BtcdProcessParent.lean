@@ -26,17 +26,17 @@ theorem leads_processParent
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (deep : G.deep + 552 ≤ depth)
-    (deep' : C.deep + 40 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
-    (slot : readLE m (H.sp + 112#64) 8 = S.data x)
+    (deep' : C.deep + 40 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24))
+    (slot : readLE m (H.sp + 104#64) 8 = S.data x)
     (text : Text G S (S.data x + 4#64) B.header.prevBlockHash.bytes) (fits : c.count ≤ N)
     (cheap : 2 * G.fee + C.cost N ≤ e) :
-    Leads G.p G.lib ⟨0x2edc8c#64, q, m⟩ fun o =>
+    Leads G.p G.lib ⟨0x2edd44#64, q, m⟩ fun o =>
       ProcessLater G V C O S H s t W c depth (e - (2 * G.fee + C.cost N)) back x fl p B j bxs
           ms os f T k P o ∧
-        (o.pc = 0x2edca6#64 ∧ c.stored B.header.prevBlockHash ≠ none ∨
-          o.pc = 0x2eddba#64 ∧ c.stored B.header.prevBlockHash = none ∧
-            readLE o.mem (H.sp + 120#64) 8 = S.data x + 4#64) := by
+        (o.pc = 0x2edd5e#64 ∧ c.stored B.header.prevBlockHash ≠ none ∨
+          o.pc = 0x2ede78#64 ∧ c.stored B.header.prevBlockHash = none ∧
+            readLE o.mem (H.sp + 112#64) 8 = S.data x + 4#64) := by
   have lib := libs.best.index
   have coins := libs.best.coins
   have parts := process_parts h.code.block
@@ -45,7 +45,7 @@ theorem leads_processParent
   obtain ⟨-, chain, block, flags, -, -, -⟩ := main.slots
   hold_facts
   go_run
-  refine leads_read (a := H.sp + 120#64) (w := S.data x + 4#64) (z := 8)
+  refine leads_read (a := H.sp + 112#64) (w := S.data x + 4#64) (z := 8)
     (by simp only [readMemory]) fun slot' => ?_
   refine (h.scratch lib coins libs.orphans ?_ ?_ ?_).go fun h => ?_
   · hold_stores
@@ -67,7 +67,7 @@ theorem leads_processParent
   have parts := process_parts code.block
   replace run := h.run.run
   have apart := run.apart
-  replace slot' : readLE heap₂ (H.sp + 120#64) 8 = S.data x + 4#64 :=
+  replace slot' : readLE heap₂ (H.sp + 112#64) 8 = S.data x + 4#64 :=
     Eq.trans (Same.read (by region) .refl) slot'
   hold_facts
   cases stored : c.stored B.header.prevBlockHash with

@@ -14,6 +14,7 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open BtcLean.Consensus.Pow
 open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Given} {H : HoldSite}
@@ -35,8 +36,8 @@ theorem leads_processAccept
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (math : BigArithmetic G)
     (deep : G.deep + 1600 ≤ depth) (deep' : C.deep + 1088 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (parent : KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
       (f (hashKey B.header.prevBlockHash)) bs) (here : behind bs)
@@ -49,10 +50,12 @@ theorem leads_processAccept
     (few : bs.length + 1 < 2 ^ 27) (few' : c.chain.length < 2 ^ 27)
     (slow : fl &&& 1#64 = 0#64)
     (none : ∀ K' y B', P K' = some (y, B') → B'.header.prevBlockHash ≠ B.header.hash)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : ∀ j ≤ c.count + 2 * B.size,
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost)
     (le : cost + 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2edca6#64, q, m⟩
+    Leads G.p G.lib ⟨0x2edd5e#64, q, m⟩
       (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have lib := libs.best.index
   have coins := libs.best.coins
@@ -66,7 +69,7 @@ theorem leads_processAccept
     simp only [↓readPut]
     exact top.symm) (by simp only [↓readPut])).go fun h => ?_
   refine h.accept libs given math deep deep' frame lock parent context block lends shown first few
-    few' ?_ ?_ ?_ ?_ cheap (by omega) (fun q' heap error reason stop => ?_)
+    few' ?_ ?_ ?_ ?_ connects cheap (by omega) (fun q' heap error reason stop => ?_)
       fun N s' t' c' W' f' T' ms' k' q' heap taken next place stop => ?_
   · simp only [↓readPut]
   · simp only [↓readPut]
@@ -95,25 +98,13 @@ theorem leads_processAccept
     have parts := process_parts stop.code.block
     replace run := stop.run
     hold_facts
-    rcases taken.answer with nil | ⟨error, bad⟩
-    · go_run 16
-      refine (leads_processDone stop libs (given.more taken.inputs) (by omega) frame spill place
-        (taken.inputs.text text) none (by omega)).mono fun o ⟨at_, one, two, stop⟩ => ?_
-      refine ⟨.done, _, N, _, _, _, s', t', W', c', ms', os, f', T', k', P, at_, inputs, next,
-        stop.less (Nat.zero_le _), ?_⟩
-      rw [one, two]
-      exact .joined here verdict taken.passes taken.stored taken.head taken.heads taken.chain
-        (.inl rfl)
-    · go_run
-      go_run 12
-      refine .done ⟨.accept, _, N, _, _, _, s', t', W', c', ms', os, f', T', k', P, rfl, inputs,
-        next, (stop.scratch (heap := _) lib coins libs.orphans ?_ ?_ ?_).less (Nat.zero_le _), ?_⟩
-      · dsimp only
-        region
-      · rfl
-      · rfl
-      · simp only [readMemory]
-        exact .joined here verdict taken.passes taken.stored taken.head taken.heads taken.chain
-          (.inr ⟨rfl, bad⟩)
+    have nil := taken.answer
+    go_run 16
+    refine (leads_processDone stop libs (given.more taken.inputs) (by omega) frame spill place
+      (taken.inputs.text text) none (by omega)).mono fun o ⟨at_, one, two, stop⟩ => ?_
+    refine ⟨.done, _, N, _, _, _, s', t', W', c', ms', os, f', T', k', P, at_, inputs, next,
+      stop.less (Nat.zero_le _), ?_⟩
+    rw [one, two]
+    exact .joined here verdict taken.passes taken.stored taken.head taken.heads taken.chain
 
 end BtcLean.Impl.ISA.RV64.Chain

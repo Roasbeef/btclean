@@ -25,11 +25,11 @@ variable {G : Program} {S : Given} {q : Nat → Word} {m : Memory} {sp p : Word}
 
 /-- The part of the frame that the error changes. -/
 abbrev processErrorRanges (sp : Word) : List (Word × Nat) :=
-  [(sp + 8#64, 48), (sp + 60#64, 2), (sp + 72#64, 16), (sp + 208#64, 40)]
+  [(sp + 8#64, 48), (sp + 56#64, 2), (sp + 72#64, 16), (sp + 160#64, 40)]
 
 /-- The results in the frame are an error and no other answer. -/
 def ProcessRefused (sp : Word) (m : Memory) : Prop :=
-  readLE m (sp + 61#64) 1 = 0#64 ∧ readLE m (sp + 60#64) 1 = 0#64 ∧
+  readLE m (sp + 57#64) 1 = 0#64 ∧ readLE m (sp + 56#64) 1 = 0#64 ∧
     readLE m (sp + 72#64) 8 = ruleErrorTable
 
 set_option maxRecDepth 65536 in
@@ -38,9 +38,9 @@ theorem leads_processKnown (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
     (parts : Linked G.p ProcessPart.image m) (types : BtcdTypes S) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, processErrorRanges sp, 2 * G.fee, m⟩ sp depth (processErrorRanges sp)
       ((sp + 136#64, 8) :: processErrorRanges sp) [] (2 * G.fee) m)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ee094#64, q, m⟩ (Reached G 0x2ee0de#64 sp m (processErrorRanges sp)
+    Leads G.p G.lib ⟨0x2ee024#64, q, m⟩ (Reached G 0x2ee06e#64 sp m (processErrorRanges sp)
       (2 * G.fee) fun _ heap => ProcessRefused sp heap) := by
   have flag := rt.flag
   have own : Within S.I (0x52c600#64, 48) := types.ruleError.own
@@ -75,9 +75,9 @@ theorem leads_processWaiting (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.
     (parts : Linked G.p ProcessPart.image m) (types : BtcdTypes S) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, processErrorRanges sp, 2 * G.fee, m⟩ sp depth (processErrorRanges sp)
       ((sp + 136#64, 8) :: processErrorRanges sp) [] (2 * G.fee) m)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2ea548#64, q, m⟩ (Reached G 0x2ee072#64 sp m (processErrorRanges sp)
+    Leads G.p G.lib ⟨0x2edfb6#64, q, m⟩ (Reached G 0x2ee000#64 sp m (processErrorRanges sp)
       (2 * G.fee) fun _ heap => ProcessRefused sp heap) := by
   have flag := rt.flag
   have own : Within S.I (0x52c600#64, 48) := types.ruleError.own

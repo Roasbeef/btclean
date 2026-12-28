@@ -32,16 +32,16 @@ theorem leads_processSanity
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (deep : G.deep + 1160 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24)) (box : BlockBoxAt G S x B)
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24)) (box : BlockBoxAt G S x B)
     (boxes : ∀ i < B.txs.val.length,
       bxs[i]? = some (S.data (S.data (x + 72#64) + BitVec.ofNat 64 (8 * i))))
     (first : Shown G.p.readable 1 (S.data x, 1)) (size : B.size < 2 ^ 32)
     (check : fl &&& 2#64 = 0#64)
     (cheap : sanityCost G Z B.txs.val ≤ e) :
-    Leads G.p G.lib ⟨0x2edbc2#64, q, m⟩ fun o =>
-      (o.pc = 0x2edc8c#64 ∧ SanityVerdict C.pow.powLimit B.header true times none ∧
-        BodyChecked B ∧ readLE o.mem (H.sp + 112#64) 8 = S.data x ∧
+    Leads G.p G.lib ⟨0x2edbf2#64, q, m⟩ fun o =>
+      (o.pc = 0x2edd44#64 ∧ SanityVerdict C.pow.powLimit B.header true times none ∧
+        BodyChecked B ∧ readLE o.mem (H.sp + 104#64) 8 = S.data x ∧
         ProcessLater G V C O S H s t W c depth (e - sanityCost G Z B.txs.val) back x fl p B j bxs
           ms os f T k P o) ∨
       (∃ error, SanityVerdict C.pow.powLimit B.header true times error ∧
@@ -86,7 +86,7 @@ theorem leads_processSanity
     have shown'' := box.shown
     go_run
     go_run
-    refine leads_read (a := H.sp + 112#64) (w := S.data x) (z := 8) (by simp only [readMemory])
+    refine leads_read (a := H.sp + 104#64) (w := S.data x) (z := 8) (by simp only [readMemory])
       fun slot => ?_
     refine (h.scratch lib coins libs.orphans ?_ ?_ ?_).go fun h => ?_
     · change Changes (processScratch H.sp) _ _

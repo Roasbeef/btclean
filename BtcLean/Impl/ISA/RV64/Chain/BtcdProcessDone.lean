@@ -32,12 +32,12 @@ theorem leads_processDone
     (h : ProcessStop G V C O S H s t W c depth e back x fl ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (deep : G.deep + 512 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24))
     (place : readLE m (H.sp + 136#64) 8 = p) (text : Text G S p K.bytes)
     (none : ∀ K' x B, P K' = some (x, B) → B.header.prevBlockHash ≠ K) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2edcb6#64, q, m⟩ fun o => o.pc = 0x2edd3c#64 ∧
-      readLE o.mem (H.sp + 60#64) 1 = 0#64 ∧ readLE o.mem (H.sp + 72#64) 8 = 0#64 ∧
+    Leads G.p G.lib ⟨0x2edd6e#64, q, m⟩ fun o => o.pc = 0x2eddf4#64 ∧
+      readLE o.mem (H.sp + 56#64) 1 = 0#64 ∧ readLE o.mem (H.sp + 72#64) 8 = 0#64 ∧
         ProcessStop G V C O S { H with base := o.mem } s t W c depth (e - 2 * G.fee) back x fl ms
           os f T k P o.regs o.mem := by
   have lib := libs.best.index

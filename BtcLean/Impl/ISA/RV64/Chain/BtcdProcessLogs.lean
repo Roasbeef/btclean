@@ -34,7 +34,7 @@ theorem leads_processTrace (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
     (logger : LogMethod G S 0xa87720#64 112#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
       [(sp + 8#64, 48), (sp + 136#64, 8)] [] (2 * G.fee) m)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
     Leads G.p G.lib ⟨0x2edb2c#64, q, m⟩
       (Reached G 0x2edb8e#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
@@ -57,7 +57,7 @@ theorem leads_processTrace (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_run
   go_call rt.newObject _ _ _ 16 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2f8880 [5 ↦ p, 10] with q₃ heap
+  go_meet 0x2edb60 [5 ↦ p, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32)] 1 with v heap ⟨⟩
@@ -76,10 +76,10 @@ theorem leads_processAdded (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
     (logger : LogMethod G S 0xa87720#64 48#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
       [(sp + 8#64, 48), (sp + 136#64, 8)] [] (2 * G.fee) m)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes) :
-    Leads G.p G.lib ⟨0x2edcca#64, q, m⟩
-      (Reached G 0x2edd2c#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
+    Leads G.p G.lib ⟨0x2edd82#64, q, m⟩
+      (Reached G 0x2edde4#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb340#64, 48) := logs.one.own
   have size : readLE S.start 0x4bb340#64 8 = 16#64 := logs.one.read 0 8 16 (by decide)
@@ -99,7 +99,7 @@ theorem leads_processAdded (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.im
   go_run
   go_call rt.newObject _ _ _ 16 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2edcfe [5 ↦ p, 10] with q₃ heap
+  go_meet 0x2eddb6 [5 ↦ p, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32)] 1 with v heap ⟨⟩
@@ -117,12 +117,12 @@ theorem leads_processLost (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
     (parts : Linked G.p ProcessPart.image m) (logs : LogTypes S)
     (logger : LogMethod G S 0xa87720#64 80#64 t o f) (deep : G.deep + 512 ≤ depth)
     (now : Now G S ⟨sp, [(sp + 8#64, 48)], 2 * G.fee, m⟩ sp depth [(sp + 8#64, 48)]
-      [(sp + 8#64, 48), (sp + 136#64, 8), (sp + 120#64, 8)] [] (2 * G.fee) m)
-    (frame : Owned G.p.readable G.p.writable 8 (sp, 288)) (top : q 2 = sp)
+      [(sp + 8#64, 48), (sp + 136#64, 8), (sp + 112#64, 8)] [] (2 * G.fee) m)
+    (frame : Owned G.p.readable G.p.writable 8 (sp, 216)) (top : q 2 = sp)
     (thread : q 27 = G.thread) (slot : readLE m (sp + 136#64) 8 = p) (text : Text G S p K.bytes)
-    (slot' : readLE m (sp + 120#64) 8 = u) (text' : Text G S u K'.bytes) :
-    Leads G.p G.lib ⟨0x2eddba#64, q, m⟩
-      (Reached G 0x2ede2e#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
+    (slot' : readLE m (sp + 112#64) 8 = u) (text' : Text G S u K'.bytes) :
+    Leads G.p G.lib ⟨0x2ede78#64, q, m⟩
+      (Reached G 0x2edeec#64 sp m [(sp + 8#64, 48)] (2 * G.fee) fun _ _ => True) := by
   have flag := rt.flag
   have own : Within S.I (0x4bb400#64, 48) := logs.two.own
   have size : readLE S.start 0x4bb400#64 8 = 32#64 := logs.two.read 0 8 32 (by decide)
@@ -145,7 +145,7 @@ theorem leads_processLost (rt : Runtime G) (jumps : Linked G.p BtcdJumpsRV64.ima
   go_run
   go_call rt.newObject _ _ _ 32 8 with q₁ heap ⟨fresh₁, obj₁, zeros⟩
   go_run
-  go_meet 0x2eddf6 [5 ↦ 0x531280#64, 6 ↦ p, 7 ↦ u, 10] with q₃ heap
+  go_meet 0x2edeb4 [5 ↦ 0x531280#64, 6 ↦ p, 7 ↦ u, 10] with q₃ heap
   go_run
   rw [even_target _ logger.even]
   go_call logger.call _ _ _ [(p, 32), (u, 32)] 2 with v heap ⟨⟩

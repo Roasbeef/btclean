@@ -9,8 +9,6 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.Part
 
   Checked claims:
   * `process_exits`: these copies are loaded with the function.
-
-  Unfinished: the offsets are those of the previous btcd pin, and `ProcessBlock` has changed.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -20,7 +18,7 @@ open BtcLean.Impl.ISA.BlockImages
 open Go Wide
 
 /-- The bytes of a return. -/
-def processExitBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 644 678
+def processExitBytes : Array (BitVec 8) := bytes! btcdRV64BlockProcess 828 864
 
 /-- The paths of ProcessBlock. -/
 inductive ProcessExit where
@@ -41,23 +39,23 @@ inductive ProcessExit where
 
 /-- The address of each return. -/
 def ProcessExit.start : ProcessExit → Word
-  | .done => 0x2edd3c#64
-  | .orphans => 0x2edd6a#64
-  | .accept => 0x2f7578#64
-  | .orphan => 0x2ede44#64
-  | .sanity => 0x2ee006#64
-  | .orphanKnown => 0x2ee072#64
-  | .known => 0x2ee0de#64
+  | .done => 0x2eddf4#64
+  | .orphans => 0x2ede24#64
+  | .accept => 0x2ede54#64
+  | .orphan => 0x2edf02#64
+  | .sanity => 0x2edf92#64
+  | .orphanKnown => 0x2ee000#64
+  | .known => 0x2ee06e#64
 
 /-- The image of each return. -/
 def ProcessExit.image : ProcessExit → CodeImage
-  | .done => ⟨0x2edd3c#64, processExitBytes⟩
-  | .orphans => ⟨0x2edd6a#64, processExitBytes⟩
-  | .accept => ⟨0x2f7578#64, processExitBytes⟩
-  | .orphan => ⟨0x2ede44#64, processExitBytes⟩
-  | .sanity => ⟨0x2ee006#64, processExitBytes⟩
-  | .orphanKnown => ⟨0x2ee072#64, processExitBytes⟩
-  | .known => ⟨0x2ee0de#64, processExitBytes⟩
+  | .done => ⟨0x2eddf4#64, processExitBytes⟩
+  | .orphans => ⟨0x2ede24#64, processExitBytes⟩
+  | .accept => ⟨0x2ede54#64, processExitBytes⟩
+  | .orphan => ⟨0x2edf02#64, processExitBytes⟩
+  | .sanity => ⟨0x2edf92#64, processExitBytes⟩
+  | .orphanKnown => ⟨0x2ee000#64, processExitBytes⟩
+  | .known => ⟨0x2ee06e#64, processExitBytes⟩
 
 set_option maxRecDepth 65536 in
 /-- The returns are loaded with the function. -/
@@ -65,12 +63,12 @@ theorem process_exits {p : Permissions} {m : Memory} (code : Linked p BtcdBlockR
     Linked p ProcessExit.image m := fun k => by
   have whole := code .blockProcess
   cases k
-  · exact loaded_part whole 644 rfl rfl rfl (by decide)
-  · exact loaded_part whole 690 rfl rfl rfl (by decide)
-  · exact loaded_part whole 736 rfl rfl rfl (by decide)
-  · exact loaded_part whole 908 rfl rfl rfl (by decide)
-  · exact loaded_part whole 1358 rfl rfl rfl (by decide)
-  · exact loaded_part whole 1466 rfl rfl rfl (by decide)
-  · exact loaded_part whole 1574 rfl rfl rfl (by decide)
+  · exact loaded_part whole 828 rfl rfl rfl (by decide)
+  · exact loaded_part whole 876 rfl rfl rfl (by decide)
+  · exact loaded_part whole 924 rfl rfl rfl (by decide)
+  · exact loaded_part whole 1098 rfl rfl rfl (by decide)
+  · exact loaded_part whole 1242 rfl rfl rfl (by decide)
+  · exact loaded_part whole 1352 rfl rfl rfl (by decide)
+  · exact loaded_part whole 1462 rfl rfl rfl (by decide)
 
 end BtcLean.Impl.ISA.RV64.Chain

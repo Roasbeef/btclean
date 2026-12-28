@@ -17,6 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Chain
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Symbolic BtcLean.Impl.ISA.BlockImages
+open BtcLean.Consensus.Pow
 open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Given} {H : HoldSite}
@@ -60,7 +61,7 @@ theorem ProcessState.accept
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w) (given : ProcessGiven G V C S H.b H.i H.v dd g w Z times)
     (math : BigArithmetic G) (deep : G.deep + 1600 ≤ depth) (deep' : C.deep + 1088 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
     (lock : Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24))
     (parent : KnownAt G C S s.status c.stored (f (hashKey (firstHash C)))
       (f (hashKey B.header.prevBlockHash)) bs)
@@ -72,6 +73,8 @@ theorem ProcessState.accept
     (few : bs.length + 1 < 2 ^ 27) (few' : c.chain.length < 2 ^ 27) (a₀ : q 10 = H.b)
     (a₁ : q 11 = x) (slow : BitVec.setWidth 64 (BitVec.setWidth 32 (q 12)) &&& 1#64 = 0#64)
     (link : (q 1).toNat % 2 = 0)
+    (connects : chainWork (C.after c.chain).headers < chainWork (C.after (B :: bs)).headers →
+      Accepted C (B :: bs))
     (cheap : ∀ j ≤ c.count + 2 * B.size,
       joinCost G V C B c.count k s.dirty.card bs c.chain j ≤ cost) (le : cost ≤ e)
     (refused : ∀ q' heap, q' 11 = ruleErrorTable →
@@ -121,7 +124,7 @@ theorem ProcessState.accept
     main.cells.own run.off blocks parent
     context' rfl rfl block lends store' caches (main.cells.same (fun _ _ => rfl)
       main.cells.height (List.nil_subset _) fun _ mem => nomatch mem) shown first few few'
-    main.taken a₀ a₁ slow cheap
+    main.taken a₀ a₁ slow connects cheap
   refine run.accept (rs := holdRanges H.i H.v [(q 2 + 8#64, 24), (H.b + 240#64, 16),
     (H.b + 124#64, 24)]) (ws := boxCells bxs ++ hs ++ ms) (os := os) (ms := ms)
     (fun r mem => store.grants r (join mem)) store.old
@@ -134,7 +137,7 @@ theorem ProcessState.accept
   · intro q' heap error reason lock state run' fresh bytes spares frozen
     rw [top] at spares
     refine refused q' heap error reason ⟨run'.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
-      (Nat.zero_le _), main.slots.same ?_ ?_ ?_ ?_, lock, state, fun r mem => ⟨mem, ?_⟩, fresh,
+      (Nat.zero_le _), main.slots.same ?_ ?_ ?_ ?_ ?_, lock, state, fun r mem => ⟨mem, ?_⟩, fresh,
       store.apart, libs.orphans.same pool bytes, code.frozen frozen⟩
     any_goals region
     exact (store.grants r (List.mem_append_right _ (List.mem_append_right _ mem))).2
@@ -142,7 +145,7 @@ theorem ProcessState.accept
       frozen _
     rw [top] at spares
     refine taken N s' t' c' W' f' T' ms' k' q' heap taken' next ?_ ⟨run', main.slots.same ?_ ?_ ?_
-      ?_, lock, taken'.state, grants, fun r mem y hit => ⟨((grants r mem).2.1 y hit).1,
+      ?_ ?_, lock, taken'.state, grants, fun r mem y hit => ⟨((grants r mem).2.1 y hit).1,
         ((grants r mem).2.1 y hit).2.1, (run'.now.held r (List.mem_append_right _ mem) y hit).live,
         fun _ => ⟨r, List.mem_append_left _ mem, hit⟩⟩, apart',
       libs.orphans.extend (libs.orphans.same pool bytes) taken'.inputs, code.frozen frozen⟩

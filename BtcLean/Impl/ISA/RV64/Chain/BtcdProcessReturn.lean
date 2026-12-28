@@ -47,13 +47,13 @@ def ReturnsAt (G : Program) (V : IndexView) (C : CoinView) (a : Word) : Prop :=
     Linked G.p BtcdLockRV64.image m → Linked G.p BtcdBlockRV64.image m →
     Linked G.p ProcessExit.image m → G.deep + 512 ≤ depth →
     HoldRun G V C S H (processFrame H) n s t l W c depth e q m →
-    Owned G.p.readable G.p.writable 8 (H.sp, 288) →
+    Owned G.p.readable G.p.writable 8 (H.sp, 216) →
     Owned G.p.readable G.p.writable 4 (H.b + 124#64, 24) →
     ProcessSlots H.sp back' H.b x g m → back'.toNat % 2 = 0 →
-    LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64 → readLE m (H.sp + 61#64) 1 = r₀ →
-    readLE m (H.sp + 60#64) 1 = r₁ → readLE m (H.sp + 72#64) 8 = e₀ →
+    LockAt m (H.b + 124#64) 1#64 0xc0000000#64 0#64 → readLE m (H.sp + 57#64) 1 = r₀ →
+    readLE m (H.sp + 56#64) 1 = r₁ → readLE m (H.sp + 72#64) 8 = e₀ →
     readLE m (H.sp + 80#64) 8 = e₁ →
-    Leads G.p G.lib ⟨a, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 288#64 ∧
+    Leads G.p G.lib ⟨a, q, m⟩ fun o => o.pc = back' ∧ o.regs 2 = H.sp + 216#64 ∧
       o.regs 27 = G.thread ∧ o.regs 10 = r₀ ∧ o.regs 11 = r₁ ∧ o.regs 12 = e₀ ∧
       o.regs 13 = e₁ ∧ LockAt o.mem (H.b + 124#64) 0#64 0#64 0#64 ∧
       ∃ q', HoldRun G V C S H (processFrame H) n s t l W c depth e q' o.mem
@@ -81,31 +81,31 @@ local macro (name := processReturnTactic) "process_return" : tactic => `(tactic|
 
 set_option maxRecDepth 65536 in
 /-- The return after a block that has joined the index. -/
-private theorem returns_done : ReturnsAt G V C 0x2edd3c#64 := by process_return
+private theorem returns_done : ReturnsAt G V C 0x2eddf4#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an orphan that is not valid. -/
-private theorem returns_orphans : ReturnsAt G V C 0x2edd6a#64 := by process_return
+private theorem returns_orphans : ReturnsAt G V C 0x2ede24#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an error of maybeAcceptBlock. -/
-private theorem returns_accept : ReturnsAt G V C 0x2f7578#64 := by process_return
+private theorem returns_accept : ReturnsAt G V C 0x2ede54#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a new orphan. -/
-private theorem returns_orphan : ReturnsAt G V C 0x2ede44#64 := by process_return
+private theorem returns_orphan : ReturnsAt G V C 0x2edf02#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after an error of checkBlockSanity. -/
-private theorem returns_sanity : ReturnsAt G V C 0x2ee006#64 := by process_return
+private theorem returns_sanity : ReturnsAt G V C 0x2edf92#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a known orphan. -/
-private theorem returns_orphanKnown : ReturnsAt G V C 0x2ee072#64 := by process_return
+private theorem returns_orphanKnown : ReturnsAt G V C 0x2ee000#64 := by process_return
 
 set_option maxRecDepth 65536 in
 /-- The return after a known block. -/
-private theorem returns_known : ReturnsAt G V C 0x2ee0de#64 := by process_return
+private theorem returns_known : ReturnsAt G V C 0x2ee06e#64 := by process_return
 
 /-- The function frees the lock and returns its four results. -/
 theorem leads_processReturn (k : ProcessExit) : ReturnsAt G V C k.start := by

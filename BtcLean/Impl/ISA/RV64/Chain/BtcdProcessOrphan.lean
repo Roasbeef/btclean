@@ -32,16 +32,16 @@ theorem leads_processOrphan
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (deep : G.deep + 512 ≤ depth)
-    (deep' : O.deep ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24)) (box : BlockBoxAt G S x B)
+    (deep' : O.deep ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24)) (box : BlockBoxAt G S x B)
     (boxes : ∀ i < B.txs.val.length,
       bxs[i]? = some (S.data (S.data (x + 72#64) + BitVec.ofNat 64 (8 * i))))
     (verdict : SanityVerdict C.pow.powLimit B.header true times none) (body : BodyChecked B)
-    (text : Text G S p B.header.hash.bytes) (slot : readLE m (H.sp + 120#64) 8 = u)
+    (text : Text G S p B.header.hash.bytes) (slot : readLE m (H.sp + 112#64) 8 = u)
     (text' : Text G S u B.header.prevBlockHash.bytes)
     (parent : c.stored B.header.prevBlockHash = none) (none : P B.header.hash = none)
     (cheap : 2 * G.fee + O.cost ≤ e) :
-    Leads G.p G.lib ⟨0x2eddba#64, q, m⟩
+    Leads G.p G.lib ⟨0x2ede78#64, q, m⟩
       (ProcessEnds G V C O S H times c depth back x fl T P B behind) := by
   have rt := libs.best.rt
   have lib := libs.best.index
@@ -55,7 +55,7 @@ theorem leads_processOrphan
   have code := h.code
   obtain ⟨-, chain, block', flags, -, -, -⟩ := h.run.slots
   hold_call run.stretch (rs := [(H.sp + 8#64, 48)])
-    (ls := [(H.sp + 8#64, 48), (H.sp + 136#64, 8), (H.sp + 120#64, 8)]) lib coins ?_ ?_
+    (ls := [(H.sp + 8#64, 48), (H.sp + 136#64, 8), (H.sp + 112#64, 8)]) lib coins ?_ ?_
     (show 2 * G.fee ≤ e by omega) fun now => leads_processLost rt jumps parts given.best.logs info
       deep now frame run.top run.thread place text slot text' with [q₁, heap] ⟨⟩
   replace h := h.next (cs := s.coins) (i := c.count) lib libs.orphans (h.run.next run

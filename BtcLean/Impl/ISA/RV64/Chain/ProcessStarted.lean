@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.RV64.Chain.ProcessSlots
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide Go
 
@@ -40,8 +40,10 @@ structure ProcessStarted (G : Program) (V : IndexView) (C : CoinView) (S : Given
   /-- The frame, the best chain and the fields of the block that change. -/
   run : HoldRun G V C S' H' ((x + 8#64, 64) :: processFrame H') [] s t (C.after c.chain).headers W
     c depth e q heap
-  /-- The local variables. -/
-  slots : ProcessSlots H'.sp back H'.b x fl heap
+  /-- The local variables. The variable for the flags has no value yet. -/
+  slots : ∃ z, ProcessSlots H'.sp back H'.b x z heap
+  /-- The flags are still the argument. -/
+  flags : readLE heap (H'.sp + 240#64) 4 = fl
   /-- The function has the lock. -/
   taken : LockAt heap (H'.b + 124#64) 1#64 0xc0000000#64 0#64
   /-- The fields of the block. -/

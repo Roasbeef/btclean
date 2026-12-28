@@ -47,8 +47,33 @@ back to `BtcLean.lean`. The audit lines to restore are the three models above,
 | Module | What is left |
 | --- | --- |
 | `BtcdOrphansNone`, `BtcdOrphan*` | `processOrphans` has a new loop, see below. The frame grew from `0xe0` to `0xf8` bytes. |
-| `ProcessParts`, `ProcessExit`, `BtcdProcess*` | `ProcessBlock`: new offsets, `canFastAdd` runs only with `BFFastAdd`, and the time check against a checkpoint has changed. |
+| `BtcdProcess*` | `ProcessBlock`: most parts are on the new code, see the next section. |
 | `Model/JoinGiven` | The model needs the pointer to the chain parameters and a nil signet challenge. |
+
+## `ProcessBlock`, half done
+
+All offsets, the frame (`0xd8` bytes, before `0x120`) and the local variables are those of the new
+binary. The function now copies its flags to `sp + 60`, so `ProcessSlots.flags` is that copy and
+`ProcessRun.flag` stores it. The premise `connects` is in `leads_processAccept`,
+`leads_processBody` and `leads_processBlock`.
+
+These modules build on the new code: `ProcessParts`, `ProcessExit`, `ProcessSlots`, `ProcessRun`,
+`ProcessState`, `ProcessStop`, `ProcessEnds`, `ProcessAsk`, `ProcessSanity`, `ProcessOrphan`,
+`ProcessAccept`, `BtcdProcessLogs`, `BtcdProcessErrors`, `BtcdProcessReturn`, `BtcdProcessPool`,
+`BtcdProcessSanity`, `BtcdProcessParent` and `BtcdProcessOrphan`.
+
+These are left:
+
+* `BtcdProcessKnown`: line 66 rewrites the wrong form of the branch on `BFFastAdd`. It may also
+  need the import of `SetGrow` or of the module with `clip_four`.
+* `BtcdProcessStart`: line 149 still has to show the value of the local variables behind the call
+  for the hash.
+* `BtcdOrphansNone`: this belongs to `processOrphans`. `BtcdProcessDone` and `BtcdProcessAccept`
+  wait for it.
+* `BtcdProcessBlock`: it has to pass the new argument `start.flags` to `leads_processBody`, take the
+  slots out of the pair `start.slots`, and pass `connects` with `old known`. No one has built it
+  or `BtcdProcessBody` yet.
+* `Model/RunsProcessBlock`: `ProcessOutcome.joined` has no error any more.
 
 What changed in btcd:
 
@@ -61,10 +86,10 @@ What changed in btcd:
 
 ## Next steps
 
-1. `ProcessBlock` with the new offsets and the premise `connects`.
+1. Finish `ProcessBlock`, see above.
 2. `processOrphans` with the new loop.
 3. Join `leads_orphans` into `leads_processBlock`, with a model.
-4. Prove `resetBestHeaderIfInvalid` itself.
+4. Prove `resetBestHeaderIfInvalid` itself. There is no GitHub issue for it yet.
 
 To move a proof, compare the function in both binaries instruction by instruction, map the
 old offsets to the new ones, and check three things: the byte ranges in the `*Parts.lean`

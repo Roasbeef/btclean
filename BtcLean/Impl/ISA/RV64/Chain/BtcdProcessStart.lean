@@ -45,9 +45,9 @@ private theorem HoldRun.rebase {H : HoldSite} {f n : List (Word × Nat)} {l : Li
   ⟨{ run.toHoldState with quiet := fun _ _ => same_refl }, run.coins⟩
 
 /-- The rest of the run may use the local variables. -/
-private theorem leads_slots {back y z g pc : Word} {q : Nat → Word} {heap : Memory}
-    {post : State → Prop} (slots : ProcessSlots sp back y z g heap)
-    (rest : ProcessSlots sp back y z g heap → Leads G.p G.lib ⟨pc, q, heap⟩ post) :
+private theorem leads_slots {back y z pc : Word} {q : Nat → Word} {heap : Memory}
+    {post : State → Prop} (slots : ProcessSlots sp back y z (readLE heap (sp + 60#64) 4) heap)
+    (rest : ProcessSlots sp back y z (readLE heap (sp + 60#64) 4) heap → Leads G.p G.lib ⟨pc, q, heap⟩ post) :
     Leads G.p G.lib ⟨pc, q, heap⟩ post := rest slots
 
 /-- The rest of the run may use that a range is unchanged. -/
@@ -67,7 +67,7 @@ set_option maxRecDepth 65536 in
 theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     (given : ProcessGiven G V C S b i v d g w Z times) (code : ProcessCode G C O m)
     (deep : G.deep + 648 ≤ depth)
-    (ready : Ready G S u m (joinRanges u b i v x) (ks ++ s.ranges) (depth + 288) cost)
+    (ready : Ready G S u m (joinRanges u b i v x) (ks ++ s.ranges) (depth + 216) cost)
     (able : ∀ r ∈ ks ++ s.ranges, Able G S r)
     (spill : Owned G.p.readable G.p.writable 8 (u 2 + 8#64, 24))
     (lock : Owned G.p.readable G.p.writable 4 (b + 124#64, 24)) (off : Off G (v, 32))
@@ -76,7 +76,7 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
     (coins : C.holds S m b s.coins c) (box : BlockBoxAt G S x B)
     (cells : BlockCells G S m [] x B j) (shown : Shown G.p.readable 1 (S.data x, 1))
     (free : LockAt m (b + 124#64) 0#64 0#64 0#64) (a₀ : u 10 = b) (a₁ : u 11 = x)
-    (thread : u 27 = G.thread) (cheap : 2 * G.fee ≤ cost) (at_ : sp = u 2 - 288#64) :
+    (thread : u 27 = G.thread) (cheap : 2 * G.fee ≤ cost) (at_ : sp = u 2 - 216#64) :
     Leads G.p G.lib ⟨btcdRV64BlockProcessBase, u, m⟩ fun o => o.pc = 0x2edb2a#64 ∧
       ∃ S' N H' e, cost - 2 * G.fee ≤ e ∧
         ProcessStarted G V C S (processOpen u m cost b i v x sp ks s.ranges) s t W c depth e (u 1)
@@ -89,40 +89,40 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
   have jumps := code.best.jumps
   have locks := code.best.locks
   have hashCode := code.hash
-  have top : u 2 = sp + 288#64 := by rw [at_, BitVec.sub_add_cancel]
-  have eq : u 2 + 8#64 = sp + 296#64 := by
+  have top : u 2 = sp + 216#64 := by rw [at_, BitVec.sub_add_cancel]
+  have eq : u 2 + 8#64 = sp + 224#64 := by
     rw [top, BitVec.add_assoc]
     rfl
-  obtain ⟨run, grants⟩ := Ready.hold (gs := [(x + 8#64, 64)]) ready able (d := depth) (n := 288)
+  obtain ⟨run, grants⟩ := Ready.hold (gs := [(x + 8#64, 64)]) ready able (d := depth) (n := 216)
     le_rfl (by decide) at_ given.best.site off far offs index coins
-  have frame := ready.stack.owned (n := 288) (by omega) (by decide)
-  rw [show u 2 - BitVec.ofNat 64 288 = sp from at_.symm] at frame
+  have frame := ready.stack.owned (n := 216) (by omega) (by decide)
+  rw [show u 2 - BitVec.ofNat 64 216 = sp from at_.symm] at frame
   have low : (readLE S.start (G.thread + 16#64) 8).toNat < (sp + 128#64).toNat := by
-    rw [at_, show u 2 - 288#64 + 128#64 = u 2 + 18446744073709551456#64 by bv_omega]
-    exact ready.stack.bound_below (n := 160) rfl (by omega)
+    rw [at_, show u 2 - 216#64 + 128#64 = u 2 + 18446744073709551528#64 by bv_omega]
+    exact ready.stack.bound_below (n := 88) rfl (by omega)
   replace run := run.perm (f' := (x + 8#64, 64) ::
     processFrame (processOpen u m cost b i v x sp ks s.ranges)) (by
     dsimp only [processFrame]
     rw [eq]
-    exact (List.perm_append_comm (l₁ := [(sp, 288), (sp + 296#64, 24), (b + 240#64, 16),
+    exact (List.perm_append_comm (l₁ := [(sp, 216), (sp + 224#64, 24), (b + 240#64, 16),
       (b + 124#64, 24)]) (l₂ := [(x + 8#64, 64)])).symm)
   have guard := run.now.world.guard
   have guard_in := run.now.world.guard_in
   have still := run.now.world.still
   have first := given.best.first
   have cell := cells.own
-  have spill' : Owned G.p.readable G.p.writable 8 (sp + 296#64, 24) := eq ▸ spill
+  have spill' : Owned G.p.readable G.p.writable 8 (sp + 224#64, 24) := eq ▸ spill
   go_run
   rw [ite_eq_left low]
   go_run
   refine leads_read (a := sp) (w := u 1) (z := 8) (by simp only [readMemory]) fun back => ?_
-  refine leads_read (a := sp + 296#64) (w := b) (z := 8) (by simp only [readMemory])
+  refine leads_read (a := sp + 224#64) (w := b) (z := 8) (by simp only [readMemory])
     fun chain => ?_
-  refine leads_read (a := sp + 304#64) (w := x) (z := 8) (by simp only [readMemory])
+  refine leads_read (a := sp + 232#64) (w := x) (z := 8) (by simp only [readMemory])
     fun block => ?_
-  refine leads_read (a := sp + 312#64) (w := BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)))
+  refine leads_read (a := sp + 240#64) (w := BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)))
     (z := 4) (by simp only [readMemory, BitVec.ushiftRight_zero]) fun flags => ?_
-  refine leads_read (a := sp + 248#64) (w := b + 124#64) (z := 8) (by simp only [readMemory])
+  refine leads_read (a := sp + 200#64) (w := b + 124#64) (z := 8) (by simp only [readMemory])
     fun at_lock => ?_
   have raw := cells.raw
   have plain := cells.plain
@@ -134,18 +134,19 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
   have cellSame : Same (x + 8#64, 64) m heap := by region
   have back₁ : readLE heap sp 8 = u 1 :=
     (Same.read (r := (sp, 8)) (by region) (by region)).trans back
-  have chain₁ : readLE heap (sp + 296#64) 8 = b :=
-    (Same.read (r := (sp + 296#64, 24)) (by region) (by region)).trans chain
-  have block₁ : readLE heap (sp + 304#64) 8 = x :=
-    (Same.read (r := (sp + 296#64, 24)) (by region) (by region)).trans block
-  have flags₁ : readLE heap (sp + 312#64) 4 = BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)) :=
-    (Same.read (r := (sp + 296#64, 24)) (by region) (by region)).trans flags
+  have chain₁ : readLE heap (sp + 224#64) 8 = b :=
+    (Same.read (r := (sp + 224#64, 24)) (by region) (by region)).trans chain
+  have block₁ : readLE heap (sp + 232#64) 8 = x :=
+    (Same.read (r := (sp + 224#64, 24)) (by region) (by region)).trans block
+  have flags₁ : readLE heap (sp + 240#64) 4 = BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)) :=
+    (Same.read (r := (sp + 224#64, 24)) (by region) (by region)).trans flags
   go_run
-  refine leads_slots (sp := sp) (back := u 1) (y := b) (z := x)
-    (g := BitVec.setWidth 64 (BitVec.setWidth 32 (u 12))) ?_ fun slots => ?_
+  refine leads_slots (sp := sp) (back := u 1) (y := b) (z := x) ?_ fun slots => ?_
   · exact ⟨by simp only [readMemory], by simp only [readMemory],
-      by simp only [readMemory], by simp only [readMemory, BitVec.ushiftRight_zero],
+      by simp only [readMemory], rfl,
       by simp only [readMemory], by simp only [readMemory], by simp only [readMemory]⟩
+  refine leads_read (a := sp + 240#64) (w := BitVec.setWidth 64 (BitVec.setWidth 32 (u 12)))
+    (z := 4) (by simp only [readMemory]) fun given_flags => ?_
   by_cases stored : readLE m (x + 56#64) 8 = 0#64
   · refine leads_same (r := (x + 8#64, 64)) (first := m) (by region) fun mid => ?_
     hold_call (run.scratch lib coins' ?_ ?_ ?_).hashNew (h := B.header) rt lib coins'
@@ -192,7 +193,8 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
         same := ⟨rfl, rfl, rfl, rfl⟩
         base := rfl
         run := run.older [(x + 8#64, 64)]
-        slots := slots.same (by region) (by region) (by region) (by region)
+        slots := ⟨_, slots.same (by region) (by region) (by region) (by region) (by region)⟩
+        flags := (Same.read (r := (sp + 224#64, 24)) (by region) (by region)).trans given_flags
         taken := taken.same (by region)
         cells := ⟨cells.own, (cells.raw.same (by region)).lift more,
           (cells.plain.same (by region)).lift more,
@@ -230,7 +232,8 @@ theorem leads_processStart (libs : ProcessLibs G V C O b g w)
         same := ⟨rfl, rfl, rfl, rfl⟩
         base := rfl
         run := run.rebase
-        slots := slots.same (by region) (by region) (by region) (by region)
+        slots := ⟨_, slots.same (by region) (by region) (by region) (by region) (by region)⟩
+        flags := (Same.read (r := (sp + 224#64, 24)) (by region) (by region)).trans given_flags
         taken := taken.same (by region)
         cells := ⟨cells.own, cells.raw.same (by region), cells.plain.same (by region),
           cells.hash.same (got.2.trans hash) (List.Subset.refl _) fun _ mem => (nomatch mem),

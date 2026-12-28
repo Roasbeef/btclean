@@ -44,7 +44,7 @@ structure ProcessState (G : Program) (V : IndexView) (C : CoinView) (O : OrphanV
 
 variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Given} {H : HoldSite}
   {ks n cs hs hs' ms os : List (Word × Nat)} {s : BestStore} {t : Word} {W : Word → Word}
-  {c : CoinState} {depth e e' k : Nat} {back x fl p p' : Word} {B : BtcLean.Block} {j i : Nat}
+  {c : CoinState} {depth e e' k : Nat} {back x fl fl' p p' : Word} {B : BtcLean.Block} {j i : Nat}
   {bxs : List Word} {f : List (BitVec 8) → Word} {T : Hash256 → List BlockHeader} {P : Orphans}
   {q q' : Nat → Word} {m heap : Memory} {g : List (Word × Nat)} {o : State}
 
@@ -65,9 +65,9 @@ theorem ProcessState.next
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (lib : IndexLibrary G V) (orphans : OrphanLibrary G O H.b)
     (run : ProcessRun G V C S H [] { s with coins := cs } t (C.after c.chain).headers W
-      { c with count := i } depth e' back x fl p' B j q' heap) (code' : ProcessCode G C O heap) :
+      { c with count := i } depth e' back x fl' p' B j q' heap) (code' : ProcessCode G C O heap) :
     ProcessState G V C O S { H with base := heap } { s with coins := cs } t W
-      { c with count := i } depth e' back x fl p' B j bxs hs ms os f T k P q' heap := by
+      { c with count := i } depth e' back x fl' p' B j bxs hs ms os f T k P q' heap := by
   obtain ⟨-, base, blocks, store, caches, pool, -⟩ := h
   subst base
   have kept {r : Word × Nat} (mem : r ∈ boxCells bxs ++ (hs ++ (ms ++ os))) :

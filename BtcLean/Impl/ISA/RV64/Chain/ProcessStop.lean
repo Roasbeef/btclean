@@ -84,7 +84,8 @@ theorem ProcessStop.next
     Fresh.later (first r mem) (run.now.held r (List.mem_append_right _ (grants r mem).1)) .refl
   hold_facts
   exact ⟨⟨{ run.toHoldState with quiet := fun _ _ _ _ => rfl }, run.coins⟩,
-    slots.same (by region) (by region) (by region) (by region), taken.same (by region), blocks',
+    slots.same (by region) (by region) (by region) (by region) (by region),
+    taken.same (by region), blocks',
     grants, fresh, apart', orphans.same pool fun r mem => kept (List.mem_append_right _ mem),
     code'⟩
 

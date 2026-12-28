@@ -12,27 +12,28 @@ import BtcLean.Impl.ISA.RV64.Chain.ProcessStop
 
 namespace BtcLean.Impl.ISA.RV64.Chain
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Symbolic
 open Wide Go
 
 variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S : Given} {H : HoldSite}
   {hs ms os : List (Word × Nat)} {s : BestStore} {t : Word} {W : Word → Word}
-  {c : CoinState} {depth e k N : Nat} {back x fl p p₀ d g w : Word} {B : BtcLean.Block} {j : Nat}
+  {c : CoinState} {depth e k N : Nat} {back x fl fl₀ p p₀ d g w : Word} {B : BtcLean.Block} {j : Nat}
   {bxs : List Word} {f : List (BitVec 8) → Word} {T : Hash256 → List BlockHeader} {P : Orphans}
   {q : Nat → Word} {m : Memory} {Z : SetView} {times : Nat → Prop} {K : Hash256}
 
 /-- The function has the hash of the block. It looks for the block in the database and in the
 orphan pool. -/
 theorem leads_processFirst
-    (h : ProcessState G V C O S H s t W c depth e back x fl p₀ B j bxs hs ms os f T k P q m)
+    (h : ProcessState G V C O S H s t W c depth e back x fl₀ p₀ B j bxs hs ms os f T k P q m)
+    (flags : readLE m (H.sp + 240#64) 4 = fl) (slow : fl &&& 1#64 = 0#64)
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (deep : G.deep + 552 ≤ depth)
-    (deep' : C.deep + 40 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24)) (arg : q 10 = p)
+    (deep' : C.deep + 40 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24)) (arg : q 10 = p)
     (text : Text G S p K.bytes) (fits : c.count ≤ N) (cheap : 8 * G.fee + C.cost N ≤ e) :
     Leads G.p G.lib ⟨0x2edb2a#64, q, m⟩ fun o =>
-      (o.pc = 0x2edbc2#64 ∧ c.stored K = none ∧ P K = none ∧
+      (o.pc = 0x2edbf2#64 ∧ c.stored K = none ∧ P K = none ∧
         ProcessLater G V C O S H s t W c depth (e - (8 * G.fee + C.cost N)) back x fl p B j bxs ms
           os f T k P o) ∨
       (c.stored K ≠ none ∨ P K ≠ none) ∧
@@ -40,7 +41,7 @@ theorem leads_processFirst
   have lib := libs.best.index
   have base := h.base
   subst base
-  refine ((leads_processLook h.run libs given h.code h.blocks (fun r mem => (h.store.grants r
+  refine ((leads_processLook h.run flags slow libs given h.code h.blocks (fun r mem => (h.store.grants r
     (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ mem)))).1) rfl rfl
     deep deep' frame spill arg text fits (by omega)).frozen G.keep).bind
     fun ⟨pc, q₁, heap⟩ ⟨⟨cs, i, few, run, ends⟩, frozen⟩ => ?_

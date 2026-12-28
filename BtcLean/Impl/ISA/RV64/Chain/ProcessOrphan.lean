@@ -40,7 +40,7 @@ private theorem ProcessState.order
 theorem ProcessState.orphan
     (h : ProcessState G V C O S H s t W c depth e back x fl p B j bxs hs ms os f T k P q m)
     (lib : IndexLibrary G V) (coins : CoinLibrary G V C H.b) (orphans : OrphanLibrary G O H.b)
-    (deep : O.deep ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
+    (deep : O.deep ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
     (box : BlockBoxAt G S x B) (boxes : ∀ i < B.txs.val.length,
       bxs[i]? = some (S.data (S.data (x + 72#64) + BitVec.ofNat 64 (8 * i))))
     (none : P B.header.hash = .none) (a₀ : q 10 = H.b) (a₁ : q 11 = x)
@@ -97,7 +97,7 @@ theorem ProcessState.orphan
       tauto
     rw [top] at spares
     refine next _ os' P' q' heap here others ⟨run'.less (.refl _) (fun r mem => ⟨r, mem, .refl⟩)
-      (Nat.zero_le _), main.slots.same ?_ ?_ ?_ ?_, main.taken.same ?_,
+      (Nat.zero_le _), main.slots.same ?_ ?_ ?_ ?_ ?_, main.taken.same ?_,
       { blocks with
         index := run'.index
         coins := run'.coins

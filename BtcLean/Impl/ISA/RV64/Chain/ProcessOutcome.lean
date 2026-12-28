@@ -47,18 +47,16 @@ inductive ProcessOutcome (C : CoinView) (times : Nat → Prop) (c : CoinState)
       (bad : Refuted C bs ∨ ContextAnswer C (C.after bs) B (fun _ _ => true) (· = .none)
         ruleErrorTable) :
       ProcessOutcome C times c T P x B behind 0#64 ruleErrorTable { c with count := i } T P
-  /-- The database has got the block. There is an error only if the function has then refused a
-  block of the new chain. -/
-  | joined {bs : List BtcLean.Block} {error : Word} {c' : CoinState}
+  /-- The database has got the block. -/
+  | joined {bs : List BtcLean.Block} {c' : CoinState}
       {T' : Hash256 → List BlockHeader} (chain : behind bs)
       (verdict : SanityVerdict C.pow.powLimit B.header true times none)
       (passes : BlockPasses C.pow C.params (C.after bs) B)
       (stored : c'.stored = Function.update c.stored B.header.hash (some B))
       (head : T' B.header.hash = (C.after (B :: bs)).headers)
       (heads : ∀ K ≠ B.header.hash, T' K = T K)
-      (best : c'.chain = c.chain ∨ c'.chain = B :: bs)
-      (answer : error = 0#64 ∨ error = ruleErrorTable ∧ Refuted C (B :: bs)) :
-      ProcessOutcome C times c T P x B behind 0#64 error c' T' P
+      (best : c'.chain = c.chain ∨ c'.chain = B :: bs) :
+      ProcessOutcome C times c T P x B behind 0#64 0#64 c' T' P
 
 variable {C : CoinView} {times : Nat → Prop} {c c' : CoinState}
   {T T' : Hash256 → List BlockHeader} {P P' : Orphans} {x r e : Word} {B : BtcLean.Block}
@@ -74,7 +72,7 @@ theorem ProcessOutcome.less (few : i ≤ c.count)
   | orphan le verdict body none here others =>
     exact .orphan (le.trans few) verdict body none here others
   | refused le chain verdict body bad => exact .refused (le.trans few) chain verdict body bad
-  | joined chain verdict passes stored head heads best answer =>
-    exact .joined chain verdict passes stored head heads best answer
+  | joined chain verdict passes stored head heads best =>
+    exact .joined chain verdict passes stored head heads best
 
 end BtcLean.Impl.ISA.RV64.Chain

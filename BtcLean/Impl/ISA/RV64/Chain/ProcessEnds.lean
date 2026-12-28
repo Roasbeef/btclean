@@ -30,7 +30,7 @@ def ProcessEnds (G : Program) (V : IndexView) (C : CoinView) (O : OrphanView) (S
     (k' : Nat) (P' : Orphans), o.pc = a.start ∧ NewInputs G H.entry.mem S S' N ∧
       HoldNext G H A old ∧ ProcessStop G V C O S' ⟨A, old, ks, o.mem, H.b, H.i, H.v, H.sp⟩ s' t' W'
         c' depth 0 back x fl ms' os' f' T' k' P' o.regs o.mem ∧
-      ProcessOutcome C times c T P x B behind (readLE o.mem (H.sp + 60#64) 1)
+      ProcessOutcome C times c T P x B behind (readLE o.mem (H.sp + 56#64) 1)
         (readLE o.mem (H.sp + 72#64) 8) c' T' P'
 
 variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S S' : Given}
@@ -43,7 +43,7 @@ variable {G : Program} {V : IndexView} {C : CoinView} {O : OrphanView} {S S' : G
 theorem ProcessStop.ends (a : ProcessExit) (at_ : o.pc = a.start)
     (h : ProcessStop G V C O S { H with kept := ks, base := o.mem } s t W c' depth 0 back x fl ms os
       f T' k P' o.regs o.mem)
-    (out : ProcessOutcome C times c T P x B behind (readLE o.mem (H.sp + 60#64) 1)
+    (out : ProcessOutcome C times c T P x B behind (readLE o.mem (H.sp + 56#64) 1)
       (readLE o.mem (H.sp + 72#64) 8) c' T' P') :
     ProcessEnds G V C O S H times c depth back x fl T P B behind o :=
   ⟨a, S, [], H.entry, H.old, ks, s, t, W, c', ms, os, f, T', k, P', at_, .nil, .refl, h, out⟩

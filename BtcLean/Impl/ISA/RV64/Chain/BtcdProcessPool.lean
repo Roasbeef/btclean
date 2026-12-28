@@ -34,13 +34,13 @@ theorem leads_processPool
     (libs : ProcessLibs G V C O H.b g w)
     (given : ProcessGiven G V C S H.b H.i H.v d g w Z times) (code : ProcessCode G C O m)
     (pool : O.holds S H.base H.b os P) (kept : ∀ r ∈ os, r ∈ H.kept)
-    (deep : G.deep + 552 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288))
-    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 296#64, 24))
+    (deep : G.deep + 552 ≤ depth) (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216))
+    (spill : Owned G.p.readable G.p.writable 8 (H.sp + 224#64, 24))
     (text : Text G S p K.bytes) (cheap : 2 * G.fee ≤ e) :
-    Leads G.p G.lib ⟨0x2edba2#64, q, m⟩ fun o =>
+    Leads G.p G.lib ⟨0x2edbd2#64, q, m⟩ fun o =>
       ProcessRun G V C S H n s t l W c depth (e - 2 * G.fee) back x fl p B j o.regs o.mem ∧
-      (o.pc = 0x2edbc2#64 ∧ P K = none ∨
-        o.pc = 0x2ee072#64 ∧ P K ≠ none ∧ ProcessRefused H.sp o.mem) := by
+      (o.pc = 0x2edbf2#64 ∧ P K = none ∨
+        o.pc = 0x2ee000#64 ∧ P K ≠ none ∧ ProcessRefused H.sp o.mem) := by
   have rt := libs.best.rt
   have lib := libs.best.index
   have coins := libs.best.coins

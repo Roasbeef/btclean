@@ -56,7 +56,7 @@ theorem ProcessRun.exists
     (state : BlocksAt G V C S H.base H.b H.i H.v s₀ t c₀ W f T ms k)
     (kept : ∀ r ∈ ms, r ∈ H.kept) (status : s.status = s₀.status) (same : c.stored = c₀.stored)
     (deep : G.deep + 552 ≤ depth) (deep' : C.deep + 40 ≤ depth)
-    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 288)) (a₀ : q 10 = H.b)
+    (frame : Owned G.p.readable G.p.writable 8 (H.sp, 216)) (a₀ : q 10 = H.b)
     (text : Text G S (q 11) K.bytes) (even : (q 1).toNat % 2 = 0) (fits : c.count ≤ N)
     (cheap : 2 * G.fee + C.cost N ≤ e)
     (next : ∀ cs j' q' heap, j' ≤ c.count → q' 10 = flagWord (c₀.stored K).isSome →
