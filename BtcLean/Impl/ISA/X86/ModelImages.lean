@@ -342,7 +342,7 @@ def fields : List Segment :=
     .field btcdAMD64Slot btcdAMD64OpcodesBase, .field btcdAMD64BinarySerializer 0,
     .field btcdAMD64Barrier 0, .field counter 0, .field btcdAMD64PrecomputedTags tagTable,
     numeral GoSha256.blockCode, numeral GoSha1.blockCode, numeral GoRipemd160.blockCode, rounds,
-    orders, .image 0xfd59bf #[0, 0, 0, 0], .image 0xfd59c6 #[0]]
+    orders, .image 0xfeabbf #[0, 0, 0, 0], .image 0xfeabc6 #[0]]
 
 /-- One linked symbol. -/
 def symbol (t : Word × Array (BitVec 8)) : Segment := .image t.1 t.2

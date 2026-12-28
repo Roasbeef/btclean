@@ -28,7 +28,7 @@ theorem count_word (m : Memory) (a : Word) : readLE m (a + 8) 8 = word (count m 
 
 /-- The return addresses in the routine are canonical. -/
 theorem canonical {k : Nat} (small : k ≤ 947) : (here + word k).toNat < 2 ^ 47 := by
-  have base : here.toNat = 0x798560 := by decide
+  have base : here.toNat = 0x79b580 := by decide
   rw [BitVec.toNat_add, base, word, BitVec.toNat_ofNat]
   omega
 

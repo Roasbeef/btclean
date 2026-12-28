@@ -141,8 +141,8 @@ theorem keeper_made (l : Fits body i input sig pk) (r : Room ledge items) :
   user := canonical
   barrier := interval (by decide) fun x lo hi =>
     show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by
-      change 0xfd5ef0 ≤ x.toNat at lo
-      change x.toNat < 0xfd5ef0 + 4 at hi
+      change 0xfeb0f0 ≤ x.toNat at lo
+      change x.toNat < 0xfeb0f0 + 4 at hi
       omega
 
 end BtcLean.Impl.ISA.X86.Model

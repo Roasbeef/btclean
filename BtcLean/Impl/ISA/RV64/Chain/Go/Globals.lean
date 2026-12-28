@@ -20,7 +20,7 @@ structure Globals (G : Program) (S : Given) : Prop where
   /-- The limits of amounts, sizes and counts. -/
   limits : Constant S btcdRV64LimitsBase btcdRV64Limits
   /-- They can be read. -/
-  limitsShown : Shown G.p.readable 8 (btcdRV64LimitsBase, 1192)
+  limitsShown : Shown G.p.readable 8 (btcdRV64LimitsBase, 1200)
   /-- The limits of the script of a coinbase transaction. -/
   scripts : Constant S btcdRV64ScriptLimitsBase btcdRV64ScriptLimits
   /-- They can be read. -/

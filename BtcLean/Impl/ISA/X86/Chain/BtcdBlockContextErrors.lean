@@ -44,8 +44,8 @@ theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRo
   have gl := libs.witness.gl
   have type : Within S.I (0xa4fc60#64, 48) := gl.ruleError.own
   have size : readLE S.start 0xa4fc60#64 8 = 24#64 := gl.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0xaf8000#64, 1024) := gl.limits
-  have limits' : Shown (reads G.p) 8 (0xaf8000#64, 1024) := gl.limitsShown
+  have limits : Within S.I (0xb062c8#64, 1024) := gl.limits
+  have limits' : Shown (reads G.p) 8 (0xb062c8#64, 1024) := gl.limitsShown
   context_open room st
   clear room
   obtain ⟨u, start, writes_, cost, bs, txs, hs⟩ := c
@@ -59,7 +59,7 @@ theorem contextError_weight (libs : BlockContextLibs G S) (room : BlockContextRo
   xgo_stock rt.convT64 with v heap ⟨some, held, unseen, box, value⟩
   replace stock := gain _ unseen
   xgo_run
-  xgo_stock rt.sprintf _ _ _ _ _ [(v 0, 8), (0xaf8000#64, 1024)] 2 with v heap ⟨short, text, own⟩
+  xgo_stock rt.sprintf _ _ _ _ _ [(v 0, 8), (0xb062c8#64, 1024)] 2 with v heap ⟨short, text, own⟩
   · xgo_prints
   · xgo_prints
   replace stock := gain _ text.unseen
