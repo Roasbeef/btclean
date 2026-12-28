@@ -48,8 +48,9 @@ structure ScriptFailed (p : Permissions) (lib : Library) (H : Heap (Data p))
   since : Since H [] (runRanges K r) (scriptCost cost (i + 1)) entry out.mem
   /-- The caches are in a valid state. -/
   caches : K.holds out.mem
-  /-- The script of the failed input. -/
-  copied : ∃ d n, Copied p H r entry out.mem d n
+  /-- The script of the failed input and its size in the object. -/
+  copied : ∃ d n, Copied p H r entry out.mem d n ∧ n ≤ 10000 ∧
+    readLE out.mem (r 2 - 348#64) 4 = BitVec.ofNat 64 (if n ≤ 28 then n else n + 29)
 
 set_option maxRecDepth 65536 in
 /-- With input `i` checked, the function takes the next input. -/
@@ -242,7 +243,7 @@ theorem leads_scriptRound (site : ScriptSite (lib := lib) V K r flags tx utxos c
         same := framed
         since := upToFin
         caches := caches
-        copied := ⟨d, n, ?_⟩ })
+        copied := ⟨d, n, ?_, short, sizeFin⟩ })
     have copied := call.copied
     rw [hn] at copied
     rcases copied with low | ⟨long, ptr, own, block, fresh, nonzero⟩
