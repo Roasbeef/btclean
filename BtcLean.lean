@@ -700,6 +700,8 @@ import BtcLean.Impl.ISA.X86.Chain.BlockLeaves
 import BtcLean.Impl.ISA.X86.Chain.CalculateSequenceLocks
 import BtcLean.Impl.ISA.X86.Chain.BuiltPush
 import BtcLean.Impl.ISA.X86.Chain.CheckConnectCalls
+import BtcLean.Impl.ISA.X86.Chain.CheckConnectShort
+import BtcLean.Impl.ISA.X86.Chain.CheckConnectRegs
 import BtcLean.Impl.ISA.X86.Chain.CheckConnectCode
 import BtcLean.Impl.ISA.X86.Chain.CheckConnectErrors
 import BtcLean.Impl.ISA.X86.Chain.CheckConnectKept
@@ -16624,6 +16626,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdCoinAddLoop
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinConnect
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinLost
 import BtcLean.Impl.ISA.X86.Chain.BtcdCoinSpend
+import BtcLean.Impl.ISA.X86.Chain.BtcdCheckConnectLoop
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectAll
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectCall
 import BtcLean.Impl.ISA.X86.Chain.BtcdConnectEach

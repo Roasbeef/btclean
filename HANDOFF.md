@@ -18,12 +18,13 @@ the library records and site conditions that its statement lists.
 | `blockScriptFlags` | `leads_btcdScriptFlags` |
 | `NodeByHeight` | `leads_viewNode` |
 | `canFastAdd` | `leads_btcdCanFastAdd` |
-| the two calls in the loop of `checkConnectBlock` | `leads_callSigCost`, `leads_callInputs` |
+| the loop over the transactions in `checkConnectBlock` | `leads_checkLoop` |
 
 ## Half done: `checkConnectBlock` on x86-64
 
-Only the two call lemmas in `CheckConnectCalls.lean` exist. There is no statement or proof of
-the function itself yet, and no unfinished Lean file.
+The loop over the transactions is proved, from `0x7ccb60` to its exit at `0x7ccd6b`
+(`BtcdCheckConnectLoop.lean`). There is no statement or proof of the whole function yet, and no
+unfinished Lean file.
 
 The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 232`).
 
@@ -44,15 +45,14 @@ The function is at `0x7cc8a0`. Its frame is `push %rbp; sub $0xe0` (`xgo_start 2
 
 ## Next
 
-1. State the function from `0x7cc9f2`, after the coins are loaded, like the RV64 version. Follow
-   the RV64 rules in `BlockRules/BlockJoin.lean`: `CoinTable.Joins` is now one loop with the
-   cost, the input checks and the connect. The RV64 loop is proved on
-   `origin/wip/project-thread-rx6vlg` (commit `44ff9d40c`, not merged here). It has a lemma that
-   a connect keeps scripts short (`RV64/Chain/ShortConnect.lean`).
-2. Prove the loop (`connectTransaction` is called with `leads_callConnect`), then the subsidy
-   check, the locks, the scripts and the return. The result can be `Verdict` on RAX, because
-   every rule error returns the RuleError table.
+1. The part before the loop, from `0x7cc9f2`: `blockScriptFlags` and `Transactions`, which
+   establish `CheckConnectState`, `CheckConnectKept` and `CheckConnectRegs`.
+2. The part behind the loop: the subsidy check, `canFastAdd`, the sequence locks,
+   `checkBlockScripts` and the copy of the node hash. The result can be `Verdict` on RAX,
+   because every rule error returns the RuleError table.
 3. Compose the front part (hash checks, BIP30, `fetchInputUtxos`).
+
+The RV64 version of the same work is on `origin/wip/project-thread-rx6vlg`.
 
 ## Assumed
 
