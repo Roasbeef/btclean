@@ -801,3 +801,4 @@ BtcdDecodeAMD64	btcdAMD64	ErrorStringType	-	0x9e7ac0	48
 BtcdDecodeAMD64	btcdAMD64	BufferReaderTable	-	0xafc9a0	32
 BtcdDecodeAMD64	btcdAMD64	DecodeLimits	-	0xaf8268	192
 BtcdDecodeAMD64	btcdAMD64	SmallWords	-	0xb14de0	2048
+BtcdDecodeAMD64	btcdAMD64	VarIntLimit	-	0xaf6538	8

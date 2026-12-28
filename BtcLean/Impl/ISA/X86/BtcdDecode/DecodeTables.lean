@@ -52,6 +52,8 @@ structure DecodeTables (G : Program) (S : Given) : Prop where
   closure : Constant S btcdAMD64ReleaseClosureTypeBase btcdAMD64ReleaseClosureType
   /-- The limits in the error messages. -/
   limits : Table G.base S btcdAMD64DecodeLimitsBase btcdAMD64DecodeLimits
+  /-- The least number behind the marker 254. -/
+  limit : Table G.base S btcdAMD64VarIntLimitBase btcdAMD64VarIntLimit
   /-- The numbers below 256. -/
   small : Table G.base S btcdAMD64SmallWordsBase btcdAMD64SmallWords
 
