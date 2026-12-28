@@ -20589,5 +20589,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_scriptChecks
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.messageLibrary_live
 #assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_scriptRefuse
+#assert_axioms BtcLean.Impl.ISA.RV64.Chain.leads_scriptStore
 
 end Tests.AxiomAudit
