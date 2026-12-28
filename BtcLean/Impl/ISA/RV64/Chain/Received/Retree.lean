@@ -75,7 +75,7 @@ theorem SelectionAt.retree (h : SelectionAt p H S K V m) (known : e ∈ K.known)
     have ne (c : Word) (mem : c ∈ V.tips.list) : V.key c ≠ e := fun same =>
       other (List.mem_map.mpr ⟨c, mem, same⟩)
     unfold Ranks.Less at less ⊢
-    show E.ranks.work _ < E.ranks.work _ ∨ _
+    change E.ranks.work _ < E.ranks.work _ ∨ _
     rwa [work, turn _ (ne a one), turn _ (ne b two)]
   · have part : Part (K.state + 192#64, 8) (K.state + 160#64, 40) := by
       rw [show K.state + 192#64 = K.state + 160#64 + 32#64 by bv_omega]
@@ -119,7 +119,7 @@ theorem SelectionAt.retree (h : SelectionAt p H S K V m) (known : e ∈ K.known)
     have short := h.short
     have part : Part (V.array + BitVec.ofNat 64 (8 * i), 8) (V.array, 8 * V.active.length) :=
       .at_ (s := (V.array, 8 * V.active.length)) (BitVec.ofNat 64 (8 * i)) 8 (by
-        show (BitVec.ofNat 64 (8 * i)).toNat + 8 ≤ 8 * V.active.length
+        change (BitVec.ofNat 64 (8 * i)).toNat + 8 ≤ 8 * V.active.length
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
     exact (read_copied (keep (_, 8) (array.mono_right part))).trans (h.items i a at_)
   · exact (read_copied (keep (_, 8) worst)).trans h.worst

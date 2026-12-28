@@ -67,7 +67,7 @@ def blocks : List CoreBlockRV64 := [
 /-- The functions for the block index. -/
 def indexes : List CoreIndexRV64 := [
   .headerBefore, .headerFind, .headerRehash, .headerInsert, .entryPlace, .entryInsert,
-  .addToBlockIndex, .treeNext, .ancestorOf, .acceptBlockHeader]
+  .addToBlockIndex, .treeNext, .treeNextMutable, .ancestorOf, .acceptBlockHeader]
 
 /-- The hash functions. -/
 def hashers : List CoreSha.Service := [

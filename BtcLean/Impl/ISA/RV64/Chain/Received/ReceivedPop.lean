@@ -210,7 +210,7 @@ theorem leads_receivedPop (cover : lib.Covers (heapLibrary H)) (host : Host p li
         q ∈ dequeParts (u 2 + 184#64) s := by
       intro q mem
       refine (List.Sublist.cons_cons _ (.cons_cons _ ?_)).mem mem
-      show ((c' :: others).map fun c => (c, 512)).Sublist (s.chunks.map fun c => (c, 512))
+      change ((c' :: others).map fun c => (c, 512)).Sublist (s.chunks.map fun c => (c, 512))
       rw [chunks]
       exact .cons _ (List.Sublist.refl _)
     have value' : readLE heap (x + 80#64) 8 = txs := by

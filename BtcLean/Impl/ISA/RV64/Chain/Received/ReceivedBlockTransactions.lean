@@ -139,6 +139,7 @@ def EntryReceived (own : Word → Word) (e pos st : Word) (W : ChainView) (m fin
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 1000000 in
+-- One proof joins the start, the queue, the loop and the return of the function.
 /-- If there is no previous block or the previous block has all its predecessors,
 `ReceivedBlockTransactions` returns with these facts. It numbers the block `e` and each block
 that waited for it, in the order `drain`, each one with its number of transactions and the next

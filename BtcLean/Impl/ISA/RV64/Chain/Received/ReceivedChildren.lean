@@ -142,7 +142,7 @@ private theorem child_push (calls : ReceivedCalls p lib H K c) (host : Host p li
     have field : Part (u 2 + 184#64 + 48#64, 8) (u 2 + 184#64, 80) :=
       .at_ (s := (u 2 + 184#64, 80)) 48#64 8 (Nat.le_of_ble_eq_true rfl)
     have slotPart : Part (s.slot (s.offset + q.length), 8)
-        (s.chunk ((s.offset + q.length) / 64), 512) := slot_part _
+        (s.chunk ((s.offset + q.length) / 64), 512) := deque_slot_part _
     rw [last] at slotPart
     have slotAway : Apart (s.slot (s.offset + q.length), 8) (u 2 + 184#64 + 48#64, 8) := by
       have gap : Apart (s.chunk (s.chunks.length - 1), 512) (u 2 + 184#64, 80) := by
