@@ -34,7 +34,7 @@ the stack. -/
 private theorem leads_applyDropMessage {rest : List (Word × Nat)}
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts i 1#64 code us f W (es ++ rest) n mid)
-    (low : applyLow r ∈ rest) (u4 : u 4 = r 4 - 1512#64) (u5 : u 5 = r 4 - 8#64)
+    (u4 : u 4 = r 4 - 1512#64) (u5 : u 5 = r 4 - 8#64)
     (df : Forward u) (sso : readLE mid (r 4 - 1440#64) 8 = r 4 - 1176#64)
     (string : StringAt (user p) H (r 4 - 1192#64) ln es mid)
     (next : ∀ q g' heap, q 4 = r 4 - 1480#64 → Keeps [3, 5, 12, 13, 14, 15] q u → Forward q →
@@ -119,7 +119,7 @@ private theorem leads_applyDropMessage {rest : List (Word × Nat)}
       (block := here)) with q done same keeps release
     obtain ⟨state, still⟩ := state.release release (by omega) same
       (List.forall_mem_singleton.mpr (by
-        show Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
+        change Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
         rw [show r 4 + 18446744073709546032#64 = r 4 - 5584#64 by bv_decide]
         region))
     exact next q _ done (by x_fact) (by x_keeps) (by x_fact) state (pushKept.trans still)
@@ -288,7 +288,7 @@ theorem leads_applyWrite
   have shown : Shown (reads p) 8 (r 4 - 1512#64, 32) := by region
   refine leads_applyPrint (X := applyText r :: es) (rest := writeRest r nbs rbs)
     (ret := coreAMD64ConnectTipBase + 1242#64) (good := StringAt (user p) H (r 4 - 1192#64) cn es)
-    entry logged (by simp [writeRest]) (by x_fact) (by x_fact) link
+    entry logged (by x_fact) (by x_fact) link
     (by unfold Canonical; decide) (by omega)
     (fun _ _ _ ready => entry.logs.writes (a := r 4 - 1192#64) ready (by region) message
       (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact) (by x_fact)
@@ -320,8 +320,8 @@ theorem leads_applyWrite
   replace printed := printed.perm (as := es ++ failOwn r nbs rbs) (by
     dsimp only [writeRest]
     fail_perm)
-  refine leads_applyDropMessage (rest := failOwn r nbs rbs) entry printed
-    (by simp [failOwn, failRest]) q34 (by x_fact) forward3 sso message3
+  refine leads_applyDropMessage (rest := failOwn r nbs rbs) entry printed q34 (by x_fact)
+    forward3 sso message3
     fun q4' g4 out4 q44 saves4 forward4 last still4 => ?_
   replace name : StringAt (user p) H (r 4 - 1256#64) ln nbs out4 :=
     name.settled (still4.copies (applyName r) (by simp [failOwn]))

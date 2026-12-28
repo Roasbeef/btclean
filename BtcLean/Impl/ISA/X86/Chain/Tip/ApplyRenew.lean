@@ -136,7 +136,7 @@ theorem leads_moveEnd
       (List.forall_mem_singleton.mpr (.inl below))
   replace state := state.perm (as := (a, 24 * o) :: (s, 48 * o) :: (T.trace, 24) :: applyParts r)
     (by
-      show List.Perm ([(s, 48 * o), (T.trace, 24)] ++ (a, 8 * (3 * o)) :: applyParts r) _
+      change List.Perm ([(s, 48 * o), (T.trace, 24)] ++ (a, 8 * (3 * o)) :: applyParts r) _
       rw [show 8 * (3 * o) = 24 * o by omega]
       exact List.perm_middle)
   have apart : Apart (s, 48 * o) (applyLow r) ∧ Apart (applyDeep r) (s, 48 * o) := by
@@ -169,7 +169,7 @@ theorem leads_moveEnd
     (block := here)) with q done same keeps release
   obtain ⟨state, still⟩ := state.release release (by omega) same
     (List.forall_mem_singleton.mpr (by
-      show Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
+      change Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
       rw [show r 4 + 18446744073709546032#64 = r 4 - 5584#64 by bv_decide]
       region))
   have mine : applyLow r ∈ (s, 48 * o) :: (T.trace, 24) :: applyParts r := by simp
@@ -265,7 +265,7 @@ theorem leads_moveEnd
     · rw [twice]
       exact new.gap.symm
   replace state := state.perm (as := traceParts T.trace s (2 * o) ++ applyParts r) (by
-    show List.Perm _ ((T.trace, 24) :: (s, 8 * (3 * (2 * o))) :: applyParts r)
+    change List.Perm _ ((T.trace, 24) :: (s, 8 * (3 * (2 * o))) :: applyParts r)
     rw [show 8 * (3 * (2 * o)) = 48 * o by omega]
     exact List.Perm.swap _ _ _)
   have final := state.give entry held refs trace

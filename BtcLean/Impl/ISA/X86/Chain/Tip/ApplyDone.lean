@@ -32,7 +32,7 @@ theorem leads_applyReturn {out : NodeClaim}
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts i mode code us
       ⟨W.active, none, none, []⟩ W (applyParts r) n mid)
-    (u4 : u 4 = r 4 - 1480#64) (u5 : u 5 = r 4 - 8#64) (df : Forward u) (enough : n ≤ total)
+    (u5 : u 5 = r 4 - 8#64) (df : Forward u) (enough : n ≤ total)
     (claim : ∀ q W' R' heap, (q 0).setWidth 8 = (u 13).setWidth 8 → Calm K W W' →
       VerdictAt (user p) H T.verdict mode code us heap →
         out q i W' R' (verdictParts T.verdict us) heap) :
@@ -71,7 +71,7 @@ theorem leads_applyDone
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts { i with news := i.news + 1 } 0#64 0#64 us
       ⟨W.active, none, none, []⟩ W (applyParts r) n mid)
-    (u4 : u 4 = r 4 - 1480#64) (u5 : u 5 = r 4 - 8#64) (df : Forward u) (enough : n ≤ total)
+    (u5 : u 5 = r 4 - 8#64) (df : Forward u) (enough : n ≤ total)
     (good : (u 13).setWidth 8 ≠ 0#8) (passes : fits V.active e)
     (active : W.active = V.active ++ [e]) (alike : Alike K V W) :
     Leads p lib ⟨coreAMD64ConnectTipBase + 1325#64, u, g, mid, fs⟩
@@ -80,7 +80,7 @@ theorem leads_applyDone
           ∃ i' V' R' E', NodeStep (user p) H C.idle K total 1048576 V R
             (verdictParts T.verdict ts) (stackTop r) m
               (Connected p H K T.verdict i V fits e) q heap i' V' R' E') :=
-  leads_applyReturn entry state u4 u5 df enough fun _ _ _ _ one calm reason =>
+  leads_applyReturn entry state u5 df enough fun _ _ _ _ one calm reason =>
     ⟨us, rfl, .inl ⟨rfl, by rwa [one], passes, calm.1.trans active, alike.trans calm.2, reason⟩⟩
 
 end BtcLean.Impl.ISA.X86.Chain

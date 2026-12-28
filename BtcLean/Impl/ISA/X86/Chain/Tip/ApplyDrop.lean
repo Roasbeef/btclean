@@ -194,7 +194,7 @@ private theorem leads_applyDropText
       (block := here)) with q done same keeps release
     obtain ⟨state, still⟩ := state.release release (by omega) same
       (List.forall_mem_singleton.mpr (by
-        show Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
+        change Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
         rw [show r 4 + 18446744073709546032#64 = r 4 - 5584#64 by bv_decide]
         region))
     have streamed : Copy called done (r 4 - 904#64) (r 4 - 904#64) 376 :=
@@ -225,7 +225,7 @@ set_option maxRecDepth 65536 in
 private theorem leads_applyDropCopy
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts i 1#64 code us f W (ds ++ rest) n mid)
-    (low : applyLow r ∈ rest) (u4 : u 4 = r 4 - 1480#64) (u5 : u 5 = r 4 - 8#64)
+    (u4 : u 4 = r 4 - 1480#64) (u5 : u 5 = r 4 - 8#64)
     (df : Forward u) (string : StringAt (user p) H (r 4 - 1160#64) ln ds mid)
     (next : ∀ q g' heap, q 4 = r 4 - 1480#64 → Keeps [3, 5, 12, 13, 14, 15] q u → Forward q →
       ApplyState p lib H C K T fs r m V R ts i 1#64 code us f W rest n heap →
@@ -309,7 +309,7 @@ private theorem leads_applyDropCopy
       (block := here)) with q done same keeps release
     obtain ⟨state, still⟩ := state.release release (by omega) same
       (List.forall_mem_singleton.mpr (by
-        show Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
+        change Part (r 4 + 18446744073709546032#64, 4096) (applyDeep r)
         rw [show r 4 + 18446744073709546032#64 = r 4 - 5584#64 by bv_decide]
         region))
     exact next q _ done (by x_fact) (by x_keeps) (by x_fact) state
@@ -856,7 +856,7 @@ theorem leads_applyDrop
     (by
       dsimp only [moveRest]
       fail_perm)
-  refine leads_applyDropCopy entry moved (by simp [failOwn, failRest]) q44 (by x_fact) forward4
+  refine leads_applyDropCopy entry moved q44 (by x_fact) forward4
     left fun q5' g5 out7 q54 saves5 forward5 last still5 => ?_
   have own (b : Word × Nat) (mem : b ∈ failOwn r nbs rbs) : b ∈ es ++ failOwn r nbs rbs :=
     List.mem_append_right _ mem

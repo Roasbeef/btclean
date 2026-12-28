@@ -79,7 +79,7 @@ theorem leads_applyGiveUp
   have code' := (entry.act.frozen later) .connectTip
   have q5' : q' 5 = r 4 - 8#64 := by x_fact
   x_run code' 1325
-  refine leads_applyReturn (W := W) (g0 := g0) entry state q4' (by x_fact) (by x_fact) (by omega)
+  refine leads_applyReturn (W := W) (g0 := g0) entry state (by x_fact) (by x_fact) (by omega)
     fun _ W' _ _ zero calm reason => ⟨us, rfl, .inr ⟨rfl, ?_, unfit,
       calm.1.trans failed.1, by rw [calm.2.tips, failed.2.1],
       fun a mem other => (calm.2.flags a mem).trans (failed.2.2.1 a mem other), ?_,

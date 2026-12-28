@@ -106,7 +106,7 @@ frame. -/
 theorem leads_applyPrint {good : Memory → Prop}
     (entry : ApplyEntry p lib H C B K T fits lang fs c m0 r m k z V R ts x y d e)
     (state : ApplyState p lib H C K T fs r m V R ts i 1#64 code us f W (X ++ rest) n mid)
-    (low : applyLow r ∈ rest) (u4 : u 4 = r 4 - 1520#64) (df : Forward u)
+    (u4 : u 4 = r 4 - 1520#64) (df : Forward u)
     (back : readLE mid (r 4 - 1520#64) 8 = ret) (link : Canonical ret)
     (enough : n + c ≤ applyRoom c z)
     (call : ∀ V' R', Calm K W V' → CallReady p H (C.at f) K m0 c 1044448 i V' R' X u mid →

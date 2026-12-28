@@ -60,7 +60,7 @@ theorem leads_applyFit
       (applyParts r) n' heap := by
     rw [active]
     exact state
-  exact leads_applyDone entry (i := ⟨k, true, z⟩) state q4 q5 df (by omega)
+  exact leads_applyDone entry (i := ⟨k, true, z⟩) state q5 df (by omega)
     (by rw [q13]; exact good) passes active alike
 
 end BtcLean.Impl.ISA.X86.Chain
