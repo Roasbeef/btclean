@@ -30,7 +30,7 @@ def xonlyPubkeyParse : Function where
     { reg := 11, words := 8, align := 1, read := false, written := true }]
   scalars := []
   sp := 2
-  frame := 132
+  frame := 644
   result := some 10
   kept := saved
   code := xonlyPubkeyParseCode

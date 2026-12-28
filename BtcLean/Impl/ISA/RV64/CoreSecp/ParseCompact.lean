@@ -29,7 +29,7 @@ def ecdsaSignatureParseCompact : Function where
     { reg := 12, words := 8, align := 1, read := true, written := false }]
   scalars := []
   sp := 2
-  frame := 18
+  frame := 530
   result := some 10
   kept := saved
   code := ecdsaSignatureParseCompactCode

@@ -30,7 +30,7 @@ def ecdsaSignatureNormalize : Function where
   scalars := []
   same := [(12, 11)]
   sp := 2
-  frame := 16
+  frame := 528
   result := some 10
   kept := saved
   code := ecdsaSignatureNormalizeCode

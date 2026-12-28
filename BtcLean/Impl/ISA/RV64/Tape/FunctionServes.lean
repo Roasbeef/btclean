@@ -189,7 +189,7 @@ private theorem twin_lt : ∀ {l : List (Nat × Nat)}, (∀ e ∈ l, e.2 < 32) �
 private theorem start_regs (link : r 1 = back) (zero : r 0 = 0)
     (near : Callee.near f.toCallee = true) (same : f.Same r) (lt : i < 32) :
     (startReg f.toCallee i).Holds (world f C g back r m) (first f) (r i) := by
-  rw [twin_same (i := i) same]
+  rw [twin_same (i := i) same.1]
   refine own_regs link zero (twin_lt (fun e mem => ?_) lt)
   rw [Callee.near, Bool.and_eq_true] at near
   exact Nat.blt_eq.mp (List.all_eq_true.mp near.2 e mem)
@@ -406,10 +406,12 @@ private theorem results_words :
   rw [results, gathered, gathered, List.flatMap_map]
   rfl
 
-/-- If the check of a function succeeds, then the function computes the operations. -/
+/-- If the check of a function succeeds, then the function computes the operations. A called
+function runs with fewer writable bytes. -/
 theorem serves {P : Program} {lib : Library} {e : Extract} {fuel : Nat}
     (ok : f.check fuel e = true) (text : f.code ∈ P.texts) (pools : ∀ e ∈ f.pools, e ∈ P.pools)
-    (calls : ∀ c ∈ f.callees, ∀ q, P.Permitted g q → Serves q lib (P.Loaded g) c (C c.number))
+    (calls : ∀ c ∈ f.callees, ∀ q, P.Permitted g q → (∀ x, q.writable x → p.writable x) →
+      q.readable = p.readable → Serves q lib (P.Loaded g) c (C c.number))
     (fine : P.Permitted g p) : Serves p lib (P.Loaded g) f.toCallee (e.eval C) := by
   intro u at_ even loaded equal laid
   unfold check at ok
@@ -439,7 +441,7 @@ theorem serves {P : Program} {lib : Library} {e : Extract} {fuel : Nat}
     kept := fun m heap loaded same => loaded.frozen fineq same
     null := fine.1.1
     even := even
-    serves := fun c mem => calls c mem q fineq }
+    serves := fun c mem => calls c mem q fineq (fun _ => And.left) rfl }
   have begin_ : f.start.Arrives W (first f) f.plan.shapes u := {
     pc := by
       change _ = spot W f.entry

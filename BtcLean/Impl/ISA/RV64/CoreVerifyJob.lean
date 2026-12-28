@@ -43,10 +43,10 @@ structure VerifyJob (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : W
   even : back.toNat % 2 = 0
   /-- The first byte of the key fits its length. -/
   shape : Spend.HasKeyShape key
-  /-- The key lies on the stack. -/
-  keyStack : Part (K, key.length) S
+  /-- The buffer of the key lies on the stack. -/
+  keyStack : Part (K, 65) S
   /-- It does not lie in the frame. -/
-  keyAway : Apart (verifyRange sp) (K, key.length)
+  keyAway : Apart (verifyRange sp) (K, 65)
   /-- The bytes of the key. -/
   keyBytes : ShaReply.argument start K (word key.length) = key
   /-- The digest lies on the stack. -/

@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.Tape.Generate
   # The memory functions of the C library
 
   Core calls `memcpy` and `memset` of the C library. They are not parts of the linked binary.
+  A call may use 4096 bytes of the stack, as their contract in the spend theorems allows.
 
   Checked claims:
   * The interfaces of calls that copy 32 or 64 bytes and of a call that fills 64 bytes.
@@ -22,8 +23,9 @@ def copy64 : Callee where
   objects := [{ reg := 10, words := 8, align := 1, read := false, written := true },
     { reg := 11, words := 8, align := 1, read := true, written := false }]
   scalars := [12]
+  fixed := [(12, 64)]
   sp := 2
-  frame := 0
+  frame := 512
   result := none
   kept := 10 :: saved
 
@@ -34,8 +36,9 @@ def copy32 : Callee where
   objects := [{ reg := 10, words := 4, align := 1, read := false, written := true },
     { reg := 11, words := 4, align := 1, read := true, written := false }]
   scalars := [12]
+  fixed := [(12, 32)]
   sp := 2
-  frame := 0
+  frame := 512
   result := none
   kept := 10 :: saved
 
@@ -45,8 +48,9 @@ def fill64 : Callee where
   number := 52
   objects := [{ reg := 10, words := 8, align := 1, read := false, written := true }]
   scalars := [11, 12]
+  fixed := [(12, 64)]
   sp := 2
-  frame := 0
+  frame := 512
   result := none
   kept := 10 :: saved
 

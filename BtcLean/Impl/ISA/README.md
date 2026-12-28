@@ -6454,12 +6454,30 @@ statement about the linked code, and no contract has been removed.
 * The point with a given x coordinate: [GeSetXo](RV64/CoreSecp/GeSetXo.lean).
 * The stored form of public keys: [Storage](RV64/CoreSecp/Storage.lean).
 * The parser for x-only public keys:
-  [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also assumes contracts for
-  `memcpy` and `memset` of the C library.
+  [XOnlyParse](RV64/CoreSecp/XOnlyParse.lean). It also takes a statement about
+  `memset` as a premise.
+* The parser for compressed, uncompressed and hybrid public keys:
+  [PubkeyParse](RV64/CoreSecp/PubkeyParse.lean). On the 32 or 64 bytes after
+  the tag byte, its result is the SEC1 parser of `BtcLean/Crypto`. It also
+  takes a statement about `memset` as a premise.
 * The parser for compact signatures and the normalization to a low second
   scalar: [ParseCompact](RV64/CoreSecp/ParseCompact.lean) and
-  [Normalize](RV64/CoreSecp/Normalize.lean). They also assume a contract for
-  `memcpy`.
+  [Normalize](RV64/CoreSecp/Normalize.lean). They also take a statement about
+  `memcpy` as a premise.
+
+For the public key parser, the compact parser and the normalization there is
+also the statement that the spend theorems assume: the linked code returns the
+reply of the library contract, with the representations `secpPoint` and
+`secpSig` ([KeyServed](RV64/CoreSecp/KeyServed.lean),
+[CompactServed](RV64/CoreSecp/CompactServed.lean) and
+[NormalizeServed](RV64/CoreSecp/NormalizeServed.lean)). These statements need
+the code and constants of the functions in memory. Of the C library they need
+only the contract of `memcpy` and `memset` that the spend theorems already
+assume ([CLibraryServed](RV64/CoreSecp/CLibraryServed.lean)). The contracts of
+the parsers ask a little more of a call than before: the result object can be
+read, and for a public key 65 bytes can be read at the key, whatever its
+length. The spend theorems prove this for their calls. They do not use the
+linked code of the parsers yet.
 
 The method runs the code on symbolic words ([Tape](Tape/)) and checks the
 resulting equations and bounds ([Secp](Secp/)).

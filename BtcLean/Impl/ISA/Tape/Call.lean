@@ -82,24 +82,24 @@ namespace Callee
 def width (c : Callee) : Nat :=
   c.objects.foldr (fun o n => match o.written with | true => o.count + n | false => n) 0
 
-/-- The changed slots. Nothing is known about the stack area. -/
-def fills (c : Callee) (size : Nat) (q : Place) (qs : List Place) : List (Place × Slot) :=
-  (List.range c.frame).map (fun k => (⟨q.range, q.offset + 8 * k⟩, .unknown)) ++
-    results size c.objects qs
+/-- The slots after a call. Nothing is known about the stack area of the called function. -/
+def after (c : Callee) (slots : Slots) (size : Nat) (q : Place) (qs : List Place) : Slots :=
+  (slots.forget q.range (q.offset / 8) c.frame).setAll (results size c.objects qs)
 
 /-- The effect of a call. The last component describes the result in a register. -/
 def call (c : Callee) (shapes : List Shape) (t : Log) (reg : Nat → Content) (slots : Slots) :
     Result (Log × Slots × Content) :=
   (c.reach shapes reg).bind fun (q, qs) => match separate c.shapes (q :: qs) with
     | false => .fail 36
-    | true => match neat c.objects qs && c.same.all fun e => (reg e.1).beq (reg e.2) with
+    | true => match neat c.objects qs && (c.same.all fun e => (reg e.1).beq (reg e.2)) &&
+        (c.fixed.all fun e => (reg e.1).beq (Content.const e.2)) with
       | false => .fail 37
       | true => (grabAll t slots c.objects qs).bind fun (t, xs) =>
       (grabScalars reg c.scalars).bind fun ys => forceOperands (List.append xs ys) fun args =>
         forceNat t.size fun size => match c.result with
-          | some _ => .ok (emit t c.number args (c.width + 1), slots.setAll (c.fills size q qs),
-              .word (size + c.width))
-          | none => .ok (emit t c.number args c.width, slots.setAll (c.fills size q qs), .top)
+          | some _ => .ok (emit t c.number args (c.width + 1),
+              c.after slots size q qs, .word (size + c.width))
+          | none => .ok (emit t c.number args c.width, c.after slots size q qs, .top)
 
 end Callee
 
@@ -487,14 +487,20 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
   split at h
   · contradiction
   rename_i equal
-  rw [Bool.and_eq_true] at equal
-  obtain ⟨clean, equal⟩ := equal
+  rw [Bool.and_eq_true, Bool.and_eq_true] at equal
+  obtain ⟨⟨clean, equal⟩, fixed⟩ := equal
   obtain ⟨⟨t1, xs⟩, first, h⟩ := Result.of_bind h
   obtain ⟨ys, second, h⟩ := Result.of_bind h
   rw [forceOperands_eq, forceNat_eq] at h
-  refine ⟨parts.layout layout clear, fun e mem => ?_, fun r' m' done => ?_⟩
+  refine ⟨parts.layout layout clear, ⟨fun e mem => ?_, fun e mem => ?_⟩, fun r' m' done => ?_⟩
   · have same := List.all_eq_true.mp equal e mem
     exact Content.beq_holds same (regs _) (regs _)
+  · have value := List.all_eq_true.mp fixed e mem
+    have known : (Content.const e.2).Holds W t (BitVec.ofNat 64 e.2) := by
+      change _ = W.base 0 + BitVec.ofNat 64 e.2
+      rw [W.origin]
+      exact (BitVec.zero_add _).symm
+    exact Content.beq_holds value (regs _) known
   have grown := grabAll_grows first
   have values : Operand.values (t1.words W.calls W.inputs) (List.append xs ys) =
       some (c.args r m) :=
@@ -502,11 +508,15 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
       (grabScalars_holds (fun i => (regs i).later grown.extends) second)
   have number : (gathered (·.written) r m' c.objects).length = c.width := written_length _
   -- The results in memory for a log that contains all of them.
-  have memory {n : Nat} (le : c.width ≤ n) : (slots.setAll (c.fills t1.size q qs)).Holds W
+  have memory {n : Nat} (le : c.width ≤ n) : (c.after slots t1.size q qs).Holds W
       (emit t1 c.number (List.append xs ys) n) shapes m' := by
     have grown' : t1.Grows (emit t1 c.number (List.append xs ys) n) := emit_grows
     refine Slots.setAll_holds _ _ (fun i s j range inside => ?_) ?_
-    · by_cases touched : ∃ (k : Nat) (need : Shape) (q' : Place), c.shapes[k]? = some need ∧
+    · by_cases blanked : q.range = i ∧ q.offset / 8 ≤ j ∧ j < q.offset / 8 + c.frame
+      · refine .inr ?_
+        rw [Slots.nth_forget, ite_eq_left blanked]
+        exact Slots.unknown_holds
+      by_cases touched : ∃ (k : Nat) (need : Shape) (q' : Place), c.shapes[k]? = some need ∧
           (q :: qs)[k]? = some q' ∧ need.writable = true ∧ q'.range = i ∧ q'.offset < 8 * j + 8 ∧
             8 * j < q'.offset + need.size
       · refine .inl ?_
@@ -520,10 +530,7 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
           cases here
           change q.offset % 16 = 0 at aligned
           change 8 * j < q.offset + 8 * c.frame at high
-          refine ⟨_, List.mem_append_left _ (List.mem_map_of_mem
-            (List.mem_range.mpr (show j - q.offset / 8 < c.frame by omega))), rfl, ?_⟩
-          dsimp only
-          omega
+          exact absurd ⟨rfl, by omega, by omega⟩ blanked
         | succ k =>
           obtain ⟨o, one, rfl⟩ := Option.map_eq_some_iff.mp ((List.getElem?_map ..).symm.trans at_)
           have aligned := (neat_get clean one here).2
@@ -537,10 +544,11 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
               omega
           obtain ⟨e, mem, eq⟩ := results_touch (size := t1.size) (l := j - q'.offset / 8) one here
             own (Object.covers (neat_get clean one here).1 covered.1)
-          refine ⟨e, List.mem_append_right _ mem, by rw [eq], ?_⟩
+          refine ⟨e, mem, by rw [eq], ?_⟩
           rw [eq]
           exact covered.2
       · refine .inr ?_
+        rw [Slots.nth_forget, ite_eq_right blanked]
         rw [outside (m' := m') (m := m) layout parts (fun x away => done.rest x
             fun need mem own => Callee.start_same mem back 0 ▸ away need mem own) range inside
             fun k need q' at_ here own eq => ?_]
@@ -548,16 +556,13 @@ theorem Callee.call_holds (layout : Layout W.place p shapes) (sound : t.Sound W.
         · by_contra! no
           exact touched ⟨k, need, q', at_, here, own, eq, no.1, no.2⟩
     · intro e mem s range inside
-      rcases List.mem_append.mp mem with mem | mem
-      · obtain ⟨k, -, rfl⟩ := List.mem_map.mp mem
-        exact Slots.unknown_holds
-      · refine results_holds layout (List.forall₂_cons.mp parts).2 clean (fun j x eq => ?_) e mem s
-          range inside
-        have lt := (List.getElem?_eq_some_iff.mp eq).1
-        rw [emit_holds (grown.sound sound) values (by omega)]
-        refine congrArg some (done.outs j x ?_).symm
-        rw [outs, List.getElem?_append_left lt]
-        exact eq
+      refine results_holds layout (List.forall₂_cons.mp parts).2 clean (fun j x eq => ?_) e mem s
+        range inside
+      have lt := (List.getElem?_eq_some_iff.mp eq).1
+      rw [emit_holds (grown.sound sound) values (by omega)]
+      refine congrArg some (done.outs j x ?_).symm
+      rw [outs, List.getElem?_append_left lt]
+      exact eq
   split at h
   · rename_i i result
     cases h
