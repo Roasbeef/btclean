@@ -469,6 +469,10 @@ pinned binaries, the SpendCheck, EngineCheck, CoreSpendCheck, CoreCheck and
 BarrierCheck replays, the original btcd replay, both sets of negative controls
 and all nine parts of the path audit. All passed on this commit.
 
+**What ran on the twelfth round, which adds the linked secp256k1 parsers to
+Core's RV64 spend theorems and Core's ReceivedBlockTransactions (`ce5ee6c82`).**
+The same checks as the eleventh round, with 19,371 build jobs. All passed.
+
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
