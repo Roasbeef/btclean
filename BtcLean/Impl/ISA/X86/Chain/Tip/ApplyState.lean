@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.Chain.Tip.TipState
   * `ApplyState.aside`, `ApplyState.stored`, `ApplyState.perm`: the state after a step of the
     program in its own ranges, and with the ranges in another order.
   * `ApplyState.store`: the program stores a value in one of its variables.
+  * `ApplyState.grant`: the description survives a request of a block.
   * `leads_applyPush`: a call pushes its return address.
   * `leads_applyCall`, `leads_applyBare`: a call of a function that gets some ranges of the
     program, or none.
@@ -97,6 +98,19 @@ theorem ApplyState.store
       (Btcd.RiscV.storeLE 8 mid a v) :=
   h.stored (changes_store (fun _ _ => rfl) .refl (.head _) _)
     (List.forall_mem_singleton.mpr ⟨span, _, low, part⟩)
+
+/-- The state after a request of a block of memory. -/
+theorem ApplyState.grant
+    (h : ApplyState p lib H C K T fs r m V R ts i mode code us f W own n mid)
+    (step : H.Grant S mid heap k a) (same : Frozen (user p) mid heap)
+    (inside : ∀ q ∈ S, Part q (applyDeep r)) :
+    ApplyState p lib H C K T fs r m V R ts i mode code us f W ((a, k) :: own) (n + units k)
+      heap := by
+  obtain ⟨state, reason⟩ := h
+  refine ⟨state.grant step same inside, ?_⟩
+  obtain ⟨_, _, _, run⟩ := state
+  exact reason.settled (run.still (X := []) (Since.grant step) (by simp)
+    fun q mem => .inl (inside q mem))
 
 /-- The stack of a callee. -/
 theorem apply_stack (u4 : u 4 = r 4 - 1488#64) : callStack 1044480 u = applyDeep r := by
