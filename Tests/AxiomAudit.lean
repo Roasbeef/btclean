@@ -20229,6 +20229,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateDe62_second
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.normalize62_normalizes
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.toSigned62_value
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateFg1_updates
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateFg2_updates
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateFg3_updates
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateFg4_updates
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreSecp.updateFg5_updates
 #assert_axioms BtcLean.Impl.ISA.Secp.argument_secpSig
 #assert_axioms BtcLean.Impl.ISA.Secp.publicKey_parseSec1
 

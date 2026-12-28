@@ -234,7 +234,7 @@ theorem updateDe62_first (F : Calls) (args : List Word) (length : args.length = 
     rw [n259]; exact (toInt_low62 (w 258)).1
   have size := m4.2
   have s4 := shifted_low (a := w 261) (b := w 276) (lo := w 277) m4.1 n261 n276 (.inr n277)
-    ⟨le_trans (by norm_num) size.1, lt_of_le_of_lt size.2 (by norm_num)⟩
+    ⟨le_trans (by norm_num) size.1, le_trans size.2 (by norm_num)⟩
   have results : updateDe62.extract.outs =
       [.node 121, .node 180, .node 239,
       .node 259, .node 277, .node 125, .node 181, .node 241, .node 271, .node 281] := by
@@ -466,7 +466,7 @@ theorem updateDe62_second (F : Calls) (args : List Word) (length : args.length =
     rw [n271]; exact (toInt_low62 (w 269)).1
   have size := m4.2
   have s4 := shifted_low (a := w 272) (b := w 280) (lo := w 281) m4.1 n272 n280 (.inl n281)
-    ⟨le_trans (by norm_num) size.1, lt_of_le_of_lt size.2 (by norm_num)⟩
+    ⟨le_trans (by norm_num) size.1, le_trans size.2 (by norm_num)⟩
   have results : updateDe62.extract.outs =
       [.node 121, .node 180, .node 239,
       .node 259, .node 277, .node 125, .node 181, .node 241, .node 271, .node 281] := by

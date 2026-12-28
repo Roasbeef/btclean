@@ -166,6 +166,17 @@ private theorem own_regs (link : r 1 = back) (zero : r 0 = 0) (lt : i < 32) :
         rw [base_near (by omega)]
         exact (BitVec.add_zero _).symm
 
+private theorem given_mem {v : Nat} : ∀ {l : List (Nat × Nat)}, given i l = some v → (i, v) ∈ l
+  | [], h => by contradiction
+  | e :: rest, h => by
+    unfold given at h
+    split at h
+    · rename_i same
+      cases h
+      rw [Nat.eq_of_beq_eq_true same]
+      exact .head _
+    · exact .tail _ (given_mem h)
+
 private theorem twin_same : ∀ {l : List (Nat × Nat)}, (∀ e ∈ l, r e.1 = r e.2) →
     r i = r (twin i l)
   | [], _ => rfl
@@ -190,6 +201,11 @@ private theorem start_regs (link : r 1 = back) (zero : r 0 = 0)
     (near : Callee.near f.toCallee = true) (same : f.Same r) (lt : i < 32) :
     (startReg f.toCallee i).Holds (world f C g back r m) (first f) (r i) := by
   rw [twin_same (i := i) same.1]
+  unfold startReg
+  split
+  · rename_i v found
+    rw [same.2 _ (given_mem found)]
+    exact Content.const_holds v
   refine own_regs link zero (twin_lt (fun e mem => ?_) lt)
   rw [Callee.near, Bool.and_eq_true] at near
   exact Nat.blt_eq.mp (List.all_eq_true.mp near.2 e mem)

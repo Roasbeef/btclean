@@ -54,8 +54,18 @@ def ownReg (c : Callee) (i : Nat) : Content := match i with
       | some k => .word (readWords c.objects + k)
       | none => .addr (i + 3) 0
 
-/-- The contents of a register at the start. -/
-def startReg (c : Callee) (i : Nat) : Content := ownReg c (twin i c.same)
+/-- The given value of a register. -/
+def given (i : Nat) : List (Nat × Nat) → Option Nat
+  | [] => none
+  | (j, v) :: rest => match i.beq j with
+    | true => some v
+    | false => given i rest
+
+/-- The contents of a register at the start. A register with a given value has this value, so that
+the run follows the branches that depend on it, such as the end of a loop. -/
+def startReg (c : Callee) (i : Nat) : Content := match given (twin i c.same) c.fixed with
+  | some v => .const v
+  | none => ownReg c (twin i c.same)
 
 /-- The slots of the objects at the start. The first word has the number `n`. -/
 def startObjects (n : Nat) : List Object → Slots

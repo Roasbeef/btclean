@@ -6411,16 +6411,22 @@ those of the pinned RV64 executable.
      ([Divsteps](Secp/Divsteps.lean)), both rows of `update_de_62`
      ([ModinvUpdate](RV64/CoreSecp/ModinvUpdate.lean)), `normalize_62` and
      `scalar_to_signed62`
-     ([ModinvHelpers](RV64/CoreSecp/ModinvHelpers.lean)).
+     ([ModinvHelpers](RV64/CoreSecp/ModinvHelpers.lean)), and
+     `update_fg_62_var` for one to five limbs
+     ([ModinvFg](RV64/CoreSecp/ModinvFg.lean)). Its loop has a count that the
+     caller gives, so a register with a given value (`fixed` of a `Function`)
+     lets the checker follow it.
      [Signed](Secp/Signed.lean) has the lemmas for the 128-bit sums and the
      limbs.
    * Open: the conversion back from 62-bit limbs has no function of its own. It
      is part of the code of `secp256k1_ecdsa_sig_verify`.
-   * Open: `modinv64_var` and `update_fg_62_var` have loops that depend on the
-     data. The checker of [Tape](Tape/) runs code without loops only. One way
-     is to check one segment from a loop head to the next on symbolic words,
-     and to prove the loop by induction over the measure of `Divsteps`. A call
-     of `__ctzdi2` needs a contract or its own proof.
+   * Open: `modinv64_var` has loops that depend on the data: the division
+     steps, the outer loop and the test for `g = 0`. A function of the checker
+     runs from its entry to its return. `advance_leads` of
+     [Run](RV64/Tape/Run.lean) holds for a run between any two addresses, so
+     one way is to check the segment from a loop head to the branch at its end
+     on symbolic words, and to prove the loop by induction over the measure of
+     `Divsteps`. A call of `__ctzdi2` needs a contract or its own proof.
    * The invariants of the loop are `u f₀ + v g₀ = f 2^(62 - i)` and
      `q f₀ + r g₀ = g 2^(62 - i)` within a batch of steps, and `d x ≡ f` and
      `e x ≡ g` modulo the modulus between batches. At `g = 0` the gcd gives

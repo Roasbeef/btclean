@@ -316,6 +316,19 @@ theorem mul_bounds {a b A B : Int} (one : -A ≤ a ∧ a ≤ A) (two : -B ≤ b 
       ((abs_nonneg a).trans (abs_le.mpr one))
   exact abs_le.mp size
 
+/-- The bound of a row of a matrix applied to two bounded numbers. -/
+theorem row_bounds {u v f g K M : Int} (sum : |u| + |v| ≤ K) (one : |f| ≤ M) (two : |g| ≤ M) :
+    -(K * M) ≤ u * f + v * g ∧ u * f + v * g ≤ K * M := by
+  have size : |u * f + v * g| ≤ K * M := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul]
+    have pos : 0 ≤ M := (abs_nonneg f).trans one
+    refine le_trans (add_le_add (mul_le_mul_of_nonneg_left one (abs_nonneg u))
+      (mul_le_mul_of_nonneg_left two (abs_nonneg v))) ?_
+    rw [← add_mul]
+    exact mul_le_mul_of_nonneg_right sum pos
+  exact abs_le.mp size
+
 /-- The lower half of a small number is the number. -/
 theorem toInt_small {H L : Word} {V : Int} (prior : wide128 H L = V)
     (bound : -(2 ^ 63) ≤ V ∧ V < 2 ^ 63) : L.toInt = V := by
@@ -330,10 +343,10 @@ theorem toInt_small {H L : Word} {V : Int} (prior : wide128 H L = V)
 /-- The lower half after a shift by 62 bits, if the result is small. -/
 theorem shifted_low {H L a b lo : Word} {V : Int} (prior : wide128 H L = V)
     (one : a = L >>> (62#64 &&& 63#64)) (two : b = H <<< (2#64 &&& 63#64))
-    (low : lo = a ||| b ∨ lo = b ||| a) (bound : -(2 ^ 124) ≤ V ∧ V < 2 ^ 124) :
-    lo.toInt = V / 2 ^ 62 := by
-  have shifted := wide_top (hi := BitVec.sshiftRight' H (62#64 &&& 63#64)) (B := 2 ^ 124)
-    prior one two low rfl ⟨bound.1, by omega⟩
+    (low : lo = a ||| b ∨ lo = b ||| a)
+    (bound : -(2 ^ 124 + 2 ^ 70) ≤ V ∧ V ≤ 2 ^ 124 + 2 ^ 70) : lo.toInt = V / 2 ^ 62 := by
+  have shifted := wide_top (hi := BitVec.sshiftRight' H (62#64 &&& 63#64))
+    (B := 2 ^ 124 + 2 ^ 70) prior one two low rfl bound
   exact toInt_small shifted.1 (by omega)
 
 /-- A number with the lower half `x` is its limb of 62 bits and the carry. -/
