@@ -16578,6 +16578,7 @@ import BtcLean.Impl.ISA.RV64.Chain.RoomSlots
 import BtcLean.Impl.ISA.RV64.Chain.RuleState
 import BtcLean.Impl.ISA.RV64.Chain.SaveLibrary
 import BtcLean.Impl.ISA.RV64.Chain.ScriptStates
+import BtcLean.Impl.ISA.RV64.Chain.ShortConnect
 import BtcLean.Impl.ISA.RV64.Chain.SequenceCode
 import BtcLean.Impl.ISA.RV64.Chain.StartSlots
 import BtcLean.Impl.ISA.RV64.Chain.StepCall
@@ -16839,6 +16840,7 @@ import BtcLean.Impl.ISA.RV64.Chain.JoinClock
 import BtcLean.Impl.ISA.RV64.Chain.JoinCode
 import BtcLean.Impl.ISA.RV64.Chain.JoinKept
 import BtcLean.Impl.ISA.RV64.Chain.JoinSetup
+import BtcLean.Impl.ISA.RV64.Chain.SigOpLimit
 import BtcLean.Impl.ISA.RV64.Chain.JoinTxs
 import BtcLean.Impl.ISA.RV64.Chain.LoadState
 import BtcLean.Impl.ISA.RV64.Chain.LockKept

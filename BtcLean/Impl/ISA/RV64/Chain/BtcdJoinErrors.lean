@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Chain.Go.PoolBox
 import BtcLean.Impl.ISA.RV64.Chain.JoinState
+import BtcLean.Impl.ISA.RV64.Chain.SigOpLimit
 
 /-!
   # Errors of btcd's checkConnectBlock on RV64
@@ -23,19 +24,19 @@ variable {G : Program} {S : Given} {V : CoinMapView} {u : Nat → Word} {start m
 
 set_option maxRecDepth 65536 in
 /-- The signature operations cost too much. -/
-theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
+theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S) (most : SigOpLimit G S)
     (deep : G.deep ≤ depth) (cheap : 3 * G.fee ≤ k)
-    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
+    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232))
     (away : Separate (joinWrites (u 2) (u 13)) [(u 13, 8)])
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (state : JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t
       n m₁ heap) (kept : JoinKept u p heap)
-    (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
+    (top : q 2 = u 2 + 18446744073709551384#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2fc31e#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc35c#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
-  obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
-    pool, others, far, coins, same, fresh⟩ := state
+  obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
+    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -44,8 +45,8 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have rt := lib.rt
   have type : Within S.I (0x52c600#64, 48) := gl.types.ruleError.own
   have size : readLE S.start 0x52c600#64 8 = 24#64 := gl.types.ruleError.read 0 8 24 (by decide)
-  have limits : Within S.I (0x5e2ae8#64, 1192) := gl.gl.limits.own
-  have limits' : Shown G.p.readable 8 (0x5e2ae8#64, 1192) := gl.gl.limitsShown
+  have limits : Within S.I (0x5e2f90#64, 8) := most.word.own
+  have limits' : Shown G.p.readable 8 (0x5e2f90#64, 8) := most.shown
   replace now := now.input limits
   replace others := others.input limits
   have still := now.world.still
@@ -60,7 +61,7 @@ theorem joinError_costs (lib : CoinRuntime G V) (gl : CoinInputs G S)
   have was := others
   have able := now.able
   go_run
-  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5e2ae8#64, 1192)] 2 with q₂ heap
+  go_keep others rt.sprintf _ _ _ [(q₁ 10, 8), (0x5e2f90#64, 8)] 2 with q₂ heap
     ⟨short, text, own⟩
   · go_prints
   · go_prints
@@ -78,17 +79,17 @@ set_option maxRecDepth 65536 in
 /-- The sum of the fees does not fit into a signed number of 64 bits. -/
 theorem joinError_fees (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : G.fee ≤ k)
-    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
+    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232))
     (away : Separate (joinWrites (u 2) (u 13)) [(u 13, 8)])
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (state : JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t
       n m₁ heap) (kept : JoinKept u p heap)
-    (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
+    (top : q 2 = u 2 + 18446744073709551384#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2fc40e#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc318#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
-  obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
-    pool, others, far, coins, same, fresh⟩ := state
+  obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
+    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -110,17 +111,17 @@ set_option maxRecDepth 65536 in
 /-- The coinbase transaction gets too much. -/
 theorem joinError_amount (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : 4 * G.fee ≤ k)
-    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
+    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232))
     (away : Separate (joinWrites (u 2) (u 13)) [(u 13, 8)])
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (state : JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t
       n m₁ heap) (kept : JoinKept u p heap)
-    (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
+    (top : q 2 = u 2 + 18446744073709551384#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2fc584#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc48a#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
-  obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
-    pool, others, far, coins, same, fresh⟩ := state
+  obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
+    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *
@@ -165,17 +166,17 @@ set_option maxRecDepth 65536 in
 /-- A relative lock time is not over. -/
 theorem joinError_locks (lib : CoinRuntime G V) (gl : CoinInputs G S)
     (deep : G.deep ≤ depth) (cheap : 2 * G.fee ≤ k)
-    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551368#64, 248))
+    (frame : Owned G.p.readable G.p.writable 8 (u 2 + 18446744073709551384#64, 232))
     (away : Separate (joinWrites (u 2) (u 13)) [(u 13, 8)])
     (link : (u 1).toNat % 2 = 0) (thread' : u 27 = G.thread)
     (state : JoinState G S V ⟨u 2, ws, cost, start⟩ (u 2) (u 13) depth new k p bs txs hs₀ hs ks t
       n m₁ heap) (kept : JoinKept u p heap)
-    (top : q 2 = u 2 + 18446744073709551368#64) (thread : q 27 = G.thread)
+    (top : q 2 = u 2 + 18446744073709551384#64) (thread : q 27 = G.thread)
     (finish : ∀ q last, JoinError G start ks m₁ q last → claim q last) :
-    Leads G.p G.lib ⟨0x2fc674#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2fc57a#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectBlockBase, u, start⟩ ws cost claim) := by
-  obtain ⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩, now,
-    pool, others, far, coins, same, fresh⟩ := state
+  obtain ⟨⟨⟨⟨⟨jumps, reads, sigs, scripts, merkle, sizes, sanity, code⟩, connect⟩, header⟩,
+    flagsCode⟩, now, pool, others, far, coins, same, fresh⟩ := state
   obtain ⟨back, chain, node, block, view_, none, best, hash, map⟩ := kept
   clear coins far fresh pool
   delta joinWrites joinHolds at *

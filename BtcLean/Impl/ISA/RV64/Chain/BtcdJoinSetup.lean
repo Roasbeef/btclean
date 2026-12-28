@@ -41,6 +41,8 @@ structure JoinLoopRegs (G : Program) (u : Nat → Word) (d : Word) (len j sum fe
   total : q 9 = BitVec.ofNat 64 sum
   /-- The sum of the fees. -/
   paid : q 7 = BitVec.ofNat 64 fees
+  /-- The array. -/
+  data : q 6 = d
   /-- The place of the next pointer. -/
   place : q 10 = d + BitVec.ofNat 64 (8 * j)
   /-- The number of transactions. -/
@@ -146,9 +148,8 @@ theorem leads_joinSetup (lib : CoinRuntime G V)
         fun last' ⟨stores, code', kept', setup'⟩ => ?_
     case refine_15 =>
       refine done _ last' hs ds' (old.stores lib.maps states stores code') kept' setup'
-        ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       all_goals simp only [↓readPut, Nat.mul_zero, BitVec.add_zero]
-      all_goals rfl
     all_goals simp only [readMemory]
     · exact flag_word _
     all_goals split <;> rfl
