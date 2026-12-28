@@ -32,23 +32,24 @@ yet.
 | `DriveDrop` | `leads_dropRecord`: one reference to a block goes back |
 | `DriveRecords` | `leads_dropRecords`: the walk over all records (642 to 670) |
 | `DriveReports` | `leads_reportRecords`: the calls of `BlockConnected` for each record (586 to 634) |
+| `DriveWipe` | `leads_wipeRecords`: the release when the inner loop stops early (1058 to 1076) |
+| `DriveFail` | `leads_failRecords`: the release after an error of the step (2004 to 2022) |
 
-`lake build BtcLean.Impl.ISA.RV64.Chain.Drive.DriveReports` checks all of them and passes without
-warnings. `lake lint`, the module audit and `Tests/AxiomAudit.lean` do not cover them yet.
+`lake build BtcLean.Impl.ISA.RV64.Chain.Drive.DriveReports BtcLean.Impl.ISA.RV64.Chain.Drive.DriveFail`
+checks all of them and passes without warnings. `lake lint`, the module audit and `Tests/AxiomAudit.lean` do not cover them yet.
 
 ## Next
 
 The function starts at `0x2ec29c`. Offsets are from there, in bytes.
 
-1. The other release loop, with `_M_release` and `delete` (1058 to 1092), for the exits of the
-   inner loop.
-2. One round of the inner loop from 350: a new list, the search if S6 is zero, the test for the tip,
-   the step, `leads_reportRecords`, then `leads_dropRecords` or 1, and the comparison with the first
+1. One round of the inner loop from 350: a new list, the search if S6 is zero, the test for the tip,
+   the step, `leads_reportRecords`, then `leads_dropRecords` or
+   `leads_wipeRecords`, the `delete` of the list, and the comparison with the first
    tip. Then induction on `DriveModel.rank`, which falls in each step.
-3. The code after the inner loop (738 to 920) with the reports, and the outer loop from 200. Its
+2. The code after the inner loop (738 to 920) with the reports, and the outer loop from 200. Its
    rank falls too, since each round that goes on has made a step.
-4. The entry (0 to 198) and the return (from 1114).
-5. Imports in `BtcLean.lean`, `Tests/AxiomAudit.lean`, a row in `docs/block-validation.md`.
+3. The entry (0 to 198) and the return (from 1114).
+4. Imports in `BtcLean.lean`, `Tests/AxiomAudit.lean`, a row in `docs/block-validation.md`.
 
 `omega` hangs on goals with `2 ^ 64` next to `24 * n < 2 ^ 32`. Clear the bound first, as in
 `last_record` in `DriveRecords`.
