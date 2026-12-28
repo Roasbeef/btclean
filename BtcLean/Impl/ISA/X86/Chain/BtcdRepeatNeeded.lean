@@ -35,8 +35,8 @@ theorem leads_repeatAncestor {post : State → Prop} (code : Linked G.p BtcdConn
     (goal : r 6 = BitVec.ofNat 64 t) (forward : Forward r)
     (next : ∀ q g, ChainAt G.base S (q 0) (l.drop (l.length - 1 - t)) →
       Keeps [3, 4, 5, 14, 46, 47] q r → Forward q →
-      Leads G.p G.lib ⟨0x7c8d35#64, q, g, m, fs⟩ post) :
-    Leads G.p G.lib ⟨0x7c8d57#64, r, f, m, fs⟩ post := by
+      Leads G.p G.lib ⟨0x7c8d36#64, q, g, m, fs⟩ post) :
+    Leads G.p G.lib ⟨0x7c8d58#64, r, f, m, fs⟩ post := by
   induction len : l.length using Nat.strongRecOn generalizing l r f with
   | _ k ih =>
     obtain _ | ⟨head, rest⟩ := l
@@ -55,7 +55,7 @@ theorem leads_repeatAncestor {post : State → Prop} (code : Linked G.p BtcdConn
     · have : rest.length = t := by
         have := congrArg BitVec.toNat found
         rwa [toNat_small32 (by omega), toNat_small32 (by omega)] at this
-      xgo_run 277
+      xgo_run 278
       refine next _ _ ?_ (by x_keeps) (by x_side)
       simp only [List.length_cons, this, Nat.add_sub_cancel, Nat.sub_self, List.drop_zero, ↓readPut]
       exact chain
@@ -68,7 +68,7 @@ theorem leads_repeatAncestor {post : State → Prop} (code : Linked G.p BtcdConn
       rw [step, show rest.length - t = rest.length - 1 - t + 1 by omega, List.drop_succ_cons]
     xgo_run
     refine leads_branch (fun none => ?_) fun ancestor => ?_
-    · xgo_run 311
+    · xgo_run 312
       refine ih rest.length (by rw [← len]; simp) (l := rest) ?_ above ?_ (by x_side)
         (fun q g done kept clear => next q g (behind ▸ done) (by x_keeps) clear) rfl
       · exact up
@@ -82,7 +82,7 @@ theorem leads_repeatAncestor {post : State → Prop} (code : Linked G.p BtcdConn
     · rw [toInt_small32 (by omega), toInt_small32 (by omega)] at jump
       have at_ := skip.resolve_left ancestor
       have there := chain.drop (k := rest.length - skipHeight rest.length) (by simp; omega)
-      xgo_run 311
+      xgo_run 312
       refine ih _ ?_ (l := (head :: rest).drop (rest.length - skipHeight rest.length)) ?_ ?_ ?_
         (by x_side) (fun q g done kept clear => next q g ?_ (by x_keeps) clear) rfl
       · rw [← len, List.length_drop]
@@ -96,7 +96,7 @@ theorem leads_repeatAncestor {post : State → Prop} (code : Linked G.p BtcdConn
         rw [step]
         convert done using 2
         omega
-    · xgo_run 311
+    · xgo_run 312
       refine ih rest.length (by rw [← len]; simp) (l := rest) ?_ above ?_ (by x_side)
         (fun q g done kept clear => next q g (behind ▸ done) (by x_keeps) clear) rfl
       · exact up
