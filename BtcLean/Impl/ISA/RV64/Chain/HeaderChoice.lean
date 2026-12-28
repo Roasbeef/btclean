@@ -153,6 +153,17 @@ theorem NodeOutcome.choice
   cases outcome with
   | refused c bad error => exact ⟨valid, preferred, light⟩
   | known some clean on yes => exact ⟨valid, preferred, light⟩
+  | storedBest some clean off follows yes =>
+    have less : chainWork (T H) < chainWork (T h.hash) := by
+      rcases follows with rfl | more
+      · have new := valid _ some
+        rw [same some] at new ⊢
+        obtain ⟨x, l, eq⟩ := List.exists_cons_of_ne_nil known
+        rw [eq] at new ⊢
+        exact new.chainWork_lt_cons
+      · exact more
+    exact absurd (preferred.2.2 _ ⟨_, some, rfl⟩ (valid _ some)) (not_le.mpr less)
+  | storedSide some clean off stays no => exact ⟨valid, preferred, light⟩
   | best pass follows yes =>
     obtain ⟨new, valid'⟩ := grown pass
     have more : chainWork (T H) < chainWork (treeWith T h h.hash) := by

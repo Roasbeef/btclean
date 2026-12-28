@@ -27,16 +27,16 @@ def acceptHashBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 106 208
 def acceptCopyBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 208 290
 
 /-- The bytes of the calls for a node with this hash. -/
-def acceptKnownBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 290 358
+def acceptKnownBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 290 364
 
 /-- The bytes of the calls of the header checks. -/
-def acceptChecksBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 358 428
+def acceptChecksBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 364 434
 
 /-- The bytes of the new node and the next call. -/
-def acceptNodeBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 428 490
+def acceptNodeBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 434 486
 
 /-- The bytes of the call for the database and the first comparison. -/
-def acceptFlushBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 480 530
+def acceptFlushBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 476 530
 
 /-- The bytes of the new tip on top of the old one. -/
 def acceptDirectBytes : Array (BitVec 8) := bytes! btcdRV64AcceptHeader 530 678
@@ -113,9 +113,9 @@ def AcceptPart.image : AcceptPart → CodeImage
   | .hash => ⟨0x2dc35a#64, acceptHashBytes⟩
   | .copy => ⟨0x2dc3c0#64, acceptCopyBytes⟩
   | .known => ⟨0x2dc412#64, acceptKnownBytes⟩
-  | .checks => ⟨0x2dc456#64, acceptChecksBytes⟩
-  | .node => ⟨0x2dc49c#64, acceptNodeBytes⟩
-  | .flush => ⟨0x2dc4d0#64, acceptFlushBytes⟩
+  | .checks => ⟨0x2dc45c#64, acceptChecksBytes⟩
+  | .node => ⟨0x2dc4a2#64, acceptNodeBytes⟩
+  | .flush => ⟨0x2dc4cc#64, acceptFlushBytes⟩
   | .direct => ⟨0x2dc502#64, acceptDirectBytes⟩
   | .compare => ⟨0x2dc596#64, acceptCompareBytes⟩
   | .fork => ⟨0x2dc5da#64, acceptForkBytes⟩
@@ -123,7 +123,7 @@ def AcceptPart.image : AcceptPart → CodeImage
   | .switch => ⟨0x2dc82e#64, acceptSwitchBytes⟩
   | .returns => ⟨0x2dc97e#64, acceptReturnsBytes⟩
   | .descendError => ⟨0x2dc9be#64, acceptDescendErrorBytes⟩
-  | .brokenError => ⟨0x2dfd10#64, acceptBrokenErrorBytes⟩
+  | .brokenError => ⟨0x2dca20#64, acceptBrokenErrorBytes⟩
   | .parentError => ⟨0x2dca80#64, acceptParentErrorBytes⟩
   | .orphanError => ⟨0x2dcad2#64, acceptOrphanErrorBytes⟩
   | .flatJump => ⟨btcdRV64ConvTFlatJumpBase, btcdRV64ConvTFlatJump⟩
@@ -138,9 +138,9 @@ theorem accept_parts {p : Permissions} {m : Memory} (code : Linked p BtcdAcceptR
   · exact loaded_part whole 106 rfl rfl rfl (by decide)
   · exact loaded_part whole 208 rfl rfl rfl (by decide)
   · exact loaded_part whole 290 rfl rfl rfl (by decide)
-  · exact loaded_part whole 358 rfl rfl rfl (by decide)
-  · exact loaded_part whole 428 rfl rfl rfl (by decide)
-  · exact loaded_part whole 480 rfl rfl rfl (by decide)
+  · exact loaded_part whole 364 rfl rfl rfl (by decide)
+  · exact loaded_part whole 434 rfl rfl rfl (by decide)
+  · exact loaded_part whole 476 rfl rfl rfl (by decide)
   · exact loaded_part whole 530 rfl rfl rfl (by decide)
   · exact loaded_part whole 678 rfl rfl rfl (by decide)
   · exact loaded_part whole 746 rfl rfl rfl (by decide)

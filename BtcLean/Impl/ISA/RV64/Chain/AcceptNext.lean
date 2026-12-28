@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Chain.HeadersMore
     frame.
   * `AcceptRun.behind`: the state behind a log line.
   * `AcceptRun.scratch`: other local variables may change.
+  * `AcceptRun.resave`: the function can save the node of the new block again.
   * `AcceptRun.last`: calls can treat the view as an input.
 -/
 
@@ -96,6 +97,23 @@ theorem AcceptRun.scratch (run : AcceptRun G V P S A old u i v p a s T H e q m)
   refine run.next lib (run.now.stores wide) (run.pool.stores run.now.able wide)
     (run.pool.same (by region) stores) ?_ ?_ ?_ ?_ ?_
     (top.trans run.top) (thread.trans run.thread) ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals first | region | simp only [readMemory]
+
+/-- The function can save the node of the new block again. -/
+theorem AcceptRun.resave (run : AcceptRun G V P S A old u i v p a s T H e q m)
+    (lib : IndexLibrary G V) (top : q' 2 = q 2) (thread : q' 27 = q 27) :
+    AcceptRun G V P S A old u i v p a s T H e q'
+      (BtcLean.Impl.Btcd.RiscV.storeLE 8 m (u 2 + 18446744073709551520#64) a) := by
+  obtain ⟨link, thread', frame, spill, away, away₁, away₂, away₃, away₄, away₅⟩ := run.rest
+  obtain ⟨b₁, b₂, b₃, b₄, b₅, b₆, b₇, b₈⟩ := run.slots
+  have free := run.store.free
+  delta acceptRanges at away
+  have wide : Changes ((u 2 + 18446744073709551368#64, 248) ::
+      acceptRanges u i v s.array s.room) m
+      (BtcLean.Impl.Btcd.RiscV.storeLE 8 m (u 2 + 18446744073709551520#64) a) := by region
+  refine run.next lib (run.now.stores wide) (run.pool.stores run.now.able wide)
+    (run.pool.same (w := [(u 2 + 18446744073709551520#64, 8)]) (by region) (by region)) ?_ ?_ ?_
+    ?_ ?_ (top.trans run.top) (thread.trans run.thread) ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first | region | simp only [readMemory]
 
 end BtcLean.Impl.ISA.RV64.Chain
