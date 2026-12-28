@@ -36,7 +36,7 @@ def AtReserved (p : Permissions) (lib : Library) (H : Heap (Data p)) (cell : Wor
     ScriptSaved p lib cell r flags out.mem ∧
     readLE out.mem (r 2 - 632#64) 8 = b ∧ readLE out.mem (r 2 - 624#64) 8 = b ∧
     readLE out.mem (r 2 - 616#64) 8 = b + BitVec.ofNat 64 (40 * n) ∧
-    ∃ zeroed grown, Changes [(r 2 - 632#64, 24)] mid zeroed ∧
+    Frozen p mid out.mem ∧ ∃ zeroed grown, Changes [(r 2 - 632#64, 24)] mid zeroed ∧
       H.Grant [(r 2 - 752#64 - 4096#64, 4096)] zeroed grown (40 * n) b ∧
         Changes [(r 2 - 632#64, 24)] grown out.mem
 
@@ -163,9 +163,11 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
       (outside (r 2 - 644#64) 4 (by region) (by region))
       (outside (r 2 - 120#64) 120 (by region) (by region))
   have later : ∀ last, Changes [(r 2 - 632#64, 24)] fin last →
-      ScriptSaved p lib cell r flags last ∧ Frozen p m last := fun last written =>
-    ⟨saved1' fin atFin last written,
-      (early'.trans same2).trans (changes_frozen (p := p) written header24)⟩
+      ScriptSaved p lib cell r flags last ∧ Frozen p m last ∧ Frozen p mid last :=
+    fun last written =>
+      ⟨saved1' fin atFin last written,
+        (early'.trans same2).trans (changes_frozen (p := p) written header24),
+        (midNext.trans same2).trans (changes_frozen (p := p) written header24)⟩
   have mine' : H.Owned next (r 2 - 632#64) 24 := fun i lt => stored.1 ▸ mine i lt
   have still : Copy next fin (r 2 - 632#64) (r 2 - 632#64) 24 :=
     keeps_copy grant.keeps mine' (List.forall_mem_singleton.mpr (by
@@ -186,10 +188,10 @@ theorem leads_spentReserve (site : ScriptSite (lib := lib) V K r flags tx utxos 
     readLE last (r 2 - 616#64) 8 = q 10 + BitVec.ofNat 64 (40 * tx.body.inputs.val.length))
     ⟨by region, by rv_fact, by rv_fact, by rv_fact; exact BitVec.add_comm _ _⟩ ?_
   rintro last ⟨written, low, high, limit'⟩
-  obtain ⟨saved3, keptLast⟩ := later last written
+  obtain ⟨saved3, keptLast, framed⟩ := later last written
   have object'' := site.object.frozen keptLast
-  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', next, fin, stores,
-    grant, written⟩
+  refine .done ⟨q 10, begin', rfl, ?_, ?_, ?_, ?_, saved3, low, high, limit', framed, next, fin,
+    stores, grant, written⟩
   · exact regs.after (by dsimp only; rv_keeps)
   · dsimp only
     rv_fact

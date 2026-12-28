@@ -1321,6 +1321,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentBytes
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentScript
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentFill
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentRound
+import BtcLean.Impl.ISA.RV64.Chain.Scripts.SpentLoop
 import BtcLean.Impl.ISA.BlockImages.CoreInitRV64
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.HashOfHash
 import BtcLean.Impl.ISA.RV64.Chain.Scripts.Init.Inputs

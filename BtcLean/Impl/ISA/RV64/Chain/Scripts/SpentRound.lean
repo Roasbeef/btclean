@@ -198,7 +198,8 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
     rw [top, BitVec.sub_sub]
     rfl
   have record : SpentSite p H w' a (b + BitVec.ofNat 64 (40 * j)) s coins[j] heap := by
-    refine ⟨coinAt, len, BtcLean.Impl.ISA.RV64.Parse.owned_row now.own lt rfl, taken_part blockHeap tPart,
+    refine ⟨coinAt, len, BtcLean.Impl.ISA.RV64.Parse.owned_row now.own lt rfl,
+      taken_part blockHeap tPart,
       by rw [low]; region, by rw [low]; exact taken_part stackHeap temps,
       ⟨(coinPart.mono_right tPart).symm, (textPart.mono_right tPart).symm⟩, ?_, ?_, w'10,
       by rw [w'15, value], w'21, (w'kept 24 (by decide)).trans sp24, w'27⟩
@@ -343,7 +344,8 @@ theorem leads_spentRound (site : ScriptSite (lib := lib) V K r flags tx utxos co
         (b + BitVec.ofNat 64 (40 * j), 40), (r 2 - 624#64, 8)], Apart g q := by
     intro q mem
     obtain ⟨-, gained, -, off⟩ := now.blocks q mem
-    have fromStack : Apart q (scriptStack r) := gained.apart stackAll (site.off _ List.mem_cons_self)
+    have fromStack : Apart q (scriptStack r) :=
+      gained.apart stackAll (site.off _ List.mem_cons_self)
     refine List.forall_mem_append.mpr ⟨off, ?_⟩
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨(fromStack.mono_right deep).symm, (fromStack.mono_right temps).symm,
