@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdViewSearch
   * `leads_viewFork`: FindFork returns the last common block of the chain of a
     node and the view.
   * `leads_viewContains`: Contains says whether the view has a node.
+  * `leads_viewNode`: NodeByHeight returns the node at a height.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -85,6 +86,46 @@ theorem leads_viewFork {a : List BlockHeader} (code : Linked G.p BtcdViewRV64.im
   go_run
   go_return
   exact ⟨⟨c, fork, rfl⟩, by simp only [readMemory]; decide⟩
+
+set_option maxRecDepth 65536 in
+/-- `NodeByHeight` returns the node at a height, or nil above the last block. -/
+theorem leads_viewNode {height : Nat} (code : Linked G.p BtcdViewRV64.image m)
+    (ready : Ready G S r m [(r 2 + 8#64, 16), (r 10, 4)] [] (G.deep + 32) 0)
+    (_spill : Owned G.p.readable G.p.writable 8 (r 2 + 8#64, 16))
+    (lock : Owned G.p.readable G.p.writable 4 (r 10, 4)) (free : readLE m (r 10) 4 = 0#64)
+    (view : ViewAt G S (r 10) t l) (at11 : r 11 = BitVec.ofNat 64 height)
+    (small : height < 2 ^ 31) :
+    Leads G.p G.lib ⟨btcdRV64ViewNodeBase, r, m⟩
+      (Returned G ⟨btcdRV64ViewNodeBase, r, m⟩ [(r 2 + 8#64, 16), (r 10, 4)] 0 fun q heap =>
+        q 10 = (if height < l.length then back S t (l.length - 1 - height) else 0#64) ∧
+          readLE heap (r 10) 4 = 0#64) := by
+  have own := view.own
+  have shown := view.shown
+  have size := view.size
+  have low := view.chain.low
+  go_start 32
+  go_run
+  rw [height_signed small, toInt_small (by omega), ite_eq_right (by omega)]
+  go_run
+  rw [height_signed (by omega), toInt_small (by omega), toInt_small (by omega)]
+  refine leads_branch (fun less => ?_) fun more => ?_
+  · have less : height < l.length := by omega
+    have at_ := view.nodes height less
+    have shown' := word_shown view.words less
+    have own' := view.inner.part (word_part _ less)
+    rw [BitVec.add_comm] at at_ shown' own'
+    go_run
+    rw [height_signed small, ite_eq_right (by simp only [BitVec.toNat_ofNat]; omega)]
+    go_run 0x76
+    rw [count_shift]
+    go_run
+    go_return
+    refine ⟨?_, by simp only [readMemory]; decide⟩
+    rw [ite_eq_left less]
+  · go_run
+    go_return
+    refine ⟨?_, by simp only [readMemory]; decide⟩
+    rw [ite_eq_right (by omega)]
 
 set_option maxRecDepth 65536 in
 /-- `Contains` says whether the view has a node. -/
