@@ -2,6 +2,111 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md) · [ARM64 design note](arm64.md)
 
+## Start here (December 28, 2026, UTC)
+
+The merged work is on `wip/project-thread-8lwdzw`. There is no pull request and
+`master` is unchanged. All checks listed under "What ran" passed on the last
+merged round (`ce5ee6c82`). No person has reviewed the proofs.
+
+The merged branch pins btcd `4024e569`. A switch to btcd `45552f56` is in
+progress on a separate branch and is **not** merged.
+
+### What is proved, by binary
+
+Script and spend checking (all spend types: P2PK, P2PKH, multisig, P2SH,
+segwit v0, Taproot and later witness versions) agrees with `scriptCheck` on all
+four binaries. The December 26 section below has the theorems and their limits.
+One update: on RV64, Core's spend theorems now run the linked secp256k1 public
+key, signature and x-only key parsers (`served_parsed`, `exists_parsed`), so
+those are no longer contracts there.
+
+Block validation is partly proved. [block-validation.md](block-validation.md)
+has one row for each proved function, with its theorem.
+
+| Binary | Merged | Not merged or not proved |
+| --- | --- | --- |
+| Core RV64 | Difficulty and work, header checks and acceptance, `CheckBlock` and contextual checks, chain selection, the coin cache, `ActivateBestChainStep`, `DisconnectTip`, `ConnectTip`, `ReceivedBlockTransactions`, block parsing, the transaction loop of `ConnectBlock` | All of `ConnectBlock`, `ActivateBestChain` |
+| Core x86-64 | Difficulty and work, header checks and acceptance, `CheckBlock` and contextual checks, chain selection, `ActivateBestChainStep` | Coin cache, `ConnectTip`, `DisconnectTip`, `ConnectBlock`, parsing |
+| btcd RV64 | Header checks and header choice, block sanity and context, soft fork states, block parsing | Block connection is partly merged; the rest is on branches |
+| btcd x86-64 | Header checks and header choice, block sanity and context, soft fork states (given `thresholdStateTransition`) | Block connection, parsing |
+
+"Given the functions that it calls" in the table of block-validation.md means
+that those callees are assumptions of the theorem.
+
+### Assumptions and limits
+
+* The models of RV64 and x86-64 are ours. They were compared with other models
+  only on parts of the code (see "Trust boundary" below). Nothing shows that
+  real hardware or a whole node behaves as the model.
+* Each theorem speaks about the pinned binaries only.
+* The Go runtime, the C and C++ libraries, the allocator, locks, disk and log
+  functions and most of secp256k1 are contracts. So is each callee that a
+  theorem names as given.
+* A theorem with contracts says nothing if they cannot hold together. For Core,
+  `Chain/CoreModel` gives concrete memories for some functions, not for all.
+  [Issue 74](https://github.com/Roasbeef/btclean/issues/74) is one gap.
+* Core theorems assume that writes to disk succeed. `FindMostWorkChain` assumes
+  that the blocks of all candidates are stored (no pruned node).
+
+Open issues for this work: [72](https://github.com/Roasbeef/btclean/issues/72),
+[73](https://github.com/Roasbeef/btclean/issues/73),
+[74](https://github.com/Roasbeef/btclean/issues/74),
+[75](https://github.com/Roasbeef/btclean/issues/75).
+
+### Open branches
+
+Each branch is pushed. Read its `HANDOFF.md` first if it has one. A branch may
+hold unfinished files that are not imported and contain `sorry`. "New pin"
+branches contain the pin switch, so merge the switch first.
+
+<!-- branches -->
+| Branch | Tip | btcd pin | `HANDOFF.md` | What it holds |
+| --- | --- | --- | --- | --- |
+| `wip/project-thread-3gtg43` | `e188e4c01` | old | no | Core RV64: InvalidChainFound. Passes its own checks; merges without text conflicts; combined tree not built. |
+| `wip/project-thread-7kki5w` | `022e5fb73` | old | yes | Core x86-64: DisconnectTip and ConnectTip stages; btcd x86-64 header work. |
+| `wip/project-thread-bb2339` | `1cedd33b0` | new | no | btcd RV64: connectBestChain, moved to the new pin. |
+| `wip/project-thread-ef8yb3` | `d140ebc22` | new | no | **The btcd pin switch** (45552f56, Go 1.26.12). Base of all new-pin branches. |
+| `wip/project-thread-gk1mvi` | `e7e399556` | old | no | Linked secp256k1 code: parsers are merged; the modular inverse is further on here. |
+| `wip/project-thread-gnyzzs` | `70b9e9b62` | old | yes | btcd x86-64: the transaction and block reader. |
+| `wip/project-thread-hyi53f` | `ca2b1915c` | new | yes | btcd x86-64: block connection (`checkConnectBlock` half done). |
+| `wip/project-thread-nfyirm` | `129b4bcd0` | old | yes | Core RV64: block connection (`ConnectBlock`). |
+| `wip/project-thread-r1lk21` | `21a9fcc07` | new | yes | btcd x86-64: soft fork and header proofs, moved to the new pin. |
+| `wip/project-thread-rx6vlg` | `44ff9d40c` | new | no | btcd RV64: block connection and the transaction loop, on the new pin. |
+| `wip/project-thread-xp9lxd` | `84b82c800` | old | yes | Core x86-64: block connection (`DisconnectBlock` half done). |
+<!-- /branches -->
+
+### The btcd pin switch
+
+`wip/project-thread-ef8yb3` moves the images, data rows, extractor constants
+and Goose headers to btcd `45552f56` and translates the addresses of functions
+that only moved. Functions whose code really changed need new proofs; at the
+first translation 104 modules used such code, and owners are re-proving them on
+their branches. The switch is ready when the full build and all checks pass on
+one tree. Until then keep the merged branch on the old pin. Notes and scripts
+are in the project files under `btcd-repin/`, outside the repository.
+
+To continue: merge `ef8yb3`, then the new-pin branches one at a time, then
+translate the remaining old-pin branches (translate, never edit addresses by
+hand, and translate only once).
+
+### How to build and check
+
+Use Lean 4.34.1 and the committed manifest. On a new checkout run
+`lake exe cache get` first. Use one Lake build per directory.
+
+```sh
+lake build BtcLean Tests ModuleAudit LeanScript KernelTests Fuzz
+lake exe module-audit            # batched; peak memory about 2.6 GB
+lake exe runLinter BtcLean
+lake exe runLinter Tests
+```
+
+The build output takes about 28 GB, more than the 14 GB of disk that GitHub
+documents for its standard runners, so CI may not fit. This was not tried.
+The replays, path audit and negative controls are described in
+[Verification/ISA](../Verification/ISA/README.md#reproduce-the-inputs) and under
+"Replay" below. A build alone does not replace them.
+
 ## ISA handoff, December 26, 2026 (UTC)
 
 **btcd agrees with Script for every kind of spend, on RV64 and on x86-64.**
@@ -476,10 +581,6 @@ The same checks as the eleventh round, with 19,371 build jobs. All passed.
 **What did not run.** GoProof and SailCheck have not run since `e1e706f1`. Plain
 `lake test` downloads fixtures from mempool.space and blockstream.info, which
 the checkout could not reach. Human review is open.
-
-`lake exe module-audit` links about 10,000 objects. The interpreter runs
-the same check without the link step:
-`lake env lean --run ModuleAuditMain.lean`.
 
 ### Replay from the repository root after resuming
 
