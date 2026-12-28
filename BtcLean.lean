@@ -1166,6 +1166,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendAll
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendTest
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpentPush
+import BtcLean.Impl.ISA.RV64.Chain.BtcdContextBare
 import BtcLean.Impl.ISA.RV64.Chain.BtcdFirstSanity
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListLoop
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListStep

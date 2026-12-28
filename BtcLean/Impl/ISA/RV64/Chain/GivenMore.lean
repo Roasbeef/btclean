@@ -54,6 +54,7 @@ theorem ContextGiven.more (h : ContextGiven G C S b p l w₁ w₂ good last) (e 
     witness := deployment_more h.witness e guard
     null := null
     net := e.network h.net
+    unsigned := e.unsigned h.net.field h.unsigned
     versions := by
       rw [e.read h.net.field]
       exact e.versions h.net.params h.versions

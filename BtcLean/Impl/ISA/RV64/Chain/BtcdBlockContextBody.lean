@@ -40,7 +40,7 @@ private theorem half_word {n : Nat} (small : n < 2 ^ 31) :
   omega
 
 set_option maxRecDepth 65536 in
-/-- The registers X7 and X8 have the time at `0x2fb492`. -/
+/-- The registers X7 and X6 have the time at `0x2fb492`. -/
 theorem leads_contextBody (libs : BlockContextLibs G S)
     (state : DeploymentOn G S D (c.r 10) (c.r 12) 3#64 (segwit ≤ l.length + 1))
     (room : BlockContextRoom G c) (box : BlockBoxAt G S (c.r 11) b) (same : c.txs = b.txs.val)
@@ -48,12 +48,13 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
       c.bs[i]? = some (S.data (S.data (c.r 11 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
     (base : tx.Coinbase) (null : ¬S.I 0#64) (net : NetworkAt G S (c.r 10) p)
+    (unsigned : Unsigned G S (c.r 10))
     (versions : VersionsAt S (readLE S.start (c.r 10 + 48#64) 8) v)
     (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
     (list : ChainAt G S (c.r 12) (h' :: l)) {time : Nat} (soon : time < 2 ^ 62)
     {more : List (Word × Nat)} {r : Nat → Word} {m : Memory}
     (st : BlockContextState G S D old c more (contextRestCost G D c.txs + e) r m) (at7 : r 7 = 0#64)
-    (at8 : r 8 = BitVec.ofNat 64 (time + epoch)) :
+    (at6 : r 6 = BitVec.ofNat 64 (time + epoch)) :
     Leads G.p G.lib ⟨0x2fb492#64, r, m⟩ (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩
       c.A.writes c.A.cost
         (ContextBodyVerdict G D old c
@@ -118,7 +119,7 @@ theorem leads_contextBody (libs : BlockContextLibs G S)
     (st.cheaper (by rw [contextRestCost]; omega)) level at5
     (fun no s back => back.imp fun q heap table => fail (fun all => no (whole.mp all).2.1) table)
     fun height q heap st at10 => ?_
-  refine (leads_contextWitness libs state room box same at_bs size txs base null st at10).mono
+  refine (leads_contextWitness libs state room box same at_bs size txs base null net unsigned st at10).mono
     fun s back => back.imp fun q heap ⟨verdict, new⟩ => ?_
   have rest : BodyContext b (l.length + 1) time v.bip34Height segwit ↔
       WitnessPart b (l.length + 1) segwit :=
@@ -136,6 +137,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
       c.bs[i]? = some (S.data (S.data (c.r 11 + 72#64) + BitVec.ofNat 64 (8 * i))))
     (size : b.size < 2 ^ 31) {tx : Tx} {rest : List Tx} (txs : b.txs.val = tx :: rest)
     (base : tx.Coinbase) (null : ¬S.I 0#64) (net : NetworkAt G S (c.r 10) p)
+    (unsigned : Unsigned G S (c.r 10))
     (versions : VersionsAt S (readLE S.start (c.r 10 + 48#64) 8) v)
     (new : v.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion)
     (list : ChainAt G S (c.r 12) (h' :: l)) {more : List (Word × Nat)} {r : Nat → Word}
@@ -151,7 +153,7 @@ theorem leads_contextTime (libs : BlockContextLibs G S)
       {r : Nat → Word} {m : Memory}
       (st : BlockContextState G S D old c more (contextRestCost G D c.txs + e) r m) :=
     leads_contextBody (p := p) (v := v) libs state' room box same at_bs size txs base null net
-      versions new list soon st
+      unsigned versions new list soon st
   obtain ⟨now, stock, ⟨jumps, work, header, context, points, time_, code, witness, merkle, sizes⟩,
     top, thread, back, chain, self, node, msg⟩ := st
   have frame := room.frame

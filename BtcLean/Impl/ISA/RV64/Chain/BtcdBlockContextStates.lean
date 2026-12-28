@@ -12,8 +12,8 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdBlockContextEntry
 
   Checked claims:
   * `leads_contextStates`: the function returns an answer that `BlockContextOutcome` allows. The
-    rules behind the header are `BodyContext`, and `bodyContext_iff` connects them with the
-    consensus model. The maps are still right.
+    rules behind the header are `ContextRules`: `BodyContext` without the flag, and
+    `bodyContext_iff` connects it with the consensus model. The maps are still right.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Chain
@@ -35,8 +35,8 @@ def contextStatesCost (G : Program) (D : DeploymentView) (txs : List Tx) : Nat :
 
 set_option maxRecDepth 65536 in
 /-- checkBlockContext gets the chain, a block, the last block of the chain and the flags. The
-first transaction is a coinbase. Bit 0 of the flags skips most of the rules. No input lies at
-the address zero. -/
+first transaction is a coinbase. Bit 0 of the flags skips the rules about lock times and the
+coinbase. No input lies at the address zero. The network has no signet challenge. -/
 theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCode G m)
     (logger : Logger G S 0xa87720#64 t o f)
     (state : DeploymentOn G S D (r 10) (r 12) 2#64 (csv ≤ l.length + 1))
@@ -50,7 +50,7 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
     (holds : D.holds m ds) (able : ∀ s ∈ ds, Able G S s) (far : ∀ s ∈ ds, Away s hs) {tx : Tx}
     {rest : List Tx} (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) (null : ¬S.I 0#64)
     (chain : CtxAt G S nodeTable (r 12) (h' :: l)) (flags : r 13 &&& 1#64 = flagWord fast)
-    (net : NetworkAt G S (r 10) P.pow)
+    (net : NetworkAt G S (r 10) P.pow) (unsigned : Unsigned G S (r 10))
     (versions : VersionsAt S (readLE S.start (r 10 + 48#64) 8) P.version)
     (checks : Checkpoints G S (r 10) w₁ w₂ good last) (word : readLE m (r 10 + 240#64) 8 = w₁)
     (word' : readLE m (r 10 + 248#64) 8 = w₂) (some : 0 < P.pow.powLimit)
@@ -63,8 +63,8 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
           (contextStatesCost G D b.txs.val)
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
-              (good (l.length + 1) b.header.hash) last) fast
-            (BodyContext b (l.length + 1)
+              (good (l.length + 1) b.header.hash) last)
+            (ContextRules fast b (l.length + 1)
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G m hs bs b.txs.val new heap) (q 10) ∧ Answers D G m ds heap) := by
@@ -86,8 +86,8 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
       (Returned G ⟨btcdRV64BlockContextBase, c.r, c.A.mem⟩ c.A.writes c.A.cost
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
-              (good (l.length + 1) b.header.hash) last) fast
-            (BodyContext b (l.length + 1)
+              (good (l.length + 1) b.header.hash) last)
+            (ContextRules fast b (l.length + 1)
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G c.A.mem c.hs c.bs c.txs new heap) (q 10) ∧
@@ -134,22 +134,34 @@ theorem leads_contextStates (libs : BlockContextLibs G S) (code : BlockContextCo
     cases fast with
     | true =>
       rw [ite_eq_right (by decide)]
-      go_run
-      exact room.leave now (by region) (by tx_fact) (by tx_fact) (by tx_fact)
-        ⟨.skip verdict rfl (by tx_fact), stock.answers⟩
+      go_run 420
+      have pay : witnessCost G c.txs + (3 * G.fee + D.cost) + 0 ≤
+          3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + 0) := by
+        rw [contextRestCost]
+        omega
+      refine (leads_contextWitness (e := 0) (old := ds) (more := []) libs state' room box ctxs
+        (by rwa [ctxs] at at_bs) size txs base null net unsigned
+        (BlockContextState.cheaper
+          (e := 3 * G.fee + 176 + D.cost + (contextRestCost G D c.txs + 0)) ?_ pay) ?_).mono
+        fun s back => back.imp fun q heap ⟨verdict', caches, answers⟩ => ?_
+      · context_state
+      · tx_fact
+      by_cases ok : WitnessPart b (l.length + 1) segwit
+      · exact ⟨.pass verdict ok (caches ok) (verdict'.1 ok), answers⟩
+      · exact ⟨.fail verdict ok (verdict'.2 ok), answers⟩
     | false =>
       rw [ite_eq_left (by decide)]
       have rules := (ruleCode_eq_none_iff.mp fine).2
       have new : P.version.bip34Height ≤ l.length + 1 → 2 ≤ b.header.signedVersion := fun at_ =>
         not_lt.mp fun old => (P.version.versionRule_holds_iff _).mp rules (.inl ⟨old, at_⟩)
       refine (leads_contextTime (old := ds) (e := 0) (p := P.pow) (v := P.version) (more := [])
-        libs state state' room box ctxs (by rwa [ctxs] at at_bs) size txs base null net versions new
-        chain.1
+        libs state state' room box ctxs (by rwa [ctxs] at at_bs) size txs base null net unsigned
+        versions new chain.1
         (by context_state)).mono fun s back => back.imp fun q heap ⟨verdict', caches, answers⟩ => ?_
       by_cases ok : BodyContext b (l.length + 1)
           (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
           P.version.bip34Height segwit
-      · exact ⟨.pass verdict rfl ok (caches ok) (verdict'.1 ok), answers⟩
-      · exact ⟨.fail verdict rfl ok (verdict'.2 ok), answers⟩
+      · exact ⟨.pass verdict ok (caches ok) (verdict'.1 ok), answers⟩
+      · exact ⟨.fail verdict ok (verdict'.2 ok), answers⟩
 
 end BtcLean.Impl.ISA.RV64.Chain

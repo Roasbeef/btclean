@@ -46,7 +46,7 @@ theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCod
     (able : ∀ s ∈ ds, Able G S s) (far : ∀ s ∈ ds, Away s hs) {tx : Tx} {rest : List Tx}
     (txs : b.txs.val = tx :: rest) (base : tx.Coinbase) (null : ¬S.I 0#64)
     (chain : CtxAt G S nodeTable (r 12) (h' :: l)) (flags : r 13 &&& 1#64 = flagWord fast)
-    (net : NetworkAt G S (r 10) P.pow)
+    (net : NetworkAt G S (r 10) P.pow) (unsigned : Unsigned G S (r 10))
     (versions : VersionsAt S (readLE S.start (r 10 + 48#64) 8) P.version)
     (checks : Checkpoints G S (r 10) w₁ w₂ good last) (word : readLE m (r 10 + 240#64) 8 = w₁)
     (word' : readLE m (r 10 + 248#64) 8 = w₂) (some : 0 < P.pow.powLimit)
@@ -59,8 +59,8 @@ theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCod
           (contextStatesCost G (deploymentView G W N) b.txs.val)
           fun q heap => BlockContextOutcome
             (ContextVerdict P fast false (.onTop (h' :: l) b.header)
-              (good (l.length + 1) b.header.hash) last) fast
-            (BodyContext b (l.length + 1)
+              (good (l.length + 1) b.header.hash) last)
+            (ContextRules fast b (l.length + 1)
               (if csv ≤ l.length + 1 then medianTimePast (h' :: l) else b.header.time.toNat)
               P.version.bip34Height segwit)
             (∃ new, NewCaches G m hs bs b.txs.val new heap) (q 10) ∧
@@ -68,7 +68,7 @@ theorem leads_contextVotes (libs : BlockContextLibs G S) (code : BlockContextCod
   have states := deploymentStates libs' code' site window forks two few small
   exact (leads_contextStates libs code logger (states.on chain.1 known (by decide) delay)
     (states.on chain.1 known (by decide) witness) ready args box at_bs size caches ⟨ms, maps⟩ able
-    far txs base null chain flags net versions checks word word' some bounds valid fixed).mono
+    far txs base null chain flags net unsigned versions checks word word' some bounds valid fixed).mono
       fun s back => back.imp fun _ _ ⟨verdict, ds', ⟨ms', maps'⟩, fresh⟩ =>
         ⟨verdict, ds', ms', maps', fresh⟩
 

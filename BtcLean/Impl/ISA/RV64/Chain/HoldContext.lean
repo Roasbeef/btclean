@@ -125,7 +125,7 @@ theorem HoldRun.context
     (a₀ ▸ size ▸ given.delay) (a₀ ▸ size ▸ given.witness)
     (run.lend grants link sub (d := G.deep + 808 + 208) (by omega) cheap order pairs away)
     (by rw [top]; exact spill) block.box block.boxes block.size caches txs base given.null
-    ⟨eq ▸ chain, rfl⟩ slow (a₀ ▸ given.net) (a₀ ▸ given.versions) (a₀ ▸ given.checks)
+    ⟨eq ▸ chain, rfl⟩ slow (a₀ ▸ given.net) (a₀ ▸ given.unsigned) (a₀ ▸ given.versions) (a₀ ▸ given.checks)
     (by rw [a₀]; exact word) (by rw [a₀]; exact word') given.some given.bounds
     (eq ▸ given.valid) (eq ▸ given.fixed)
   rw [top, a₀] at sub call

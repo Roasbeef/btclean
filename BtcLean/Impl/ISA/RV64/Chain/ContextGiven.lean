@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.Chain.Go.CoinView
 import BtcLean.Impl.ISA.RV64.Chain.Go.Deployment
 import BtcLean.Impl.ISA.RV64.Chain.Go.NetworkAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.VersionsAt
+import BtcLean.Impl.ISA.RV64.Chain.Go.Unsigned
 
 /-!
   # What btcd's checkBlockContext needs in a run of maybeAcceptBlock
@@ -40,6 +41,8 @@ structure ContextGiven (G : Program) (C : CoinView) (S : Given) (b p : Word)
   null : ¬S.I 0#64
   /-- The parameters of the proof of work. -/
   net : NetworkAt G S b C.pow
+  /-- The network has no signet challenge. -/
+  unsigned : Unsigned G S b
   /-- The heights of the version rules. -/
   versions : VersionsAt S (readLE S.start (b + 48#64) 8) (headerParams C.pow C.params).version
   /-- The checkpoints. -/
