@@ -851,8 +851,8 @@ theorem leads_receivedLoop (cover : TipCover p lib H) :
     have map5 := map3.since step56 positive5 mapAway
     have sub5 : ∀ r ∈ (dequeParts (u2 + 184#64) s'').tail,
         r ∈ (dequeParts (u2 + 184#64) s').tail := fun r mem =>
-      (queue5.tail_from (P := fun _ => False) (fun r mem => .inl (parts5 r mem)) r mem).resolve_right
-        id
+      (queue5.tail_from (P := fun _ => False) (fun r mem => .inl (parts5 r mem))
+        r mem).resolve_right id
     have subParts : ∀ a ∈ pairParts (K.chainman + 2600#64) t'.list ++
         (dequeParts (u2 + 184#64) s'').tail,
         a ∈ pairParts (K.chainman + 2600#64) t'.list ++
