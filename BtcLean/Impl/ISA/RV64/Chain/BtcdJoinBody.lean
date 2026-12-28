@@ -9,6 +9,9 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinSetup
 /-!
   # The checks of btcd's checkConnectBlock over its view on RV64
 
+  UNFINISHED: this file does not build and no module imports it from `BtcLean.lean`, because
+  it joins the parts as the old binary had them. HANDOFF.md says how the new parts fit.
+
   Checked claims:
   * `leads_joinBody`: the function checks a block against the coins in its view. It returns no
     error exactly if all checks pass. Then the view has the coins behind the block.

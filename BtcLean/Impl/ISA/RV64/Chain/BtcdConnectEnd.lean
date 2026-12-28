@@ -5,6 +5,10 @@ import BtcLean.Impl.ISA.RV64.Chain.ScriptStates
 /-!
   # The end of btcd's checkConnectBlock on RV64
 
+  UNFINISHED: this file does not build and no module imports it from `BtcLean.lean`, because
+  its addresses, frame of 248 bytes and stack slots are those of the old binary. The new
+  code is at 0x2fc5c8, and the word of the script flags is ready there.
+
   Checked claims:
   * `leads_joinLast`: the function stores the hash of the block in the view and returns no error.
   * `leads_joinScripts`: it does so if the block is not above the last checkpoint or if all

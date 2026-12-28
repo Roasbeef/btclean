@@ -4,6 +4,10 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdJoinLocks
 /-!
   # The relative lock times of a block in btcd's checkConnectBlock on RV64
 
+  UNFINISHED: this file does not build and no module imports it from `BtcLean.lean`, because
+  its addresses, frame of 248 bytes and stack slots are those of the old binary. The new
+  code is at 0x2fc456, and it reads the flag for the lock times from the word of the script flags.
+
   Checked claims:
   * `leads_joinForks`: if BIP68 is active, the function goes on only if the relative lock times of
     all transactions are over. Otherwise it returns a RuleError.

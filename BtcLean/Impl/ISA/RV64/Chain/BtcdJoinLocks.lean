@@ -7,6 +7,10 @@ import BtcLean.Impl.ISA.RV64.Chain.RuleState
 /-!
   # The relative lock times in btcd's checkConnectBlock on RV64
 
+  UNFINISHED: this file does not build and no module imports it from `BtcLean.lean`, because
+  its addresses, frame of 248 bytes and stack slots are those of the old binary. The loop is at
+  0x2fc514 now, and the frame has 232 bytes.
+
   Checked claims:
   * `leads_joinLocks`: the loop goes on if the relative lock times of all transactions are over.
     Otherwise the function returns a RuleError.
