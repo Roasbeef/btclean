@@ -1113,6 +1113,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendAll
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendEnd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpendTest
 import BtcLean.Impl.ISA.RV64.Chain.BtcdCacheSpentPush
+import BtcLean.Impl.ISA.RV64.Chain.BtcdFastAdd
 import BtcLean.Impl.ISA.RV64.Chain.BtcdFirstSanity
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListLoop
 import BtcLean.Impl.ISA.RV64.Chain.BtcdListStep
@@ -1123,6 +1124,7 @@ import BtcLean.Impl.ISA.RV64.Chain.BtcdSliceGet
 import BtcLean.Impl.ISA.RV64.Chain.BtcdSliceLibrary
 import BtcLean.Impl.ISA.RV64.Chain.ByteLibrary
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockInputs
+import BtcLean.Impl.ISA.RV64.Chain.Go.CheckpointsAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinMapDelete
 import BtcLean.Impl.ISA.RV64.Chain.Go.CoinsDelete
 import BtcLean.Impl.ISA.RV64.Chain.Go.FetchOne
@@ -2380,6 +2382,7 @@ import BtcLean.Impl.ISA.BlockRules.BodyCheck
 import BtcLean.Impl.ISA.BlockRules.BlockStructure
 import BtcLean.Impl.ISA.BlockRules.BodyContext
 import BtcLean.Impl.ISA.BlockRules.CoinCache
+import BtcLean.Impl.ISA.BlockRules.FastAdd
 import BtcLean.Impl.ISA.BlockRules.Thresholds
 import BtcLean.Impl.ISA.BlockRules.CommitmentOutput
 import BtcLean.Impl.ISA.BlockRules.Encoding
