@@ -1,4 +1,4 @@
-# Goose declarations dropped from the secp256k1 snapshot (fork 4024e5693afc1284a35e3e4107b7e490ab2a666c,
+# Goose declarations dropped from the secp256k1 snapshot (fork 45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4,
 # secp256k1/v4 from github.com/roasbeef/dcrd/dcrec/secp256k1/v4 v4.0.0-20261203000656-0331d2c0bbe5)
 # Left untranslated (declared without a body or an initialiser):
 github_com.decred.dcrd.dcrec.secp256k1.v4: FieldVal.String (its body names encoding.hex.EncodeToString)

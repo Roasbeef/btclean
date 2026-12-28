@@ -62,7 +62,7 @@ theorem leads_hashCheck (lib : CoinRuntime G V) (gl : CoinInputs G S)
       q 6 = BitVec.ofNat 64 (sum + inputPayToScriptHashSigOps input.input.scriptSig.code.val c) →
       Leads G.p G.lib ⟨0x2f9f5e#64, q, last⟩
         (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim)) :
-    Leads G.p G.lib ⟨0x304468#64, q, heap⟩
+    Leads G.p G.lib ⟨0x2f9fe0#64, q, heap⟩
       (Returned G ⟨btcdRV64ConnectP2SHBase, u, start⟩ ws cost claim) := by
   have shown := at_y.shown
   have own := at_y.own

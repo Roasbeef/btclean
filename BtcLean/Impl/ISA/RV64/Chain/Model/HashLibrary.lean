@@ -60,7 +60,7 @@ noncomputable def messageAt (m : Memory) (c : Word) : List UInt8 :=
   else if code = 0x2b2f90#64 then Codec.encode (txAt m p).body
   else if code = 0x2bb748#64 then
     bytesAt m (readLE m (p + 40#64) 8) (readLE m (p + 48#64) 8).toNat
-  else if code = 0x2b0b88#64 then Codec.encode (txAt m p)
+  else if code = 0x2b2f48#64 then Codec.encode (txAt m p)
   else Codec.encode (headerAt m p)
 
 /-- A function that writes a text behind the stack pointer. -/

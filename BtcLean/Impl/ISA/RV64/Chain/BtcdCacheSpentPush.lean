@@ -59,7 +59,7 @@ private theorem leads_cacheSpentCopy (code : Linked G.p BtcdCacheRV64.image heap
       (∀ s ∈ hs, Same s m last) → SpentSlice G S' last h d (l ++ [e.coin]) room N →
       (∀ s ∈ cacheSpendSlots (u 2) v, Same s m last) →
       Leads G.p G.lib ⟨0x2f5832#64, q, last⟩ post) :
-    Leads G.p G.lib ⟨0x2fd9d0#64, r, heap⟩ post := by
+    Leads G.p G.lib ⟨0x2f5808#64, r, heap⟩ post := by
   delta cacheSpendHolds cacheSpendSlots at *
   have still := now.world.still
   have skirts := now.skirts

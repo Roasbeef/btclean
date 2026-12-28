@@ -10,5 +10,5 @@ import Txscript.Crypto.Secp.Goose.Proof
   btcec/v2 at the version txscript's go.mod requires, the bodies of the
   seven `scriptcrypto` functions that call them and of the generated store
   function `spendPathSchnorrInit`, and the allocation steps of `Alloc.lean`,
-  from the btcd fork at commit 4024e5693afc1284a35e3e4107b7e490ab2a666c.
+  from the btcd fork at commit 45552f566e31c0a23cc67e4b0cd6bf9a9d1f9ad4.
 -/

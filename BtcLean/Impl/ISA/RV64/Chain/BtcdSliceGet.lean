@@ -65,7 +65,7 @@ private theorem leads_sliceEach (lib : CoinMapLibrary G V) {p a sp : Word}
       (∀ s ∈ sliceParts p a maps, Same s m heap) →
       q 2 = sp → q 27 = G.thread → q 5 = a + BitVec.ofNat 64 (8 * i) →
       q 6 = BitVec.ofNat 64 maps.length → q 7 = BitVec.ofNat 64 i →
-      Leads G.p G.lib ⟨0x2fc5de#64, q, heap⟩
+      Leads G.p G.lib ⟨0x2f43c6#64, q, heap⟩
         (Returned G ⟨btcdRV64CacheGetBase, r, m⟩ ([(r 2 + 8#64, 48)] ++ ms) 0 fun q heap =>
           (sliceView G.p V).holds heap p ms (sliceValue maps) n ∧
             q 10 = (sliceValue maps (keyAt m (r 2 + 8#64) 36)).getD 0#64 ∧

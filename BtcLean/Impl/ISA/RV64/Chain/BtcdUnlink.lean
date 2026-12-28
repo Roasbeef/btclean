@@ -69,7 +69,7 @@ private theorem leads_relink (rt : Runtime G)
     with q₁ heap
   have all := bytes
   go_run
-  go_meet_keep pool 0x2e93a0 [5 ↦ x, 6 ↦ xs.headD L, 8 ↦ xs.headD 0#64, 9 ↦ L, 11 ↦ L]
+  go_meet_keep pool 0x2def10 [5 ↦ x, 6 ↦ xs.headD L, 8 ↦ xs.headD 0#64, 9 ↦ L, 11 ↦ L]
     with q₂ heap
   replace all := same_all all bytes
   obtain ⟨rest, slot, -, off, apart, -⟩ := walk.list.pop

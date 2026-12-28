@@ -265,7 +265,7 @@ theorem leads_repeatOuts {N : Nat} {post : State → Prop} (lib : CoinRuntime G 
       RepeatKept u txs.length p c heap → RepeatBody (u 2) a i tx heap →
       NeedAt G A d room l' heap → q 2 = u 2 + 18446744073709551296#64 → q 27 = G.thread →
       q 6 = BitVec.ofNat 64 room → q 7 = d → q 8 = BitVec.ofNat 64 l'.length →
-      Leads G.p G.lib ⟨0x305860#64, q, heap⟩ post) →
+      Leads G.p G.lib ⟨0x2fb760#64, q, heap⟩ post) →
     Leads G.p G.lib ⟨0x2fb87a#64, q, heap⟩ post := by
   induction r with
   | zero =>

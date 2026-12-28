@@ -58,7 +58,7 @@ theorem leads_precise (rt : Runtime G) (lib : TokenLibrary G) (table : OpcodeRec
   have plain (no : isPayToScriptHash key = false) (q : Nat → Word)
       (top : q 2 = r 2 + 18446744073709551576#64) (thread' : q 27 = G.thread) (at13 : q 13 = r 13)
       (at14 : q 14 = BitVec.ofNat 64 key.length) (at15' : q 15 = BitVec.ofNat 64 space) :
-      Leads G.p G.lib ⟨0x2d6c90#64, q, mid⟩ (Returned G ⟨btcdRV64ScriptPreciseBase, r, m⟩
+      Leads G.p G.lib ⟨0x2d3a60#64, q, mid⟩ (Returned G ⟨btcdRV64ScriptPreciseBase, r, m⟩
         [(r 2 + 8#64, 48)] (6 * G.fee) fun q _ =>
           q 10 = BitVec.ofNat 64 (payToScriptHashSigOpCount key script)) := by
     rw [payToScriptHashSigOpCount_of_not_isPayToScriptHash no]
