@@ -32,6 +32,7 @@ Sizes are in bytes of machine code, RV64 first and x86-64 second.
 | `SequenceLocks` | Core RV64 | [`leads_sequenceLocks`](../BtcLean/Impl/ISA/RV64/Chain/SequenceLocks.lean) |
 | `IsBIP30Repeat` | Core RV64 | [`leads_isBip30Repeat`](../BtcLean/Impl/ISA/RV64/Chain/RepeatBlock.lean) |
 | `GetBlockScriptFlags` | Core RV64 | [`leads_blockScriptFlags`](../BtcLean/Impl/ISA/RV64/Chain/ScriptFlags.lean) |
+| `BlockChain.blockScriptFlags` | btcd x86-64 | [`leads_btcdScriptFlags`](../BtcLean/Impl/ISA/X86/Chain/BtcdScriptFlags.lean) |
 | `CScript::IsPayToScriptHash` | Core RV64 | [`leads_isPayToScriptHash`](../BtcLean/Impl/ISA/RV64/Chain/PayToScriptHash.lean) |
 | `GetScriptOp` with a data vector | Core RV64 | [`leads_readToken`](../BtcLean/Impl/ISA/RV64/Chain/ReadToken.lean) |
 | `CScript::GetSigOpCount(const CScript&)` | Core RV64 | [`leads_redeemSigOpCount`](../BtcLean/Impl/ISA/RV64/Chain/RedeemSigOps.lean) |

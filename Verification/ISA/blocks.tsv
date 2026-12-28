@@ -878,3 +878,5 @@ BtcdCacheAMD64	btcdAMD64	CacheConnectAll	github.com/btcsuite/btcd/blockchain.(*u
 BtcdCacheAMD64	btcdAMD64	CacheCountSpent	github.com/btcsuite/btcd/blockchain.countSpentOutputs	-	-
 BtcdFlagsRV64	btcdRV64	FlagsBlock	github.com/btcsuite/btcd/blockchain.(*BlockChain).blockScriptFlags	-	-
 BtcdFlagsRV64	btcdRV64	FlagsFastAdd	github.com/btcsuite/btcd/blockchain.(*BlockChain).canFastAdd	-	-
+BtcdFlagsAMD64	btcdAMD64	FlagsBlock	github.com/btcsuite/btcd/blockchain.(*BlockChain).blockScriptFlags	-	-
+BtcdFlagsAMD64	btcdAMD64	FlagsFastAdd	github.com/btcsuite/btcd/blockchain.(*BlockChain).canFastAdd	-	-

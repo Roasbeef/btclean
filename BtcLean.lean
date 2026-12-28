@@ -16207,6 +16207,7 @@ import BtcLean.Impl.ISA.BlockImages.BtcdCoinsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdConnectAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdConnectRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdDeploymentRV64
+import BtcLean.Impl.ISA.BlockImages.BtcdFlagsAMD64
 import BtcLean.Impl.ISA.BlockImages.BtcdFlagsRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdProcessRV64
 import BtcLean.Impl.ISA.BlockImages.BtcdScriptAMD64
@@ -16657,6 +16658,7 @@ import BtcLean.Impl.ISA.X86.Chain.BtcdNeedMake
 import BtcLean.Impl.ISA.X86.Chain.BtcdNeedPlaces
 import BtcLean.Impl.ISA.X86.Chain.BtcdNeedPush
 import BtcLean.Impl.ISA.X86.Chain.BtcdNeedWrite
+import BtcLean.Impl.ISA.X86.Chain.BtcdScriptFlags
 import BtcLean.Impl.ISA.X86.Chain.BtcdScriptParses
 import BtcLean.Impl.ISA.X86.Chain.BtcdSpendMark
 import BtcLean.Impl.ISA.X86.Chain.BtcdSpentCopy
@@ -16782,6 +16784,8 @@ import BtcLean.Impl.ISA.X86.Chain.Go.OutPointCopy
 import BtcLean.Impl.ISA.X86.Chain.Go.PlaceMap
 import BtcLean.Impl.ISA.X86.Chain.Go.PrintId
 import BtcLean.Impl.ISA.X86.Chain.Go.RepeatHashes
+import BtcLean.Impl.ISA.X86.Chain.Go.RulesAt
+import BtcLean.Impl.ISA.X86.Chain.Go.ScriptHashClock
 import BtcLean.Impl.ISA.X86.Chain.Go.Scaled
 import BtcLean.Impl.ISA.X86.Chain.Go.Stay
 import BtcLean.Impl.ISA.X86.Chain.InputSlots
