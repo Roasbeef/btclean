@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.BlockImages.BtcdBlockContextRV64
 import BtcLean.Impl.ISA.BlockRules.Sizes
+import BtcLean.Impl.ISA.BlockRules.WitnessCheck
 import BtcLean.Impl.ISA.RV64.Chain.Go.BlockAt
 import BtcLean.Impl.ISA.RV64.Chain.Go.Leaf
 import BtcLean.Impl.ISA.RV64.Chain.TxState
 
--- UNFINISHED: the two proofs end in `sorry`. Not imported. See HANDOFF.md.
 /-!
   # The search for witness data in btcd's checkBlockContext on RV64
 
@@ -54,7 +54,21 @@ theorem leads_contextInputs {post : Btcd.RiscV.State → Prop}
     go_run
     rw [ite_eq_right ((count_le (by omega) (by omega)).not.mpr (by omega))]
     go_run
-    sorry
+    refine leads_branch (fun none => ?_) fun some => ?_
+    · go_run 718
+      have empty : x.witness.val = [] := by
+        refine List.length_eq_zero_iff.mp ?_
+        have := congrArg BitVec.toNat none
+        simp only [BitVec.toNat_ofNat] at this
+        omega
+      refine ih (k := k + 1) ?_ (by tx_fact) (by omega) (by tx_fact)
+        (fun h q top thread => bad (fun all => h all.2) q ?_ ?_)
+        fun h q top thread at5 at7 at8 => good ⟨empty, h⟩ q ?_ ?_ ?_ ?_ ?_
+      · exact rest
+      all_goals first | rfl | assumption
+    · refine bad (fun all => some ?_) _ (by tx_fact) (by tx_fact)
+      rw [all.1]
+      rfl
 
 set_option maxRecDepth 65536 in
 /-- The loop over the transactions. The function goes on at `0x2fb6c4` when a transaction
@@ -69,6 +83,37 @@ theorem leads_contextBare {post : Btcd.RiscV.State → Prop}
     (good : (∀ tx ∈ txs, tx.isSegWit = false) → ∀ q, q 2 = r 2 → q 27 = r 27 →
       Leads G.p G.lib ⟨0x2fb65c#64, q, m⟩ post) :
     Leads G.p G.lib ⟨0x2fb696#64, r, m⟩ post := by
-  sorry
+  induction txs generalizing r k with
+  | nil =>
+    go_run
+    rw [ite_eq_left ((count_le (by omega) (by omega)).mpr (by simpa using count.ge))]
+    exact good (by simp) _ rfl rfl
+  | cons tx txs ih =>
+    obtain ⟨shown, inside, one, rest⟩ := rows
+    have shown' := one.shown
+    have own' := one.own
+    have ins := one.ins.len
+    have few := one.ins.small
+    have inputs := one.inputs
+    simp only [BitVec.add_assoc, addLiterals] at ins
+    rw [List.length_cons] at count
+    rw [List.forall_mem_cons] at bad good
+    go_run
+    rw [ite_eq_right ((count_le (by omega) (by omega)).not.mpr (by omega))]
+    go_run 718
+    refine leads_contextInputs code still (xs := slots tx) (k := 0) (n := (slots tx).length) ?_
+      (by tx_fact) (by simp) few (by tx_fact)
+      (fun h q top thread => bad (fun all => h ((plain_iff tx).mp all.1)) q ?_ ?_)
+      fun plain q top thread at5 at7 at8 => ?_
+    · exact inputs
+    · exact top
+    · exact thread
+    simp only [↓readPut] at top thread at5 at7 at8
+    go_run 686
+    refine ih (k := k + 1) ?_ (by tx_fact) (by omega) (by tx_fact)
+      (fun h q top thread => bad (fun all => h all.2) q ?_ ?_)
+      fun h q top thread => good ⟨(plain_iff tx).mpr plain, h⟩ q ?_ ?_
+    · exact rest
+    all_goals simp only [↓readPut] at *; simp only [*]
 
 end BtcLean.Impl.ISA.RV64.Chain
