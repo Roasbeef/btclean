@@ -11,8 +11,10 @@ import BtcLean.Script.Pq.Properties
 /-!
   # A post-quantum base layer
 
-  **The output type modelled here is a proposal with no BIP text, not
-  consensus.** `BtcLean`'s consensus rule (`Script/Spend`, `Consensus/`) is
+  For the concrete draft use `BtcLean.Script.Pq.Wayscript.verifyInput`
+  from `BtcLean.Script.Pq.Wayscript`. This module retains the earlier
+  parameterized model for its existing callers and proofs.
+  `BtcLean`'s consensus rule (`Script/Spend`, `Consensus/`) is
   unchanged by this directory. The base layer is a separate rule set, in
   namespace `BtcLean.Script.Pq`: an output that commits to the root of a
   tree of leaf scripts, with no key path, whose leaves are ECC leaves

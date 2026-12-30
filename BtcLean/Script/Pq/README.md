@@ -1,8 +1,14 @@
 # BtcLean/Script/Pq
 
-**The output type modelled here is a proposal with no BIP text. It is not
-consensus, and nothing in this directory says it is secure.** The base
-layer is the post-quantum output type sketched in Delving Bitcoin topic
+For the pinned Waystone and Wayscript drafts, start with
+[`Wayscript.verifyInput`](Wayscript/README.md). It runs the concrete
+verifiers for all seven key types. The [cost comparison](Wayscript/Costs.md)
+includes Hashstone and the earlier validation-cost study.
+
+## Earlier parameterized model
+
+This section records the assumptions behind the existing channel proofs.
+The base layer is the post-quantum output type sketched in Delving Bitcoin topic
 3338: an output that commits to the root of a tree of scripts, with no key
 path, whose leaves come in two versions. `BtcLean`'s consensus rule
 (`Script/Spend`, `Consensus/`) is not changed by this directory. `Pq` is a
@@ -10,10 +16,8 @@ separate rule set, in namespace `BtcLean.Script.Pq`, written so that a
 channel specification built on the proposal has an executable rule to be
 checked against.
 
-Because there is no specification, every form below that the proposal does
-not fix is an assumption of this model. They are listed in full in
-[Assumptions](#assumptions). When the base layer is specified, the model
-changes with it.
+[Assumptions](#assumptions) lists the choices that the original sketch
+left open. These choices apply only to the earlier model.
 
 ## The rule
 
@@ -81,13 +85,10 @@ changed by supplying other values:
 | `eccLeafVersion`, `pqcLeafVersion` | the two leaf-version bytes, distinct |
 | `eccDisabled` | whether ECC leaves are disabled |
 
-Neither verification function has an implementation here and neither is an
-axiom: every definition and theorem is stated for an arbitrary `SigSchemes`.
-Unforgeability is not a field and is not assumed. A theorem that needs it
-would take it as a hypothesis; none in this directory does. The
-repository's `Crypto/Shrincs` has a `shrincsVerify` that could be supplied
-as `verifyShrincs` once the base layer says which context string and which
-message a SHRINCS signature covers. This directory does not connect them.
+The original proofs quantify over an arbitrary `SigSchemes` and assume
+no unforgeability property. The [Wayscript checker](Wayscript/Checker.lean)
+calls the concrete implementations with the key, message and context
+specified by the draft.
 
 ## Assumptions
 

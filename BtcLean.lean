@@ -71,6 +71,7 @@ import BtcLean.Script.Taproot.ControlBlockBuild
 import BtcLean.Script.Interpreter
 import BtcLean.Script.Spend
 import BtcLean.Script.Ext
+import BtcLean.Script.Pq.Wayscript
 import BtcLean.Script.Pq
 import BtcLean.Script.Interpreter.MultiSig
 import BtcLean.Script.Interpreter.ConditionStack

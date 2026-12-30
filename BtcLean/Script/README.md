@@ -665,8 +665,12 @@ versions. [Lean rule](OpSuccess.lean) · [Machine proofs and cross-checks](../..
 
 ## A proposed output type: a post-quantum base layer
 
-**A proposal with no BIP text, not consensus.** [`Pq/`](Pq/README.md) is a
-separate rule set for the output type of Delving Bitcoin topic 3338: an
+The [Waystone and Wayscript rule](Pq/Wayscript/README.md) verifies native
+P2MR inputs at witness version 2. Leaf `0xc2` runs the three concrete
+signature verifiers and their four combinations. Its [cost comparison](Pq/Wayscript/Costs.md)
+covers Hashstone and the earlier validation-cost model.
+
+The [earlier Pq rule](Pq/README.md) models Delving Bitcoin topic 3338, an
 output script `<version> <32-byte merkle root>` with no key path, whose
 leaves are ECC leaves (P-521 signatures) or PQC leaves (P-521 and SHRINCS
 signatures, by key type). The consensus rule above is unchanged. P-521 and

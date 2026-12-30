@@ -22,6 +22,8 @@ import Tests.SighashRandom
 import Tests.WycheproofEcdsa
 import Tests.Shrincs
 import Tests.ShrincsVectors
+import Tests.Wayscript
+import Tests.WayscriptCost
 import Tests.Taproot
 import Tests.Ecdsa
 import Tests.SignVerify

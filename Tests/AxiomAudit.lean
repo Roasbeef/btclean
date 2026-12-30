@@ -1525,6 +1525,14 @@ elab "#assert_axioms " id:ident : command => do
 
 /-! ## A post-quantum base layer (a proposal, not consensus) -/
 
+#assert_axioms BtcLean.Script.Pq.Wayscript.cost_empty
+#assert_axioms BtcLean.Script.Pq.Wayscript.cost_unknown
+#assert_axioms BtcLean.Script.Pq.Wayscript.charge_ok
+#assert_axioms BtcLean.Script.Pq.Wayscript.charge_empty
+#assert_axioms BtcLean.Script.Pq.Wayscript.message_default
+#assert_axioms BtcLean.Script.Pq.Wayscript.p521_iff
+#assert_axioms BtcLean.Script.Pq.Wayscript.verifyInput
+
 #assert_axioms BtcLean.Script.Pq.keyScheme?_eq_some_p521
 #assert_axioms BtcLean.Script.Pq.keyScheme?_eq_some_shrincs
 #assert_axioms BtcLean.Script.Pq.keyScheme?_ecc_ne_shrincs
