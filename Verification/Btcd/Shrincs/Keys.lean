@@ -744,7 +744,8 @@ theorem wpSign_parsed (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Exec
         | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
         | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
   obtain ⟨h0, h1, h2, h3, h4, -, hsplit⟩ := parsedPrivateKey_wellFormed bs hbs
-  have hs := wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS⟩ M HS HC P HM hoff msg ctx m c dq
+  have hs := wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
+      M HS HC P HM hoff msg ctx m c dq
     hdq sk _ _ _ _ _ (parsedStructure bs) h0 h1 h2 h3 h4 hv opts ps dop eCtx eG heG
   rw [hsplit] at hs
   exact hs

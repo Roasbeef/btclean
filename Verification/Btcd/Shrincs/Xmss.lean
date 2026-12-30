@@ -6,11 +6,13 @@ import Shrincs.WotsPubKey
   `(*hasher).xmssRootFromSig(keypair, sig, &msg, layer, tree)` recovers the
   WOTS-TW public key from the first 560 bytes of the signature and climbs
   the nine-level authentication path in the remaining 144 bytes with `h2`.
-  This module proves it returns the spec's `xmssPubkeyFromSig`.
+  This module proves it returns the spec's `xmssPubkeyFromSig`. Beyond the
+  hasher hypotheses it takes `SliceU32Semantics` and `SliceToNodeContract`
+  for the sibling `node(auth[k*n:(k+1)*n])`, and passes the WOTS-TW
+  recovery's `SliceToNodePtrContract`, `SliceToBytesContract 560` and
+  `chainEndsState` through.
 
   Checked claims:
-  - `merkleAuthRoot_succ`: one more level of the climb applies the step at
-    level `k`.
   - `wpXmssRootFromSig`: for a 704-byte signature, `xmssRootFromSig` returns
     `xmssPubkeyFromSig keypair sig msg pkSeed layer tree`.
 -/
@@ -24,50 +26,6 @@ open github_com.btcsuite.btcd.shrincs
 
 namespace ShrincsGo
 
-/-- Climbing `k + 1` levels of an authentication path is climbing `k` levels
-and then hashing in the sibling at level `k`, on the left when bit `k` of
-the leaf index is set. -/
-theorem merkleAuthRoot_succ (pkSeed : List UInt8) (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) :
-    BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node (k + 1) =
-      if (leafIndex >>> k) % 2 = 1 then
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16) ++
-            BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k)
-      else
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k ++
-            BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16)) := by
-  simp only [BtcLean.Shrincs.merkleAuthRoot, List.range_succ, List.foldl_append,
-    List.foldl_cons, List.foldl_nil]
-
-/-- Climbing an authentication path from a 16-byte node gives a 16-byte
-node. -/
-theorem merkleAuthRoot_length (pkSeed : List UInt8) (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) (h : node.length = 16) :
-    (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k).length = 16 := by
-  induction k with
-  | zero => simpa [BtcLean.Shrincs.merkleAuthRoot] using h
-  | succ k ih =>
-    rw [merkleAuthRoot_succ]
-    split <;> exact BtcLean.Shrincs.hashH_length ..
-
-/-- Go's `(x >> k) & 1 == 1` on a `uint32` is the spec's `(x >>> k) % 2 = 1`. -/
-theorem bit_u32 (x : w32) (k : w64) :
-    ((x >>> k) &&& W32 1 = W32 1) ↔ (x.toNat >>> k.toNat) % 2 = 1 := by
-  have h1 : (W32 1 : w32).toNat = 2 ^ 1 - 1 := rfl
-  constructor
-  · intro h
-    have := congrArg BitVec.toNat h
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight] at this
-    simpa using this
-  · intro h
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight]
-    simpa using h
-
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
@@ -80,10 +38,11 @@ to `pkSeed`, `t.xmssRootFromSig(keypair, sig, &msg, layer, tree)` for a
 signature and the message back. -/
 theorem wpXmssRootFromSig (marshaled : List w8 → List w8 → Prop)
     (H : HasherHyps (GF := GF) marshaled) (HS : SliceU32Semantics)
-    (HC : SliceToNodeContract (GF := GF)) (t : Loc) (pkSeed : List UInt8)
+    (HC : SliceToNodeContract (GF := GF)) (HP : SliceToNodePtrContract (GF := GF))
+    (HA : SliceToBytesContract (GF := GF) 560) (t : Loc) (pkSeed : List UInt8)
     (keypair : w32) (sig : GoSlice) (s : List UInt8) (ds : DFrac) (msg : Loc) (m : List UInt8)
     (dm : DFrac) (layer : w8) (tree : w64) (hs : s.length = 704) (hm : m.length = 16) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦*{ds} ofU8 s ∗
+    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ chainEndsState ∗ sig ↦*{ds} ofU8 s ∗
         msg ↦{dm} (array.mk 16 (ofU8 m) : GoArray w8 16) : IProp GF) }}
       (App (App (App (App (App
         (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"xmssRootFromSig"))
@@ -95,7 +54,7 @@ theorem wpXmssRootFromSig (marshaled : List w8 → List w8 → Prop)
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
   have := HS.low; have := HS.high
-  iintro %Φ ⟨#Hpkg, Hr, Hs, Hm⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Hr, #Hce, Hs, Hm⟩ HΦ
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   have hslen : (ofU8 s).length = 704 := by simp [ofU8, hs]
@@ -119,9 +78,9 @@ theorem wpXmssRootFromSig (marshaled : List w8 → List w8 → Prop)
   have hw : (BtcLean.Shrincs.slice s 0 560).length = 560 := by
     simp only [BtcLean.Shrincs.slice, List.length_take, List.length_drop, hs]; omega
   wp_auto
-  wp_apply wpWotsTWPubKeyFromSig marshaled H HS HC t pkSeed (slice.slice sig w8 (W64 0) (W64 560))
+  wp_apply wpWotsTWPubKeyFromSig marshaled H HP HA t pkSeed (slice.slice sig w8 (W64 0) (W64 560))
     _ ds msg m dm layer tree keypair hw hm $$ [Hr H2 Hm] as ⟨Hr, H2, Hm⟩
-  · iframe
+  · iframe; iexact Hce
   have hb2 : 0 ≤ sint.Z (W64 560) ∧ sint.Z (W64 560) ≤ sint.Z sig.len ∧
       sint.Z sig.len ≤ sint.Z sig.cap := by
     rw [h560]; omega

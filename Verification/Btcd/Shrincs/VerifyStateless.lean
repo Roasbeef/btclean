@@ -13,7 +13,10 @@ import Shrincs.NewHasher
   signature into `R`, the FORS part and the hypertree part, recovers the
   FORS key and the hypertree root, and compares the root with `pk.slRoot`.
   This module proves it returns the spec's `slhDsaVerify (sfRoot ++ msg)`,
-  on any signature slice.
+  on any signature slice. It passes the FORS and hypertree recoveries'
+  hypotheses (`SliceU32Semantics`, `SliceToNodeContract`,
+  `SliceToNodePtrContract`, `SliceToBytesContract 560`) and `chainEndsState`
+  through.
 
   Checked claims:
   - `slhDsaVerify_eq`: the spec's verification, for a 5776-byte signature,
@@ -78,16 +81,18 @@ theorem publicKey_fields (K : ShrincsCode) (l : Loc) (v : PublicKey) (dq : DFrac
 
 /-- **`verifyStateless` is the spec's SLH-DSA verification of `sfRoot ‖ msg`.**
 For a message, signature and context slice holding `m`, `s` and `c`, and a
-public key whose fields hold `pkSeed`, `slRoot` and a 16-byte `sfRoot`,
-`verifyStateless(msg, sig, ctx, pk)` returns `slhDsaVerify (sfRoot ++ m) s c
-pkSeed slRoot` and gives every input back. The message, context and key are
-held at one valid fraction `dq`, which the four-slice message the hash reads
-is built at. -/
+public key whose fields hold `pkSeed`, `slRoot` and a 16-byte `sfRoot`, with
+`chainEnds` holding 35 fifteens, `verifyStateless(msg, sig, ctx, pk)` returns
+`slhDsaVerify (sfRoot ++ m) s c pkSeed slRoot` and gives every input back.
+The message, context and key are held at one valid fraction `dq`, which the
+four-slice message the hash reads is built at. -/
 theorem wpVerifyStateless (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)
+    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
+    (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 560)
+    (HE : ArrayEqSemantics)
     (msg sig ctx : GoSlice) (m s c : List UInt8) (ds dq : DFrac) (hdq : ✓ dq) (pk : Loc)
     (pkSeed slRoot sfRoot : List UInt8) (hsf : sfRoot.length = 16) :
-    {{ (sha256Pkg ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
+    {{ (sha256Pkg ∗ chainEndsState ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot : IProp GF) }}
       (App (App (App (App (Val (@! verifyStateless)) (Val #msg)) (Val #sig)) (Val #ctx))
         (Val #pk))
@@ -98,7 +103,7 @@ theorem wpVerifyStateless (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha25
   have := K.hasher_type; have := K.node_type; have := K.address_type; have := K.publicKey_type
   have := K.verifyStateless_unfold
   have := HS.low; have := HS.high
-  wp_start as ⟨Hm, Hs, Hc, Hpk⟩
+  wp_start as ⟨#Hce, Hm, Hs, Hc, Hpk⟩
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   wp_auto
@@ -209,7 +214,7 @@ theorem wpVerifyStateless (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha25
   have hfs : (BtcLean.Shrincs.slice s 16 2256).length = 2240 := by
     simp only [BtcLean.Shrincs.slice, List.length_take, List.length_drop]; omega
   rw [show sint.Z (W64 0) = 0 from rfl]
-  wp_apply wpForsPubKeyFromSig marshaledSha256 H HS HC t pkSeed _ _ ds _ FD (DFrac.own 1) (W8 0)
+  wp_apply wpForsPubKeyFromSig marshaledSha256 H HC HP t pkSeed _ _ ds _ FD (DFrac.own 1) (W8 0)
     (BitVec.ofNat 64 TR) (BitVec.ofNat 32 LF) hfs $$ [Hpkg Hr F2 Hfds] as ⟨Hr, F2, Hfds⟩
   · iframe
   ihave Hs := hsplit2.2 $$ [F1 F2 F3]
@@ -226,10 +231,10 @@ theorem wpVerifyStateless (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha25
   have hFPlen : FP.length = 16 := by
     simp [hFP, BtcLean.Shrincs.forsPubkeyFromSig, BtcLean.Shrincs.tK,
       BtcLean.Sha256.sha256_length]
-  wp_apply wpHypertreeRoot marshaledSha256 H HS HC t pkSeed forsPK_ptr FP (DFrac.own 1) _ _ ds
-    (BitVec.ofNat 64 TR) (BitVec.ofNat 32 LF) hhs hFPlen $$ [Hpkg Hr G2 forsPK]
+  wp_apply wpHypertreeRoot marshaledSha256 H HS HC HP HA t pkSeed forsPK_ptr FP (DFrac.own 1) _ _
+    ds (BitVec.ofNat 64 TR) (BitVec.ofNat 32 LF) hhs hFPlen $$ [Hpkg Hr G2 forsPK]
     as ⟨Hr, G2, HfP⟩
-  · iframe
+  · iframe; iexact Hce
   have hE := HE
   unfold ArrayEqSemantics at hE
   wp_auto

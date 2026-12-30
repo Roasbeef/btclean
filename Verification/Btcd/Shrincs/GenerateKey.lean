@@ -400,7 +400,8 @@ theorem wpGenerateKey_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256E
         match BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) with
         | .error _ => ⌜l = null ∧ e = eS⌝
         | .ok (seckey, pubkey) => ⌜e = interface.nil⌝ ∗ l ↦ privateKeyOf seckey pubkey st }} :=
-  wpGenerateKey ⟨K, KS, E, hR, unmarshalContract_of M KS⟩ M HS seed sd dq st eSeed eS heS
+  wpGenerateKey ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
+      M HS seed sd dq st eSeed eS heS
 
 end
 end ShrincsGo

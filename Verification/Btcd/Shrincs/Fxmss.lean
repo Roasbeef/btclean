@@ -12,6 +12,12 @@ import Shrincs.Xmss
   and `index >> level` for `level ≥ 64` is zero in Go, as `index >>> level`
   is in the spec for an index below `2 ^ 64`.
 
+  Beyond the hasher hypotheses it takes `SliceToNodeContract` for the
+  sibling `node(auth[int(level)*n:][:n])`, and passes the WOTS+C recovery's
+  `SliceToNodePtrContract`, `SliceToBytesContract 512` and `chainEndsState`
+  through. Its slice bounds are all `int`, so it needs no
+  `SliceU32Semantics`.
+
   Checked claims:
   - `wpFxmssRootFromSig`: for a signature of `514 + 16 * (255 - height)`
     bytes, Go's `(root, ok)` is `(root, true)` when the spec's
@@ -62,12 +68,13 @@ signature slice holding `s` of `514 + 16 * (255 - height)` bytes and a
 `(node{}, false)` when it is `none`; it gives the hasher, the signature and
 the digest back. -/
 theorem wpFxmssRootFromSig (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) (HS : SliceU32Semantics)
-    (HC : SliceToNodeContract (GF := GF)) (t : Loc) (pkSeed : List UInt8)
+    (H : HasherHyps (GF := GF) marshaled) (HC : SliceToNodeContract (GF := GF))
+    (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 512)
+    (t : Loc) (pkSeed : List UInt8)
     (index : w64) (height : w8) (sig : GoSlice) (s : List UInt8) (ds : DFrac)
     (digest : Loc) (dg : List UInt8) (dd : DFrac)
     (hs : s.length = 514 + 16 * (255 - height.toNat)) (hdg : dg.length = 32) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦*{ds} ofU8 s ∗
+    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ chainEndsState ∗ sig ↦*{ds} ofU8 s ∗
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) : IProp GF) }}
       (App (App (App (App
         (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"fxmssRootFromSig"))
@@ -80,8 +87,7 @@ theorem wpFxmssRootFromSig (marshaled : List w8 → List w8 → Prop)
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
-  have := HS.low; have := HS.high
-  iintro %Φ ⟨#Hpkg, Hr, Hs, Hd⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Hr, #Hce, Hs, Hd⟩ HΦ
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   have hslen : (ofU8 s).length = 514 + 16 * (255 - height.toNat) := by simp [ofU8, hs]
@@ -106,9 +112,9 @@ theorem wpFxmssRootFromSig (marshaled : List w8 → List w8 → Prop)
   have hw : (BtcLean.Shrincs.slice s 0 514).length = 514 := by
     simp only [BtcLean.Shrincs.slice, List.length_take, List.length_drop, hs]; omega
   wp_auto
-  wp_apply wpWotsCPubKeyFromSig marshaled H HS HC t pkSeed (slice.slice sig w8 (W64 0) (W64 514))
+  wp_apply wpWotsCPubKeyFromSig marshaled H HP HA t pkSeed (slice.slice sig w8 (W64 0) (W64 514))
     _ ds digest dg dd height index hw hdg $$ [Hr H2 Hd] as ⟨Hr, H2, Hd⟩
-  · iframe
+  · iframe; iexact Hce
   have hcs : BtcLean.Shrincs.wotsCChainsSize = 512 := by decide
   have hfh : BtcLean.Shrincs.fxmssHeight = 255 := by decide
   have hspec : BtcLean.Shrincs.fxmssPubkeyFromSig index.toNat height.toNat s dg pkSeed =

@@ -12,8 +12,9 @@ import Shrincs.StdBigEndian
   type. A `TypeAssumptions` class states a type's underlying type and method
   sets and, for a struct, that reading or replacing each field is a single
   pure Goose step with the expected result. No field states what a SHRINCS
-  function returns; the triples prove that. `bigEndian_nonnull` says the package variable `binary.BigEndian` has
-  an address, from which `bigEndian_global` gives its points-to.
+  function returns; the triples prove that. `bigEndian_nonnull` says the
+  package variable `binary.BigEndian` has an address, from which
+  `bigEndian_global` gives its points-to.
 -/
 
 namespace Perennial
@@ -66,10 +67,16 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   wotsTWIndexes_unfold : FuncUnfold wotsTWIndexes [] wotsTWIndexes.impl
   /-- The `hasher` type's facts and method bodies. -/
   hasher_type : hasher.TypeAssumptions
+  /-- The `lanes` type's facts and method bodies. -/
+  lanes_type : lanes.TypeAssumptions
+  /-- The `lane` type's facts, for the local struct of `chains`. -/
+  lane_type : lane.TypeAssumptions
   /-- The `encoding.BinaryUnmarshaler` interface type's facts. -/
   binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
   /-- The `encoding.BinaryMarshaler` interface type's facts. -/
   binaryMarshaler_type : encoding.BinaryMarshaler.TypeAssumptions
+  /-- The `encoding.BinaryAppender` interface type's facts. -/
+  binaryAppender_type : encoding.BinaryAppender.TypeAssumptions
   /-- `newHasher` unfolds to its body. -/
   newHasher_unfold : FuncUnfold newHasher [] newHasher.impl
   /-- `writeAll` unfolds to its body. -/

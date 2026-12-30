@@ -29,7 +29,7 @@ open github_com.btcsuite.btcd.shrincs
 namespace ShrincsGo
 
 /-- For an unbalanced tree, the first word `wotsCPRFAddr` builds,
-`0 | uint32(depth) << 16`, is `0 * 2 ^ 24 + depth * 2 ^ 16`. -/
+`uint32(shape) << 24 | uint32(depth) << 16` with shape 0, is `0 * 2 ^ 24 + depth * 2 ^ 16`. -/
 theorem word1_unbalanced (d : w8) :
     (zero_val w32 ||| W32 (uint.Z d) <<< W64 16).toNat = 0 * 2 ^ 24 + d.toNat * 2 ^ 16 := by
   simp only [W32, W64, uint.Z, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.shiftLeft_eq',
@@ -42,7 +42,7 @@ theorem word1_unbalanced (d : w8) :
   omega
 
 /-- For a balanced tree, the first word `wotsCPRFAddr` builds,
-`1 << 24 | uint32(depth) << 16`, is `1 * 2 ^ 24 + depth * 2 ^ 16`. -/
+`uint32(shape) << 24 | uint32(depth) << 16` with shape 1, is `1 * 2 ^ 24 + depth * 2 ^ 16`. -/
 theorem word1_balanced (d : w8) :
     (W32 16777216 ||| W32 (uint.Z d) <<< W64 16).toNat = 1 * 2 ^ 24 + d.toNat * 2 ^ 16 := by
   simp only [W32, W64, uint.Z, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.shiftLeft_eq',
@@ -315,19 +315,24 @@ theorem wpFxmssTreeAddr (K : ShrincsCode) (h : w8) (i : w64) :
   simp only [Address.toBytes, sfFxmssTree]
   iapply HΦ $$ %trivial
 
-/-- `wotsCPRFAddr(height, index, balanced, depth, chain)` returns the bytes of
-the WOTS+C secret-derivation address `Address.wotsCPrf`, whose first word
-carries the balanced flag at bit 24 and the depth byte at bits 16 to 23. -/
+/-- `wotsCPRFAddr(height, index, Structure{shape, depth}, chain)`, for the
+unbalanced shape 0 or the balanced shape 1, returns the bytes of the WOTS+C
+secret-derivation address `Address.wotsCPrf`, whose first word carries the
+shape at bits 24 to 31 and the depth byte at bits 16 to 23. -/
 theorem wpWotsCPRFAddr (K : ShrincsCode) (h : w8) (i : w64) (b : Bool) (d : w8) (ch : w32) :
     {{ (True : IProp GF) }}
-      (App (App (App (App (App (Val (@! wotsCPRFAddr)) (Val #h)) (Val #i)) (Val #b)) (Val #d))
-        (Val #ch))
+      (App (App (App (App (Val (@! wotsCPRFAddr)) (Val #h)) (Val #i))
+        (Val #(Structure.mk (if b then W8 1 else W8 0) d))) (Val #ch))
     {{ RET #(array.mk 22 (ofU8 (Address.wotsCPrf h.toNat i.toNat b d.toNat ch.toNat).toBytes) :
         GoArray w8 22); True }} := by
-  have := K.address_type; have := K.wotsCPRFAddr_unfold
+  have := K.address_type; have := K.wotsCPRFAddr_unfold; have := K.structure_type
+  have := K.shape_type
   wp_start
   wp_auto
-  cases b <;> wp_auto <;> wp_apply wpNewAddress K <;>
+  have e0 : (W32 (uint.Z (W8 0)) <<< W64 24 : w32) = zero_val w32 := by decide
+  have e1 : (W32 (uint.Z (W8 1)) <<< W64 24 : w32) = W32 16777216 := by decide
+  cases b <;> simp only [Bool.false_eq_true, ite_true, ite_false, e0, e1] <;>
+    wp_apply wpNewAddress K <;>
     simp only [Address.toBytes, sfWotsCPrf, word1_unbalanced, word1_balanced, Bool.false_eq_true,
       ite_true, ite_false] <;>
     iapply HΦ $$ %trivial

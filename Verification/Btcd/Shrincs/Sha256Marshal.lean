@@ -1,11 +1,11 @@
-import Shrincs.Hasher
+import Shrincs.StdBigEndian
 import Txscript.Crypto.Hash.Sha256MarshalGoose
 
 /-!
   # Go's SHA-256 state marshalling, and `UnmarshalContract` proved
 
   The SHRINCS hasher saves the SHA-256 state after the padded `pk_seed` block
-  with `MarshalBinary` and restores it before every hash with
+  with `AppendBinary` and restores it before every hash with
   `UnmarshalBinary`. `Hasher.lean` takes the restore step as the hypothesis
   `UnmarshalContract marshaled`, for an abstract relation `marshaled`. This
   file proves both methods from Goose's translation of Go's
@@ -90,26 +90,6 @@ local macro "idx_if" : tactic =>
       simp only [sint.nat, sint.Z, List.length_append, List.length_cons, List.length_nil] at *
       omega⟩)]))
 
-/-- The 32-bit big-endian value of `[w0, w1, w2, w3]` is
-`w3 ||| (w2 <<< 8) ||| (w1 <<< 16) ||| (w0 <<< 24)`. -/
-theorem beToU32_4 (w0 w1 w2 w3 : w8) :
-    BitVec.ofNat 32 (fromBytesBE (toU8 [w0, w1, w2, w3])) =
-      W32 (uint.Z w3) ||| W32 (uint.Z w2) <<< W64 8 ||| W32 (uint.Z w1) <<< W64 16 |||
-        W32 (uint.Z w0) <<< W64 24 := by
-  simp only [W32, W64, uint.Z, BitVec.ofInt_natCast,
-    BitVec.ofNat_toNat, BitVec.shiftLeft_eq', BitVec.toNat_ofInt, Nat.reducePow, Int.cast_ofNat_Int,
-    Int.reduceMod, Int.reduceToNat]
-  apply BitVec.eq_of_toNat_eq
-  have := w0.isLt; have := w1.isLt; have := w2.isLt; have := w3.isLt
-  have h0 : (w3.setWidth 32).toNat = w3.toNat := by simp; omega
-  have h1 := TxscriptHash.toNat_or_shl (w3.setWidth 32) w2 8 (by omega) (by omega)
-  have h2 := TxscriptHash.toNat_or_shl (w3.setWidth 32 ||| w2.setWidth 32 <<< 8) w1 16
-    (by omega) (by omega)
-  rw [TxscriptHash.toNat_or_shl _ w0 24 (by omega) (by omega), BitVec.toNat_ofNat]
-  simp only [fromBytesBE, toU8, List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil,
-    UInt8.toNat_ofBitVec]
-  omega
-
 /-- Decoding the four big-endian bytes of a 32-bit word gives the word back. -/
 theorem be32_roundtrip (w : w32) :
     BitVec.ofNat 32 (fromBytesBE (toU8 (ofU8 (toBytesBE 4 w.toNat)))) = w := by
@@ -168,10 +148,62 @@ theorem absorbed_restored [GooseExts] (d : Digest) (pre : List w8) (hd : absorbe
     apply Int.bmod_eq_of_le <;> omega
   · rw [← hn, List.take_left' hxt, ← hx, hn]
 
+/-- The four big-endian bytes of a 32-bit word, as `toBytesBE` writes them, are
+SHA-1's and SHA-256's `bytes32` of the word. -/
+theorem toBytesBE4_eq_bytes32 (w : w32) :
+    ofU8 (toBytesBE 4 w.toNat) = crypto.sha1.bytes32 w := by
+  rw [be32]
+  simp only [crypto.sha1.bytes32, W8, uint.Z, List.cons.injEq, and_true]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> apply BitVec.eq_of_toNat_eq <;>
+    simp [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow] <;> omega
+
+/-- The chaining words of `marshalDigest d`, for a digest whose words are
+`stArr s`: the 32 bytes after the magic are the digest bytes of `s`. -/
+theorem marshalDigest_words [GooseExts] (d : Digest) (s : TxscriptHash.S256.St)
+    (hh : d.h' = TxscriptHash.S256.stArr s) :
+    ((marshalDigest d).drop 4).take 32 = TxscriptHash.S256.digestBytes s := by
+  obtain ⟨a, b, c, dd, e, f, g, h⟩ := s
+  simp only [marshalDigest, magic256Bytes, hh, TxscriptHash.S256.stArr, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, toBytesBE4_eq_bytes32, TxscriptHash.S256.digestBytes]
+  simp [List.append_assoc, crypto.sha1.bytes32]
+
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
+
+/-- **`(*sha256.Digest).UnmarshalBinary` restores a marshaled state.** For a
+relation `marshaled pre ms` saying that `ms` is the marshaled state of a digest
+that has absorbed `pre`: unmarshaling `ms` into a SHA-256 (not SHA-224) digest
+returns `nil` and leaves a digest that has absorbed `pre`. Go checks the
+state's magic against the receiver's `is224`, so the restriction to SHA-256
+receivers is needed: a SHA-224 receiver rejects a SHA-256 state. -/
+def UnmarshalContract (marshaled : List w8 → List w8 → Prop) : Prop :=
+  ∀ (p : Loc) (v : Digest) (pre ms : List w8) (sl : GoSlice) (dq : DFrac),
+    v.is224' = false → marshaled pre ms →
+    {{ (p ↦ v ∗ sl ↦*{dq} ms : IProp GF) }}
+      (App (Val (p @!! go.GoType.PointerType Digest.ty @!! go!"UnmarshalBinary")) (Val #sl))
+    {{ RET #interface.nil; ∃ v' : Digest, p ↦ v' ∗ ⌜absorbed v' pre⌝ ∗ sl ↦*{dq} ms }}
+
+/-- **`(*sha256.Digest).AppendBinary` serializes the chaining words.** For a
+SHA-256 digest that has absorbed a whole number of blocks `m`, appending its
+state to a slice `b` holding `vs` returns a slice holding `vs` and then bytes
+whose 32 bytes after the 4-byte magic are the digest bytes of the chaining
+words that compress `m`, with a `nil` error, and leaves the digest as it was.
+The new slice and its capacity can be traded back for `b` and its capacity.
+-/
+def AppendContract : Prop :=
+  ∀ (p : Loc) (v : Digest) (m : List w8) (b : GoSlice) (vs : List w8),
+    absorbed v m → m.length % 64 = 0 →
+    {{ (p ↦ v ∗ b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1) : IProp GF) }}
+      (App (Val (p @!! go.GoType.PointerType Digest.ty @!! go!"AppendBinary")) (Val #b))
+    {{ (s : GoSlice), RET (PairV #s #interface.nil); ∃ ms : List w8, p ↦ v ∗
+        s ↦* (vs ++ ms) ∗ ownSliceCap w8 s (DFrac.own 1) ∗
+        ⌜(ms.drop 4).take 32 =
+          TxscriptHash.S256.digestBytes (TxscriptHash.S256.compressAll TxscriptHash.S256.init m)⌝ ∗
+        (s ↦* (vs ++ ms) ∗ ownSliceCap w8 s (DFrac.own 1) -∗
+          b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1)) }}
+
 
 /-- `BEUint32(b)` for a slice whose first four bytes are `bs` returns their
 big-endian value and gives the slice back. -/
@@ -332,14 +364,111 @@ theorem wpConsumeUint64 (M : Sha256MarshalCode) (b : GoSlice) (bs rem : List w8)
   iapply hsplit.2
   iframe
 
+omit [GooseExts] [GooseSemantics] [GooseInterp] in
+/-- A slice length that is non-negative and whose natural value is `k` is `k`
+as an integer. -/
+theorem sintZ_eq_of_len {n : w64} {k : Nat} (h : k = sint.nat n ∧ 0 ≤ sint.Z n) :
+    sint.Z n = k := by
+  obtain ⟨rfl, h⟩ := h
+  exact (Int.toNat_of_nonneg h).symm
+
+omit [GooseSemantics] in
+/-- One in-place append in a chain of appends into `b`'s array: if, whenever
+`fits` holds, the slice so far is `b[0:L]` and there is room for `m` more
+elements, and the append returns `bk[0:len(bk)+n]` when it fits, with `n`
+being `m`, then whenever `fits` holds the result is `b[0:L+m]`. -/
+theorem slice_at_step {b bk bk1 : GoSlice} {L m : Nat} {n : w64} {fits : Prop}
+    (hk : fits → bk = slice.slice b w8 (W64 0) (W64 L))
+    (hn : sint.Z n = m)
+    (hroom : fits → (L + m : Int) ≤ sint.Z b.cap)
+    (hstep : sint.Z bk.len + sint.Z n ≤ sint.Z bk.cap →
+      bk1 = slice.slice bk w8 (W64 0) (bk.len + n)) :
+    fits → bk1 = slice.slice b w8 (W64 0) (W64 (L + m)) := by
+  intro hf
+  have hr := hroom hf
+  have hc : sint.Z b.cap < 2 ^ 63 := BitVec.toInt_lt
+  have hn0 : sint.Z n < 2 ^ 63 := BitVec.toInt_lt
+  obtain rfl := hk hf
+  have hL : sint.Z (W64 (L : Int)) = L := by
+    have : (L : Int) < 2 ^ 63 := by omega
+    word
+  have hlen : (slice.slice b w8 (W64 0) (W64 L)).len = W64 L := by
+    simp only [slice.slice]; word
+  have hcap : (slice.slice b w8 (W64 0) (W64 L)).cap = b.cap := by
+    simp only [slice.slice]; word
+  rw [hstep (by rw [hlen, hcap, hL]; omega), hlen,
+    slice_slice b (W64 0) (W64 L) (W64 0) (W64 L + n) (by decide)]
+  congr 1
+  word
+
+/-- `append(sl, sl2)` as in `wp_slice_append_undo`, and when the result fits
+in `sl`'s capacity, the returned slice is `sl[0:len(sl)+len(sl2)]`: the
+elements land in `sl`'s own array. -/
+theorem wp_slice_append_undo_at {st t : go.GoType} [st ↓u go.SliceType t]
+    [IntoValTyped (GF := GF) w8 t]
+    (sl : GoSlice) (vs : List w8) (sl2 : GoSlice) (vs' : List w8) (dq : DFrac) :
+    {{ (sl ↦* vs ∗ ownSliceCap w8 sl (DFrac.own 1) ∗ sl2 ↦*{dq} vs' : IProp GF) }}
+      (App (App (Val #(functions go.append [st])) (Val #sl)) (Val #sl2))
+    {{ (s' : GoSlice), RET #s';
+        ⌜sint.Z sl.len + sint.Z sl2.len ≤ sint.Z sl.cap →
+          s' = slice.slice sl w8 (W64 0) (sl.len + sl2.len)⌝ ∗
+        s' ↦* (vs ++ vs') ∗ ownSliceCap w8 s' (DFrac.own 1) ∗ sl2 ↦*{dq} vs' ∗
+        (s' ↦* (vs ++ vs') ∗ ownSliceCap w8 s' (DFrac.own 1) -∗
+          sl ↦* vs ∗ ownSliceCap w8 sl (DFrac.own 1)) }} := by
+  wp_start_folded as ⟨Hs, Hcap, Hs2⟩
+  ihave %Hlen := ownSlice_len _ _ _ $$ Hs
+  ihave %Hlen2 := ownSlice_len _ _ _ $$ Hs2
+  ihave %Hwf1 := ownSlice_wf _ _ _ $$ Hs
+  by_cases hfit : sint.Z sl.len + sint.Z sl2.len ≤ sint.Z sl.cap
+  · iapply wp_slice_append_fits sl sl2 _ ⟨Hlen.2, Hlen2.2⟩ hfit
+    icases ownSliceCap_split (V := w8) (sl.len + sl2.len) sl $$ [Hcap] with ⟨%vs'', Hs_new, Hcap⟩
+    · iframe Hcap; ipureintro; constructor <;> word
+    ihave %Hlen3 := ownSlice_len _ _ _ $$ Hs_new
+    wp_apply +noauto wp_slice_copy _ _ sl2 vs' dq $$ [Hs_new Hs2] with %n ⟨%Hn, Hs_new, Hs2⟩
+    · iframe Hs_new Hs2
+    have hd : vs''.length = vs'.length := by
+      rw [Hlen3.1]; simp only [slice.slice]; word
+    rw [hd, List.take_length, List.drop_of_length_le (l := vs'') (i := vs'.length) (by omega),
+      List.append_nil]
+    isplitl []
+    · ipureintro; exact isPanic_intoVal _
+    imodintro
+    iapply HΦ
+    isplitr
+    · ipureintro; intro _; rfl
+    iframe Hs2
+    isplitl [Hs Hs_new]
+    · iapply ownSlice_combine sl.len sl _ vs vs' (W64 0) (sl.len + sl2.len)
+        ⟨by word, by word, by word, by word⟩ $$ [Hs] Hs_new
+      iapply (ownSlice_trivial_slice sl _ vs).1 $$ Hs
+    isplitl [Hcap]
+    · iapply ownSliceCap_slice_change_first sl sl.len (W64 0) (sl.len + sl2.len) _
+        ⟨by word, by word, by word, by word, by word⟩ $$ Hcap
+    · iintro ⟨Hn, Hc⟩
+      iapply ownSlice_append_undo_in_place sl vs vs' (sl.len + sl2.len)
+        ⟨Hlen.2, by word, by word⟩ Hlen.1
+      iframe Hn Hc
+  · wp_apply wp_slice_append_undo (V := w8) sl vs sl2 vs' dq $$ [Hs Hcap Hs2]
+      as %s' ⟨Hs, Hc, Hs2, Hu⟩
+    · iframe
+    iapply HΦ
+    isplitr
+    · ipureintro; intro h; exact absurd h hfit
+    iframe
+
 -- `wp_slice_literal` needs the slice literal folded.
 attribute [-instance] go.SliceSemantics.composite_literal_slice in
-/-- `BEAppendUint32(b, v)` appends the four big-endian bytes of `v` to `b`. -/
+/-- `BEAppendUint32(b, v)` appends the four big-endian bytes of `v` to `b`,
+and the new slice and its capacity can be traded back for the old ones. -/
 theorem wpBEAppendUint32 (M : Sha256MarshalCode) (b : GoSlice) (vs : List w8) (v : w32) :
     {{ (b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1) : IProp GF) }}
       (App (App (Val (@! crypto.internal.fips140deps.byteorder.BEAppendUint32)) (Val #b)) (Val #v))
-    {{ (s : GoSlice), RET #s; s ↦* (vs ++ ofU8 (toBytesBE 4 v.toNat)) ∗
-        ownSliceCap w8 s (DFrac.own 1) }} := by
+    {{ (s : GoSlice), RET #s;
+        ⌜sint.Z b.len + 4 ≤ sint.Z b.cap → s = slice.slice b w8 (W64 0) (b.len + W64 4)⌝ ∗
+        s ↦* (vs ++ ofU8 (toBytesBE 4 v.toNat)) ∗
+        ownSliceCap w8 s (DFrac.own 1) ∗
+        (s ↦* (vs ++ ofU8 (toBytesBE 4 v.toNat)) ∗ ownSliceCap w8 s (DFrac.own 1) -∗
+          b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1)) }} := by
   have := M.beAppendUint32_unfold; have := M.internalByteorder
   wp_start as ⟨Hb, Hc⟩
   wp_auto
@@ -352,21 +481,29 @@ theorem wpBEAppendUint32 (M : Sha256MarshalCode) (b : GoSlice) (vs : List w8) (v
   · ipureintro; rfl
   iintro %lit ⟨Hl, -⟩
   wp_auto
-  wp_apply wp_slice_append (V := w8) b vs _ _ (DFrac.own 1) $$ [Hb Hc Hl]
-    as %s' ⟨Hs, Hc, -⟩
+  wp_apply wp_slice_append_undo_at b vs _ _ (DFrac.own 1) $$ [Hb Hc Hl]
+    as %s' ⟨%Hat, Hs, Hc, -, Hu⟩
   · iframe
   rw [be32]
   iapply HΦ
+  isplitr
+  · ipureintro
+    exact Hat
   iframe
 
 -- `wp_slice_literal` needs the slice literal folded.
 attribute [-instance] go.SliceSemantics.composite_literal_slice in
-/-- `BEAppendUint64(b, v)` appends the eight big-endian bytes of `v` to `b`. -/
+/-- `BEAppendUint64(b, v)` appends the eight big-endian bytes of `v` to `b`,
+and the new slice and its capacity can be traded back for the old ones. -/
 theorem wpBEAppendUint64 (M : Sha256MarshalCode) (b : GoSlice) (vs : List w8) (v : w64) :
     {{ (b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1) : IProp GF) }}
       (App (App (Val (@! crypto.internal.fips140deps.byteorder.BEAppendUint64)) (Val #b)) (Val #v))
-    {{ (s : GoSlice), RET #s; s ↦* (vs ++ ofU8 (toBytesBE 8 v.toNat)) ∗
-        ownSliceCap w8 s (DFrac.own 1) }} := by
+    {{ (s : GoSlice), RET #s;
+        ⌜sint.Z b.len + 8 ≤ sint.Z b.cap → s = slice.slice b w8 (W64 0) (b.len + W64 8)⌝ ∗
+        s ↦* (vs ++ ofU8 (toBytesBE 8 v.toNat)) ∗
+        ownSliceCap w8 s (DFrac.own 1) ∗
+        (s ↦* (vs ++ ofU8 (toBytesBE 8 v.toNat)) ∗ ownSliceCap w8 s (DFrac.own 1) -∗
+          b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1)) }} := by
   have := M.beAppendUint64_unfold; have := M.internalByteorder
   wp_start as ⟨Hb, Hc⟩
   wp_auto
@@ -380,28 +517,44 @@ theorem wpBEAppendUint64 (M : Sha256MarshalCode) (b : GoSlice) (vs : List w8) (v
   · ipureintro; rfl
   iintro %lit ⟨Hl, -⟩
   wp_auto
-  wp_apply wp_slice_append (V := w8) b vs _ _ (DFrac.own 1) $$ [Hb Hc Hl]
-    as %s' ⟨Hs, Hc, -⟩
+  wp_apply wp_slice_append_undo_at b vs _ _ (DFrac.own 1) $$ [Hb Hc Hl]
+    as %s' ⟨%Hat, Hs, Hc, -, Hu⟩
   · iframe
   rw [be64]
   iapply HΦ
+  isplitr
+  · ipureintro
+    exact Hat
   iframe
 
 /-- `d.AppendBinary(b)` for a SHA-256 digest `d` appends `marshalDigest d` to
 `b`, returns the new slice and a `nil` error, and leaves the digest as it
-was. -/
+was. When `b` has room for the 108 bytes, the new slice is `b[0:len(b)+108]`,
+so the bytes land in `b`'s array. The new slice and its capacity can be
+traded back for `b` and its capacity. -/
 theorem wpAppendBinary (M : Sha256MarshalCode) (KS : Sha256Code) (p : Loc) (d : Digest)
     (b : GoSlice) (vs : List w8) (h224 : d.is224' = false)
     (hnx : 0 ≤ sint.Z d.nx' ∧ sint.Z d.nx' ≤ 64) :
     {{ (p ↦ d ∗ b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1) : IProp GF) }}
       (App (Val (p @!! go.GoType.PointerType Digest.ty @!! go!"AppendBinary")) (Val #b))
-    {{ (s : GoSlice), RET (PairV #s #interface.nil); p ↦ d ∗ s ↦* (vs ++ marshalDigest d) ∗
-        ownSliceCap w8 s (DFrac.own 1) }} := by
+    {{ (s : GoSlice), RET (PairV #s #interface.nil);
+        ⌜sint.Z b.len + 108 ≤ sint.Z b.cap →
+          s = slice.slice b w8 (W64 0) (W64 ((vs.length + 108 : Nat) : Int))⌝ ∗
+        p ↦ d ∗ s ↦* (vs ++ marshalDigest d) ∗
+        ownSliceCap w8 s (DFrac.own 1) ∗
+        (s ↦* (vs ++ marshalDigest d) ∗ ownSliceCap w8 s (DFrac.own 1) -∗
+          b ↦* vs ∗ ownSliceCap w8 b (DFrac.own 1)) }} := by
   have := M.appendBinary_unfold; have := KS.digest_type
   obtain ⟨⟨hl⟩, ⟨xl⟩, nxv, lenv, is224v⟩ := d
   simp only at h224 hnx
   subst h224
   iintro %Φ ⟨Hp, Hb, Hc⟩ HΦ
+  ihave %Hbl := ownSlice_len _ _ _ $$ Hb
+  have hbz : sint.Z b.len = vs.length := (sintZ_eq_of_len Hbl).symm ▸ rfl
+  have k0 : sint.Z b.len + 108 ≤ sint.Z b.cap →
+      b = slice.slice b w8 (W64 0) (W64 ((vs.length + 0 : Nat) : Int)) := fun _ => by
+    rw [Nat.add_zero, ← show b.len = W64 (vs.length : Int) by word]
+    exact slice_slice_trivial b
   wp_method_call
   wp_call
   ihave %Hnn := typedPointsto_not_null _ _ _ $$ Hp
@@ -410,8 +563,12 @@ theorem wpAppendBinary (M : Sha256MarshalCode) (KS : Sha256Code) (p : Loc) (d : 
   ihave %Hxl := array_len _ _ _ _ $$ x
   wp_auto
   wp_apply wp_string_to_bytes as %ms ⟨Hms, Hmc⟩
-  wp_apply wp_slice_append (V := w8) b vs ms _ (DFrac.own 1) $$ [Hb Hc Hms] as %b1 ⟨Hb, Hc, -⟩
+  ihave %Hml := ownSlice_len _ _ _ $$ Hms
+  wp_apply wp_slice_append_undo_at b vs ms _ (DFrac.own 1) $$ [Hb Hc Hms]
+    as %b1 ⟨%Hat, Hb, Hc, -, Hu⟩
   · iframe
+  have k1 := slice_at_step k0 (m := 4) (by rw [sintZ_eq_of_len Hml]; rfl)
+    (fun hf => by push_cast; omega) Hat
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, rfl⟩ :
       ∃ h0 h1 h2 h3 h4 h5 h6 h7, hl = [h0, h1, h2, h3, h4, h5, h6, h7] := by
     match hl, Hhl with
@@ -420,49 +577,81 @@ theorem wpAppendBinary (M : Sha256MarshalCode) (KS : Sha256Code) (p : Loc) (d : 
     (sint.Z (W64 0)) h0
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h0 $$ [Hb Hc] as %b2 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h0 $$ [Hb Hc] as %b2 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k2 := slice_at_step k1 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 1)) h1
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h1 $$ [Hb Hc] as %b3 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h1 $$ [Hb Hc] as %b3 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k3 := slice_at_step k2 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 2)) h2
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h2 $$ [Hb Hc] as %b4 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h2 $$ [Hb Hc] as %b4 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k4 := slice_at_step k3 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 3)) h3
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h3 $$ [Hb Hc] as %b5 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h3 $$ [Hb Hc] as %b5 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k5 := slice_at_step k4 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 4)) h4
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h4 $$ [Hb Hc] as %b6 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h4 $$ [Hb Hc] as %b6 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k6 := slice_at_step k5 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 5)) h5
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h5 $$ [Hb Hc] as %b7 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h5 $$ [Hb Hc] as %b7 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k7 := slice_at_step k6 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 6)) h6
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h6 $$ [Hb Hc] as %b8 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h6 $$ [Hb Hc] as %b8 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k8 := slice_at_step k7 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_apply crypto.sha1.wp_load_array_elem_int (t := go.uint32) _ 8 [h0, h1, h2, h3, h4, h5, h6, h7]
     (sint.Z (W64 7)) h7
     (by decide) rfl $$ [h] as h
   · iexact h
-  wp_apply wpBEAppendUint32 M _ _ h7 $$ [Hb Hc] as %b9 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint32 M _ _ h7 $$ [Hb Hc] as %b9 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k9 := slice_at_step k8 (n := W64 4) (m := 4) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨by decide, hnx.1, hnx.2⟩)]
   have hn : W64 (((sint.Z nxv).toNat : Nat) : Int) = nxv := by word
@@ -472,34 +661,61 @@ theorem wpAppendBinary (M : Sha256MarshalCode) (KS : Sha256Code) (p : Loc) (d : 
   rw [show sint.Z (W64 0) = ((0 : Nat) : Int) from rfl]
   icases wx $$ x with ⟨Hxs, Hxw⟩
   wp_auto
-  wp_apply wp_slice_append (V := w8) _ _ _ _ (DFrac.own 1) $$ [Hb Hc Hxs] as %b10 ⟨Hb, Hc, Hxs⟩
+  ihave %Hxl' := ownSlice_len _ _ _ $$ Hxs
+  wp_apply wp_slice_append_undo_at _ _ _ _ (DFrac.own 1) $$ [Hb Hc Hxs]
+    as %b10 ⟨%Hat, Hb, Hc, Hxs, Hw⟩
+  · iframe
+  have k10 := slice_at_step k9 (m := (sint.Z nxv).toNat)
+    (by rw [sintZ_eq_of_len Hxl']; simp; omega) (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   ihave Hx := Hxw $$ %_ %(by simp; omega) Hxs
   wp_apply (wp_slice_make2 (V := w8) (st := go.byte.SliceType) (t := go.byte) (W64 64 - nxv))
     as %zs ⟨Hzs, -⟩
   · ipureintro; word
-  wp_apply wp_slice_append (V := w8) _ _ _ _ (DFrac.own 1) $$ [Hb Hc Hzs] as %b11 ⟨Hb, Hc, -⟩
+  have hz : sint.nat (W64 64 - nxv) = 64 - sint.nat nxv := by
+    simp only [sint.nat]; word
+  ihave %Hzl := ownSlice_len _ _ _ $$ Hzs
+  wp_apply wp_slice_append_undo_at _ _ _ _ (DFrac.own 1) $$ [Hb Hc Hzs]
+    as %b11 ⟨%Hat, Hb, Hc, -, Hw⟩
+  · iframe
+  have k11 := slice_at_step k10 (m := 64 - (sint.Z nxv).toNat)
+    (by rw [sintZ_eq_of_len Hzl]; simp only [List.length_replicate, hz, sint.nat])
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_auto
-  wp_apply wpBEAppendUint64 M _ _ lenv $$ [Hb Hc] as %b12 ⟨Hb, Hc⟩
+  wp_apply wpBEAppendUint64 M _ _ lenv $$ [Hb Hc] as %b12 ⟨%Hat, Hb, Hc, Hw⟩
+  · iframe
+  have k12 := slice_at_step k11 (n := W64 8) (m := 8) rfl
+    (fun hf => by push_cast; omega) Hat
+  icases wand_trans $$ [Hw Hu] with Hu
   · iframe
   wp_auto
   have hx : List.take 0 xl ++ List.take (sint.Z nxv).toNat xl ++
       List.drop (sint.Z nxv).toNat xl = xl := by simp
   rw [hx]
   iapply HΦ
+  isplitr
+  · ipureintro
+    intro hf
+    rw [k12 hf]
+    congr 3
+    omega
   iframe
   isplitl [h Hx nx len is224]
   · iapply typedPointsto_combine _ _ _ Hnn
     simp only [TypedPointsto.typedPointstoDef]
     iframe
-  have hz : sint.nat (W64 64 - nxv) = 64 - sint.nat nxv := by
-    simp only [sint.nat]; word
   simp only [marshalDigest, magic256Bytes, hz, List.flatMap_cons, List.flatMap_nil,
     List.append_nil, List.append_assoc, sint.nat]
   rw [show [W8 115, W8 104, W8 97, W8 3] = [115#8, 104#8, 97#8, 3#8] from rfl,
     show W8 0 = zero_val w8 from rfl, show BitVec.toInt nxv = sint.Z nxv from rfl]
-  iexact Hb
+  isplitl [Hb]
+  · iframe
+  iintro ⟨Hs, Hc⟩
+  iapply Hu
+  iframe
 
 /-- `d.MarshalBinary()` for a SHA-256 digest `d` returns a new slice holding
 `marshalDigest d` and a `nil` error, and leaves the digest as it was. -/
@@ -516,7 +732,7 @@ theorem wpMarshalBinary (M : Sha256MarshalCode) (KS : Sha256Code) (p : Loc) (d :
   wp_auto
   wp_apply (wp_slice_make3 (V := w8) (st := go.byte.SliceType) (t := go.byte) (W64 0) (W64 108)
     ⟨by decide, by decide⟩) as %b ⟨Hb, Hc, -⟩
-  wp_apply wpAppendBinary M KS p d b _ h224 hnx $$ [Hp Hb Hc] as %s ⟨Hp, Hs, Hc⟩
+  wp_apply wpAppendBinary M KS p d b _ h224 hnx $$ [Hp Hb Hc] as %s ⟨-, Hp, Hs, Hc, -⟩
   · iframe
   iapply HΦ
   iframe
@@ -737,6 +953,23 @@ theorem unmarshalContract_of (M : Sha256MarshalCode) (KS : Sha256Code) :
   · ipureintro; exact hd'
   simp only [marshalDigest, List.append_assoc]
   iframe
+
+
+/-- **`AppendContract` holds**, proved from Go's source: `AppendBinary`
+appends `marshalDigest d`, whose bytes after the magic are the chaining
+words, and those are the compression of the absorbed blocks. -/
+theorem appendContract_of (M : Sha256MarshalCode) (KS : Sha256Code) :
+    AppendContract (GF := GF) := by
+  intro p v m b vs hv hm
+  obtain ⟨⟨hh, hnx, -⟩, -, h224⟩ := hv
+  iintro %Φ ⟨Hp, Hb, Hc⟩ HΦ
+  wp_apply wpAppendBinary M KS p v b vs h224 (by rw [hnx]; omega) $$ [Hp Hb Hc]
+    as %s ⟨-, Hp, Hs, Hc, Hu⟩
+  · iframe
+  iapply HΦ
+  iexists marshalDigest v
+  iframe
+  ipureintro; exact marshalDigest_words v _ hh
 
 end
 end ShrincsGo

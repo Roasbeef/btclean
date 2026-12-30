@@ -3,7 +3,7 @@ import Shrincs.Base2b
 import Shrincs.WotsIndexes
 import Shrincs.Hasher
 import Shrincs.WotsCMap
-import Shrincs.WotsChain
+import Shrincs.Chains
 import Shrincs.WotsPubKey
 import Shrincs.Hypertree
 import Shrincs.Fxmss
@@ -30,6 +30,9 @@ import Shrincs.SignStateful
 import Shrincs.Sign
 import Shrincs.Keys
 import Shrincs.SignVerify
+import Shrincs.Lanes
+import Shrincs.Compress
+import Shrincs.ForsLanes
 import Lean
 
 /-!
@@ -37,7 +40,9 @@ import Lean
 
   Checks the transitive axiom dependencies of the SHRINCS triples and their
   pure lemmas against the repository's allowlist: `propext`,
-  `Classical.choice`, `Quot.sound`. The code assumptions are the fields of
+  `Classical.choice`, `Quot.sound`, plus the natively checked `bv_decide`
+  certificates (`Hasher.lean`'s `andNot63` records one, which the hash
+  triples inherit). The code assumptions are the fields of
   `ShrincsCode` and appear as a hypothesis in each theorem's type, never as
   an axiom.
 -/
@@ -57,6 +62,7 @@ run_cmd do
       ``Perennial.ShrincsGo.wpPutUint32,
       ``Perennial.ShrincsGo.wpPutUint64,
       ``Perennial.ShrincsGo.wpUint16,
+      ``Perennial.ShrincsGo.wpUint32,
       ``Perennial.ShrincsGo.wpUint64,
       ``Perennial.ShrincsGo.wpPutUint16At,
       ``Perennial.ShrincsGo.wpPutUint32At,
@@ -89,7 +95,8 @@ run_cmd do
       ``Perennial.ShrincsGo.tail_get,
       ``Perennial.ShrincsGo.digit4,
       ``Perennial.ShrincsGo.wpWotsTWIndexes,
-      ``Perennial.ShrincsGo.wpSumIntoArray,
+      ``Perennial.ShrincsGo.wpSumIntoWindow,
+      ``Perennial.ShrincsGo.wpPad,
       ``Perennial.ShrincsGo.wpFinish,
       ``Perennial.ShrincsGo.wpTweak,
       ``Perennial.ShrincsGo.tweak_bytes,
@@ -109,14 +116,22 @@ run_cmd do
       ``Perennial.ShrincsGo.wotsCMapDigest_eq,
       ``Perennial.ShrincsGo.wpWotsCMapDigest,
       ``Perennial.ShrincsGo.chainSteps_succ,
-      ``Perennial.ShrincsGo.wpWotsTWChain,
-      ``Perennial.ShrincsGo.wpWotsCChain,
+      ``Perennial.ShrincsGo.wpChains,
+      ``Perennial.ShrincsGo.compressOuts_slots,
+      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.fill,
+      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.advance,
+      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.restart,
+      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.swap,
+      ``Perennial.ShrincsGo.ChainsModel.xbytes_update,
+      ``Perennial.ShrincsGo.ChainsModel.xbytes_chunk,
+      ``Perennial.ShrincsGo.ChainsModel.firsts_succ,
+      ``Perennial.ShrincsGo.ChainsModel.nexts_succ,
+      ``Perennial.ShrincsGo.ChainsModel.lastWith_some,
+      ``Perennial.ShrincsGo.ChainsModel.lastWith_none,
       ``Perennial.ShrincsGo.sint_W64_nat,
       ``Perennial.ShrincsGo.sint_nat_W64_nat,
       ``Perennial.ShrincsGo.uint_mul16,
       ``Perennial.ShrincsGo.uint_succ_mul16,
-      ``Perennial.ShrincsGo.uint_two_add_mul16,
-      ``Perennial.ShrincsGo.uint_two_add_succ_mul16,
       ``Perennial.ShrincsGo.subslice_ofU8,
       ``Perennial.ShrincsGo.tips_step,
       ``Perennial.ShrincsGo.wotsTwMessageToIndexes_length,
@@ -130,6 +145,7 @@ run_cmd do
       ``Perennial.ShrincsGo.merkleAuthRoot_succ,
       ``Perennial.ShrincsGo.merkleAuthRoot_length,
       ``Perennial.ShrincsGo.bit_u32,
+      ``Perennial.ShrincsGo.ownSlice_array_acc,
       ``Perennial.ShrincsGo.wpXmssRootFromSig,
       ``Perennial.ShrincsGo.wpHypertreeRoot,
       ``Perennial.ShrincsGo.shiftRight_u64,
@@ -138,8 +154,19 @@ run_cmd do
       ``Perennial.ShrincsGo.slice_slice_spec,
       ``Perennial.ShrincsGo.forsPubkeyFromSig_eq,
       ``Perennial.ShrincsGo.wpForsPubKeyFromSig,
+      ``Perennial.ShrincsGo.wpMinLaneCount,
+      ``Perennial.ShrincsGo.compressLane_hashH,
+      ``Perennial.ShrincsGo.hasherRep_lanes,
+      ``Perennial.ShrincsGo.hasherLanesRep_rep,
+      ``Perennial.ShrincsGo.hasherLanesRep_out,
+      ``Perennial.ShrincsGo.hasherLanesRep_len,
+      ``Perennial.ShrincsGo.wpSetPrefixRep,
+      ``Perennial.ShrincsGo.wpLanesSetNilRep,
+      ``Perennial.ShrincsGo.wpLanesSetRep,
+      ``Perennial.ShrincsGo.wpCompressRep,
       ``Perennial.ShrincsGo.wpWriteArray,
       ``Perennial.ShrincsGo.wpWriteAll,
+      ``Perennial.ShrincsGo.wpSum256Array,
       ``Perennial.ShrincsGo.wpHMsgSL,
       ``Perennial.ShrincsGo.wpLeafPosition,
       ``Perennial.ShrincsGo.wpHMsgSF,
@@ -159,10 +186,21 @@ run_cmd do
       ``Perennial.ShrincsGo.wpBEAppendUint32,
       ``Perennial.ShrincsGo.wpBEAppendUint64,
       ``Perennial.ShrincsGo.wpAppendBinary,
+      ``Perennial.ShrincsGo.wp_slice_append_undo_at,
+      ``Perennial.ShrincsGo.slice_at_step,
       ``Perennial.ShrincsGo.wpMarshalBinary,
       ``Perennial.ShrincsGo.wpUnmarshalBinary,
       ``Perennial.ShrincsGo.unmarshalContract_of,
       ``Perennial.ShrincsGo.wpNewHasher,
+      ``Perennial.ShrincsGo.wpSetPrefix,
+      ``Perennial.ShrincsGo.wpLanesSetNil,
+      ``Perennial.ShrincsGo.wpLanesSet,
+      ``Perennial.ShrincsGo.wpPutUint32Tail,
+      ``Perennial.ShrincsGo.wpCompress,
+      ``Perennial.ShrincsGo.compressOuts_succ,
+      ``Perennial.ShrincsGo.compressOuts_getElem,
+      ``Perennial.ShrincsGo.compressLane_seedState,
+      ``Perennial.ShrincsGo.compressLane_hashF,
       ``Perennial.ShrincsGo.sdiv_add7_8,
       ``Perennial.ShrincsGo.boundMessage_eq,
       ``Perennial.ShrincsGo.node_eq_decide,
@@ -286,8 +324,21 @@ run_cmd do
       ``Perennial.ShrincsGo.wpPrivateKeySerialize_of,
       ``Perennial.ShrincsGo.wpPublicKeySerialize_bytes,
       ``Perennial.ShrincsGo.wpSign_parsed,
-      ``Perennial.ShrincsGo.wpGenerateSignVerify] do
+      ``Perennial.ShrincsGo.wpGenerateSignVerify,
+      ``Perennial.ShrincsLanes.compress4_hashF,
+      ``Perennial.ShrincsLanes.laneTail_pack,
+      ``Perennial.ShrincsLanes.laneTail_length,
+      ``Perennial.ShrincsLanes.steps_eq_chainSteps,
+      ``Perennial.ShrincsLanes.laneOut_seedState,
+      ``Perennial.ShrincsLanes.laneTail_head,
+      ``Perennial.ShrincsLanes.steps_succ,
+      ``Perennial.ShrincsLanes.schedule_eq_serial] do
     let axioms ← liftCoreM (collectAxioms name)
-    let extra := axioms.filter fun ax => !allowed.contains ax
+    -- `bv_decide` records each natively checked LRAT certificate as an axiom
+    -- named `<decl>._native.bv_decide.ax_*`; match those three components exactly.
+    let isBvDecideCertificate : Name → Bool
+      | .str (.str (.str _ "_native") "bv_decide") s => s.startsWith "ax_"
+      | _ => false
+    let extra := axioms.filter fun ax => !allowed.contains ax && !isBvDecideCertificate ax
     unless extra.isEmpty do
       throwError "{name} uses unexpected axioms {extra}"

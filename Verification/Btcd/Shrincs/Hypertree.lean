@@ -8,7 +8,8 @@ import Shrincs.Xmss
   the root up as the next layer's message, and moves to the parent tree with
   `leaf = uint32(tree & 511)` and `tree >>= 9`. This module proves it returns
   the spec's `hypertreeVerifyLoop` root, which `hypertreeVerify` compares
-  with the public key's root.
+  with the public key's root. It passes `wpXmssRootFromSig`'s hypotheses and
+  `chainEndsState` through.
 
   Checked claims:
   - `wpHypertreeRoot`: for a 3520-byte signature, `hypertreeRoot` returns
@@ -36,10 +37,11 @@ and a 3520-byte signature slice holding `s` returns
 message and the signature back. -/
 theorem wpHypertreeRoot (marshaled : List w8 → List w8 → Prop)
     (H : HasherHyps (GF := GF) marshaled) (HS : SliceU32Semantics)
-    (HC : SliceToNodeContract (GF := GF)) (t : Loc) (pkSeed : List UInt8)
+    (HC : SliceToNodeContract (GF := GF)) (HP : SliceToNodePtrContract (GF := GF))
+    (HA : SliceToBytesContract (GF := GF) 560) (t : Loc) (pkSeed : List UInt8)
     (msg : Loc) (m : List UInt8) (dm : DFrac) (sig : GoSlice) (s : List UInt8) (ds : DFrac)
     (tree : w64) (leaf : w32) (hs : s.length = 3520) (hm : m.length = 16) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦*{ds} ofU8 s ∗
+    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ chainEndsState ∗ sig ↦*{ds} ofU8 s ∗
         msg ↦{dm} (array.mk 16 (ofU8 m) : GoArray w8 16) : IProp GF) }}
       (App (App (App (App
         (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"hypertreeRoot"))
@@ -51,7 +53,7 @@ theorem wpHypertreeRoot (marshaled : List w8 → List w8 → Prop)
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
   have := HS.low; have := HS.high
-  iintro %Φ ⟨#Hpkg, Hr, Hs, Hm⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Hr, #Hce, Hs, Hm⟩ HΦ
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   have hslen : (ofU8 s).length = 3520 := by simp [ofU8, hs]
@@ -116,9 +118,9 @@ theorem wpHypertreeRoot (marshaled : List w8 → List w8 → Prop)
     have hls : (BtcLean.Shrincs.slice s (704 * r.toNat) (704 * r.toNat + 704)).length = 704 := by
       simp only [BtcLean.Shrincs.slice, List.length_take, List.length_drop, hs]; omega
     wp_auto
-    wp_apply wpXmssRootFromSig marshaled H HS HC t pkSeed lv _ _ ds m_ptr mm (DFrac.own 1) r tv
-      hls Hinv.2.1 $$ [Hr S2 m] as ⟨Hr, S2, Hmm⟩
-    · iframe
+    wp_apply wpXmssRootFromSig marshaled H HS HC HP HA t pkSeed lv _ _ ds m_ptr mm (DFrac.own 1) r
+      tv hls Hinv.2.1 $$ [Hr S2 m] as ⟨Hr, S2, Hmm⟩
+    · iframe; iexact Hce
     ihave Hs := hsplit.2 $$ [S1 S2 S3]
     · iframe
     wp_for_post
