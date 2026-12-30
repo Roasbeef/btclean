@@ -17,8 +17,8 @@ import Mathlib.Data.List.Basic
   it puts every index and height below `2 ^ 32`. In the FXMSS tree the node
   height is at most `FXMSS_HEIGHT = 255` and the node's depth
   `255 - nodeHeight` at most the tree depth; in a balanced tree of depth at
-  most `BXMSS_MAX_DEPTH = 64` the index is below `2 ^ depth`, so below
-  `2 ^ 64`, and in an unbalanced tree every index is 0 or 1. On the signing
+  most `BXMSS_MAX_DEPTH = 32` the index is below `2 ^ depth`, so below
+  `2 ^ 32`, and in an unbalanced tree every index is 0 or 1. On the signing
   side these bounds hold for the root and for the authentication-path
   siblings `(leafIndex >>> j) ^^^ 1`; on the verifying side the parents
   `leafIndex >>> (k + 1)` never exceed the leaf index, and the FXMSS parent

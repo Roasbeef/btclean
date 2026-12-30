@@ -18,24 +18,19 @@ import BtcLean.Crypto.Shrincs.Scheme
   height and index they encode in one and eight bytes fit those widths: on
   the signing side by `shrincsSfLeafSelect_leaf_lt`, and on the verifying
   side because the height is the indicator byte and the index is read from
-  at most 8 bytes (`fromBytesBE_slice_leafIndexSize_lt`).
+  at most 4 bytes (`fromBytesBE_slice_leafIndexSize_lt`).
 
   The hypotheses are the ones the scheme provides:
 
   - Key generation needs none. It checks the structure itself (shape 0 or 1,
-    a balanced depth of at most 64) and returns `InvalidFxmssStructure`
+    a balanced depth of at most 32) and returns `InvalidFxmssStructure`
     otherwise, and a structure byte bounds the depth below `2 ^ 8`.
   - Signing needs the state counter, when there is one, to be below
     `2 ^ 64`, the reference's documented range.
-    `shrincsSfLeafSelect_counter_overflow` shows why the bound is there, in
-    the one case where it matters, a balanced structure of depth 64: there
-    the counter `2 ^ 64` selects the leaf `(2 ^ 64, 191)`, and that leaf's
-    chain-0 WOTS+C secret-derivation address is out of range and encodes as
-    the one of leaf `(0, 191)`. In the Python reference, `to_bytes(8)` would
-    raise `OverflowError` there; that is a statement about the Python, not
-    checked here.
+    The counterexample below calls the raw helper on an invalid layout.
+    Signing rejects balanced depths above 32 before selecting a leaf.
   - Verification needs none. A stateful indicator byte is below 255, and the
-    leaf index is read from at most 8 bytes, so it is below `2 ^ 64`; the
+    leaf index is read from at most 4 bytes, so it is below `2 ^ 64`; the
     stateless path takes its indexes modulo their ranges.
 
   Checked claims:
@@ -49,8 +44,8 @@ import BtcLean.Crypto.Shrincs.Scheme
     addresses.
   - `shrincsSfLeafSelect_leaf_lt`: a selected stateful leaf has a height
     below `2 ^ 8` and an index below `2 ^ 64`.
-  - `shrincsSfLeafSelect_counter_overflow`: in a balanced structure of depth
-    64, the counter `2 ^ 64` selects a leaf whose chain-0 WOTS+C
+  - `shrincsSfLeafSelect_counter_overflow`: at invalid balanced depth 64,
+    the counter `2 ^ 64` selects a leaf whose chain-0 WOTS+C
     secret-derivation address is out of range and encodes as leaf 0's.
 -/
 
@@ -313,7 +308,7 @@ theorem shrincsSfLeafSelect_leaf_lt {treeShape treeDepth : UInt8}
     leafHeight < 2 ^ 8 ∧ leafIndex < 2 ^ 64 := by
   obtain ⟨hh, -, -, -, -, hi⟩ := shrincsSfLeafSelect_eq_some hshape hbal hctr h
   simp only [fxmssHeight] at hh
-  exact ⟨by omega, hi⟩
+  exact ⟨by omega, by omega⟩
 
 /-- The result of signing depends on the tweaked hash and `H_grind` only at
 in-range addresses: with a counter (if any) below `2 ^ 64`, and with any oracles
@@ -328,7 +323,7 @@ theorem shrincsSignWith_eq_shrincsSign {T : TweakOracle} {G : GrindOracle}
       shrincsSign message ctx shrincsSeckey stateCtr optRand := by
   rw [shrincsSignWith_congr hT hG _ _ _ _ hctr, shrincsSignWith_tweak]
 
-/-- In a balanced structure of depth 64 the counter `2 ^ 64` selects the leaf
+/-- At invalid balanced depth 64 the raw helper on counter `2 ^ 64` selects the leaf
 `(2 ^ 64, 191)`; that leaf's chain-0 WOTS+C secret-derivation address is out
 of range and encodes as the one of leaf `(0, 191)`. -/
 theorem shrincsSfLeafSelect_counter_overflow :
@@ -406,7 +401,7 @@ theorem shrincsVerifyWith_tweak (message signature ctx shrincsPubkey : List UInt
   simp only [slhDsaVerifyWith_tweak, shrincsVerifyStatefulWith_tweak]
   cases signature <;> rfl
 
-/-- The leaf index a stateful signature carries, read from at most 8 bytes, is
+/-- The leaf index a stateful signature carries, read from at most 4 bytes, is
 below `2 ^ 64`. -/
 theorem fromBytesBE_slice_leafIndexSize_lt (signature : List UInt8) (leafDepth : Nat) :
     fromBytesBE (slice signature 17 (17 + leafIndexSize leafDepth)) < 2 ^ 64 := by

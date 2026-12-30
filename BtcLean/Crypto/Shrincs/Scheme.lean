@@ -16,13 +16,11 @@ import BtcLean.Crypto.Shrincs.Fxmss
   How the reference's preconditions are modelled:
 
   - `shrincsVerify` is total and returns `false` on every malformed input.
-    For a context longer than 255 bytes the reference either raises
-    `OverflowError` from `len(ctx).to_bytes(1)` or returns `False`: on the
-    stateless path it always raises, and on the stateful path it raises only
-    once the size, index-range and FXMSS-length checks have passed,
-    returning `False` when one of them fails first. Lean returns `false`.
-    This is the one input on which the two differ, and only in that the
-    reference may raise instead of returning.
+    This includes contexts longer than 255 bytes and public keys whose
+    length differs from 48, as in BIP363 at 19e39029.
+  - The signer assumes a context of at most 255 bytes. Lean and btcd
+    also support depth-zero keys for stateless signing. The reference
+    requires a positive depth for key generation and signing.
   - The reference's final `else` branch (an indicator below 0) cannot be
     reached with a byte, so it has no counterpart.
   - `fxmss_pubkey_from_sig`'s two assertions hold whenever `shrincsVerify`
@@ -93,7 +91,7 @@ def shrincsSfLeafSelect (sfStructure : List UInt8) (stateCtr : Option Nat) :
       else if stateCtr < treeDepth then some (1, fxmssHeight - 1 - stateCtr)
       else none
     else if treeShape.toNat = fxmssShapeBalanced then
-      if treeDepth ≥ fxmssIndexBits ∨ stateCtr < 2 ^ treeDepth then
+      if treeDepth ≥ 64 ∨ stateCtr < 2 ^ treeDepth then
         some (stateCtr, fxmssHeight - treeDepth)
       else none
     else none
@@ -201,7 +199,7 @@ theorem shrincsKeygen_length {seed sfStructure seckey pubkey : List UInt8}
         simp
 
 /-- A stateful signature `leafHeight ‖ r ‖ leafIndex ‖ fx` verifies when `r` is
-16 bytes, the leaf index fits its byte width and (below 64 bits of depth)
+16 bytes, the leaf index fits its byte width and (below 32 bits of depth)
 the leaf depth, the FXMSS part has the length the depth requires, and the
 root it recovers is `sfRoot`. -/
 theorem shrincsVerifyStateful_append {message ctx pkSeed slRoot sfRoot r fx : List UInt8}
@@ -217,7 +215,7 @@ theorem shrincsVerifyStateful_append {message ctx pkSeed slRoot sfRoot r fx : Li
       sfRoot leafHeight = true := by
   have hsize1 : 1 ≤ leafIndexSize (fxmssHeight - leafHeight) := by
     simp only [leafIndexSize, ceilDiv, fxmssIndexBits, fxmssHeight] at *; omega
-  have hsize8 : leafIndexSize (fxmssHeight - leafHeight) ≤ 8 := by
+  have hsize4 : leafIndexSize (fxmssHeight - leafHeight) ≤ 4 := by
     simp only [leafIndexSize, ceilDiv, fxmssIndexBits]; omega
   set size := leafIndexSize (fxmssHeight - leafHeight) with hsize
   have hr' : slice (toBytesBE 1 leafHeight ++ r ++ toBytesBE size leafIndex ++ fx) 1 17 = r := by
@@ -249,7 +247,7 @@ theorem shrincsVerifyStateful_append {message ctx pkSeed slRoot sfRoot r fx : Li
 /-- For a valid structure and a counter below `2 ^ 64`, a selected leaf lies
 below height 255 and at depth at most the tree depth; in a balanced tree it
 is at the tree depth, and in an unbalanced tree it has index 0 at the tree
-depth or index 1; and its index is below `2 ^ depth` and below `2 ^ 64`. -/
+depth or index 1; and its index is below `2 ^ depth` and below `2 ^ 32`. -/
 theorem shrincsSfLeafSelect_eq_some {treeShape treeDepth : UInt8}
     {stateCtr leafIndex leafHeight : Nat}
     (hshape : treeShape.toNat = fxmssShapeUnbalanced ∨ treeShape.toNat = fxmssShapeBalanced)
@@ -261,11 +259,11 @@ theorem shrincsSfLeafSelect_eq_some {treeShape treeDepth : UInt8}
       (treeShape.toNat = fxmssShapeBalanced ∨ leafIndex ≤ 1) ∧
       (fxmssHeight - leafHeight = treeDepth.toNat ∨
         (treeShape.toNat ≠ fxmssShapeBalanced ∧ leafIndex = 1)) ∧
-      leafIndex < 2 ^ (fxmssHeight - leafHeight) ∧ leafIndex < 2 ^ 64 := by
+      leafIndex < 2 ^ (fxmssHeight - leafHeight) ∧ leafIndex < 2 ^ 32 := by
   have hd := treeDepth.toNat_lt
   simp only [fxmssShapeUnbalanced, fxmssShapeBalanced, bxmssMaxDepth] at hshape hbal
   unfold shrincsSfLeafSelect at h
-  simp only [fxmssShapeUnbalanced, fxmssShapeBalanced, fxmssIndexBits, fxmssHeight] at h ⊢
+  simp only [fxmssShapeUnbalanced, fxmssShapeBalanced, fxmssHeight] at h ⊢
   split at h
   · cases h
   rcases hshape with hs | hs
@@ -283,12 +281,11 @@ theorem shrincsSfLeafSelect_eq_some {treeShape treeDepth : UInt8}
     by_cases hc : treeDepth.toNat ≥ 64 ∨ stateCtr < 2 ^ treeDepth.toNat
     · simp only [hc, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      have hd64 := hbal hs
-      refine ⟨by omega, by omega, by omega, by omega, ?_, hctr⟩
-      rw [show 255 - (255 - treeDepth.toNat) = treeDepth.toNat by omega]
-      rcases hc with hc | hc
-      · rwa [show treeDepth.toNat = 64 by omega]
-      · exact hc
+      have hd := hbal hs
+      have hi : stateCtr < 2 ^ treeDepth.toNat := hc.resolve_left (by omega)
+      refine ⟨by omega, by omega, by omega, by omega, ?_, ?_⟩
+      · rwa [show 255 - (255 - treeDepth.toNat) = treeDepth.toNat by omega]
+      · exact hi.trans_le (Nat.pow_le_pow_right (by decide) hd)
     · simp only [hc, ↓reduceIte, reduceCtorEq] at h
 
 /-- A signature by a secret key with 16-byte seeds and PRF key, a valid
@@ -371,7 +368,7 @@ theorem shrincsVerify_shrincsSign_of_parts
       cases stateCtr with
       | none => simp [shrincsSfLeafSelect] at hsel
       | some c => exact ⟨c, rfl⟩
-    obtain ⟨hh, hdepth, hshape', hleaf, hidxL, hidx64⟩ :=
+    obtain ⟨hh, hdepth, hshape', hleaf, hidxL, hidx32⟩ :=
       shrincsSfLeafSelect_eq_some hshape hbal (hctr c rfl) hsel
     dsimp only at hsign
     generalize hr : prfMsgSf skPrf pkSeed leafHeight leafIndex

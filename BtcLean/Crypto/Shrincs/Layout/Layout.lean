@@ -44,7 +44,7 @@ import Mathlib.Data.Nat.Bitwise
     the subtree at depth `D` above it.
   - `leafAt_spec`: for a valid layout and a counter up to `last`, the leaf
     selected is at a depth `E` no deeper than the layout, its index is below
-    `2 ^ E` and below `2 ^ 64`, the subtree at its position is a single
+    `2 ^ E` and below `2 ^ 32`, the subtree at its position is a single
     leaf, and every ancestor of it is an internal node. This is what makes
     the leaf one the authentication path can reach.
   - `parse_serialize`, `valid_depth_le`: btcd's `ParseTree` reads back
@@ -238,15 +238,15 @@ theorem isLeaf_join_right {l r : Layout} {E j : Nat} (hj : j < 2 ^ E) (h : r.IsL
 /-- **The leaf a counter selects is a leaf of the layout.** For a valid layout
 whose root is at `(index, depth)` and a counter up to `last`, `leafAt` gives
 the position `(index * 2 ^ E + j, depth + E)`, where `E` is at most the
-layout's depth and positive when that is, `j < 2 ^ E` and `j < 2 ^ 64`, and
+layout's depth and positive when that is, `j < 2 ^ E` and `j < 2 ^ 32`, and
 `(E, j)` is a leaf of the layout. -/
 theorem leafAt_spec (t : Layout) (hv : t.valid = true) (ctr i0 d0 : Nat)
     (hctr : ctr ≤ t.last) :
     ∃ E j, t.leafAt ctr i0 d0 = (i0 * 2 ^ E + j, d0 + E) ∧ E ≤ t.depth ∧
-      (t.depth ≠ 0 → 1 ≤ E) ∧ j < 2 ^ E ∧ j < 2 ^ 64 ∧ t.IsLeaf E j := by
+      (t.depth ≠ 0 → 1 ≤ E) ∧ j < 2 ^ E ∧ j < 2 ^ 32 ∧ t.IsLeaf E j := by
   induction t generalizing ctr i0 d0 with
   | balanced d =>
-    replace hv : d ≤ 64 := by simp only [valid, bxmssMaxDepth] at hv; exact of_decide_eq_true hv
+    replace hv : d ≤ 32 := by simp only [valid, bxmssMaxDepth] at hv; exact of_decide_eq_true hv
     simp only [last] at hctr
     have hpos := Nat.two_pow_pos d
     have hj : ctr < 2 ^ d := by omega
@@ -280,9 +280,9 @@ theorem leafAt_spec (t : Layout) (hv : t.valid = true) (ctr i0 d0 : Nat)
     obtain ⟨⟨⟨⟨⟨hl, hr⟩, hmax⟩, hrd⟩, hlast⟩, -⟩ := hv
     simp only [last] at hctr
     by_cases hc : ctr ≤ l.last
-    · obtain ⟨E, j, heq, hE, -, hj, hj64, hleaf⟩ := ihl hl ctr (2 * i0) (d0 + 1) hc
+    · obtain ⟨E, j, heq, hE, -, hj, hj32, hleaf⟩ := ihl hl ctr (2 * i0) (d0 + 1) hc
       refine ⟨E + 1, j, ?_, by simp [Layout.depth]; omega, fun _ => by omega,
-        lt_of_lt_of_le hj (Nat.pow_le_pow_right (by omega) (by omega)), hj64,
+        lt_of_lt_of_le hj (Nat.pow_le_pow_right (by omega) (by omega)), hj32,
         isLeaf_join_left hj hleaf⟩
       simp only [leafAt, hc, ↓reduceIte, heq, Prod.mk.injEq]
       constructor
@@ -290,7 +290,7 @@ theorem leafAt_spec (t : Layout) (hv : t.valid = true) (ctr i0 d0 : Nat)
       · omega
     · obtain ⟨E, j, heq, hE, -, hj, -, hleaf⟩ :=
         ihr hr (ctr - l.last - 1) (2 * i0 + 1) (d0 + 1) (by omega)
-      have hE64 : E < 64 := by simp only [fxmssIndexBits] at hrd; omega
+      have hE32 : E < 32 := by simp only [fxmssIndexBits] at hrd; omega
       have hlt : 2 ^ E + j < 2 ^ (E + 1) := by rw [Nat.pow_succ]; omega
       refine ⟨E + 1, 2 ^ E + j, ?_, by simp [Layout.depth]; omega, fun _ => by omega, hlt,
         lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by omega) (by omega)),
