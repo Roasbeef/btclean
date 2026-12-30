@@ -152,7 +152,7 @@ theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Ma
     rw [BitVec.toNat_sub, show (W8 255 : w8).toNat = 255 from rfl]
     have := height.isLt; omega
   obtain ⟨d, hdd⟩ : ∃ d, d = 255 - height.toNat := ⟨_, rfl⟩
-  obtain ⟨k, hk⟩ : ∃ k, k = (min d 64 + 7) / 8 := ⟨_, rfl⟩
+  obtain ⟨k, hk⟩ : ∃ k, k = (min d 32 + 7) / 8 := ⟨_, rfl⟩
   have hk8 : k ≤ 8 := by omega
   wp_apply wpLeafIndexSize K (W8 255 - height)
   rw [hdepth, ← hdd, ← hk]

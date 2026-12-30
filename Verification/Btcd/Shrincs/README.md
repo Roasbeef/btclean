@@ -1,22 +1,21 @@
 # Proving btcd's SHRINCS package against the Lean spec
 
 btcd PR 2707 adds `shrincs`, a Go implementation of the SHRINCS hash-based
-signature scheme (Roasbeef/btcd branch `shrincs`, commit
-`d9681dc004b46e1e959136a6adc5630b62b5000f`). The Lean spec is
-[`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
-proves, with Goose and Perennial, that pieces of the Go package compute what
-the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
-`Verify`.
+signature scheme. We pin the Go source at
+`d6721aac624b887d9b81c030984aaa28a751577e`. The Goose and Perennial proofs
+connect `Verify` to the [Lean spec](../../../BtcLean/Crypto/Shrincs).
+The signing and key generation proofs still refer to an older Go API
+([issue #66](#not-proved-yet)).
 
 ## Snapshot
 
 [`generate_shrincs.py`](../generate_shrincs.py) translates the package at the
 pinned commit with the pinned Goose (Perennial
 `4b18a8f4bb14e57a2eec31007f881afa45711f2e`, Go 1.26.11, `-tags purego`) and
-writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it regenerates
-into a temporary directory and compares;
+writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it compares the
+regenerated snapshot with the checked-in files.
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
-replays, where the third argument is a checkout of the btcd branch `shrincs`.
+replays. The third argument is a btcd checkout containing the pinned commit.
 Goose translates every declaration of the
 package's `purego` build except two statements it refuses at this commit:
 `roots[j] = rows[0][0]` in `newBalancedCache` and `sk.pub.sfRoot = c.root` in
@@ -538,7 +537,7 @@ asks of the assembly kernels.
 
 [VerifyParts.lean](VerifyParts.lean) proves the small pieces both paths use:
 `contextPrefix(ctx)` is `[0, len(ctx)]` (`wpContextPrefix`),
-`leafIndexSize(depth)` is `(min(depth, 64) + 7) / 8` (`wpLeafIndexSize`), and
+`leafIndexSize(depth)` is `(min(depth, 32) + 7) / 8` (`wpLeafIndexSize`), and
 the four slices `[contextPrefix(ctx), ctx, root[:], msg]` concatenate to the
 spec's bound message `contextPrefix ctx ‖ root ‖ msg` (`boundMessage_eq`). It
 also states a third semantics hypothesis:
@@ -554,17 +553,18 @@ also states a third semantics hypothesis:
 the FORS digest and indexes with `digestMessage`, recovers the FORS key and
 the hypertree root and compares the root with `pk.slRoot`.
 
-[VerifyStateful.lean](VerifyStateful.lean): `verifyStateful` checks the
-length against 548 and 4619, reads the height from byte 0, computes the
-`uint8` depth `255 - height`, reads `R` and copies the `leafIndexSize` index
-bytes into the low end of a zeroed `[8]byte` that `BigEndian.Uint64`
-decodes, rejects `index >> depth != 0` when `depth < 64`, checks the FXMSS
-part's length `514 + 16 * depth`, hashes the bound message with `hMsgSF` and
-compares the recovered FXMSS root with `pk.sfRoot`. Each Go step agrees with
-the spec: `255 - height` cannot wrap, the zero padding does not change the
-big-endian value and the index is below `2 ^ 64`, `index >> depth == 0` is
-`index < 2 ^ depth` for a depth below 64, and the length arithmetic on `int`
-stays far below `2 ^ 63`.
+[VerifyStateful.lean](VerifyStateful.lean) proves that `verifyStateful`
+agrees with the spec on every signature slice. It checks the length against
+548 and 4615, reads the height from byte 0 and computes `depth = 255 - height`.
+The index after the 16-byte `R` takes at most four bytes, even for an
+unbalanced tree of depth 255. Go copies those bytes into the low end of a
+zeroed `[8]byte` and decodes the result with `BigEndian.Uint64`.
+
+Zero padding preserves the value, so the decoded index is below `2 ^ 32`.
+At depths below 32, Go rejects indices with `index >> depth != 0`, exactly
+those at least `2 ^ depth`. At depth 32 or above every four-byte index fits.
+Go then checks the FXMSS length `514 + 16 * depth`, hashes the bound
+message with `hMsgSF` and compares the recovered root with `pk.sfRoot`.
 
 [Verify.lean](Verify.lean): `Verify` returns `false` for an empty signature
 or a context longer than 255 bytes, passes `sig[1:]` to `verifyStateless`
@@ -748,7 +748,7 @@ Checked claims:
   depth` for a node in `FxmssNodeInRange` and a balanced depth of at most
   64, so the doubled `uint64` index never wraps.
 - `wpValidate`: `s.validate()` returns nil exactly for shape 0, or shape 1
-  with depth at most 64.
+  with depth at most 32.
 - `wpGenerateKey`: for a 48-byte seed, `GenerateKey` returns the
   `ErrInvalidStructure` value exactly when `shrincsKeygen seed (shape ‖
   depth)` fails, and otherwise a fresh private key holding the spec's secret
@@ -944,7 +944,7 @@ Checked claims:
   nil error.
 - `wpParsePrivateKey`: `ParsePrivateKey(b)` returns `(nil,
   ErrInvalidKeySize)` unless `b` holds 82 bytes, `(nil, ErrInvalidStructure)`
-  when bytes 64 and 65 are not shape 0 or shape 1 with depth at most 64, and
+  when bytes 64 and 65 are not shape 0 or shape 1 with depth at most 32, and
   otherwise a fresh `parsedPrivateKey b` with a nil error.
 - `parsedPublicKey_append`, `parsedPrivateKey_append`, `parsedPublicKey_bytes`:
   parsing the bytes `Serialize` writes gives the key's fields back, and the
@@ -1060,20 +1060,19 @@ excluded by a precondition.
 - The composition `wpGenerateSignVerify` is a statement in the logic, not a
   triple for a translated Go function, and all triples are partial
   correctness.
-- Signing and key generation do not build against the snapshot at
-  `d9681dc` (issue #66). Verification does: `lake build Shrincs.Verify` succeeds, as do
-  `Hmac`, `PrfMsg` and `SemanticsConsistent`. The first failure is
-  [LeafSelect.lean](LeafSelect.lean): `Structure.balanced`,
-  `Structure.leafSelect` and `Structure.MaxStateCounter` are gone, and leaf
-  selection now lives on `Tree` (`Tree.Leaf`, `Tree.MaxStateCounter`). Every
-  other signing and key-generation module imports it, so `WotsKeygen`,
+- Signing and key generation stopped building at `d9681dc` (issue #66).
+  The 32-bit pin has the same failure in [LeafSelect.lean](LeafSelect.lean).
+  Go moved leaf selection to `Tree.Leaf` and `Tree.MaxStateCounter`. The
+  proof still calls `Structure.balanced`, `Structure.leafSelect` and
+  `Structure.MaxStateCounter`. The missing methods block `WotsKeygen`,
   `TreeKeygen`, `GenerateKey`, `WotsSign`, `TreeSign`, `FxmssSign`,
   `SignStateless`, `SignStateful`, `Sign`, `Keys`, `SignVerify`,
-  `SemanticsGuard`, `ClosedOwnershipAudit` and `Audit` are blocked behind it, and whatever breaks in
-  them past that point is not yet known. Because `Audit` does not build, the
-  axioms of the theorems this re-pin added were checked with
-  `#print axioms` by hand; all are within `propext`, `Classical.choice`,
-  `Quot.sound` and `andNot63`'s `bv_decide` certificate.
+  `SemanticsGuard`, `ClosedOwnershipAudit` and `Audit`.
+- The verifier builds independently with `lake build Shrincs.Verify`. We
+  checked `wpLeafIndexSize`, `shrincsVerifyStateful_eq`, `wpVerifyStateful`,
+  `wpVerifyStateless`, `wpVerify` and `wpVerify_of` with `#print axioms`.
+  They use only `propext`, `Classical.choice`, `Quot.sound` and `andNot63`'s
+  `bv_decide` certificate.
 - The concurrent and cached paths the re-pinned package adds have no proofs:
   `parLeaves`, which builds leaves on goroutines; `nodeCache` and
   `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose

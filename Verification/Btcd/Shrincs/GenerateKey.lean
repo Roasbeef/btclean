@@ -28,7 +28,7 @@ import Shrincs.Verify
 
   Checked claims:
   - `wpValidate`: `s.validate()` returns nil exactly for shape 0, or for
-    shape 1 with depth at most 64, and `ErrInvalidStructure` otherwise.
+    shape 1 with depth at most 32, and `ErrInvalidStructure` otherwise.
   - `shrincsKeygen_invalid`: on any other structure the spec fails with
     `invalidFxmssStructure`.
   - `shrincsKeygen_valid`: on a valid structure and a 48-byte seed the spec
@@ -57,10 +57,10 @@ theorem w8_eq_iff_toNat (sh : w8) (k : Nat) (hk : k < 256) :
   · intro h; apply BitVec.eq_of_toNat_eq; simp only [W8, BitVec.toNat_ofInt, h]; omega
 
 /-- For a structure that is neither unbalanced nor balanced of depth at most
-64, the spec's `shrincsKeygen` fails with `invalidFxmssStructure` on every
+32, the spec's `shrincsKeygen` fails with `invalidFxmssStructure` on every
 seed. -/
 theorem shrincsKeygen_invalid (sd : List UInt8) (sh dp : w8)
-    (hv : ¬(sh = W8 0 ∨ (sh = W8 1 ∧ dp.toNat ≤ 64))) :
+    (hv : ¬(sh = W8 0 ∨ (sh = W8 1 ∧ dp.toNat ≤ 32))) :
     BtcLean.Shrincs.shrincsKeygen sd (toU8 [sh, dp]) = .error .invalidFxmssStructure := by
   rw [show (W8 0 : w8) = W8 ((0 : Nat) : Int) from rfl, show (W8 1 : w8) = W8 ((1 : Nat) : Int) from rfl,
     w8_eq_iff_toNat sh 0 (by norm_num), w8_eq_iff_toNat sh 1 (by norm_num)] at hv
@@ -75,12 +75,12 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 
 /-- `s.validate()` returns nil when the shape is 0, or the shape is 1 and the
-depth is at most 64, and returns the value `eS` of `ErrInvalidStructure`
+depth is at most 32, and returns the value `eS` of `ErrInvalidStructure`
 otherwise. -/
 theorem wpValidate (K : ShrincsCode) (s : Structure) (eS : GoInterface) :
     {{ (globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
       (App (Val (s @!! Structure.ty @!! go!"validate")) (Val #()))
-    {{ RET #(if s.Shape' = W8 0 ∨ (s.Shape' = W8 1 ∧ s.Depth'.toNat ≤ 64) then
+    {{ RET #(if s.Shape' = W8 0 ∨ (s.Shape' = W8 1 ∧ s.Depth'.toNat ≤ 32) then
           interface.nil else eS); True }} := by
   have := K.structure_type; have := K.shape_type
   wp_start as #Hg
@@ -95,15 +95,15 @@ theorem wpValidate (K : ShrincsCode) (s : Structure) (eS : GoInterface) :
   by_cases h1 : s.Shape' = W8 1
   · simp only [h1, _root_.decide_true]
     wp_auto
-    by_cases hd : s.Depth'.toNat ≤ 64
-    · have hz : ¬ uint.Z (W8 64) < uint.Z s.Depth' := by
-        simp only [uint.Z, show (W8 64 : w8).toNat = 64 from rfl]; omega
+    by_cases hd : s.Depth'.toNat ≤ 32
+    · have hz : ¬ uint.Z (W8 32) < uint.Z s.Depth' := by
+        simp only [uint.Z, show (W8 32 : w8).toNat = 32 from rfl]; omega
       simp only [hz, decide_false]
       wp_auto
       simp only [hd, _root_.and_self, _root_.or_true, ↓reduceIte]
       iapply HΦ; itrivial
-    · have hz : uint.Z (W8 64) < uint.Z s.Depth' := by
-        simp only [uint.Z, show (W8 64 : w8).toNat = 64 from rfl]; omega
+    · have hz : uint.Z (W8 32) < uint.Z s.Depth' := by
+        simp only [uint.Z, show (W8 32 : w8).toNat = 32 from rfl]; omega
       simp only [hz, _root_.decide_true]
       wp_auto
       simp only [hd, _root_.and_false, _root_.or_false, ↓reduceIte]
@@ -118,7 +118,7 @@ returns and gives the points-to back. -/
 theorem wpValidatePtr (K : ShrincsCode) (sp : Loc) (s : Structure) (dq : DFrac) (eS : GoInterface) :
     {{ (sp ↦{dq} s ∗ globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
       (App (Val (sp @!! go.GoType.PointerType Structure.ty @!! go!"validate")) (Val #()))
-    {{ RET #(if s.Shape' = W8 0 ∨ (s.Shape' = W8 1 ∧ s.Depth'.toNat ≤ 64) then
+    {{ RET #(if s.Shape' = W8 0 ∨ (s.Shape' = W8 1 ∧ s.Depth'.toNat ≤ 32) then
           interface.nil else eS); sp ↦{dq} s }} := by
   have := K.structure_type; have := K.shape_type
   wp_start as ⟨Hs, #Hg⟩
@@ -200,11 +200,11 @@ noncomputable def privateKeyOf (seckey pubkey : List UInt8) (st : Structure) : P
 
 omit [GooseSemantics] [GooseInterp] go_gctx in
 /-- For a 48-byte seed and a structure that is unbalanced or balanced of depth
-at most 64, the spec's `shrincsKeygen` returns a key pair, and the Go private
+at most 32, the spec's `shrincsKeygen` returns a key pair, and the Go private
 key that holds it has the seed's three 16-byte windows as `skSeed`, `skPRF` and
 `pkSeed`, the layer-4 XMSS root as `slRoot`, and the FXMSS root as `sfRoot`. -/
 theorem shrincsKeygen_valid (sd : List UInt8) (hsd : sd.length = 48) (st : Structure)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) :
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)) :
     ∃ seckey pubkey,
       BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey) ∧
       privateKeyOf seckey pubkey st = PrivateKey.mk
@@ -218,7 +218,7 @@ theorem shrincsKeygen_valid (sd : List UInt8) (hsd : sd.length = 48) (st : Struc
   have e1 := w8_eq_iff_toNat st.Shape' 1 (by norm_num)
   have e0 := w8_eq_iff_toNat st.Shape' 0 (by norm_num)
   simp only [Nat.cast_one, Nat.cast_zero] at e0 e1
-  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 64) := by
+  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 32) := by
     rw [← e0, ← e1]; exact hv
   have hb : decide (st.Shape' = W8 1) = decide (st.Shape'.toNat = 1) := _root_.decide_eq_decide.mpr e1
   have hl : ∀ a b, b ≤ 48 → (BtcLean.Shrincs.slice sd a b).length = b - a := fun a b hb =>
@@ -294,7 +294,7 @@ theorem wpGenerateKey (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Mar
   wp_auto
   wp_apply wpValidatePtr K s_ptr st _ eS $$ [s] as s
   · iframe; iexact Hg2
-  by_cases hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)
+  by_cases hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)
   swap
   · obtain ⟨i, rfl⟩ : ∃ i, eS = GoInterface.ok i := by
       cases eS with
@@ -349,7 +349,7 @@ theorem wpGenerateKey (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Mar
   have hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64 := fun h1 => by
     rcases hv with h0 | ⟨-, hd⟩
     · rw [h0] at h1; exact absurd (congrArg BitVec.toNat h1) (by simp [W8])
-    · exact hd
+    · exact hd.trans (by decide)
   have hrange : FxmssNodeInRange st (W64 0 : w64).toNat 255 :=
     ⟨by simp, le_rfl, fun _ => by simp, fun _ => by simp⟩
   wp_auto

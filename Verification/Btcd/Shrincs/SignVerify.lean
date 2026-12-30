@@ -39,7 +39,7 @@ variable [sem : go.Semantics]
 
 /-- **A signature btcd makes under a key it generated is one its verifier
 accepts.** Take a 48-byte seed `sd`, a valid structure `st` (shape 0, or shape
-1 with depth at most 64), a message `m`, a context `c` of at most 255 bytes,
+1 with depth at most 32), a message `m`, a context `c` of at most 255 bytes,
 and option functions `ps` with models. Then `GenerateKey(seed, st)` returns a
 key `sk` with a nil error; `sk.Sign(msg, ctx, opts...)` returns a signature
 `sig` and an error `e`; and if `e` is nil, `sk.PubKey()` returns a key `pk`
@@ -62,7 +62,7 @@ theorem wpGenerateSignVerify (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha
     (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)
     (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
     (seed : GoSlice) (sd : List UInt8) (hsd : sd.length = 48) (dsd : DFrac) (st : Structure)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (msg ctx : GoSlice) (m c : List UInt8) (hc : c.length ≤ 255)
     (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
     (eSeed eS eCtx eG : GoInterface) (heS : eS ≠ interface.nil) (heG : eG ≠ interface.nil) :

@@ -150,7 +150,7 @@ example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
   obtain ⟨-, K', KS', E', M', HS, HC, HE, H', P'⟩ := signHypotheses_consistent hU K KS E M H P
   have := fun (seed : GoSlice) (sd : List UInt8) (hsd : sd.length = 48) (dsd : DFrac)
       (st : Structure)
-      (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+      (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
       (msg ctx : GoSlice) (m c : List UInt8) (hc : c.length ≤ 255)
       (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
       (eSeed eS eCtx eG : GoInterface) (heS : eS ≠ interface.nil) (heG : eG ≠ interface.nil) =>

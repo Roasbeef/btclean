@@ -1,10 +1,10 @@
 """Regenerate the Goose snapshot of btcd's SHRINCS package.
 
-The source is the `shrincs` module of the btcd branch `shrincs` (Roasbeef/btcd,
-the code of btcsuite/btcd PR 2707) at the commit SHRINCS_COMMIT below, read
-with `git archive` so the checkout's HEAD does not matter, and translated by
-the Goose of the pinned Perennial checkout with the Go toolchain the other
-generators pin.
+The source is the `shrincs` module from btcsuite/btcd PR 2707 at the
+commit SHRINCS_COMMIT below. The generator reads the pinned source
+with `git archive`, so the checkout's HEAD does not matter. It uses Goose
+from the pinned Perennial checkout and the same Go toolchain as the other
+generators.
 
 Translated:
 * every top-level declaration of `github.com/btcsuite/btcd/shrincs` (`params.go`,
@@ -74,7 +74,7 @@ from generate import PERENNIAL, run
 from generate_sha256 import GO, namespace_body, paragraphs, strip_doc
 
 HERE = Path(__file__).resolve().parent
-SHRINCS_COMMIT = "d9681dc004b46e1e959136a6adc5630b62b5000f"
+SHRINCS_COMMIT = "d6721aac624b887d9b81c030984aaa28a751577e"
 SHRINCS = "github.com/btcsuite/btcd/shrincs"
 SHRINCS_NS = "github_com.btcsuite.btcd.shrincs"
 ENCODING = "encoding"

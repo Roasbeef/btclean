@@ -309,7 +309,7 @@ holding `bs`, with `ErrInvalidKeySize` holding `eKey` and
 `ErrInvalidStructure` holding a non-nil `eS`, `ParsePrivateKey(b)` gives the
 slice back and returns `(nil, eKey)` when `bs` is not 82 bytes long;
 otherwise it returns `(nil, eS)` when the structure bytes 64 and 65 are not
-shape 0, or shape 1 with depth at most 64, and a pointer to a fresh private
+shape 0, or shape 1 with depth at most 32, and a pointer to a fresh private
 key `parsedPrivateKey bs` with a nil error when they are. -/
 theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq : DFrac)
     (eKey eS : GoInterface) (heS : eS ≠ interface.nil) :
@@ -319,7 +319,7 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
     {{ (l : Loc) (e : GoInterface), RET (PairV #l #e); b ↦*{dq} ofU8 bs ∗
         if bs.length ≠ 82 then ⌜l = null ∧ e = eKey⌝ else
         if (parsedStructure bs).Shape' = W8 0 ∨
-            ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 64) then
+            ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 32) then
           ⌜e = interface.nil⌝ ∗ l ↦ parsedPrivateKey bs
         else ⌜l = null ∧ e = eS⌝ }} := by
   have := K.ParsePrivateKey_unfold; have := K.privateKey_type; have := K.publicKey_type
@@ -364,7 +364,7 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
   wp_apply wpValidatePtr K s_ptr (parsedStructure bs) _ eS $$ [s] as s
   · iframe; iexact Hg2
   by_cases hv : (parsedStructure bs).Shape' = W8 0 ∨
-      ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 64)
+      ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 32)
   swap
   · have hv2 := hv
     simp only [parsedStructure] at hv2
@@ -628,7 +628,7 @@ theorem wpParsePublicKey_serialize (K : ShrincsCode) (pk : Loc)
 /-- **`ParsePrivateKey(sk.Serialize())` returns an equal key.** For a
 private key whose fields hold the 16-byte `skSeed`, `skPRF`, `pkSeed`,
 `slRoot`, `sfRoot` and a valid structure `st` (shape 0, or shape 1 with depth
-at most 64), with the two error globals holding `eKey` and a non-nil `eS`,
+at most 32), with the two error globals holding `eKey` and a non-nil `eS`,
 `ParsePrivateKey(sk.Serialize())` returns a pointer to a fresh private key
 holding the same fields and structure and a nil error, and gives `sk`'s
 points-to back. -/
@@ -636,7 +636,7 @@ theorem wpParsePrivateKey_serialize (K : ShrincsCode) (sk : Loc)
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure) (dq : DFrac)
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (eKey eS : GoInterface) (heS : eS ≠ interface.nil) :
     {{ (sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
         globalAddr ErrInvalidKeySize ↦□ eKey ∗ globalAddr ErrInvalidStructure ↦□ eS :
@@ -665,7 +665,7 @@ theorem wpParsePrivateKey_serialize (K : ShrincsCode) (sk : Loc)
     have := congrArg PrivateKey.structure' hp
     simpa [privateKeyMk, parsedPrivateKey] using this
   have hv' : (bs.getD 64 0).toBitVec = W8 0 ∨
-      ((bs.getD 64 0).toBitVec = W8 1 ∧ (bs.getD 65 0).toBitVec.toNat ≤ 64) := by
+      ((bs.getD 64 0).toBitVec = W8 1 ∧ (bs.getD 65 0).toBitVec.toNat ≤ 32) := by
     rw [← hst] at hv; simpa only [parsedStructure] using hv
   simp only [hl, not_true_eq_false, ↓reduceIte, hv', hp]
   icases Hr with ⟨%He, Hl⟩
@@ -724,7 +724,7 @@ theorem wpSign_parsed (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Exec
     (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
     (bs : List UInt8) (hbs : bs.length = 82)
     (hv : (parsedStructure bs).Shape' = W8 0 ∨
-      ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 64))
+      ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 32))
     (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
     (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) :
     {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗

@@ -1,4 +1,4 @@
-# Goose declarations dropped from the SHRINCS snapshot at d9681dc004b46e1e959136a6adc5630b62b5000f
+# Goose declarations dropped from the SHRINCS snapshot at d6721aac624b887d9b81c030984aaa28a751577e
 # Each names a declaration without a Lean model here, a dropped declaration,
 # or a body Goose refused to translate.
 github_com.btcsuite.btcd.shrincs: initialize' (needs crypto.hmac.initialize')

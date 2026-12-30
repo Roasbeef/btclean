@@ -19,7 +19,7 @@ import Shrincs.LeafSelect
   counter's value as a natural number and its `optRand` is the randomness.
 
   Go's `Sign` does not validate the key's structure, so the triple requires
-  it to be valid (shape 0, or shape 1 with depth at most 64), as
+  it to be valid (shape 0, or shape 1 with depth at most 32), as
   `GenerateKey` and `ParsePrivateKey` establish. The context check is Go's
   own: the spec has none.
 
@@ -106,14 +106,14 @@ theorem leafSelect_inRange [GooseExts] (st : Structure) (c : Nat) (hc : c < 2 ^ 
 
 /-- For a secret key laid out as `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖
 depth ‖ sfRoot` with 16-byte fields and a structure that is unbalanced or
-balanced of depth at most 64, the spec's `shrincsSign` is the stateless
+balanced of depth at most 32, the spec's `shrincsSign` is the stateless
 signature `255 ‖ slhDsaSign (sfRoot ‖ m)` when `shrincsSfLeafSelect` selects
 no leaf, and `statefulSign` at the leaf it selects otherwise. -/
 theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List UInt8)
     (st : Structure) (ctr : Option Nat) (aux : Option (List UInt8))
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) :
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)) :
     BtcLean.Shrincs.shrincsSign m c
         (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot) ctr aux =
       match BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth']) ctr with
@@ -124,7 +124,7 @@ theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List
   have e1 := w8_eq_iff_toNat st.Shape' 1 (by norm_num)
   have e0 := w8_eq_iff_toNat st.Shape' 0 (by norm_num)
   simp only [Nat.cast_one, Nat.cast_zero] at e0 e1
-  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 64) := by
+  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 32) := by
     rw [← e0, ← e1]; exact hv
   have hb : decide (st.Shape' = W8 1) = decide (st.Shape'.toNat = 1) :=
     _root_.decide_eq_decide.mpr e1
@@ -156,7 +156,7 @@ theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List
     BtcLean.Shrincs.fxmssShapeBalanced, BtcLean.Shrincs.bxmssMaxDepth,
     BtcLean.Shrincs.fxmssHeight]
   have n1 : ¬(st.Shape'.toNat ≠ 0 ∧ st.Shape'.toNat ≠ 1) := by omega
-  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 64) := by omega
+  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 32) := by omega
   simp only [n1, n2, ↓reduceIte]
   rcases hsel : BtcLean.Shrincs.shrincsSfLeafSelect
     [{ toBitVec := st.Shape' }, { toBitVec := st.Depth' }] ctr with _ | ⟨i, h⟩
@@ -171,13 +171,13 @@ fields. The public key is 48 bytes long. -/
 theorem shrincsKeygen_ok [GooseExts] (sd : List UInt8) (hsd : sd.length = 48) (st : Structure)
     {seckey pubkey : List UInt8}
     (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey)) :
-    (st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) ∧ pubkey.length = 48 ∧
+    (st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)) ∧ pubkey.length = 48 ∧
     ∃ skSeed skPrf pkSeed slRoot sfRoot : List UInt8,
       skSeed.length = 16 ∧ skPrf.length = 16 ∧ pkSeed.length = 16 ∧ slRoot.length = 16 ∧
       sfRoot.length = 16 ∧
       seckey = skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot ∧
       privateKeyOf seckey pubkey st = privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st := by
-  have hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64) := by
+  have hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32) := by
     by_contra hv
     rw [shrincsKeygen_invalid sd _ _ hv] at hk
     cases hk
@@ -198,10 +198,10 @@ theorem shrincsKeygen_ok [GooseExts] (sd : List UInt8) (hsd : sd.length = 48) (s
   simp only [Nat.cast_one, Nat.cast_zero] at e0 e1
   have hb : decide (st.Shape' = W8 1) = decide (st.Shape'.toNat = 1) :=
     _root_.decide_eq_decide.mpr e1
-  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 64) := by
+  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 32) := by
     rw [← e0, ← e1]; exact hv
   have n1 : ¬(st.Shape'.toNat ≠ 0 ∧ st.Shape'.toNat ≠ 1) := by omega
-  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 64) := by omega
+  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 32) := by omega
   have hk2 := hk
   simp only [BtcLean.Shrincs.shrincsKeygen, toU8, List.map, UInt8.toNat_ofBitVec,
     BtcLean.Shrincs.fxmssShapeUnbalanced, BtcLean.Shrincs.fxmssShapeBalanced,
@@ -362,7 +362,7 @@ theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCod
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
     (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) :
     {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
@@ -456,7 +456,7 @@ theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCod
     have hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64 := fun h1' => by
       rcases hv with h | h
       · exact absurd (h.symm.trans h1') w8_zero_ne_one
-      · exact h.2
+      · exact h.2.trans (by decide)
     have hseq := shrincsSign_eq m c skSeed skPrf pkSeed slRoot sfRoot st
     rcases hA : applyOpts (ps.map Prod.snd) with ⟨A1, A2⟩
     unfold optsRep
@@ -505,7 +505,9 @@ theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCod
         have hi : (W64 (i : Int)).toNat = i := by simp only [W64, BitVec.toNat_ofInt]; omega
         have hh : (W8 (h : Int)).toNat = h := by simp only [W8, BitVec.toNat_ofInt]; omega
         have hin : FxmssNodeInRange st (W64 (i : Int)).toNat (W8 (h : Int)).toNat := by
-          rw [hi, hh]; exact leafSelect_inRange st cv.toNat cv.isLt hv hsel
+          rw [hi, hh]
+          exact leafSelect_inRange st cv.toNat cv.isLt
+            (hsh.imp id fun h => ⟨h, hbal h⟩) hsel
         have hres : statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
             st.Depth'.toNat (W64 (i : Int)).toNat (W8 (h : Int)).toNat =
             BtcLean.Shrincs.shrincsSign m c

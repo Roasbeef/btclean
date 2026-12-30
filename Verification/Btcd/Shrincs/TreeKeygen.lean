@@ -17,8 +17,9 @@ import Shrincs.WotsKeygen
     index 0 and height 9.
   - FXMSS: `FxmssNodeInRange`, which bounds the node's depth by the tree
     depth and, for a balanced tree, the index by `2 ^ depth`; with a balanced
-    depth of at most 64 (what `validate` admits), the doubled index fits in
-    `uint64`. Key generation calls it with index 0 and height 255.
+    depth of at most 64, the doubled index fits in `uint64`. The balanced
+    trees that btcd accepts have depth at most 32. Key generation calls
+    it with index 0 and height 255.
 
   Checked claims:
   - `wpXmssNode`: the result is `xmssNode sk index height pkSeed layer tree`.

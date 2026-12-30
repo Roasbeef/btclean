@@ -124,8 +124,7 @@ theorem leafSelect_go (sh dp : w8) (c : Nat) (hc : c < 2 ^ 64) (hsh : sh = W8 0 
     split_ifs <;> simp_all <;> omega
   · simp only [BtcLean.Shrincs.shrincsSfLeafSelect, maxStateCounterGo, toU8, List.map,
       UInt8.toNat_ofBitVec, h0, h0', ↓reduceIte, BtcLean.Shrincs.fxmssShapeUnbalanced,
-      BtcLean.Shrincs.fxmssShapeBalanced, BtcLean.Shrincs.fxmssHeight,
-      BtcLean.Shrincs.fxmssIndexBits]
+      BtcLean.Shrincs.fxmssShapeBalanced, BtcLean.Shrincs.fxmssHeight]
     split_ifs <;> simp_all <;> omega
 
 /-- For a shape byte of 0 or 1 and a counter below `2 ^ 64`, a leaf the spec
