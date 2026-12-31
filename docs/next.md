@@ -5,8 +5,10 @@
 On `wayscript-execution`, the [Wayscript rule](../BtcLean/Script/Pq/Wayscript/README.md)
 uses the [32-bit SHRINCS model](../BtcLean/Crypto/Shrincs/README.md) and
 the pinned libp521 verifier. The [Go verification guide](../Verification/Btcd/Shrincs/README.md)
-covers btcd `d6721aa`. The signing and key generation port in
-[issue #66](https://github.com/Roasbeef/btclean/issues/66) remains open.
+covers btcd `285334a`, including the generation and signing port for
+[issue #66](https://github.com/Roasbeef/btclean/issues/66). Check
+`lake build GoProof` for the Go proofs and audits. The verifier can also
+be checked independently with `lake build Shrincs.VerifyAudit`.
 These entries supersede the older SHRINCS status below.
 
 Updated December 18, 2026, on branch `shrincs-repin`. The section [Status on December 18](#status-on-december-18-2026-the-shrincs-re-pin) is new and covers only SHRINCS: it describes `shrincs-repin` at `e2b14d1f`, which re-pins the SHRINCS Go proofs at btcd `d9681dc` and is pushed but not merged. For SHRINCS it supersedes the sections below; for everything else they stand as written on December 8, and master's commits after them (`49ff853..974a06a3`: PRs 58, 60, 62 and 64) are not described here. The December 8 edition follows.

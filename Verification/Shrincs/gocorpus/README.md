@@ -9,7 +9,9 @@ ChaCha8 seed, so every run writes the same bytes.
 Use the shrincs package at btcd commit
 `d6721aac624b887d9b81c030984aaa28a751577e`. It caps serialized leaf
 indexes at four bytes. State counters and the index fields in hash inputs
-still use eight bytes.
+still use eight bytes. The Goose proof pin at
+`285334a0fda70ae547c9f831b5c2a735f31fa917` reproduces the same three
+files byte for byte.
 
 | File | Header | Rows | SHA-256 |
 | --- | --- | --- | --- |
