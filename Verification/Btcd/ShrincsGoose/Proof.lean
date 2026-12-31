@@ -849,6 +849,45 @@ noncomputable instance PrivateKey_access_store_topLeaves (l : Loc) (v : github_c
 end
 end PrivateKey
 
+namespace keyOptions
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [keyOptions.TypeAssumptions]
+
+noncomputable instance keyOptions_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.keyOptions where
+  typedPointstoDef l v dq := iprop(
+    "nodeCache" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.keyOptions go!"nodeCache" l) v.nodeCache' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance keyOptions_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.keyOptions github_com.btcsuite.btcd.shrincs.keyOptions.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance keyOptions_access_load_nodeCache (l : Loc) (v : github_com.btcsuite.btcd.shrincs.keyOptions) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.keyOptions go!"nodeCache" l) v.nodeCache' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.keyOptions go!"nodeCache" l) v.nodeCache' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance keyOptions_access_store_nodeCache (l : Loc) (v : github_com.btcsuite.btcd.shrincs.keyOptions) (nodeCache' : Bool) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.keyOptions go!"nodeCache" l) v.nodeCache' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.keyOptions go!"nodeCache" l) nodeCache' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with nodeCache' := nodeCache' } : github_com.btcsuite.btcd.shrincs.keyOptions) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end
+end keyOptions
+
 namespace signOptions
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
