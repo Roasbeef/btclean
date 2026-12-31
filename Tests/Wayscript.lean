@@ -1,4 +1,5 @@
 import BtcLean.Script.Pq.Wayscript
+import BtcLean.Script.Pq.Wayscript.Work
 import BtcLean.Script.Ext.Operations
 import Tests.WayscriptVectors
 import Tests.Taproot
@@ -9,6 +10,8 @@ import Tests.Taproot
   Independent Go signers cover every key type and all six hash types.
   The current and other input each carry an annex. The other input spends
   a 0xc0 leaf, which contributes to the digest without executing.
+  The consuming-read experiment also checks the new meter on successful
+  and failed inputs, including the final truth check.
 -/
 
 namespace Tests.Wayscript
@@ -257,5 +260,73 @@ private def wire (code : List UInt8) (args : List (List UInt8))
 #guard wire [0x6a] [] 0xc3
 #guard !wire [0x6a] []
 #guard !wire [0xac] [[1], [1]]
+
+/-! ## The optional consuming-read experiment -/
+
+-- Compute the checks from the top-first stack, including work that
+-- preceded a failure. No measured value is fed back to the interpreter.
+private def measured (code : List UInt8) (stack : List (List UInt8))
+    (ok : Bool) (bytes steps : Nat) : Bool :=
+  let r := Destructive.execute .rejectAll 0 code stack
+  r.verdict.isOk == ok && r.largeBytes == bytes && r.steps == steps
+
+-- Passing and failing truth tests charge the same large item once.
+#guard measured [0x69, 0x51] [large] true 521 2
+#guard measured [0x69, 0x51] [List.replicate 521 0] false 521 1
+#guard measured [] [maxItem] true 6000 0
+#guard measured [] [List.replicate 6000 0] false 6000 0
+#guard measured [0x87] [large, large] true 1042 1
+#guard measured [0x88, 0x51] [large, maxItem] false 6521 1
+#guard measured [0x88, 0x51] [maxItem, maxItem] true 12000 2
+#guard measured [0x6b, 0xa8, 0x75, 0x6c, 0xa8, 0x75, 0x51] [large, maxItem] true 6521 7
+#guard measured [0x82, 0x75, 0x82, 0x75, 0x75, 0x51] [large] true 0 6
+#guard measured [0x51, 0x7a, 0x69] [[1], large] true 521 3
+#guard measured [0, 0x63, 0xa8, 0x68, 0x75, 0x51] [large] true 0 6
+#guard measured [0xa8, 0x6a] [maxItem] false 6000 2
+#guard measured [0xa8, 0x4d] [large] false 0 0
+#guard measured [0xa8, 0x7e] [List.replicate 6001 1] true 0 0
+
+-- The variant still rejects copies, repeated truth tests and new large pushes.
+#guard measured [0x76, 0x87] [large] false 0 1
+#guard measured [0x51, 0x79, 0x6d] [[1], large] false 0 2
+#guard measured [0x73, 0x75, 0x51] [List.replicate 521 0] false 0 1
+#guard measured ([0x4d, 9, 2] ++ large) [] false 0 1
+#guard measured [0xa8] [List.replicate 6001 1] false 0 0
+#guard measured [0x75] (List.replicate 1001 []) false 0 0
+
+-- A small operand may be copied. The all-size meter therefore needs a
+-- separate allowance per script byte. The two hashes read 1,040 bytes
+-- and the final truth check reads the one-byte result of OP_TRUE.
+#guard Id.run do
+  let r := Destructive.execute .rejectAll 0 [0x76, 0xa8, 0x75, 0xa8, 0x75, 0x51] [large.tail]
+  return r.verdict.isOk && r.largeBytes == 0 && r.operandBytes == 1041 && r.steps == 6
+
+private def openedHash (op : UInt8) (hash : List UInt8 → List UInt8) : Bool := Id.run do
+  let code := [op] ++ pushEncoding (hash large) ++ [0x87]
+  let some ctx := spend code [large] | return false
+  let some changed := spend code [large.set 0 2] | return false
+  let r := Destructive.verifyInput ctx
+  let bad := Destructive.verifyInput changed
+  let w := witnessSerializedSize (ctx.tx.inputWitness ctx.index)
+  return !accepts ctx && r.verdict.isOk && !bad.verdict.isOk && r.steps == 3 &&
+    r.largeBytes == 521 && bad.largeBytes == 521 && r.largeBytes + r.steps ≤ w
+
+#guard openedHash 0xa6 Ripemd160.ripemd160
+#guard openedHash 0xa7 Sha1.sha1
+#guard openedHash 0xa8 Sha256.sha256
+#guard openedHash 0xa9 Hash160.hash160
+#guard openedHash 0xaa Sha256.sha256d
+
+private def signedWork (v : String × String × String) : Bool := Id.run do
+  let some ctx := signedSpend? v false | return false
+  let some changed := signedSpend? v true | return false
+  let r := Destructive.verifyInput ctx
+  let bad := Destructive.verifyInput changed
+  let len := (hex v.2.2).length
+  return r.verdict.isOk && !bad.verdict.isOk && bad.largeBytes == r.largeBytes &&
+    r.largeBytes == (if 520 < len then len else 0) &&
+    r.largeBytes + r.steps ≤ witnessSerializedSize (ctx.tx.inputWitness ctx.index)
+
+#guard vectors.all signedWork
 
 end Tests.Wayscript

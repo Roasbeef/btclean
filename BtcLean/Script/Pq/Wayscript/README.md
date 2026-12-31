@@ -40,6 +40,16 @@ sets it. The [rule review](RuleReview.md) compares each output and leaf
 change with BIP341/342 and separates the current rules from possible
 amendments, including `OP_CAT`.
 
+## Experimental consuming reads
+
+For the alternative rule call `Destructive.verifyInput` from
+[Destructive.lean](Destructive.lean). It returns the verdict, bytes
+offered to consuming opcodes and the number of token attempts.
+[The work proof](Destructive.md) covers the two stacks and all exits.
+In particular, `verifyInput_bound` limits large operand bytes plus
+token attempts to the size of the serialized witness. The chain
+parameters continue to select the pinned rules.
+
 ## What runs
 
 - [Message.lean](Message.lean) constructs epoch-one TapSighash messages.

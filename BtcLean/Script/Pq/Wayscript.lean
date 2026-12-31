@@ -1,4 +1,5 @@
 import BtcLean.Script.Pq.Wayscript.Checker
+import BtcLean.Script.Interpreter.ElementSize
 
 /-!
   # Executing a native Waystone spend
@@ -11,6 +12,8 @@ import BtcLean.Script.Pq.Wayscript.Checker
   Checked claims:
   * `charge_ok` characterizes the exact budget test, including equality.
   * `charge_empty` preserves a nonnegative budget on an empty signature.
+  * `step_signature_stacks` identifies the suffix and alternate stack
+    preserved by a successful signature check.
 -/
 
 namespace BtcLean.Script.Pq.Wayscript
@@ -45,6 +48,10 @@ private def check (ctx : Context) (s : ExecState) (sig key : List UInt8) :
 
 private def large (stack : List (List UInt8)) (i : Nat) : Bool :=
   stack[i]?.any fun item => 520 < item.length
+
+/-- The indexed large-element test checks just the selected item, when present. -/
+theorem large_eq (stack : List (List UInt8)) (i : Nat) :
+    large stack i = stack[i]?.any (fun item => 520 < item.length) := rfl
 
 /-- Whether an executed opcode would read or copy a large operand. Numeric
 operands, MINIMALIF and the PICK/ROLL index already have stricter limits
@@ -85,6 +92,68 @@ def step (ctx : Context) (token : Token) (nextByte : Nat) (s : ExecState) :
     let (ok, next) ← check ctx s sig key
     checkStackSize { next with stack := ScriptNum.encode (if ok then n + 1 else n) :: rest }
   | _ => Interpreter.step ctx token nextByte s
+
+private theorem check_alt {ctx : Context} {s next : ExecState} {sig key : List UInt8}
+    {ok : Bool} (h : check ctx s sig key = .ok (ok, next)) : next.altStack = s.altStack := by
+  unfold check at h
+  split at h
+  · split at h
+    · cases h; rfl
+    · rw [bind_eq_ok] at h
+      obtain ⟨_, _, h⟩ := h
+      dsimp only at h
+      split at h
+      · rw [bind_eq_ok] at h
+        obtain ⟨_, _, h⟩ := h
+        cases h
+        rfl
+      · cases h; rfl
+  · cases h
+
+/-- A successful executed signature opcode consumes its two or three operands,
+leaves only small items above the old suffix and preserves the altstack. -/
+theorem step_signature_stacks {ctx : Context} {s t : ExecState} {tok : Token} {n : Nat}
+    (hx : s.conditions.all id = true) (hd : tok.data.length ≤ 520)
+    (arity : Nat) (hop : (∃ v, Opcode.ofByte tok.opcode = .checkSig v ∧ arity = 2) ∨
+      (Opcode.ofByte tok.opcode = .checkSigAdd ∧ arity = 3))
+    (h : step ctx tok n s = .ok t) :
+    t.stack.length + t.altStack.length ≤ 1000 ∧ t.altStack = s.altStack ∧
+      ∃ out, ElementsFit out ∧ t.stack = out ++ s.stack.drop arity := by
+  have small : ¬tok.data.length > 520 := by omega
+  rcases hop with ⟨v, ho, rfl⟩ | ⟨ho, rfl⟩
+  · simp only [step, hx, small, ho, forbidden, Bool.not_true, decide_false, Bool.or_self,
+      Bool.false_eq_true, ↓reduceIte] at h
+    split at h
+    · rename_i key sig rest hs
+      rw [bind_eq_ok] at h
+      obtain ⟨⟨ok, next⟩, hc, h⟩ := h
+      dsimp only at h
+      split at h
+      · cases h
+      · obtain ⟨rfl, hl⟩ := checkStackSize_eq_ok h
+        refine ⟨hl, check_alt (next := next) hc, ?_⟩
+        rw [hs]
+        cases v
+        · exact ⟨[encodeBool ok], by simp [encodeBool_length_le], rfl⟩
+        · exact ⟨[], by simp, rfl⟩
+    · cases h
+  · simp only [step, hx, small, ho, forbidden, Bool.not_true, decide_false, Bool.or_self,
+      Bool.false_eq_true, ↓reduceIte] at h
+    split at h
+    · rename_i key counter sig rest hs
+      rw [bind_eq_ok] at h
+      obtain ⟨m, hm, h⟩ := h
+      rw [bind_eq_ok] at h
+      obtain ⟨⟨ok, next⟩, hc, h⟩ := h
+      obtain ⟨rfl, hl⟩ := checkStackSize_eq_ok h
+      refine ⟨hl, check_alt (next := next) hc, [ScriptNum.encode (if ok then m + 1 else m)], ?_, ?_⟩
+      · refine elementsFit_cons.mpr ⟨encode_length_le_520 ?_, elementsFit_nil⟩
+        have hmag := abs_lt.mp (abs_lt_of_readNumber hm)
+        rw [abs_lt]
+        split <;> omega
+      · rw [hs]; rfl
+    · cases h
+
 
 private def run (ctx : Context) (rest : List UInt8) (offset : Nat) (s : ExecState) :
     Except ScriptError ExecState :=
