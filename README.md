@@ -284,6 +284,8 @@ statement of what stands.
   executes native Waystone spends with BIP340, P-521, SHRINCS and their
   combinations. The [rule review](BtcLean/Script/Pq/Wayscript/RuleReview.md)
   covers large items, signature budgets and future opcodes.
+  A separate [experiment](BtcLean/Script/Pq/Wayscript/Destructive.md)
+  proves a witness-size bound for consuming reads of large arguments.
   The earlier parameterized Pq rule remains available for channel proofs.
 - [`Chainstate/`](BtcLean/Chainstate/README.md): The set of spendable
   coins and the single action every transaction performs on it, with the

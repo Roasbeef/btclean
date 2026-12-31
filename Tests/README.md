@@ -23,6 +23,12 @@ genesis, creates an output in block 102 and spends it in that block.
 An unknown leaf still requires a correct opening. A flag exception
 turns off witness checking for just the selected header hash.
 
+[The consuming-read cases](../BtcLean/Script/Pq/Wayscript/Destructive.md)
+in `Tests.Wayscript` check the observable difference on a 521-byte
+preimage. They also cover reads on rejection, two equal large values,
+the alternate stack, the 520-byte copy boundary and the final truth test.
+The [axiom audit](AxiomAudit.lean) checks the general step and input bounds.
+
 ## Core vector files
 
 Every JSON file under Bitcoin Core `v28.0` `src/test/data/` that concerns

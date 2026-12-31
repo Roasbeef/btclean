@@ -1532,6 +1532,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.Pq.Wayscript.message_default
 #assert_axioms BtcLean.Script.Pq.Wayscript.p521_iff
 #assert_axioms BtcLean.Script.Pq.Wayscript.verifyInput
+#assert_axioms BtcLean.Script.Pq.Wayscript.step_signature_stacks
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.step_of_pinned
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.step_conservation
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.step_no_copy
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.run_bound
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.execute_bound
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.verifyOutput_bound
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.verifyInput_bound
+#assert_axioms BtcLean.Script.Pq.Wayscript.Destructive.verifyInput
 #assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt
 #assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt_base
 #assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt_other
