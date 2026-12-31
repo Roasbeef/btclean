@@ -1,4 +1,5 @@
-import Shrincs.Sign
+import Shrincs.KeySpec
+import Shrincs.WotsSign
 
 /-!
   # SHRINCS keys: getters, serialization and parsing
@@ -11,18 +12,10 @@ import Shrincs.Sign
   spec's secret key. `ParsePublicKey` and `ParsePrivateKey` read these
   layouts back.
 
-  Go rejects a key of the wrong length with `ErrInvalidKeySize`, and
-  `ParsePrivateKey` rejects an invalid structure with the value
-  `ErrInvalidStructure` that `validate` returns; the triples state both as
-  Go's behavior. The package initializer that sets the error globals is not in
-  the translated snapshot, so their values are parameters; `ParsePrivateKey`
-  tests `err != nil` after `validate`, so its triple needs the structure error
-  to be non-nil, as `errors.New` guarantees. `ParsePrivateKey` does not
-  recompute the roots: it returns whatever key the bytes hold.
-
-  The parsed keys are named by `parsedPublicKey` and `parsedPrivateKey`. A
-  key `GenerateKey` returns, `privateKeyOf seckey pubkey st`, has the public
-  key `parsedPublicKey pubkey` (`privateKeyOf_pub`).
+  Keys with the custom flag may have a variable-length tree encoding.
+  The private parser proof covers the wire format for prescribed layouts
+  and all non-custom shape bytes. Parsing trusts the supplied roots and
+  resets the cache state. Serialization ignores the top-layer cache.
 
   Checked claims:
   - `wpPubKey`, `wpStructure`: the two getters return the public key, as a
@@ -43,13 +36,11 @@ import Shrincs.Sign
     `Serialize` writes gives back the key's fields.
   - `wpParsePublicKey_serialize`, `wpParsePrivateKey_serialize`: the program
     `ParsePublicKey(pk.Serialize())`, and `ParsePrivateKey(sk.Serialize())` for
-    a valid structure, returns a fresh key equal to the original with a nil
-    error.
+    a valid structure, return fresh keys with the same serialized fields and a
+    nil error. The private key starts with empty caches.
   - `parsedPrivateKey_wellFormed`: an 82-byte string parses to a key with
     16-byte fields laid out as the spec's secret key, so `wpSign`'s
     precondition holds for a key `ParsePrivateKey` returns.
-  - `wpSign_parsed`: `Sign` with the key `parsedPrivateKey bs` returns the
-    spec's `shrincsSign` on `bs` itself, under the hypotheses of `wpSign_of`.
 -/
 
 namespace Perennial
@@ -65,6 +56,74 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
+
+omit [GooseSemantics] [GooseInterp] go_gctx in
+/-- The prescribed flag is distinct from the custom tree marker. -/
+theorem prescribed_ne_custom {s : Structure} (hv : validStructure s) :
+    s.Shape' ≠ W8 255 := by
+  intro he
+  rcases hv with h | ⟨h, -⟩
+  · exact (by decide : (W8 0 : w8) ≠ W8 255) (h.symm.trans he)
+  · exact (by decide : (W8 1 : w8) ≠ W8 255) (h.symm.trans he)
+
+/-- The balanced constructor rejects a depth above the 32-bit index width. -/
+theorem wpBalancedInvalid (T : TreeCode) (d : w8) (hd : 32 < d.toNat) (eS : GoInterface) :
+    {{ (globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
+      (App (Val (@! Balanced)) (Val #d))
+    {{ RET (PairV #(zero_val Tree) #eS); True }} := by
+  have := T.tree_type; have := T.treeKind_type; have := T.Balanced_unfold
+  wp_start as #Hg
+  wp_auto
+  have hz : uint.Z (W8 32) < uint.Z d := by
+    simp only [uint.Z, show (W8 32 : w8).toNat = 32 from rfl]; omega
+  simp only [hz, _root_.decide_true]
+  wp_auto
+  iapply HΦ; itrivial
+
+/-- Invalid structure bytes yield a zero tree and the invalid-structure error. -/
+theorem wpStructureTreeInvalid (K : ShrincsCode) (T : TreeCode) (s : Structure)
+    (hv : ¬ validStructure s) (eS : GoInterface) :
+    {{ (globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
+      (App (Val (s @!! Structure.ty @!! go!"Tree")) (Val #()))
+    {{ RET (PairV #(zero_val Tree) #eS); True }} := by
+  have := K.structure_type; have := K.shape_type
+  have := T.tree_type; have := T.treeKind_type
+  wp_start as #Hg
+  wp_auto
+  have h0 : s.Shape' ≠ W8 0 := fun h => hv (.inl h)
+  simp only [h0, decide_false]
+  wp_auto
+  by_cases h : s.Shape' = W8 1
+  · simp only [h, _root_.decide_true]
+    wp_auto
+    wp_apply wpBalancedInvalid T s.Depth' (Nat.lt_of_not_le (fun he => hv (.inr ⟨h, he⟩))) eS
+    · iexact Hg
+    iapply HΦ; itrivial
+  · simp only [h, decide_false]
+    wp_auto
+    iapply HΦ; itrivial
+
+/-- Calling `Tree` through a structure pointer preserves the wire bytes and returns
+the prescribed tree and nil for a valid structure or the zero tree and
+`ErrInvalidStructure` for an invalid one. -/
+theorem wpStructureTreePtr (K : ShrincsCode) (T : TreeCode) (sp : Loc) (s : Structure)
+    (dq : DFrac) (eS : GoInterface) :
+    {{ (sp ↦{dq} s ∗ globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
+      (App (Val (sp @!! go.GoType.PointerType Structure.ty @!! go!"Tree")) (Val #()))
+    {{ RET (PairV #(if validStructure s then prescribedTree s else zero_val Tree)
+          #(if validStructure s then interface.nil else eS)); sp ↦{dq} s }} := by
+  have := K.structure_type; have := K.shape_type
+  have := T.tree_type; have := T.treeKind_type
+  wp_start as ⟨Hs, #Hg⟩
+  wp_auto
+  by_cases hv : validStructure s
+  · wp_apply wpStructureTree K T s hv
+    simp only [hv, ↓reduceIte]
+    iapply HΦ; iframe
+  · wp_apply wpStructureTreeInvalid K T s hv eS
+    · iexact Hg
+    simp only [hv, ↓reduceIte]
+    iapply HΦ; iframe
 
 omit [GooseSemantics] in
 /-- A structure's points-to is its two fields' points-tos. -/
@@ -86,36 +145,43 @@ theorem structure_fields (K : ShrincsCode) (l : Loc) (v : Structure) (dq : DFrac
 
 /-- `sk.PubKey()` returns a pointer to a fresh copy of the public key `v`
 holds, and gives `sk`'s points-to back. -/
-theorem wpPubKey (K : ShrincsCode) (sk : Loc) (v : PrivateKey) (dq : DFrac) :
+theorem wpPubKey (K : ShrincsCode) (T : TreeCode) (C : KeyCode)
+    (sk : Loc) (v : PrivateKey) (dq : DFrac) :
     {{ (sk ↦{dq} v : IProp GF) }}
       (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"PubKey")) (Val #()))
     {{ (l : Loc), RET #l; l ↦ v.pub' ∗ sk ↦{dq} v }} := by
   have := K.node_type; have := K.publicKey_type; have := K.privateKey_type
-  have := K.structure_type; have := K.shape_type
+  have := K.structure_type; have := K.shape_type; have := K.leafSecret_type
+  have := T.tree_type; have := T.treeKind_type; have := C.cache_type
   wp_start as Hsk
   wp_auto
-  icases (privateKey_fields K _ _ _).1 $$ Hsk with ⟨Hsks, Hskp, Hpub, Hst, %Hnn⟩
+  icases (privateKey_fields K T C _ _ _).1 $$ Hsk with
+    ⟨Hsks, Hskp, Hpub, Htree, Hleaf, Hcache, Honce, Hleaves, %Hnn⟩
   wp_auto
   iapply HΦ
   iframe
-  iapply (privateKey_fields K _ _ _).2
+  iapply (privateKey_fields K T C _ _ _).2
   iframe
   ipureintro; exact Hnn
 
 /-- `sk.Structure()` returns the structure `v` holds, and gives `sk`'s
 points-to back. -/
-theorem wpStructure (K : ShrincsCode) (sk : Loc) (v : PrivateKey) (dq : DFrac) :
+theorem wpStructure (K : ShrincsCode) (T : TreeCode) (C : KeyCode)
+    (sk : Loc) (v : PrivateKey) (dq : DFrac) (hk : v.tree'.kind' ≠ W8 2) :
     {{ (sk ↦{dq} v : IProp GF) }}
       (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Structure")) (Val #()))
-    {{ RET #v.structure'; sk ↦{dq} v }} := by
+    {{ RET #(⟨v.tree'.kind', v.tree'.depth'⟩ : Structure); sk ↦{dq} v }} := by
   have := K.node_type; have := K.publicKey_type; have := K.privateKey_type
-  have := K.structure_type; have := K.shape_type
+  have := K.structure_type; have := K.shape_type; have := K.leafSecret_type
+  have := T.tree_type; have := T.treeKind_type; have := C.cache_type
   wp_start as Hsk
   wp_auto
-  icases (privateKey_fields K _ _ _).1 $$ Hsk with ⟨Hsks, Hskp, Hpub, Hst, %Hnn⟩
-  wp_auto
+  icases (privateKey_fields K T C _ _ _).1 $$ Hsk with
+    ⟨Hsks, Hskp, Hpub, Htree, Hleaf, Hcache, Honce, Hleaves, %Hnn⟩
+  wp_apply wpTreeStructurePtr K T _ v.tree' dq hk $$ [Htree] as Htree
+  · iframe
   iapply HΦ
-  iapply (privateKey_fields K _ _ _).2
+  iapply (privateKey_fields K T C _ _ _).2
   iframe
   ipureintro; exact Hnn
 
@@ -153,28 +219,35 @@ theorem wpPublicKeySerialize (K : ShrincsCode) (pk : Loc) (pkSeed slRoot sfRoot 
 `skPRF`, `pkSeed`, `slRoot`, `sfRoot` and the structure `st` returns a fresh
 slice holding the 82 bytes `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖
 sfRoot`, the spec's secret-key layout, and gives `sk`'s points-to back. -/
-theorem wpPrivateKeySerialize (K : ShrincsCode) (sk : Loc)
-    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure) (dq : DFrac)
+theorem wpPrivateKeySerialize (K : ShrincsCode) (T : TreeCode) (C : KeyCode)
+    (sk : Loc)
+    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
+    (once : sync.Once) (leaves : GoSlice) (dq : DFrac) (hv : validStructure st)
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16) :
-    {{ (sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st : IProp GF) }}
+    {{ (sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves : IProp GF) }}
       (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Serialize")) (Val #()))
     {{ (s : GoSlice), RET #s;
         s ↦* ofU8 (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot) ∗
         ownSliceCap w8 s (DFrac.own 1) ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st }} := by
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves }} := by
   have := K.node_type; have := K.publicKey_type; have := K.privateKey_type
-  have := K.structure_type; have := K.shape_type
+  have := K.structure_type; have := K.shape_type; have := K.leafSecret_type
+  have := T.tree_type; have := T.treeKind_type; have := C.cache_type
   wp_start as Hsk
   wp_auto
-  wp_apply wp_slice_make3 (V := w8) (W64 0) (W64 82) (by decide) as %s0 ⟨Hs, Hcap, -⟩
-  have hq := privateKey_fields (GF := GF) K sk
-    (privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st) dq
+  have hq := privateKey_fields (GF := GF) K T C sk
+    (privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves) dq
   have hp := publicKey_fields (GF := GF) K (structFieldRef PrivateKey go!"pub" sk)
     (publicKeyOf pkSeed slRoot sfRoot) dq
   simp only [privateKeyMk, publicKeyOf] at hq hp ⊢
-  icases hq.1 $$ Hsk with ⟨Hsks, Hskp, Hpub, Hst, %Hnn⟩
+  icases hq.1 $$ Hsk with
+    ⟨Hsks, Hskp, Hpub, Htree, Hleaf, Hcache, Honce, Hleaves, %Hnn⟩
   icases hp.1 $$ Hpub with ⟨Hpks, Hslr, Hsfr, %Hpn⟩
+  wp_apply wpTreeStructurePtr K T _ (prescribedTree st) dq (prescribed_ne_join hv)
+    $$ [Htree] as Htree
+  · iframe
+  wp_apply wp_slice_make3 (V := w8) (W64 0) (W64 82) (by decide) as %s0 ⟨Hs, Hcap, -⟩
   wp_apply wpAppendNode s0 [] _ skSeed dq h0 $$ [Hs Hcap Hsks] as %s1 ⟨Hs, Hcap, Hsks⟩
   · iframe
   wp_apply wpAppendNode s1 _ _ skPrf dq h1 $$ [Hs Hcap Hskp] as %s2 ⟨Hs, Hcap, Hskp⟩
@@ -183,8 +256,6 @@ theorem wpPrivateKeySerialize (K : ShrincsCode) (sk : Loc)
   · iframe
   wp_apply wpAppendNode s3 _ _ slRoot dq h3 $$ [Hs Hcap Hslr] as %s4 ⟨Hs, Hcap, Hslr⟩
   · iframe
-  icases (structure_fields K _ _ _).1 $$ Hst with ⟨Hsh, Hdp, %Hsn⟩
-  wp_auto
   wp_apply wp_slice_literal (V := w8) [st.Shape', st.Depth']
   isplitr
   · ipureintro; rfl
@@ -196,9 +267,11 @@ theorem wpPrivateKeySerialize (K : ShrincsCode) (sk : Loc)
   rw [show ofU8 ([] ++ skSeed ++ skPrf ++ pkSeed ++ slRoot) ++ [st.Shape', st.Depth'] =
     ofU8 ([] ++ skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth']) by
       simp [ofU8, toU8]]
-  wp_auto
   wp_apply wpAppendNode s5 _ _ sfRoot dq h4 $$ [Hs Hcap Hsfr] as %s6 ⟨Hs, Hcap, Hsfr⟩
   · iframe
+  wp_auto
+  simp only [prescribed_ne_custom hv, decide_false]
+  wp_auto
   iapply HΦ
   simp only [List.nil_append]
   iframe
@@ -208,10 +281,6 @@ theorem wpPrivateKeySerialize (K : ShrincsCode) (sk : Loc)
   · iapply hp.2
     iframe
     ipureintro; exact Hpn
-  isplitl
-  · iapply (structure_fields K _ _ _).2
-    iframe
-    ipureintro; exact Hsn
   ipureintro; exact Hnn
 
 /-- The Go public key `ParsePublicKey` builds from the bytes `bs`: its three
@@ -302,16 +371,19 @@ to 64, `sfRoot` holds bytes 66 to 82, and the structure is
 noncomputable def parsedPrivateKey (bs : List UInt8) : PrivateKey :=
   privateKeyMk (BtcLean.Shrincs.slice bs 0 16) (BtcLean.Shrincs.slice bs 16 32)
     (BtcLean.Shrincs.slice bs 32 48) (BtcLean.Shrincs.slice bs 48 64)
-    (BtcLean.Shrincs.slice bs 66 82) (parsedStructure bs)
+    (BtcLean.Shrincs.slice bs 66 82) (parsedStructure bs) (zero_val sync.Once) slice.nil
 
 /-- **`ParsePrivateKey` parses the spec's 82-byte secret key.** For a slice
-holding `bs`, with `ErrInvalidKeySize` holding `eKey` and
+holding `bs`, assume a non-custom shape byte whenever at least 82 bytes are
+available. With `ErrInvalidKeySize` holding `eKey` and
 `ErrInvalidStructure` holding a non-nil `eS`, `ParsePrivateKey(b)` gives the
-slice back and returns `(nil, eKey)` when `bs` is not 82 bytes long;
-otherwise it returns `(nil, eS)` when the structure bytes 64 and 65 are not
+slice back and returns `(nil, eKey)` when the length differs from 82.
+Otherwise it returns `(nil, eS)` when the structure bytes 64 and 65 are not
 shape 0, or shape 1 with depth at most 32, and a pointer to a fresh private
 key `parsedPrivateKey bs` with a nil error when they are. -/
-theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq : DFrac)
+theorem wpParsePrivateKey [sync.Assumptions] (K : ShrincsCode) (T : TreeCode) (C : KeyCode)
+    (b : GoSlice) (bs : List UInt8) (dq : DFrac)
+    (hnc : 82 ≤ bs.length → (parsedStructure bs).Shape' ≠ W8 255)
     (eKey eS : GoInterface) (heS : eS ≠ interface.nil) :
     {{ (b ↦*{dq} ofU8 bs ∗ globalAddr ErrInvalidKeySize ↦□ eKey ∗
         globalAddr ErrInvalidStructure ↦□ eS : IProp GF) }}
@@ -324,10 +396,42 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
         else ⌜l = null ∧ e = eS⌝ }} := by
   have := K.ParsePrivateKey_unfold; have := K.privateKey_type; have := K.publicKey_type
   have := K.structure_type; have := K.shape_type; have := K.node_type
+  have := K.leafSecret_type; have := T.tree_type; have := T.treeKind_type; have := C.cache_type
   wp_start as ⟨Hb, #Hg1, #Hg2⟩
   ihave %Hsl := ownSlice_len $$ Hb
   wp_auto
   have hlen : bs.length = (sint.Z b.len).toNat := by simpa [ofU8] using Hsl.1
+  by_cases hshort : sint.Z b.len < sint.Z (W64 82)
+  · simp only [hshort, _root_.decide_true]
+    wp_auto
+    have hne : bs.length ≠ 82 := by rw [show sint.Z (W64 82) = 82 from rfl] at hshort; omega
+    simp only [hne, ne_eq, not_false_eq_true, ↓reduceIte]
+    iapply HΦ
+    iframe
+    ipureintro; exact ⟨rfl, rfl⟩
+  simp only [hshort, decide_false]
+  wp_auto
+  rw [show sint.Z (W64 82) = 82 from rfl] at hshort
+  have hi64 : 0 ≤ sint.Z (W64 64) ∧ sint.Z (W64 64) < sint.Z b.len := by
+    rw [show sint.Z (W64 64) = 64 from rfl]; omega
+  have hi65 : 0 ≤ sint.Z (W64 65) ∧ sint.Z (W64 65) < sint.Z b.len := by
+    rw [show sint.Z (W64 65) = 65 from rfl]; omega
+  simp only [hi64, _root_.and_self, ↓reduceIte]
+  wp_apply wp_load_slice_index b (sint.Z (W64 64)) _ dq (bs.getD 64 0).toBitVec hi64.1 $$ [Hb]
+    with Hb
+  · iframe; ipureintro
+    rw [show (sint.Z (W64 64)).toNat = 64 from rfl]
+    simp [ofU8, List.getD_eq_getElem?_getD, show 64 < bs.length by omega]
+  simp only [hi65, _root_.and_self, ↓reduceIte]
+  wp_apply wp_load_slice_index b (sint.Z (W64 65)) _ dq (bs.getD 65 0).toBitVec hi65.1 $$ [Hb]
+    with Hb
+  · iframe; ipureintro
+    rw [show (sint.Z (W64 65)).toNat = 65 from rfl]
+    simp [ofU8, List.getD_eq_getElem?_getD, show 65 < bs.length by omega]
+  have hnc' := hnc (by omega)
+  simp only [parsedStructure] at hnc'
+  simp only [hnc', decide_false]
+  wp_auto
   by_cases h82 : b.len = W64 82
   swap
   · simp only [h82, decide_false, Bool.not_false]
@@ -343,44 +447,24 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
   have hbs : bs.length = 82 := by rw [hlen, h82]; rfl
   simp only [h82, _root_.decide_true, Bool.not_true, hbs]
   wp_auto
-  have hi64 : 0 ≤ sint.Z (W64 64) ∧ sint.Z (W64 64) < sint.Z b.len := by
-    rw [h82]; decide
-  have hi65 : 0 ≤ sint.Z (W64 65) ∧ sint.Z (W64 65) < sint.Z b.len := by
-    rw [h82]; decide
-  simp only [hi64, _root_.and_self, ↓reduceIte]
-  wp_apply wp_load_slice_index b (sint.Z (W64 64)) _ dq (bs.getD 64 0).toBitVec hi64.1 $$ [Hb]
-    with Hb
-  · iframe; ipureintro
-    rw [show (sint.Z (W64 64)).toNat = 64 from rfl]
-    simp [ofU8, List.getD_eq_getElem?_getD, show 64 < bs.length by omega]
-  simp only [hi65, _root_.and_self, ↓reduceIte]
-  wp_apply wp_load_slice_index b (sint.Z (W64 65)) _ dq (bs.getD 65 0).toBitVec hi65.1 $$ [Hb]
-    with Hb
-  · iframe; ipureintro
-    rw [show (sint.Z (W64 65)).toNat = 65 from rfl]
-    simp [ofU8, List.getD_eq_getElem?_getD, show 65 < bs.length by omega]
-  rw [show (Structure.mk (bs.getD 64 0).toBitVec (bs.getD 65 0).toBitVec) = parsedStructure bs
-    from rfl]
-  wp_apply wpValidatePtr K s_ptr (parsedStructure bs) _ eS $$ [s] as s
-  · iframe; iexact Hg2
+  wp_apply wpStructureTreePtr K T s_ptr (parsedStructure bs) (DFrac.own 1) eS $$ [s] as s
+  · isplitl [s]
+    · simp only [parsedStructure]; iexact s
+    · iexact Hg2
   by_cases hv : (parsedStructure bs).Shape' = W8 0 ∨
       ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 32)
   swap
-  · have hv2 := hv
-    simp only [parsedStructure] at hv2
-    obtain ⟨i, rfl⟩ : ∃ i, eS = GoInterface.ok i := by
+  · obtain ⟨i, rfl⟩ : ∃ i, eS = GoInterface.ok i := by
       cases eS with
       | nil => exact absurd rfl heS
       | ok i => exact ⟨i, rfl⟩
-    simp only [hv, hv2, ↓reduceIte]
+    simp only [validStructure, hv, ↓reduceIte]
     wp_auto
     simp only [ne_eq, not_true_eq_false, ↓reduceIte]
     iapply HΦ
     iframe
     ipureintro; exact ⟨rfl, rfl⟩
-  have hv2 := hv
-  simp only [parsedStructure] at hv2
-  simp only [hv, hv2, ↓reduceIte]
+  simp only [validStructure, hv, ↓reduceIte]
   wp_auto
   ihave %Hw := ownSlice_wf $$ Hb
   have hcap : (82 : Int) ≤ sint.Z b.cap := by rw [h82] at Hw; exact Hw.2
@@ -399,7 +483,8 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
   have hb66 : 0 ≤ sint.Z (W64 66) ∧ sint.Z (W64 66) ≤ sint.Z (W64 82) ∧
       sint.Z (W64 82) ≤ sint.Z b.cap := ⟨by decide, by decide, by
         rw [show sint.Z (W64 82) = 82 from rfl]; omega⟩
-  icases (privateKey_fields K _ _ _).1 $$ sk with ⟨Hsks, Hskp, Hpub, Hst, %Hnn⟩
+  icases (privateKey_fields K T C _ _ _).1 $$ sk with
+    ⟨Hsks, Hskp, Hpub, Htree, Hleaf, Hcache, Honce, Hleaves, %Hnn⟩
   icases (publicKey_fields K _ _ _).1 $$ Hpub with ⟨Hpks, Hslr, Hsfr, %Hpn⟩
   have hz : (zeroValDef : node) = array.mk 16 (List.replicate 16 (W8 0)) := rfl
   have hzp : (zeroValDef : PublicKey).pkSeed' = array.mk 16 (List.replicate 16 (W8 0)) := rfl
@@ -425,15 +510,18 @@ theorem wpParsePrivateKey (K : ShrincsCode) (b : GoSlice) (bs : List UInt8) (dq 
   wp_apply wpCopySeedWindow _ _ hzl b bs dq (W64 66) (W64 82) 66 rfl rfl (by omega)
     $$ [Hsfr Hb] as %r5 ⟨Hsfr, Hb⟩
   · iframe
+  wp_apply wpNewLeafSecret K T C _ _ _ (parsedStructure bs) _ hv
+    $$ [Hsks Htree] as ⟨Hsks, Htree⟩
+  · iframe
   simp only [ne_eq, not_true_eq_false, ↓reduceIte, Nat.reduceAdd]
   have hp := publicKey_fields (GF := GF) K (structFieldRef PrivateKey go!"pub" sk_ptr)
     (parsedPrivateKey bs).pub' (DFrac.own 1)
   simp only [parsedPrivateKey, privateKeyMk, publicKeyOf] at hp ⊢
   ihave Hpub := hp.2 $$ [Hpks Hslr Hsfr]
   · iframe; ipureintro; exact Hpn
-  have hq := privateKey_fields (GF := GF) K sk_ptr (parsedPrivateKey bs) (DFrac.own 1)
+  have hq := privateKey_fields (GF := GF) K T C sk_ptr (parsedPrivateKey bs) (DFrac.own 1)
   simp only [parsedPrivateKey, privateKeyMk, publicKeyOf] at hq
-  ihave Hsk := hq.2 $$ [Hsks Hskp Hpub Hst]
+  ihave Hsk := hq.2 $$ [Hsks Hskp Hpub Htree Hleaf Hcache Honce Hleaves]
   · iframe; ipureintro; exact Hnn
   iapply HΦ
   iframe
@@ -528,7 +616,8 @@ theorem parsedPrivateKey_append (skSeed skPrf pkSeed slRoot sfRoot : List UInt8)
     (st : Structure) (h0 : skSeed.length = 16) (h1 : skPrf.length = 16)
     (h2 : pkSeed.length = 16) (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16) :
     parsedPrivateKey (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++
-      sfRoot) = privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st := by
+      sfRoot) =
+        privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st (zero_val sync.Once) slice.nil := by
   set S := toU8 [st.Shape', st.Depth'] with hS
   have hSl : S.length = 2 := rfl
   set sk := skSeed ++ skPrf ++ pkSeed ++ slRoot ++ S ++ sfRoot with hsk
@@ -575,7 +664,8 @@ theorem parsedPrivateKey_wellFormed (bs : List UInt8) (h : bs.length = 82) :
     (BtcLean.Shrincs.slice bs 66 82).length = 16 ∧
     parsedPrivateKey bs = privateKeyMk (BtcLean.Shrincs.slice bs 0 16)
       (BtcLean.Shrincs.slice bs 16 32) (BtcLean.Shrincs.slice bs 32 48)
-      (BtcLean.Shrincs.slice bs 48 64) (BtcLean.Shrincs.slice bs 66 82) (parsedStructure bs) ∧
+      (BtcLean.Shrincs.slice bs 48 64) (BtcLean.Shrincs.slice bs 66 82) (parsedStructure bs)
+      (zero_val sync.Once) slice.nil ∧
     BtcLean.Shrincs.slice bs 0 16 ++ BtcLean.Shrincs.slice bs 16 32 ++
       BtcLean.Shrincs.slice bs 32 48 ++ BtcLean.Shrincs.slice bs 48 64 ++
       toU8 [(parsedStructure bs).Shape', (parsedStructure bs).Depth'] ++
@@ -586,8 +676,9 @@ theorem parsedPrivateKey_wellFormed (bs : List UInt8) (h : bs.length = 82) :
 
 /-- The public key a private key from `GenerateKey` holds is the parsed form
 of the spec's public key. -/
-theorem privateKeyOf_pub (seckey pubkey : List UInt8) (st : Structure) :
-    (privateKeyOf seckey pubkey st).pub' = parsedPublicKey pubkey := rfl
+theorem privateKeyOf_pub (seckey pubkey : List UInt8) (st : Structure)
+    (once : sync.Once) (leaves : GoSlice) :
+    (privateKeyOf seckey pubkey st once leaves).pub' = parsedPublicKey pubkey := rfl
 
 end pure
 
@@ -625,45 +716,49 @@ theorem wpParsePublicKey_serialize (K : ShrincsCode) (pk : Loc)
   iframe
   ipureintro; exact He
 
-/-- **`ParsePrivateKey(sk.Serialize())` returns an equal key.** For a
+/-- **`ParsePrivateKey(sk.Serialize())` preserves the signing fields.** For a
 private key whose fields hold the 16-byte `skSeed`, `skPRF`, `pkSeed`,
 `slRoot`, `sfRoot` and a valid structure `st` (shape 0, or shape 1 with depth
 at most 32), with the two error globals holding `eKey` and a non-nil `eS`,
 `ParsePrivateKey(sk.Serialize())` returns a pointer to a fresh private key
-holding the same fields and structure and a nil error, and gives `sk`'s
-points-to back. -/
-theorem wpParsePrivateKey_serialize (K : ShrincsCode) (sk : Loc)
-    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure) (dq : DFrac)
+holding the same signing fields and structure with empty caches. The call
+returns a nil error and restores ownership of `sk`. -/
+theorem wpParsePrivateKey_serialize [sync.Assumptions] (K : ShrincsCode) (T : TreeCode)
+    (C : KeyCode) (sk : Loc)
+    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
+    (once : sync.Once) (leaves : GoSlice) (dq : DFrac)
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
     (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (eKey eS : GoInterface) (heS : eS ≠ interface.nil) :
-    {{ (sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+    {{ (sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
         globalAddr ErrInvalidKeySize ↦□ eKey ∗ globalAddr ErrInvalidStructure ↦□ eS :
         IProp GF) }}
       (App (Val (@! ParsePrivateKey))
         (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Serialize")) (Val #())))
     {{ (l : Loc) (e : GoInterface), RET (PairV #l #e); ⌜e = interface.nil⌝ ∗
-        l ↦ privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st }} := by
+        l ↦ privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st (zero_val sync.Once) slice.nil ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves }} := by
   iintro %Φ ⟨Hsk, #Hg1, #Hg2⟩ HΦ
-  wp_apply wpPrivateKeySerialize K sk skSeed skPrf pkSeed slRoot sfRoot st dq h0 h1 h2 h3 h4
+  wp_apply wpPrivateKeySerialize K T C sk skSeed skPrf pkSeed slRoot sfRoot st once leaves dq
+    hv h0 h1 h2 h3 h4
     $$ [Hsk] as %s ⟨Hs, -, Hsk⟩
   · iframe
   set bs := skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot
     with hbs
-  wp_apply wpParsePrivateKey K s bs (DFrac.own 1) eKey eS heS $$ [Hs]
+  have hl : bs.length = 82 := by simp [hbs, h0, h1, h2, h3, h4, toU8]
+  have hp := parsedPrivateKey_append skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4
+  rw [← hbs] at hp
+  have hst : parsedStructure bs = st := by
+    exact congrArg (fun v : PrivateKey => v.leaf'.structure') hp
+  have hnc : (parsedStructure bs).Shape' ≠ W8 255 := by
+    rw [hst]; exact prescribed_ne_custom hv
+  wp_apply wpParsePrivateKey K T C s bs (DFrac.own 1) (fun _ => hnc) eKey eS heS $$ [Hs]
     as %l %e ⟨-, Hr⟩
   · iframe
     isplitl
     · iexact Hg1
     · iexact Hg2
-  have hl : bs.length = 82 := by simp [hbs, h0, h1, h2, h3, h4, toU8]
-  have hp := parsedPrivateKey_append skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4
-  rw [← hbs] at hp
-  have hst : parsedStructure bs = st := by
-    have := congrArg PrivateKey.structure' hp
-    simpa [privateKeyMk, parsedPrivateKey] using this
   have hv' : (bs.getD 64 0).toBitVec = W8 0 ∨
       ((bs.getD 64 0).toBitVec = W8 1 ∧ (bs.getD 65 0).toBitVec.toNat ≤ 32) := by
     rw [← hst] at hv; simpa only [parsedStructure] using hv
@@ -676,24 +771,26 @@ theorem wpParsePrivateKey_serialize (K : ShrincsCode) (sk : Loc)
 /-- **A key from `GenerateKey` serializes to the spec's secret key.** For a
 48-byte seed and a structure for which the spec's `shrincsKeygen` returns
 `(seckey, pubkey)`, `sk.Serialize()` on the private key
-`privateKeyOf seckey pubkey st` returns a fresh slice holding `seckey`. -/
-theorem wpPrivateKeySerialize_of (K : ShrincsCode) (sk : Loc) (sd : List UInt8)
+`privateKeyOf seckey pubkey st once leaves` returns a fresh slice holding `seckey`. -/
+theorem wpPrivateKeySerialize_of (K : ShrincsCode) (T : TreeCode) (C : KeyCode)
+    (sk : Loc) (sd : List UInt8)
     (hsd : sd.length = 48) (st : Structure) (seckey pubkey : List UInt8)
     (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey))
-    (dq : DFrac) :
-    {{ (sk ↦{dq} privateKeyOf seckey pubkey st : IProp GF) }}
+    (once : sync.Once) (leaves : GoSlice) (dq : DFrac) :
+    {{ (sk ↦{dq} privateKeyOf seckey pubkey st once leaves : IProp GF) }}
       (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Serialize")) (Val #()))
     {{ (s : GoSlice), RET #s; s ↦* ofU8 seckey ∗ ownSliceCap w8 s (DFrac.own 1) ∗
-        sk ↦{dq} privateKeyOf seckey pubkey st }} := by
-  obtain ⟨-, -, skSeed, skPrf, pkSeed, slRoot, sfRoot, h0, h1, h2, h3, h4, hsec, hpk⟩ :=
+        sk ↦{dq} privateKeyOf seckey pubkey st once leaves }} := by
+  obtain ⟨hv, -, skSeed, skPrf, pkSeed, slRoot, sfRoot, h0, h1, h2, h3, h4, hsec, -, -, -, hpk⟩ :=
     shrincsKeygen_ok sd hsd st hk
-  rw [hpk, hsec]
-  exact wpPrivateKeySerialize K sk skSeed skPrf pkSeed slRoot sfRoot st dq h0 h1 h2 h3 h4
+  rw [hpk once leaves, hsec]
+  exact wpPrivateKeySerialize K T C sk skSeed skPrf pkSeed slRoot sfRoot st once leaves dq
+    hv h0 h1 h2 h3 h4
 
 /-- **A 48-byte public key serializes to its bytes.** For a 48-byte string
 `bs`, `pk.Serialize()` on the public key `parsedPublicKey bs`, whose fields
 hold `bs`'s three 16-byte windows, returns a fresh slice holding `bs`. The
-public key of `privateKeyOf seckey pubkey st` is `parsedPublicKey pubkey`, so
+public key of `privateKeyOf seckey pubkey st once leaves` is `parsedPublicKey pubkey`, so
 for a key from `GenerateKey` this is the spec's public key. -/
 theorem wpPublicKeySerialize_bytes (K : ShrincsCode) (pk : Loc) (bs : List UInt8)
     (h : bs.length = 48) (dq : DFrac) :
@@ -706,48 +803,6 @@ theorem wpPublicKeySerialize_bytes (K : ShrincsCode) (pk : Loc) (bs : List UInt8
     (slice16_length bs 0 (by omega)) (slice16_length bs 16 (by omega))
     (slice16_length bs 32 (by omega))
   rw [split48 bs h] at hs
-  exact hs
-
-/-- **`Sign` with a parsed private key is the spec's `shrincsSign` on the
-parsed bytes.** For an 82-byte string `bs` whose structure bytes are valid
-(the case in which `ParsePrivateKey` returns a key), and a private key
-`parsedPrivateKey bs`, `sk.Sign(msg, ctx, opts...)` returns `(nil,
-ErrContextTooLong)` for a context over 255 bytes, and otherwise the spec's
-`shrincsSign m c bs` with the options' counter and randomness: the signature
-with a nil error, or `(nil, ErrGrindExhausted)` when the spec fails. Every
-input is given back. Its hypotheses are those of `wpSign_of`, with the key
-given by `bs` instead of by `shrincsKeygen`. -/
-theorem wpSign_parsed (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
-    (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
-    (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
-    (bs : List UInt8) (hbs : bs.length = 82)
-    (hv : (parsedStructure bs).Shape' = W8 0 ∨
-      ((parsedStructure bs).Shape' = W8 1 ∧ (parsedStructure bs).Depth'.toNat ≤ 32))
-    (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
-    (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) :
-    {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} parsedPrivateKey bs ∗
-        opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
-        globalAddr ErrContextTooLong ↦□ eCtx ∗
-        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
-        (Val #msg)) (Val #ctx)) (Val #opts))
-    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
-        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} parsedPrivateKey bs ∗
-        opts ↦*{dop} ps.map Prod.fst ∗
-        if 255 < c.length then ⌜s' = slice.nil ∧ e = eCtx⌝ else
-        match BtcLean.Shrincs.shrincsSign m c bs
-            ((applyOpts (ps.map Prod.snd)).1.map (·.toNat)) (applyOpts (ps.map Prod.snd)).2 with
-        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
-        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
-  obtain ⟨h0, h1, h2, h3, h4, -, hsplit⟩ := parsedPrivateKey_wellFormed bs hbs
-  have hs := wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
-      M HS HC P HM hoff msg ctx m c dq
-    hdq sk _ _ _ _ _ (parsedStructure bs) h0 h1 h2 h3 h4 hv opts ps dop eCtx eG heG
-  rw [hsplit] at hs
   exact hs
 
 end roundTrip

@@ -7,8 +7,8 @@ import Shrincs.SemanticsModel
 
   `wpVerify_of` takes three hypotheses about Go steps the pinned Perennial
   semantics leaves open: `SliceU32Semantics`, `SliceToNodeContract` and
-  `ArrayEqSemantics`. `wpGenerateKey_of` takes `SliceU32Semantics`, and
-  `wpSign_of` takes `SliceU32Semantics` and `SliceToNodeContract`. None
+  `ArrayEqSemantics`. Of these three, `wpSign_of` uses `SliceU32Semantics`
+  and `ArrayEqSemantics`. Key generation uses none of the three. None
   follows from `go.Semantics`, whose step relation is an abstract field of
   the local context. This module shows they do not contradict it: from any
   ghost state whose local context satisfies `go.Semantics` (with an
@@ -19,7 +19,10 @@ import Shrincs.SemanticsModel
   `wpVerify_of` also takes three conversion contracts, `SliceToNodePtrContract`,
   `SliceToBytesContract 560` and `SliceToBytesContract 512`, for Go's
   `(*node)(s)` and `[n]byte(s)`. The extension here adds no step for those
-  conversions, so this module says nothing about them.
+  conversions. Key generation and signing also require the pointer
+  conversion. They take `MaxProcsContract` for the external runtime query.
+  The additional code assumptions for those calls are transported in
+  `SemanticsGuard.lean`.
 
   The extension is `extend L nodeOfSlice` from `SemanticsModel.lean`, and
   `nodeOfSlice` is Go's slice-to-array conversion: a panic for a slice
@@ -35,7 +38,7 @@ import Shrincs.SemanticsModel
   bundle it holds.
 
   The result is relative: it assumes a model of `go.Semantics`, which
-  Perennial does not provide. It leaves out two non-code hypotheses.
+  Perennial does not provide. Two further hypotheses concern the FIPS code.
   `RecordApprovedSpec`, taken by all three headlines, is a triple about the
   body of `fips140.RecordApproved`, and a triple is not carried from one
   context to another by the field-by-field transport used here.
@@ -49,10 +52,9 @@ import Shrincs.SemanticsModel
   - `semanticsHypotheses_consistent`: in the extended ghost state, the step
     relation agrees with the original one outside the added steps, the four
     code assumptions hold, and `SliceU32Semantics`, `SliceToNodeContract` and
-    `ArrayEqSemantics` hold. This covers `wpGenerateKey_of`, and
-    `wpVerify_of` except for its three conversion contracts.
+    `ArrayEqSemantics` hold.
   - `signHypotheses_consistent`: the same, and the HMAC and randomizer code
-    assumptions also hold. This covers `wpSign_of`.
+    assumptions also hold.
   - `sliceU32Semantics_extend`, `arrayEqSemantics_extend`,
     `sliceToNodeContract_extend`: each hypothesis in the extended context.
   - `sliceToNodeContract_of_step`: `SliceToNodeContract` from the conversion
@@ -294,11 +296,10 @@ Replace `L` by `extend L nodeOfSlice` and nothing else. Then everything
 `semanticsHypotheses_consistent` concludes holds, and the HMAC and randomizer
 code assumptions also hold, with the semantics `semanticsExtend`.
 
-So every hypothesis of `wpSign_of` other than `RecordApprovedSpec` and
-`GodebugFips140NotOnly` holds together in the extended model.
-`GodebugFips140NotOnly` does not mention the local context, so it is the same
-proposition in both models; it is a fact about the process environment and
-stays a hypothesis. -/
+The additional tree, key and synchronization code is transported separately
+in `SemanticsGuard.lean`. The pointer conversion, runtime query and
+`RecordApprovedSpec` remain contracts. The process setting
+`GodebugFips140NotOnly` is the same proposition in both models. -/
 theorem signHypotheses_consistent (hU : UnderlyingIdempotent (heapCtx hG))
     (K : ShrincsCode) (KS : TxscriptHash.S256Go.Sha256Code)
     (E : TxscriptHash.S256Go.GenericSha256Executed) (M : Sha256MarshalCode)
