@@ -8,9 +8,10 @@ import BtcLean.Consensus.ConnectBlock
   included, `txValidateItems` builds one work item per input whose outpoint
   index is not `0xffffffff`, and every item is checked against the coin the
   block's utxo view holds for its outpoint. This module restates the
-  `scripts` conjunct of `BlockConnects` (`Consensus/ConnectBlock.lean`) in
-  that shape, so the Go-side theorems about btcd's validator
-  (`Verification/Btcd/Blockchain/`) can be read against it.
+  base script rule in that shape for the btcd validator proofs in
+  `Verification/Btcd/Blockchain/`. It is the `scripts` conjunct of
+  `BlockConnects` when Waystone is inactive (`ChainParams.scriptsRule_inactive`).
+  The additional P2MR checks are outside these Go theorems.
 
   `itemInputs tx` is btcd's enumeration of one transaction's items. Core's
   rule (`Script/Spend/Block.lean`) skips a coinbase-shaped transaction and
@@ -42,7 +43,7 @@ import BtcLean.Consensus.ConnectBlock
     every item of every transaction passes `scriptCheck` under the block's
     flags with its transaction's coin list.
   * `scripts_iff_items`: under the same hypothesis on the inputs, the
-    `scripts` conjunct of `BlockConnects` holds exactly when Core's coin
+    base script rule holds exactly when Core's coin
     lists exist and every item passes, and
     `scripts_iff_items_of_blockSpentCoinsCore?_eq_some`: given Core's coin
     lists, exactly when every item passes with them.
@@ -114,8 +115,8 @@ theorem connectBlockScriptsRule_holds_iff_items (p : ScriptFlagParams) (height :
   refine forall_congr' fun coins => forall_congr' fun tx => forall_congr' fun hmem => ?_
   exact forall_lt_iff_forall_itemInputs hidx (List.of_mem_zip hmem).2 _
 
-/-- Under `InputsIndexed` for the block's transactions, the `scripts`
-conjunct of `BlockConnects` holds exactly when Core's coin lists for the
+/-- Under `InputsIndexed` for the block's transactions, the base script
+rule holds exactly when Core's coin lists for the
 block exist and, for every transaction paired with its coin list, every
 input index btcd gives an item passes `scriptCheck` under the flags of the
 state's height and the header hash. -/
@@ -138,7 +139,7 @@ theorem scripts_iff_items (params : ChainParams) (s : ChainState) (b : Block)
     exact ⟨hsome, (connectBlockScriptsRule_holds_iff_items _ _ hlen hidx).mpr hitems⟩
 
 /-- Given Core's coin lists `spentCoins` for the block and `InputsIndexed`
-for its transactions, the `scripts` conjunct of `BlockConnects` holds exactly
+for its transactions, the base script rule holds exactly
 when, for every transaction paired with its coin list, every input index
 btcd gives an item passes `scriptCheck` under the flags of the state's height
 and the header hash. -/

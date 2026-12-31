@@ -1,4 +1,5 @@
 import BtcLean.Script.Pq.Wayscript
+import BtcLean.Script.Ext.Operations
 import Tests.WayscriptVectors
 import Tests.Taproot
 
@@ -69,6 +70,12 @@ private def checkVector (v : String × String × String) : Bool := Id.run do
 
 #guard vectors.length == 8
 #guard vectors.all checkVector
+
+/-- Rebuild one independently signed two-input transaction, optionally
+changing a single signature byte without changing the transaction body. -/
+def signedSpend? (v : String × String × String) (changed : Bool) : Option SpendContext :=
+  let sig := hex v.2.2
+  spend (script (hex v.1)) [if changed then sig.set 1 (sig[1]! ^^^ 1) else sig]
 
 private def pathChecks : Bool := Id.run do
   let key := hex vectors[0]!.1
@@ -166,6 +173,60 @@ private def large : List UInt8 := List.replicate 521 1
 #guard checkLimit [0x70] [[], [], [], large] .pushSize
 #guard checkLimit [0x6f] [[], [], large] .pushSize
 #guard eval [0x50] (List.replicate 1001 [])
+
+-- The reserved CAT byte currently succeeds during the scan, even in a
+-- skipped branch. The same byte inside push data has no opcode effect.
+#guard eval [0x7e, 0x6a] []
+#guard eval [0, 0x63, 0x7e, 0x68, 0x6a] []
+#guard !eval [1, 0x7e, 0x6a] []
+
+-- Compare the separate BIP347 operation with the current scan above.
+-- These checks do not enable CAT in Wayscript.
+private def catLimit : Bool := Id.run do
+  let a := List.replicate 300 (1 : UInt8)
+  let b := List.replicate 220 (2 : UInt8)
+  let cat := fun x y => Ext.opCat (Ext.XState.initial [y, x] 0 0)
+  let .ok s := cat a b | return false
+  let tooLong := fun x y => match cat x y with
+    | .error (.spend (.script .pushSize)) => true
+    | _ => false
+  return s.core.stack == [a ++ b] && tooLong a (2 :: b) &&
+    tooLong large [] && tooLong [] large
+
+#guard catLimit
+
+-- Moves and drops are permitted at the full limit. A copy only inspects
+-- the slot it duplicates. A different large slot may remain on the stack.
+private def maxItem : List UInt8 := List.replicate 6000 1
+
+#guard eval [] [maxItem]
+#guard !eval [] [List.replicate 6000 0]
+#guard eval [0x6d, 0x51] [large, maxItem]
+#guard eval [0x77] [maxItem, large]
+#guard eval [0x7c, 0x75] [large, maxItem]
+#guard eval [0x7b, 0x6d] [maxItem, large, maxItem]
+#guard eval [0x72, 0x6d, 0x6d, 0x51] (List.replicate 4 maxItem)
+#guard eval [0x71, 0x6d, 0x6d, 0x6d, 0x51] (List.replicate 6 large)
+#guard eval [0x74, 0x77] [large]
+#guard eval [0x7d, 0x6d] [[1], large]
+#guard eval [0x78, 0x6d] [maxItem, [1]]
+#guard eval [0x70, 0x6d, 0x6d, 0x6d, 0x51] [large, large, [1], [1]]
+#guard eval [0x51, 0x79, 0x6d] [large, [1]]
+#guard checkLimit [0x7a] [large, [1]] .invalidNumber
+#guard checkLimit [0x79] [large, [1]] .invalidNumber
+
+-- Check the precise 520/521 boundary on each hashing opcode and both
+-- comparisons. The result of hashing is discarded so its value is irrelevant.
+#guard ([0xa6, 0xa7, 0xa8, 0xa9, 0xaa] : List UInt8).all fun op =>
+  eval [op, 0x75, 0x51] [large.tail] && checkLimit [op] [large] .pushSize
+#guard eval [0x87] [large.tail, large.tail]
+#guard eval [0x88, 0x51] [large.tail, large.tail]
+#guard checkLimit [0x88, 0x51] [large, large] .pushSize
+#guard checkLimit [0x6e] [[1], large] .pushSize
+#guard checkLimit [0x63, 0x51, 0x68] [large] .tapscriptMinimalIf
+#guard checkLimit [0x8b] [large] .invalidNumber
+#guard checkLimit [0xb1] [large] .invalidNumber
+#guard checkLimit [0xb2] [large] .invalidNumber
 
 private def openingChecks : Bool := Id.run do
   let some ctx := spend [0x51] [] | return false

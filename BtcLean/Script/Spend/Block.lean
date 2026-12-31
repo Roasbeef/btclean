@@ -17,7 +17,8 @@ import BtcLean.Block.BlockHash
   the block's; only the height and the coins spent by each transaction come
   from outside, as in the generic rule.
 
-  `BlockConnects` (`Consensus/ConnectBlock.lean`) applies the rule to the
+  `BlockConnects` applies this rule, with additional checks for native
+  P2MR when Waystone is active (`Consensus/Waystone.lean`), to the
   coin lists of Core's running view, `UtxoSet.blockSpentCoinsCore?`, which
   threads the set through the block's transactions in order, so a
   transaction may spend an output of an earlier transaction of the same

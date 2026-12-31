@@ -9,7 +9,14 @@ covers btcd `285334a`, including the generation and signing port for
 [issue #66](https://github.com/Roasbeef/btclean/issues/66). Check
 `lake build GoProof` for the Go proofs and audits. The verifier can also
 be checked independently with `lake build Shrincs.VerifyAudit`.
-These entries supersede the older SHRINCS status below.
+The [existing validators](../BtcLean/Consensus/README.md#selecting-waystone)
+now select the fork with `ChainParams.waystoneHeight`. Presets keep `none`.
+Run `lake build Tests.WaystoneConsensus` for the activation cases.
+The [rule review](../BtcLean/Script/Pq/Wayscript/RuleReview.md) covers
+output commitments, large items, CAT and the signature changes.
+The `wpBlockScripts` references below concern the base script rule with
+Waystone inactive. These entries supersede the older SHRINCS and Waystone
+status below.
 
 Updated December 18, 2026, on branch `shrincs-repin`. The section [Status on December 18](#status-on-december-18-2026-the-shrincs-re-pin) is new and covers only SHRINCS: it describes `shrincs-repin` at `e2b14d1f`, which re-pins the SHRINCS Go proofs at btcd `d9681dc` and is pushed but not merged. For SHRINCS it supersedes the sections below; for everything else they stand as written on December 8, and master's commits after them (`49ff853..974a06a3`: PRs 58, 60, 62 and 64) are not described here. The December 8 edition follows.
 

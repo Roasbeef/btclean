@@ -10,9 +10,9 @@ import BtcLean.Consensus.Activation.ScriptFlags
   height and hash, the subsidy halving interval, the two BIP30 exception
   blocks, the height from which BIP30 is checked again, the script flag
   parameters of `ScriptFlagParams`, held as one field so their heights
-  are stated once, and the signet challenge, which only a signet
-  carries. Proof-of-work parameters (`powLimit`, the target timespan and
-  spacing) are not here; they belong to the proof-of-work layer.
+  are stated once, the signet challenge and an optional Waystone activation
+  height. No network preset activates the proposed fork. The proof-of-work
+  layer supplies `powLimit`, the target timespan and spacing.
 
   `ChainParams.mainnet` holds Bitcoin Core v28.0's mainnet values:
 
@@ -87,6 +87,9 @@ structure ChainParams where
   signet (`signet_blocks`); `none` on every other network, where the signet
   block-solution check does not run. -/
   signetChallenge : Option Script := none
+  /-- The first block that enforces Waystone and Wayscript. The drafts leave
+  deployment open, so every existing network defaults to disabled. -/
+  waystoneHeight : Option Nat := none
 
 namespace ChainParams
 

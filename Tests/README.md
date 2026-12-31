@@ -10,6 +10,19 @@ directly reads the cached asset file as it is. Chain data is checked against
 the hash that names it instead: a block against its header hash and
 commitments, a transaction against its txid.
 
+## Waystone activation
+
+`lake build Tests.Wayscript Tests.WayscriptCost Tests.WaystoneConsensus`
+checks the [pinned rules](../BtcLean/Script/Pq/Wayscript/README.md) and
+the [opcode boundaries](../BtcLean/Script/Pq/Wayscript/RuleReview.md).
+[WaystoneConsensus.lean](WaystoneConsensus.lean) seeds a coin map with
+the Go fixtures' prevouts, checks all eight valid signatures, then flips
+one byte in each and recomputes the block commitments. Only the active
+checker rejects those mutations. A separate chain starts at synthetic
+genesis, creates an output in block 102 and spends it in that block.
+An unknown leaf still requires a correct opening. A flag exception
+turns off witness checking for just the selected header hash.
+
 ## Core vector files
 
 Every JSON file under Bitcoin Core `v28.0` `src/test/data/` that concerns

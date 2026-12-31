@@ -280,9 +280,10 @@ statement of what stands.
   block's non-coinbase transactions, given the coins they spend.
   A separate rule set in `Script/Ext/` models proposed opcodes (`OP_CAT`,
   `OP_CHECKSIGFROMSTACK`, `OP_CHECKCONTRACTVERIFY`, part of `OP_TX`), which
-  are not consensus; the consensus rule is unchanged. The separate
-  [Wayscript rule](BtcLean/Script/Pq/Wayscript/README.md) executes native
-  Waystone spends with BIP340, P-521, SHRINCS and their combinations.
+  are outside the consensus interpreter. The [Wayscript rule](BtcLean/Script/Pq/Wayscript/README.md)
+  executes native Waystone spends with BIP340, P-521, SHRINCS and their
+  combinations. The [rule review](BtcLean/Script/Pq/Wayscript/RuleReview.md)
+  covers large items, signature budgets and future opcodes.
   The earlier parameterized Pq rule remains available for channel proofs.
 - [`Chainstate/`](BtcLean/Chainstate/README.md): The set of spendable
   coins and the single action every transaction performs on it, with the
@@ -298,6 +299,8 @@ statement of what stands.
   four test networks stay below 21 million bitcoin; the testnet, testnet4,
   signet and regtest parameters plug into the same rules, which include
   testnet4's timewarp check and signet's block signature.
+  An [optional Waystone height](BtcLean/Consensus/README.md#selecting-waystone)
+  activates Wayscript in the same validators. Every preset leaves it disabled.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux/riscv64 instructions for transaction finality, Script
   tokenization through one-byte returns, and an executed code separator

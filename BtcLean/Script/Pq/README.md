@@ -4,17 +4,18 @@ For the pinned Waystone and Wayscript drafts, start with
 [`Wayscript.verifyInput`](Wayscript/README.md). It runs the concrete
 verifiers for all seven key types. The [cost comparison](Wayscript/Costs.md)
 includes Hashstone and the earlier validation-cost study.
+For block and chain validation [select Waystone](../../Consensus/README.md#selecting-waystone)
+at a specific height. The [rule review](Wayscript/RuleReview.md) explains
+the differences from Taproot and Tapscript.
 
 ## Earlier parameterized model
 
 This section records the assumptions behind the existing channel proofs.
 The base layer is the post-quantum output type sketched in Delving Bitcoin topic
 3338: an output that commits to the root of a tree of scripts, with no key
-path, whose leaves come in two versions. `BtcLean`'s consensus rule
-(`Script/Spend`, `Consensus/`) is not changed by this directory. `Pq` is a
-separate rule set, in namespace `BtcLean.Script.Pq`, written so that a
-channel specification built on the proposal has an executable rule to be
-checked against.
+path, whose leaves come in two versions. That earlier rule set in
+`BtcLean.Script.Pq` serves the channel proofs. The optional block rule
+calls the concrete `Wayscript` interpreter described above.
 
 [Assumptions](#assumptions) lists the choices that the original sketch
 left open. These choices apply only to the earlier model.

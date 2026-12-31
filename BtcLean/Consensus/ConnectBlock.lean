@@ -10,7 +10,7 @@ import BtcLean.Consensus.BlockCoreView
 import BtcLean.Consensus.SequenceLocks
 import BtcLean.Consensus.BlockSigOpsConnect
 import BtcLean.Consensus.Rule.Composition
-import BtcLean.Script.Spend.Block
+import BtcLean.Consensus.Waystone
 import BtcLean.Script.Spend.Unspendable
 /-!
   # Connecting a block onto a chain state
@@ -197,6 +197,11 @@ import BtcLean.Script.Spend.Unspendable
     arrives; Core checks the header first and the block later, and the
     verdict on a block is the same.
 
+  When the chain parameters select a Waystone activation height, row 33 also
+  checks native P2MR spends from that height. All network presets leave it
+  disabled. The block cost rule is unchanged. Wayscript charges each input
+  against the size of its own serialized witness.
+
   ## What the theorems establish
 
   The `iff` theorems below relate the executable checker `connectBlock` to
@@ -366,9 +371,9 @@ structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState
       (fun s => connectBlockSigOpCostRule params.scriptFlags s.height) fun input => input.2).Holds
     (connectInput s b)
   /-- `CheckInputScripts`: Core's coin lists exist and every input of every
-  non-coinbase transaction passes `scriptCheck` under the block's flags. -/
+  non-coinbase transaction passes the block's selected script rules. -/
   scripts : (Rule.onCoins
-      (fun s => Script.connectBlockScriptsRule params.scriptFlags s.height)
+      (fun s => params.scriptsRule s.height)
       fun input => input.2).Holds (connectInput s b)
   /-- `bad-cb-amount`: Core's coin lists exist and the coinbase pays at most
   the fees plus the subsidy. -/
@@ -402,7 +407,7 @@ def blockConnectsRules (pow : PowParams) (params : ChainParams) :
     ("bad-blk-sigops", Rule.onCoins
       (fun s => connectBlockSigOpCostRule params.scriptFlags s.height) fun input => input.2),
     ("scripts", Rule.onCoins
-      (fun s => Script.connectBlockScriptsRule params.scriptFlags s.height) fun input => input.2),
+      (fun s => params.scriptsRule s.height) fun input => input.2),
     ("bad-cb-amount", Rule.onCoins (fun s => coinbaseAmountRule params s.height)
       fun input => input.2)]
 
@@ -531,7 +536,8 @@ theorem BlockConnects.spentCoins_spendable {pow : PowParams} {params : ChainPara
   change found ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val at hfound
   rw [hcoins, Option.mem_def, Option.some.injEq] at hfound
   subst hfound
-  obtain ⟨-, hpass⟩ := (Script.connectBlockScriptsRule_holds_iff _ _ _ _).mp hscripts
+  obtain ⟨-, hpass⟩ := (Script.connectBlockScriptsRule_holds_iff _ _ _ _).mp
+    (ChainParams.scriptsRule_base hscripts)
   obtain ⟨-, haligned⟩ := spentCoinsAligned_of_blockSpentCoinsCore? hcoins
   have hlen : coins.length = tx.body.inputs.val.length := by
     have hswap : (tx, coins) ∈ b.txs.val.zip spentCoins := by

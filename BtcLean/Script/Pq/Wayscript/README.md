@@ -17,9 +17,28 @@ def checkInput (ctx : SpendContext) : Except SpendError Unit :=
 The entry point runs the current Script rules, then checks a native
 version-2, 32-byte witness program against the revealed leaf and path.
 The whole control byte selects the leaf version. Only `0xc2` runs
-Wayscript. Other versions still need a valid inclusion proof. This rule
-leaves the consensus block validator and [earlier channel model](../README.md)
-unchanged.
+Wayscript. Other versions still need a valid inclusion proof.
+`verifyInput` uses all current Script flags and assumes activation.
+For historical validation use the [chain parameters](../../../Consensus/README.md#selecting-waystone).
+The [earlier channel model](../README.md) remains separate.
+
+## Running the fork through the chain checker
+
+```lean
+import BtcLean
+
+open BtcLean BtcLean.Consensus
+
+def checkWithWaystone (first : Nat) (blocks : List Block) : Bool :=
+  let p := { ChainParams.mainnet with waystoneHeight := some first }
+  checkValidChain PowParams.mainnet p blocks
+```
+
+Supply blocks oldest first, including genesis. `first` is the inclusive
+height of the first block subject to the draft in this example. No preset
+sets it. The [rule review](RuleReview.md) compares each output and leaf
+change with BIP341/342 and separates the current rules from possible
+amendments, including `OP_CAT`.
 
 ## What runs
 
@@ -63,7 +82,7 @@ commit to. No caller-provided signature verdict is needed.
 Run from the repository root.
 
 ```sh
-lake build Tests.Wayscript Tests.WayscriptCost Tests.AxiomAudit
+lake build Tests.Wayscript Tests.WayscriptCost Tests.WaystoneConsensus Tests.AxiomAudit
 ```
 
 [Tests.Wayscript](../../../../Tests/Wayscript.lean) checks eight signed

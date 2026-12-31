@@ -24,6 +24,7 @@ import Tests.Shrincs
 import Tests.ShrincsVectors
 import Tests.Wayscript
 import Tests.WayscriptCost
+import Tests.WaystoneConsensus
 import Tests.Taproot
 import Tests.Ecdsa
 import Tests.SignVerify

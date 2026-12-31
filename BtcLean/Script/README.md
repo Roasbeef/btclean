@@ -911,8 +911,11 @@ encoder and ECDSA together end to end for the outputs most coins sit in.
 
 ## The script rule of a block, item by item
 
-`Spend/BlockItems.lean` restates the `scripts` conjunct of `BlockConnects`
-in the shape of btcd's `checkBlockScripts`, which builds one work item per
+`Spend/BlockItems.lean` restates the base script rule in the shape of
+btcd's `checkBlockScripts`. It is the `scripts` conjunct of `BlockConnects`
+when [Waystone](../Consensus/README.md#selecting-waystone) is inactive.
+The proposed additional P2MR checks are outside the btcd proof.
+The btcd validator builds one work item per
 input whose outpoint index is not `0xffffffff`, for every transaction of
 the block, coinbase included (`itemInputs tx`). Core skips a
 coinbase-shaped transaction and checks every input of the others. A
@@ -932,7 +935,7 @@ Checked claims:
   of every transaction passes `scriptCheck` under the block's flags with
   its transaction's coin list.
 - `scripts_iff_items`, `scripts_iff_items_of_blockSpentCoinsCore?_eq_some`:
-  under `InputsIndexed`, the `scripts` conjunct of `BlockConnects` holds
+  under `InputsIndexed`, the base script rule holds
   exactly when Core's coin lists exist and every item passes with them.
 
 Why it matters: this is the Lean end of the link between Core's block
