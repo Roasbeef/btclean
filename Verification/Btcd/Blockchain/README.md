@@ -48,10 +48,9 @@ check, the goroutine validator (`txValidator`, its methods `sendResult`,
 `validateHandler` and `Validate`, and `newTxValidator`) and
 `ValidateTransactionScripts`. `checkBlockScripts` is dropped: it logs
 through the package's `btclog.Logger`, a package with no Lean model.
-`Validate` calls `runtime.NumCPU`, which Perennial's translation of
-`runtime` does not include; the generator names it in
-`BlockchainGoose/External.lean` without a body, so a theorem about a caller
-states what it assumes of the call (`NumCPUSpec`). Goose's
+`Validate` calls `runtime.NumCPU`. The pinned Perennial runtime provides
+its name without a body. [External.lean](../BlockchainGoose/External.lean)
+checks that name, and `NumCPUSpec` states the assumed result. Goose's
 `UtxoViewpoint.TypeAssumptions` names types of packages with no Lean model
 in its method-set fields, so the generator drops it. `UtxoViewpointFacts`
 restates its other fields.
