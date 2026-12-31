@@ -1,22 +1,26 @@
 import Shrincs.FxmssSign
-import Shrincs.SignStateless
+import Shrincs.FxmssAuthPath
+import Shrincs.LeafSize
+import Shrincs.SigningRep
+import Shrincs.PrfMsg
 import Shrincs.VerifyStateful
 
 /-!
   # Stateful signing
 
-  `sk.signStateful(msg, ctx, index, height)` builds the bound message
+  `sk.signStateful(msg, ctx, leaf)` builds the bound message
   `[0, len(ctx)] ‖ ctx ‖ slRoot ‖ msg` as four slices, takes the randomizer
   `R = prfMsgSF(skPRF, pkSeed, height, index, m)` and the digest
   `hMsgSF(R, pkSeed, sfRoot, height, index, m)`, writes `height ‖ R` and the
   last `leafIndexSize(255 - height)` bytes of the big-endian index into a new
-  slice, and returns `fxmssSign` of the digest appended to it. This module
-  proves it returns the spec's stateful branch of `shrincsSign`, named here
-  `statefulSign`: the signature when `fxmssSign` succeeds, and `(nil,
-  ErrGrindExhausted)` when the WOTS+C grind fails.
+  slice, and appends the FXMSS signature of the digest. The specification
+  names this branch of `shrincsSign` here as `statefulSign`. A failed WOTS+C
+  grind returns `(nil, ErrGrindExhausted)`.
 
-  The leaf `(index, height)` must be in `FxmssNodeInRange`, which
-  `leafSelect`'s output is, and the balanced depth at most 64.
+  The proof first separates the cache call, then specializes to a key
+  without a node cache. Go computes
+  the height from the selected leaf's depth. It appends the WOTS+C
+  signature first and walks the tree only after a successful grind.
 
   Checked claims:
   - `toBytesBE_add`, `drop_toBytesBE_8`: the last `k` of the eight big-endian
@@ -73,29 +77,49 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 
-/-- For a message and context slice holding `m` and `c`, a private key whose
-fields hold `skSeed`, `skPrf`, `pkSeed`, a 16-byte `slRoot` and `sfRoot`, a leaf
-`(index, height)` in range, and a non-nil `ErrGrindExhausted`,
-`sk.signStateful(msg, ctx, index, height)` returns a fresh slice holding the
-spec's stateful signature and nil when `statefulSign` succeeds, and `(nil, eG)`
-when it fails, and gives every input back. -/
-theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (P : PrfMsgCode) (HM : HmacCode)
+/-- The signing calculation is shared by both ways to obtain the authentication
+path. An installed cache must append the same siblings while preserving its state. -/
+theorem wpSignStatefulWithPath (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
+    (HP : SliceToNodePtrContract (GF := GF)) (PL : ParLeavesContract (GF := GF) marshaledSha256)
+    (T : TreeCode) (C : KeyCode)
+    (P : PrfMsgCode) (HM : HmacCode)
     (hoff : TxscriptHash.GodebugFips140NotOnly)
     (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
-    (hss : skSeed.length = 16) (hsl : slRoot.length = 16)
+    (once : sync.Once) (leaves : GoSlice)
+    (hss : skSeed.length = 16) (hsl : slRoot.length = 16) (hpk : pkSeed.length = 16)
     (index : w64) (height : w8) (eG : GoInterface) (heG : eG ≠ interface.nil)
-    (hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64)
-    (hin : FxmssNodeInRange st index.toNat height.toNat) :
-    {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+    (hv : validStructure st)
+    (hin : FxmssNodeInRange st index.toNat height.toNat)
+    (dt : DFrac) (cache : Loc) (R : IProp GF)
+    (hpath : cache ≠ null → ∀ (sig : GoSlice) (bs : List UInt8) (pk ls tp : Loc),
+      {{ (sha256Pkg ∗ chainStartsState ∗ chainEndsState ∗
+          sig ↦* ofU8 bs ∗ ownSliceCap w8 sig (DFrac.own 1) ∗
+          pk ↦{dq} (array.mk 16 (ofU8 pkSeed) : GoArray w8 16) ∗
+          ls ↦{dq} leafSecret.mk (array.mk 16 (ofU8 skSeed)) st ∗
+          tp ↦{dq} prescribedTree st ∗ R : IProp GF) }}
+        (App (App (App (App (App
+          (Val (cache @!! go.GoType.PointerType nodeCache.ty @!! go!"authPath"))
+          (Val #sig)) (Val #pk)) (Val #ls)) (Val #tp)) (Val #(⟨index, W8 255 - height⟩ : Leaf)))
+      {{ (out : GoSlice), RET #out; R ∗
+          out ↦* ofU8 (bs ++ BtcLean.Shrincs.concat ((List.range (W8 255 - height).toNat).map
+            fun l => BtcLean.Shrincs.fxmssNode skSeed ((index.toNat >>> l) ^^^ 1)
+              (255 - (W8 255 - height).toNat + l) pkSeed (decide (st.Shape' = W8 1))
+              st.Depth'.toNat)) ∗ ownSliceCap w8 out (DFrac.own 1) ∗
+          pk ↦{dq} (array.mk 16 (ofU8 pkSeed) : GoArray w8 16) ∗
+          ls ↦{dq} leafSecret.mk (array.mk 16 (ofU8 skSeed)) st ∗
+          tp ↦{dq} prescribedTree st }}) :
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        signingRep sk { privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves with
+          cache' := cache } dq dt ∗ R ∗
         globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
-        (Val #msg)) (Val #ctx)) (Val #index)) (Val #height))
+      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
+        (Val #msg)) (Val #ctx)) (Val #(⟨index, W8 255 - height⟩ : Leaf)))
     {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
         msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+        signingRep sk { privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves with
+          cache' := cache } dq dt ∗ R ∗
         match statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
             st.Depth'.toNat index.toNat height.toNat with
         | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
@@ -104,14 +128,18 @@ theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Ma
   have := K.hasher_type; have := K.node_type; have := K.address_type; have := K.publicKey_type
   have := K.privateKey_type; have := K.structure_type; have := K.shape_type
   have := K.bigEndian_type
-  have := HS.low; have := HS.high
-  iintro %Φ ⟨#Hpkg, #Hfips, Hm, Hc, Hsk, #Hg⟩ HΦ
+  have := K.leafSecret_type; have := T.tree_type; have := T.treeKind_type
+  have := T.leaf_type; have := C.cache_type
+  iintro %Φ ⟨#Hpkg, #Hfips, #Hstarts, #Hends, Hm, Hc, Hsk, HR, #Hg⟩ HΦ
   wp_method_call
   wp_call
   wp_auto
+  have hh : W8 255 - (W8 255 - height) = height := by word
+  rw [hh]
   wp_apply wpContextPrefix K ctx as %cp Hcp
   imod ownSlice_update_to_dfrac dq _ _ hdq $$ Hcp with Hcp
-  icases (privateKey_fields K _ _ _).1 $$ Hsk with ⟨Hsks, Hskp, Hpub, Hst, %Hsknn⟩
+  icases (signingRep_fields K T C _ _ _ _).1 $$ Hsk with
+    ⟨Hsks, Hskp, Hpub, Htree, Hleaf, Hcache, Honce, Hleaves, %Hsknn⟩
   icases (publicKey_fields K _ _ _).1 $$ Hpub with ⟨Hpks, Hslr, Hsfr, %Hpknn⟩
   simp only [privateKeyMk, publicKeyOf]
   have wsl := array_window (V := w8) (GF := GF)
@@ -152,17 +180,12 @@ theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Ma
     rw [BitVec.toNat_sub, show (W8 255 : w8).toNat = 255 from rfl]
     have := height.isLt; omega
   obtain ⟨d, hdd⟩ : ∃ d, d = 255 - height.toNat := ⟨_, rfl⟩
-  obtain ⟨k, hk⟩ : ∃ k, k = (min d 64 + 7) / 8 := ⟨_, rfl⟩
+  obtain ⟨k, hk⟩ : ∃ k, k = (min d 32 + 7) / 8 := ⟨_, rfl⟩
   have hk8 : k ≤ 8 := by omega
   wp_apply wpLeafIndexSize K (W8 255 - height)
+  wp_apply wpLeafSignatureSizePtr K T leaf_ptr _ _ $$ [leaf] as leaf
+  · iframe
   rw [hdepth, ← hdd, ← hk]
-  have hcapv : W64 17 + W64 (k : Int) + W64 2 + W64 512 + W64 (uint.Z (W8 255 - height)) * W64 16 =
-      W64 ((531 + k + 16 * d : Nat) : Int) := by
-    apply BitVec.eq_of_toNat_eq
-    simp only [uint.Z, hdepth, ← hdd, W64, BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofInt]
-    push_cast
-    omega
-  rw [hcapv]
   have hcz := sint_W64_nat (531 + k + 16 * d) (by omega)
   wp_apply wp_slice_make3 (V := w8) (W64 0) (W64 ((531 + k + 16 * d : Nat) : Int))
     (by rw [hcz]; exact ⟨by decide, by rw [show sint.Z (W64 0) = 0 from rfl]; omega⟩)
@@ -217,7 +240,6 @@ theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Ma
     as %s3 ⟨Hs, Hcap, -⟩
   · iframe
   rw [← List.map_append]
-  wp_auto
   wp_apply wpNewHasher K H.sha H.generic M _ pkSeed dq $$ [Hpkg Hpks] as %t ⟨Hpks, Hr⟩
   · iframe
   set DG := BtcLean.Shrincs.hMsgSf R pkSeed sfRoot height.toNat index.toNat (toU8 MS.flatten)
@@ -246,70 +268,149 @@ theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256Ma
         k := by rw [hk, hdd]; rfl
     simp only [statefulSign, hDG, hR, hbm, hsize]
     rfl
-  have hp := privateKey_fields (GF := GF) K sk
-    (privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st) dq
+  have hp := signingRep_fields (GF := GF) K T C sk
+    { privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves with cache' := cache } dq dt
   have hq := publicKey_fields (GF := GF) K (structFieldRef PrivateKey go!"pub" sk)
     (publicKeyOf pkSeed slRoot sfRoot) dq
   simp only [privateKeyMk, publicKeyOf] at hp hq
   rw [hspec]
-  rcases hres : BtcLean.Shrincs.fxmssSign DG skSeed index.toNat height.toNat pkSeed
-      (decide (st.Shape' = W8 1)) st.Depth'.toNat with err | x
-  · wp_apply wpFxmssSign_res marshaledSha256 H HS t pkSeed s3 _ digest_ptr DG (DFrac.own 1) _
-      skSeed dq index height st eG heG hDGl hss hbal hin _ hres
-      $$ [Hpkg Hr Hs Hcap digest Hsks] as %s4 %e4 ⟨Hr, Hd, Hsks, %he, -, -⟩
-    · iframe; iexact Hg
+  have hshape : st.Shape' = W8 0 ∨ st.Shape' = W8 1 := hv.imp id And.left
+  rcases hw : BtcLean.Shrincs.wotsCSign DG skSeed pkSeed height.toNat index.toNat
+      (decide (st.Shape' = W8 1)) st.Depth'.toNat with err | w
+  · wp_apply wpWotsCSign_res marshaledSha256 H HP t pkSeed s3 _ digest_ptr DG (DFrac.own 1)
+      _ skSeed dq height index st eG heG hDGl hss hshape _ hw
+      $$ [Hr Hs Hcap digest Hleaf] as %s4 %e4 ⟨Hr, Hd, Hleaf, %he, -, -⟩
+    · iframe Hstarts Hg; iframe
     obtain ⟨rfl, rfl⟩ := he
-    ihave Hpub := hq.2 $$ [Hpks Hslr Hsfr]
-    · iframe; ipureintro; exact Hpknn
-    ihave Hsk := hp.2 $$ [Hsks Hskp Hpub Hst]
-    · iframe; ipureintro; exact Hsknn
-    iapply HΦ
-    dsimp only [Except.bind]
-    iframe
-    ipureintro; exact ⟨rfl, rfl⟩
-  · wp_apply wpFxmssSign_res marshaledSha256 H HS t pkSeed s3 _ digest_ptr DG (DFrac.own 1) _
-      skSeed dq index height st eG heG hDGl hss hbal hin _ hres
-      $$ [Hpkg Hr Hs Hcap digest Hsks] as %s4 %e4 ⟨Hr, Hd, Hsks, %he, Hs, Hcap⟩
-    · iframe; iexact Hg
-    subst he
+    obtain ⟨i, rfl⟩ : ∃ i, e4 = GoInterface.ok i := by
+      cases e4 with
+      | nil => exact absurd rfl heG
+      | ok i => exact ⟨i, rfl⟩
     wp_auto
     ihave Hpub := hq.2 $$ [Hpks Hslr Hsfr]
     · iframe; ipureintro; exact Hpknn
-    ihave Hsk := hp.2 $$ [Hsks Hskp Hpub Hst]
+    ihave Hsk := hp.2 $$ [Hsks Hskp Hpub Htree Hleaf Hcache Honce Hleaves]
     · iframe; ipureintro; exact Hsknn
     iapply HΦ
+    rw [fxmssSign_of_error hw]
     dsimp only [Except.bind]
-    rw [List.nil_append]
     iframe
-    ipureintro; rfl
+    ipureintro; exact ⟨rfl, rfl⟩
+  · wp_apply wpWotsCSign_res marshaledSha256 H HP t pkSeed s3 _ digest_ptr DG (DFrac.own 1)
+      _ skSeed dq height index st eG heG hDGl hss hshape _ hw
+      $$ [Hr Hs Hcap digest Hleaf] as %s4 %e4 ⟨Hr, Hd, Hleaf, %he, Hs, Hcap⟩
+    · iframe Hstarts Hg; iframe
+    subst he
+    wp_auto
+    have hback : 255 - (W8 255 - height).toNat = height.toNat := by
+      rw [hdepth]; have := height.isLt; omega
+    have hin' : FxmssNodeInRange st index.toNat (255 - (W8 255 - height).toNat) := by
+      rwa [hback]
+    by_cases hcache : cache = null
+    case' pos =>
+      subst cache
+      simp only [_root_.decide_true, Bool.not_true]
+      wp_auto
+      wp_apply wpFxmssAuthPath H M HP PL T t pkSeed s4 _ _ dq _ skSeed dq _ st dq
+        ⟨index, W8 255 - height⟩ hv hss hpk hin' $$ [Hr Hs Hcap Hpks Hleaf Htree]
+        as %s5 ⟨Hr, Hs, Hcap, Hpks, Hleaf, Htree⟩
+      · iframe Hstarts Hends; iframe
+    case' neg =>
+      simp only [hcache, decide_false, Bool.not_false]
+      wp_auto
+      wp_apply hpath hcache s4 _ _ _ _ $$ [Hs Hcap Hpks Hleaf Htree HR]
+        as %s5 ⟨HR, Hs, Hcap, Hpks, Hleaf, Htree⟩
+      · iframe Hstarts Hends; iframe
+      wp_auto
+    all_goals
+      ihave Hpub := hq.2 $$ [Hpks Hslr Hsfr]
+      · iframe; ipureintro; exact Hpknn
+      ihave Hsk := hp.2 $$ [Hsks Hskp Hpub Htree Hleaf Hcache Honce Hleaves]
+      · iframe; ipureintro; exact Hsknn
+      iapply HΦ
+      rw [fxmssSign_of_ok hw]
+      dsimp only [Except.bind]
+      rw [hback, hdepth]
+      simp only [BtcLean.Shrincs.fxmssHeight, List.append_assoc, List.nil_append]
+      iframe
+
+/-- For a message and context slice holding `m` and `c`, a private key whose
+fields hold a prescribed uncached layout, `skSeed`, `skPrf`, `pkSeed`,
+a 16-byte `slRoot` and `sfRoot`, a leaf
+`(index, height)` in range, and a non-nil `ErrGrindExhausted`,
+`sk.signStateful(msg, ctx, leaf)` returns a fresh slice holding the
+spec's stateful signature and nil when `statefulSign` succeeds, and `(nil, eG)`
+when it fails, and gives every input back. -/
+theorem wpSignStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
+    (HP : SliceToNodePtrContract (GF := GF)) (PL : ParLeavesContract (GF := GF) marshaledSha256)
+    (T : TreeCode) (C : KeyCode)
+    (P : PrfMsgCode) (HM : HmacCode)
+    (hoff : TxscriptHash.GodebugFips140NotOnly)
+    (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
+    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
+    (once : sync.Once) (leaves : GoSlice)
+    (hss : skSeed.length = 16) (hsl : slRoot.length = 16) (hpk : pkSeed.length = 16)
+    (index : w64) (height : w8) (eG : GoInterface) (heG : eG ≠ interface.nil)
+    (hv : validStructure st)
+    (hin : FxmssNodeInRange st index.toNat height.toNat) :
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
+        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
+      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
+        (Val #msg)) (Val #ctx)) (Val #(⟨index, W8 255 - height⟩ : Leaf)))
+    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
+        match statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
+            st.Depth'.toNat index.toNat height.toNat with
+        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
+        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
+  iintro %Φ ⟨#Hpkg, #Hfips, #Hstarts, #Hends, Hm, Hc, Hsk, #Hg⟩ HΦ
+  have ht := wpSignStatefulWithPath H M HP PL T C P HM hoff msg ctx m c dq hdq sk skSeed
+    skPrf pkSeed slRoot sfRoot st once leaves hss hsl hpk index height eG heG hv hin
+    dq null iprop(True) (fun h => absurd rfl h)
+  simp only [signingRep_same] at ht
+  iapply ht $$ [Hm Hc Hsk]
+  · simp only [privateKeyMk]
+    iframe Hpkg Hfips Hstarts Hends Hg; iframe
+  inext
+  iintro %s %e ⟨Hm, Hc, Hsk, -, Hr⟩
+  iapply HΦ
+  simp only [privateKeyMk]
+  iframe
 
 /-- `wpSignStateful` with the spec's result named `res`, so that callers can
 case on it before applying the triple. -/
 theorem wpSignStateful_res (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (P : PrfMsgCode) (HM : HmacCode)
+    (HP : SliceToNodePtrContract (GF := GF)) (PL : ParLeavesContract (GF := GF) marshaledSha256)
+    (T : TreeCode) (C : KeyCode)
+    (P : PrfMsgCode) (HM : HmacCode)
     (hoff : TxscriptHash.GodebugFips140NotOnly)
     (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
-    (hss : skSeed.length = 16) (hsl : slRoot.length = 16)
+    (once : sync.Once) (leaves : GoSlice)
+    (hss : skSeed.length = 16) (hsl : slRoot.length = 16) (hpk : pkSeed.length = 16)
     (index : w64) (height : w8) (eG : GoInterface) (heG : eG ≠ interface.nil)
-    (hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64)
+    (hv : validStructure st)
     (hin : FxmssNodeInRange st index.toNat height.toNat)
     (res : Except BtcLean.Shrincs.ShrincsError (List UInt8))
     (hres : statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
       st.Depth'.toNat index.toNat height.toNat = res) :
-    {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
         globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
-        (Val #msg)) (Val #ctx)) (Val #index)) (Val #height))
+      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
+        (Val #msg)) (Val #ctx)) (Val #(⟨index, W8 255 - height⟩ : Leaf)))
     {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
         msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
         match res with
         | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
         | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
-  have := wpSignStateful H M HS P HM hoff msg ctx m c dq hdq sk skSeed skPrf pkSeed slRoot sfRoot
-    st hss hsl index height eG heG hbal hin
+  have := wpSignStateful H M HP PL T C P HM hoff msg ctx m c dq hdq sk skSeed skPrf pkSeed slRoot
+    sfRoot st once leaves hss hsl hpk index height eG heG hv hin
   rw [hres] at this
   exact this
 

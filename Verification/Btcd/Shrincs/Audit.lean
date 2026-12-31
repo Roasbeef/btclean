@@ -1,310 +1,152 @@
-import Shrincs.Address
-import Shrincs.Base2b
-import Shrincs.WotsIndexes
-import Shrincs.Hasher
-import Shrincs.WotsCMap
-import Shrincs.Chains
-import Shrincs.WotsPubKey
-import Shrincs.Hypertree
-import Shrincs.Fxmss
-import Shrincs.Fors
-import Shrincs.MessageHash
-import Shrincs.Sha256Marshal
-import Shrincs.NewHasher
-import Shrincs.VerifyParts
-import Shrincs.VerifyStateless
-import Shrincs.VerifyStateful
-import Shrincs.Verify
-import Shrincs.SemanticsConsistent
-import Shrincs.LeafSelect
-import Shrincs.WotsKeygen
-import Shrincs.TreeKeygen
-import Shrincs.GenerateKey
-import Shrincs.Hmac
-import Shrincs.PrfMsg
-import Shrincs.WotsSign
-import Shrincs.TreeSign
+import Shrincs.VerifyAudit
+import Shrincs.AuthPath
+import Shrincs.BalancedBuildSub
+import Shrincs.BalancedCacheAuthPath
+import Shrincs.BalancedCacheRep
+import Shrincs.BalancedCopy
+import Shrincs.BuildNodeCache
+import Shrincs.CacheBuildBalanced
+import Shrincs.CacheBuildFixed
+import Shrincs.CacheMap
+import Shrincs.CacheRep
+import Shrincs.FreshCache
+import Shrincs.FxmssAuthPath
+import Shrincs.FxmssFold
+import Shrincs.FxmssNode
 import Shrincs.FxmssSign
-import Shrincs.SignStateless
-import Shrincs.SignStateful
-import Shrincs.Sign
+import Shrincs.FxmssSubtree
+import Shrincs.FxmssTreeFacts
+import Shrincs.GenerateKey
+import Shrincs.GenerateKeyCached
+import Shrincs.Hmac
+import Shrincs.KeyMaterial
+import Shrincs.KeySpec
 import Shrincs.Keys
+import Shrincs.LeafSelect
+import Shrincs.LeafSize
+import Shrincs.NewBalancedCache
+import Shrincs.NewNodeCache
+import Shrincs.NodeCacheAuthPath
+import Shrincs.NodeCacheShared
+import Shrincs.NodeRow
+import Shrincs.Once
+import Shrincs.ParLeaves
+import Shrincs.PrfMsg
+import Shrincs.SemanticsGuard
+import Shrincs.Sign
+import Shrincs.SignCached
+import Shrincs.SignCachedShared
+import Shrincs.SignStateful
+import Shrincs.SignStatefulCached
+import Shrincs.SignStateless
 import Shrincs.SignVerify
-import Shrincs.Lanes
-import Shrincs.Compress
-import Shrincs.ForsLanes
+import Shrincs.SigningRep
+import Shrincs.SlRoot
+import Shrincs.SphxSign
+import Shrincs.Std
+import Shrincs.StdBigEndian
+import Shrincs.SyncInit
+import Shrincs.TopLayer
+import Shrincs.TopLayerShared
+import Shrincs.TreeCacheable
+import Shrincs.TreeCode
+import Shrincs.TreeConstructors
+import Shrincs.TreeKeygen
+import Shrincs.TreeSign
+import Shrincs.UnbalancedNodes
+import Shrincs.WaitGroup
+import Shrincs.WorkerChunks
+import Shrincs.WorkerPool
+import Shrincs.WorkerShares
+import Shrincs.WorkerSlots
+import Shrincs.WotsKeygen
+import Shrincs.WotsSecrets
+import Shrincs.WotsSign
 import Lean
 
 /-!
-  # Axiom audit for the SHRINCS Go proofs
+  # Axiom audit for SHRINCS signing and key generation
 
-  Checks the transitive axiom dependencies of the SHRINCS triples and their
-  pure lemmas against the repository's allowlist: `propext`,
-  `Classical.choice`, `Quot.sound`, plus the natively checked `bv_decide`
-  certificates (`Hasher.lean`'s `andNot63` records one, which the hash
-  triples inherit). The code assumptions are the fields of
-  `ShrincsCode` and appear as a hypothesis in each theorem's type, never as
-  an axiom.
+  The imported verifier audit also runs when building the complete audit.
+  Check signing and key generation under the same axiom policy.
 -/
 
 open Lean Elab Command in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  for name in [``Perennial.ShrincsGo.array_window,
-      ``Perennial.ShrincsGo.be8,
-      ``Perennial.ShrincsGo.be16,
-      ``Perennial.ShrincsGo.be32,
-      ``Perennial.ShrincsGo.be64,
-      ``Perennial.ShrincsGo.beToU16_2,
-      ``Perennial.ShrincsGo.beToU64_8,
-      ``Perennial.ShrincsGo.bigEndian_global,
-      ``Perennial.ShrincsGo.wpPutUint16,
-      ``Perennial.ShrincsGo.wpPutUint32,
-      ``Perennial.ShrincsGo.wpPutUint64,
-      ``Perennial.ShrincsGo.wpUint16,
-      ``Perennial.ShrincsGo.wpUint32,
-      ``Perennial.ShrincsGo.wpUint64,
-      ``Perennial.ShrincsGo.wpPutUint16At,
-      ``Perennial.ShrincsGo.wpPutUint32At,
-      ``Perennial.ShrincsGo.wpPutUint64At,
-      ``Perennial.ShrincsGo.word1_unbalanced,
-      ``Perennial.ShrincsGo.word1_balanced,
-      ``Perennial.ShrincsGo.wpNewAddress,
-      ``Perennial.ShrincsGo.wpWotsTWHashAddr,
-      ``Perennial.ShrincsGo.wpWotsTWPRFAddr,
-      ``Perennial.ShrincsGo.wpWotsTWPKAddr,
-      ``Perennial.ShrincsGo.wpXmssTreeAddr,
-      ``Perennial.ShrincsGo.wpForsTreeAddr,
-      ``Perennial.ShrincsGo.wpForsRootsAddr,
-      ``Perennial.ShrincsGo.wpForsPRFAddr,
-      ``Perennial.ShrincsGo.wpWotsCHashAddr,
-      ``Perennial.ShrincsGo.wpWotsCPRFAddr,
-      ``Perennial.ShrincsGo.wpWotsCPKAddr,
-      ``Perennial.ShrincsGo.wpWotsCGrindAddr,
-      ``Perennial.ShrincsGo.wpFxmssTreeAddr,
-      ``Perennial.ShrincsGo.base2bLoop_succ,
-      ``Perennial.ShrincsGo.refill_step,
-      ``Perennial.ShrincsGo.shl8_or_toNat,
-      ``Perennial.ShrincsGo.digit_eq,
-      ``Perennial.ShrincsGo.mask_toNat,
-      ``Perennial.ShrincsGo.set_prefix,
-      ``Perennial.ShrincsGo.wpBase2b,
-      ``Perennial.ShrincsGo.sum_take_le,
-      ``Perennial.ShrincsGo.checksum_step,
-      ``Perennial.ShrincsGo.tail_set,
-      ``Perennial.ShrincsGo.tail_get,
-      ``Perennial.ShrincsGo.digit4,
-      ``Perennial.ShrincsGo.wpWotsTWIndexes,
-      ``Perennial.ShrincsGo.wpSumIntoWindow,
-      ``Perennial.ShrincsGo.wpPad,
-      ``Perennial.ShrincsGo.wpFinish,
-      ``Perennial.ShrincsGo.wpTweak,
-      ``Perennial.ShrincsGo.tweak_bytes,
-      ``Perennial.ShrincsGo.wpF,
-      ``Perennial.ShrincsGo.wpPrf,
-      ``Perennial.ShrincsGo.wpCopyArrayInto,
-      ``Perennial.ShrincsGo.wpH2,
-      ``Perennial.ShrincsGo.wpTweakRep,
-      ``Perennial.ShrincsGo.wpFRep,
-      ``Perennial.ShrincsGo.wpPrfRep,
-      ``Perennial.ShrincsGo.wpH2Rep,
-      ``Perennial.ShrincsGo.wpCopyPrefixInto,
-      ``Perennial.ShrincsGo.wpClearWindow,
-      ``Perennial.ShrincsGo.wpPutUint16Tail,
-      ``Perennial.ShrincsGo.wpHGrind,
-      ``Perennial.ShrincsGo.wpHGrindRep,
-      ``Perennial.ShrincsGo.wotsCMapDigest_eq,
-      ``Perennial.ShrincsGo.wpWotsCMapDigest,
-      ``Perennial.ShrincsGo.chainSteps_succ,
-      ``Perennial.ShrincsGo.wpChains,
-      ``Perennial.ShrincsGo.compressOuts_slots,
-      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.fill,
-      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.advance,
-      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.restart,
-      ``Perennial.ShrincsGo.ChainsModel.SlotsOK.swap,
-      ``Perennial.ShrincsGo.ChainsModel.xbytes_update,
-      ``Perennial.ShrincsGo.ChainsModel.xbytes_chunk,
-      ``Perennial.ShrincsGo.ChainsModel.firsts_succ,
-      ``Perennial.ShrincsGo.ChainsModel.nexts_succ,
-      ``Perennial.ShrincsGo.ChainsModel.lastWith_some,
-      ``Perennial.ShrincsGo.ChainsModel.lastWith_none,
-      ``Perennial.ShrincsGo.sint_W64_nat,
-      ``Perennial.ShrincsGo.sint_nat_W64_nat,
-      ``Perennial.ShrincsGo.uint_mul16,
-      ``Perennial.ShrincsGo.uint_succ_mul16,
-      ``Perennial.ShrincsGo.subslice_ofU8,
-      ``Perennial.ShrincsGo.tips_step,
-      ``Perennial.ShrincsGo.wotsTwMessageToIndexes_length,
-      ``Perennial.ShrincsGo.be16_toNat,
-      ``Perennial.ShrincsGo.wotsC_counter,
-      ``Perennial.ShrincsGo.wotsCPubkeyFromSig_eq,
-      ``Perennial.ShrincsGo.wpWotsTWCompress,
-      ``Perennial.ShrincsGo.wpWotsCCompress,
-      ``Perennial.ShrincsGo.wpWotsTWPubKeyFromSig,
-      ``Perennial.ShrincsGo.wpWotsCPubKeyFromSig,
-      ``Perennial.ShrincsGo.merkleAuthRoot_succ,
-      ``Perennial.ShrincsGo.merkleAuthRoot_length,
-      ``Perennial.ShrincsGo.bit_u32,
-      ``Perennial.ShrincsGo.ownSlice_array_acc,
-      ``Perennial.ShrincsGo.wpXmssRootFromSig,
-      ``Perennial.ShrincsGo.wpHypertreeRoot,
-      ``Perennial.ShrincsGo.shiftRight_u64,
-      ``Perennial.ShrincsGo.bit0_u64,
-      ``Perennial.ShrincsGo.wpFxmssRootFromSig,
-      ``Perennial.ShrincsGo.slice_slice_spec,
-      ``Perennial.ShrincsGo.forsPubkeyFromSig_eq,
-      ``Perennial.ShrincsGo.wpForsPubKeyFromSig,
-      ``Perennial.ShrincsGo.wpMinLaneCount,
-      ``Perennial.ShrincsGo.compressLane_hashH,
-      ``Perennial.ShrincsGo.hasherRep_lanes,
-      ``Perennial.ShrincsGo.hasherLanesRep_rep,
-      ``Perennial.ShrincsGo.hasherLanesRep_out,
-      ``Perennial.ShrincsGo.hasherLanesRep_len,
-      ``Perennial.ShrincsGo.wpSetPrefixRep,
-      ``Perennial.ShrincsGo.wpLanesSetNilRep,
-      ``Perennial.ShrincsGo.wpLanesSetRep,
-      ``Perennial.ShrincsGo.wpCompressRep,
-      ``Perennial.ShrincsGo.wpWriteArray,
-      ``Perennial.ShrincsGo.wpWriteAll,
-      ``Perennial.ShrincsGo.wpSum256Array,
-      ``Perennial.ShrincsGo.wpHMsgSL,
-      ``Perennial.ShrincsGo.wpLeafPosition,
-      ``Perennial.ShrincsGo.wpHMsgSF,
-      ``Perennial.ShrincsGo.wpCopyWindow,
-      ``Perennial.ShrincsGo.wpDigestMessage,
-      ``Perennial.ShrincsGo.hMsgSLContract_of,
-      ``Perennial.ShrincsGo.hMsgSFContract_of,
-      ``Perennial.ShrincsGo.digestMessageContract_of,
-      ``Perennial.ShrincsGo.beToU32_4,
-      ``Perennial.ShrincsGo.be32_roundtrip,
-      ``Perennial.ShrincsGo.be64_roundtrip,
-      ``Perennial.ShrincsGo.absorbed_restored,
-      ``Perennial.ShrincsGo.wpBEUint32,
-      ``Perennial.ShrincsGo.wpBEUint64,
-      ``Perennial.ShrincsGo.wpConsumeUint32,
-      ``Perennial.ShrincsGo.wpConsumeUint64,
-      ``Perennial.ShrincsGo.wpBEAppendUint32,
-      ``Perennial.ShrincsGo.wpBEAppendUint64,
-      ``Perennial.ShrincsGo.wpAppendBinary,
-      ``Perennial.ShrincsGo.wp_slice_append_undo_at,
-      ``Perennial.ShrincsGo.slice_at_step,
-      ``Perennial.ShrincsGo.wpMarshalBinary,
-      ``Perennial.ShrincsGo.wpUnmarshalBinary,
-      ``Perennial.ShrincsGo.unmarshalContract_of,
-      ``Perennial.ShrincsGo.wpNewHasher,
-      ``Perennial.ShrincsGo.wpSetPrefix,
-      ``Perennial.ShrincsGo.wpLanesSetNil,
-      ``Perennial.ShrincsGo.wpLanesSet,
-      ``Perennial.ShrincsGo.wpPutUint32Tail,
-      ``Perennial.ShrincsGo.wpCompress,
-      ``Perennial.ShrincsGo.compressOuts_succ,
-      ``Perennial.ShrincsGo.compressOuts_getElem,
-      ``Perennial.ShrincsGo.compressLane_seedState,
-      ``Perennial.ShrincsGo.compressLane_hashF,
-      ``Perennial.ShrincsGo.sdiv_add7_8,
-      ``Perennial.ShrincsGo.boundMessage_eq,
-      ``Perennial.ShrincsGo.node_eq_decide,
-      ``Perennial.ShrincsGo.wpContextPrefix,
-      ``Perennial.ShrincsGo.wpLeafIndexSize,
-      ``Perennial.ShrincsGo.slhDsaVerify_eq,
-      ``Perennial.ShrincsGo.publicKey_fields,
-      ``Perennial.ShrincsGo.wpVerifyStateless,
-      ``Perennial.ShrincsGo.fromBytesBE_zeros_append,
-      ``Perennial.ShrincsGo.fromBytesBE_lt,
-      ``Perennial.ShrincsGo.shrincsVerifyStateful_eq,
-      ``Perennial.ShrincsGo.wpVerifyStateful,
-      ``Perennial.ShrincsGo.shrincsVerify_publicKeyOf,
-      ``Perennial.ShrincsGo.wpVerify,
-      ``Perennial.ShrincsGo.wpVerify_of,
-      ``Perennial.ShrincsGo.SemanticsModel.extend_step_of_notCovered,
-      ``Perennial.ShrincsGo.SemanticsModel.addedStep_det,
-      ``Perennial.ShrincsGo.SemanticsModel.isGoStepPureDet_of_addedStep,
-      ``Perennial.ShrincsGo.SemanticsModel.intoVal_w64_ne_w32,
-      ``Perennial.ShrincsGo.SemanticsModel.semanticsExtend,
-      ``Perennial.ShrincsGo.SemanticsModel.sliceU32Semantics_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.arrayEqSemantics_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.sliceToNodeContract_of_step,
-      ``Perennial.ShrincsGo.SemanticsModel.sliceToNodeContract_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.shrincsCode_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.sha256Code_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.genericSha256Executed_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.sha256MarshalCode_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.semanticsHypotheses_consistent,
-      ``Perennial.ShrincsGo.SemanticsModel.hmacCode_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.prfMsgCode_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.signHypotheses_consistent,
-      ``Perennial.ShrincsGo.leafSelect_go,
-      ``Perennial.ShrincsGo.shrincsSfLeafSelect_lt,
-      ``Perennial.ShrincsGo.wpBalanced,
-      ``Perennial.ShrincsGo.wpMaxStateCounter,
-      ``Perennial.ShrincsGo.wpLeafSelect,
-      ``Perennial.ShrincsGo.wpWotsTWPubKey,
-      ``Perennial.ShrincsGo.wpWotsCPubKey,
-      ``Perennial.ShrincsGo.wpXmssNode,
+  for name in [``Perennial.ShrincsGo.shl1_u32,
+      ``Perennial.ShrincsGo.shl1_add1_u32,
+      ``Perennial.ShrincsGo.authBytesLength,
+      ``Perennial.ShrincsGo.authBytesStep,
+      ``Perennial.ShrincsGo.wpAuthPath,
+      ``Perennial.ShrincsGo.wpBalancedBuildSub,
+      ``Perennial.ShrincsGo.wpBalancedCacheAuthPath,
+      ``Perennial.ShrincsGo.balancedCache_fields,
+      ``Perennial.ShrincsGo.ownBalanced_top,
+      ``Perennial.ShrincsGo.cacheMask,
+      ``Perennial.ShrincsGo.cacheLocal,
+      ``Perennial.ShrincsGo.cacheIndex,
+      ``Perennial.ShrincsGo.cacheSibling,
+      ``Perennial.ShrincsGo.pathFront_length,
+      ``Perennial.ShrincsGo.pathFilled_length,
+      ``Perennial.ShrincsGo.wpWriteCachedSibling,
+      ``Perennial.ShrincsGo.cachedRows_acc,
+      ``Perennial.ShrincsGo.wpBuildNodeCache_existing,
+      ``Perennial.ShrincsGo.wpBuildNodeCache,
+      ``Perennial.ShrincsGo.wpCacheBuildBalanced,
+      ``Perennial.ShrincsGo.wpCacheBuildFixed,
+      ``Perennial.ShrincsGo.intoValInjNodePos,
+      ``Perennial.ShrincsGo.nodeCache_fields,
+      ``Perennial.ShrincsGo.freshCache_ownCache,
+      ``Perennial.ShrincsGo.partialPath_length,
+      ``Perennial.ShrincsGo.wpWriteSibling,
+      ``Perennial.ShrincsGo.wpFxmssAuthPath,
+      ``Perennial.ShrincsGo.wpFxmssFold,
       ``Perennial.ShrincsGo.wpFxmssNode,
-      ``Perennial.ShrincsGo.wpValidate,
-      ``Perennial.ShrincsGo.shrincsKeygen_invalid,
-      ``Perennial.ShrincsGo.shrincsKeygen_valid,
+      ``Perennial.ShrincsGo.shr_xor1_u64,
+      ``Perennial.ShrincsGo.fxmssSibling_inRange,
+      ``Perennial.ShrincsGo.wpWotsCSign_res,
+      ``Perennial.ShrincsGo.fxmssSign_of_error,
+      ``Perennial.ShrincsGo.fxmssSign_of_ok,
+      ``Perennial.ShrincsGo.shift_toNat,
+      ``Perennial.ShrincsGo.wpFxmssSubtreeRows,
+      ``Perennial.ShrincsGo.wpFxmssSubtree,
+      ``Perennial.ShrincsGo.fxmss_leaf,
+      ``Perennial.ShrincsGo.fxmss_parent,
       ``Perennial.ShrincsGo.wpGenerateKey,
       ``Perennial.ShrincsGo.wpGenerateKey_of,
+      ``Perennial.ShrincsGo.wpWithNodeCache,
+      ``Perennial.ShrincsGo.wpGenerateKeyCachedReady,
+      ``Perennial.ShrincsGo.wpGenerateKeyCached,
+      ``Perennial.ShrincsGo.wpGenerateKeyCached_of,
       ``Perennial.ShrincsGo.xorPrefix_step,
       ``Perennial.ShrincsGo.xorPrefix_getElem,
       ``Perennial.ShrincsGo.zipWith_replicate_right,
       ``Perennial.ShrincsGo.toU8_hmacPad,
       ``Perennial.ShrincsGo.hmacSha256_eq,
-      ``Perennial.ShrincsGo.digest_loc_ne,
       ``Perennial.ShrincsGo.wpUnwrap,
+      ``Perennial.ShrincsGo.digest_loc_ne,
       ``Perennial.ShrincsGo.wpUnwrapNew,
       ``Perennial.ShrincsGo.wpFipsNew,
       ``Perennial.ShrincsGo.wpHmacNew,
       ``Perennial.ShrincsGo.hmacWriteSpec,
       ``Perennial.ShrincsGo.wpHmacSum,
-      ``Perennial.ShrincsGo.fill_set,
-      ``Perennial.ShrincsGo.fill_getElem,
-      ``Perennial.ShrincsGo.wpPrfMsgSL,
-      ``Perennial.ShrincsGo.wpPrfMsgSF,
-      ``Perennial.ShrincsGo.findSome_range_eq,
-      ``Perennial.ShrincsGo.findSome_range_none,
-      ``Perennial.ShrincsGo.digits_eq,
-      ``Perennial.ShrincsGo.grindStep_eq,
-      ``Perennial.ShrincsGo.wotsCGrind_found,
-      ``Perennial.ShrincsGo.wotsCGrind_notFound,
-      ``Perennial.ShrincsGo.wpAppendNode,
-      ``Perennial.ShrincsGo.wpWotsTWSign,
-      ``Perennial.ShrincsGo.wpWotsCGrind,
-      ``Perennial.ShrincsGo.wpWotsCGrind_ok,
-      ``Perennial.ShrincsGo.wpWotsCGrind_error,
-      ``Perennial.ShrincsGo.wpWotsCSign,
-      ``Perennial.ShrincsGo.sibling_bound,
-      ``Perennial.ShrincsGo.shr_xor1_u32,
-      ``Perennial.ShrincsGo.wpXmssSign,
-      ``Perennial.ShrincsGo.wpHypertreeSign,
-      ``Perennial.ShrincsGo.wpForsNode,
-      ``Perennial.ShrincsGo.wpForsSign,
-      ``Perennial.ShrincsGo.shr_xor1_u64,
-      ``Perennial.ShrincsGo.fxmssSibling_inRange,
-      ``Perennial.ShrincsGo.wpWotsCSign_res,
-      ``Perennial.ShrincsGo.wpFxmssSign,
-      ``Perennial.ShrincsGo.wpFxmssSign_res,
+      ``Perennial.ShrincsGo.wpNewLeafSecret,
+      ``Perennial.ShrincsGo.privateKey_fields,
       ``Perennial.ShrincsGo.auxRep_eq,
-      ``Perennial.ShrincsGo.wpSignStateless,
-      ``Perennial.ShrincsGo.toBytesBE_add,
-      ``Perennial.ShrincsGo.drop_toBytesBE_8,
-      ``Perennial.ShrincsGo.wpSignStateful,
-      ``Perennial.ShrincsGo.wpSignStateful_res,
-      ``Perennial.ShrincsGo.w8_zero_ne_one,
-      ``Perennial.ShrincsGo.leafSelect_inRange,
-      ``Perennial.ShrincsGo.shrincsSign_eq,
+      ``Perennial.ShrincsGo.wpCopySeedWindow,
+      ``Perennial.ShrincsGo.wpModeSeedBoth,
+      ``Perennial.ShrincsGo.w8_eq_iff_toNat,
+      ``Perennial.ShrincsGo.shrincsKeygen_invalid,
+      ``Perennial.ShrincsGo.shrincsKeygen_valid,
       ``Perennial.ShrincsGo.shrincsKeygen_ok,
-      ``Perennial.ShrincsGo.shrincsVerify_goSign,
-      ``Perennial.ShrincsGo.wpWithStateCounter,
-      ``Perennial.ShrincsGo.wpWithAuxRand,
-      ``Perennial.ShrincsGo.wpLeafSelectPtr,
-      ``Perennial.ShrincsGo.wpSign,
-      ``Perennial.ShrincsGo.wpSign_of,
+      ``Perennial.ShrincsGo.prescribed_ne_custom,
+      ``Perennial.ShrincsGo.wpBalancedInvalid,
+      ``Perennial.ShrincsGo.wpStructureTreeInvalid,
+      ``Perennial.ShrincsGo.wpStructureTreePtr,
+      ``Perennial.ShrincsGo.structure_fields,
       ``Perennial.ShrincsGo.wpPubKey,
       ``Perennial.ShrincsGo.wpStructure,
-      ``Perennial.ShrincsGo.structure_fields,
       ``Perennial.ShrincsGo.wpPublicKeySerialize,
       ``Perennial.ShrincsGo.wpPrivateKeySerialize,
       ``Perennial.ShrincsGo.wpParsePublicKey,
@@ -312,8 +154,8 @@ run_cmd do
       ``Perennial.ShrincsGo.slice_append_slice,
       ``Perennial.ShrincsGo.slice_two,
       ``Perennial.ShrincsGo.split48,
-      ``Perennial.ShrincsGo.split82,
       ``Perennial.ShrincsGo.slice16_length,
+      ``Perennial.ShrincsGo.split82,
       ``Perennial.ShrincsGo.parsedPublicKey_append,
       ``Perennial.ShrincsGo.parsedPublicKey_bytes,
       ``Perennial.ShrincsGo.parsedPrivateKey_append,
@@ -323,16 +165,126 @@ run_cmd do
       ``Perennial.ShrincsGo.wpParsePrivateKey_serialize,
       ``Perennial.ShrincsGo.wpPrivateKeySerialize_of,
       ``Perennial.ShrincsGo.wpPublicKeySerialize_bytes,
+      ``Perennial.ShrincsGo.W64_toNat,
+      ``Perennial.ShrincsGo.W8_sub,
+      ``Perennial.ShrincsGo.W8_sub_u64,
+      ``Perennial.ShrincsGo.eq_W64_u8,
+      ``Perennial.ShrincsGo.leafSelect_go,
+      ``Perennial.ShrincsGo.shrincsSfLeafSelect_lt,
+      ``Perennial.ShrincsGo.wpMaxStateCounter,
+      ``Perennial.ShrincsGo.wpMaxStateCounterPtr,
+      ``Perennial.ShrincsGo.wpLeafAt,
+      ``Perennial.ShrincsGo.wpLeafSelect,
+      ``Perennial.ShrincsGo.wpLeafSelectPtr,
+      ``Perennial.ShrincsGo.wpLeafSignatureSize,
+      ``Perennial.ShrincsGo.wpLeafSignatureSizePtr,
+      ``Perennial.ShrincsGo.wpNewBalancedCache,
+      ``Perennial.ShrincsGo.wpNewNodeCache,
+      ``Perennial.ShrincsGo.ownCache_split,
+      ``Perennial.ShrincsGo.wpNodeCacheAuthPathWithLock,
+      ``Perennial.ShrincsGo.wpNodeCacheAuthPath,
+      ``Perennial.ShrincsGo.shareNodeCache,
+      ``Perennial.ShrincsGo.wpNodeCacheAuthPathShared,
+      ``Perennial.ShrincsGo.nodeRowLookup,
+      ``Perennial.ShrincsGo.set_of_lookup,
+      ``Perennial.ShrincsGo.wpAcquireFresh,
+      ``Perennial.ShrincsGo.wpReleaseFresh,
+      ``Perennial.ShrincsGo.wpOnce,
+      ``Perennial.ShrincsGo.wpParLeaves,
+      ``Perennial.ShrincsGo.fill_set,
+      ``Perennial.ShrincsGo.fill_getElem,
+      ``Perennial.ShrincsGo.wpPrfMsgSL,
+      ``Perennial.ShrincsGo.wpPrfMsgSF,
+      ``Perennial.ShrincsGo.SemanticsModel.treeCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.keyCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.generateCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.cacheCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.syncCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.cloneCode_extend,
+      ``Perennial.ShrincsGo.w8_zero_ne_one,
+      ``Perennial.ShrincsGo.leafSelect_inRange,
+      ``Perennial.ShrincsGo.shrincsSign_eq,
+      ``Perennial.ShrincsGo.shrincsVerify_goSign,
+      ``Perennial.ShrincsGo.wpWithStateCounter,
+      ``Perennial.ShrincsGo.wpWithAuxRand,
+      ``Perennial.ShrincsGo.wpSignCore,
+      ``Perennial.ShrincsGo.wpSign,
+      ``Perennial.ShrincsGo.wpSign_of,
+      ``Perennial.ShrincsGo.wpSignCachedSplit,
+      ``Perennial.ShrincsGo.wpSignCachedCold,
+      ``Perennial.ShrincsGo.wpSignCached,
+      ``Perennial.ShrincsGo.wpSignCached_parsed,
+      ``Perennial.ShrincsGo.shareCachedKey,
+      ``Perennial.ShrincsGo.wpSignCachedShared,
+      ``Perennial.ShrincsGo.toBytesBE_add,
+      ``Perennial.ShrincsGo.drop_toBytesBE_8,
+      ``Perennial.ShrincsGo.wpSignStatefulWithPath,
+      ``Perennial.ShrincsGo.wpSignStateful,
+      ``Perennial.ShrincsGo.wpSignStateful_res,
+      ``Perennial.ShrincsGo.wpSignStatefulCached,
+      ``Perennial.ShrincsGo.wpSignStatefulCached_res,
+      ``Perennial.ShrincsGo.wpSignStatelessSplit,
+      ``Perennial.ShrincsGo.wpSignStateless,
       ``Perennial.ShrincsGo.wpSign_parsed,
       ``Perennial.ShrincsGo.wpGenerateSignVerify,
-      ``Perennial.ShrincsLanes.compress4_hashF,
-      ``Perennial.ShrincsLanes.laneTail_pack,
-      ``Perennial.ShrincsLanes.laneTail_length,
-      ``Perennial.ShrincsLanes.steps_eq_chainSteps,
-      ``Perennial.ShrincsLanes.laneOut_seedState,
-      ``Perennial.ShrincsLanes.laneTail_head,
-      ``Perennial.ShrincsLanes.steps_succ,
-      ``Perennial.ShrincsLanes.schedule_eq_serial] do
+      ``Perennial.ShrincsGo.signingRep_same,
+      ``Perennial.ShrincsGo.signingRep_fields,
+      ``Perennial.ShrincsGo.signingRep_share,
+      ``Perennial.ShrincsGo.wpSlRoot,
+      ``Perennial.ShrincsGo.wpSphxSign,
+      ``Perennial.ShrincsGo.array_cast,
+      ``Perennial.ShrincsGo.ofU8_toBytesBE_length,
+      ``Perennial.ShrincsGo.syncPkgInit,
+      ``Perennial.ShrincsGo.wpTopLayerLeavesSplit,
+      ``Perennial.ShrincsGo.wpTopLayerLeaves,
+      ``Perennial.ShrincsGo.shareTopLayer,
+      ``Perennial.ShrincsGo.wpTopLayerShared,
+      ``Perennial.ShrincsGo.wpCacheable,
+      ``Perennial.ShrincsGo.wpCacheablePtr,
+      ``Perennial.ShrincsGo.prescribed_ne_join,
+      ``Perennial.ShrincsGo.shift_sub_one,
+      ``Perennial.ShrincsGo.wpUnbalanced,
+      ``Perennial.ShrincsGo.wpBalanced,
+      ``Perennial.ShrincsGo.tree_fields,
+      ``Perennial.ShrincsGo.wpChildren,
+      ``Perennial.ShrincsGo.wpStructureTree,
+      ``Perennial.ShrincsGo.wpTreeStructure,
+      ``Perennial.ShrincsGo.wpTreeStructurePtr,
+      ``Perennial.ShrincsGo.shl1_u64,
+      ``Perennial.ShrincsGo.shl1_add1_u64,
+      ``Perennial.ShrincsGo.depth_eq_u8,
+      ``Perennial.ShrincsGo.wpFxmssNodeLeaf,
+      ``Perennial.ShrincsGo.sibling_bound,
+      ``Perennial.ShrincsGo.shr_xor1_u32,
+      ``Perennial.ShrincsGo.wpForsTreeSign,
+      ``Perennial.ShrincsGo.wpUnbalancedRows,
+      ``Perennial.ShrincsGo.wpUnbalancedNodes,
+      ``Perennial.ShrincsGo.wpWaitGroupGo,
+      ``Perennial.ShrincsGo.workerPrefix,
+      ``Perennial.ShrincsGo.ownChunks,
+      ``Perennial.ShrincsGo.ownChunkRows,
+      ``Perennial.ShrincsGo.WorkerPool.start,
+      ``Perennial.ShrincsGo.splitWorkers,
+      ``Perennial.ShrincsGo.workerSlots,
+      ``Perennial.ShrincsGo.wpWotsChains,
+      ``Perennial.ShrincsGo.wotsStructure_eq,
+      ``Perennial.ShrincsGo.wpWotsCSecretAddr,
+      ``Perennial.ShrincsGo.wpWotsTWPubKey,
+      ``Perennial.ShrincsGo.wpWotsCPubKey,
+      ``Perennial.ShrincsGo.wpChainSecrets,
+      ``Perennial.ShrincsGo.findSome_range_eq,
+      ``Perennial.ShrincsGo.findSome_range_none,
+      ``Perennial.ShrincsGo.digits_eq,
+      ``Perennial.ShrincsGo.grindStep_eq,
+      ``Perennial.ShrincsGo.wotsCGrind_found,
+      ``Perennial.ShrincsGo.wotsCGrind_notFound,
+      ``Perennial.ShrincsGo.wpAppendNode,
+      ``Perennial.ShrincsGo.wpWotsTWSign,
+      ``Perennial.ShrincsGo.wpWotsTWSignAt,
+      ``Perennial.ShrincsGo.wpWotsCGrind,
+      ``Perennial.ShrincsGo.wpWotsCGrind_ok,
+      ``Perennial.ShrincsGo.wpWotsCGrind_error,
+      ``Perennial.ShrincsGo.wpWotsCSign] do
     let axioms ← liftCoreM (collectAxioms name)
     -- `bv_decide` records each natively checked LRAT certificate as an axiom
     -- named `<decl>._native.bv_decide.ax_*`; match those three components exactly.

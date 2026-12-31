@@ -3,7 +3,7 @@ import Blockchain.FlagWordCore
 import BtcLean.Script.Spend.BlockItems
 
 /-!
-  # The block's script check against the rule's `scripts` conjunct
+  # The block's script check against the base script rule
 
   btcd's `checkBlockScripts` (`blockchain/scriptval.go`) collects the work
   items of every transaction of the block into one slice, appending
@@ -34,8 +34,10 @@ import BtcLean.Script.Spend.BlockItems
   the transactions are the block's, that their coin lists are Core's
   running-view lists `UtxoSet.blockSpentCoinsCore?` and that the view gives
   every input of every non-coinbase transaction the coin of that list,
-  `Validate` returns `nil` exactly when the `scripts` conjunct of
-  `BlockConnects` holds. Partial correctness: the statement is about the
+  `Validate` returns `nil` exactly when the base script rule holds.
+  This is the `scripts` conjunct of `BlockConnects` when Waystone is
+  inactive, by `ChainParams.scriptsRule_inactive`. Both the general and
+  mainnet flag theorems below concern this base rule. They describe the
   result when `Validate` returns.
 
   `wpBlockScripts` goes through `wpValidateInput` and so rests on the
@@ -599,8 +601,7 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
 /-- Under the transactions `ds` being the block's, Core's coin lists for the
 block existing and being the coin lists of `ds`, and `InputsIndexed`, "every item of
 every transaction passes `scriptCheck` under btcd's flag word" is the
-`scripts` conjunct of `BlockConnects`, when the word reads as the block's
-flags. -/
+base script rule when the word reads as the block's flags. -/
 theorem forall_blockItems_iff_scripts (ds : List BlockTxItems) (w : w32)
     (params : _root_.BtcLean.Consensus.ChainParams) (s : _root_.BtcLean.Consensus.ChainState)
     (b : _root_.BtcLean.Block)
@@ -627,7 +628,7 @@ the six activation tests, and fresh channels, and the items of the
 transactions `ds` concatenated in block order as `checkBlockScripts`
 appends them (each transaction's items those `txValidateItems` builds,
 `blockItemCtx`), `v.Validate(items)` returns `nil` exactly when the
-`scripts` conjunct of `BlockConnects pow params s b` holds, given: the word
+base script rule holds under the following hypotheses. The word
 reads as the rule's flags for the block at the state's height and the
 header hash; every exception entry of the parameters has P2SH whenever it
 has WITNESS; the transactions of `ds` are the block's; Core's coin lists for
@@ -693,9 +694,8 @@ variable [blockchain.txValidator.TypeAssumptions] in
 /-- `wpBlockScripts` on mainnet parameters, for a block at height 481,824 or
 later whose hash is neither exception hash, with all six activation tests
 true (the flag word btcd computes from its Taproot activation, 709,632, on):
-`v.Validate(items)` returns `nil` exactly when the `scripts` conjunct of
-`BlockConnects` holds, under the hypotheses of `wpBlockScripts` other than
-the two flag hypotheses. -/
+`v.Validate(items)` returns `nil` exactly when the base script rule holds,
+under the hypotheses of `wpBlockScripts` other than the two flag hypotheses. -/
 theorem wpBlockScripts_mainnet [OutPointKeyContract] (H : ExecHyps GF)
     (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (NC : NumCPUSpec GF) (v : Loc) (tvl : blockchain.txValidator)

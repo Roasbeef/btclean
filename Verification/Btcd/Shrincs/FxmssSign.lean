@@ -1,28 +1,20 @@
-import Shrincs.TreeSign
+import Shrincs.TreeKeygen
+import Shrincs.WotsSign
 
 /-!
   # FXMSS signing
 
-  `fxmssSign` signs a 32-byte digest with the WOTS+C key of leaf
-  `(index, height)` through `wotsCSign`, returning `(nil, err)` when that
-  fails, and otherwise appends the `255 - height` authentication-path nodes,
-  the sibling at level `l` being `fxmssNode((index >> l) ^ 1, height + l)`.
-
-  `fxmssNode`'s triple needs each sibling inside `FxmssNodeInRange`;
-  `fxmssSibling_inRange` derives that from the same bound on the leaf, which
-  the caller gets from `leafSelect`.
-
-  The `_res` variants name the spec's result, so a caller can case on it
-  before applying the triple; applying a triple whose postcondition matches
-  on the unevaluated spec call makes Lean evaluate it.
+  Go's `signStateful` calls `wotsCSign` and then `fxmssAuthPath`. The
+  specification composes these steps in `fxmssSign`. Naming the result of
+  the first step lets the caller split on success before evaluating the
+  authentication path.
 
   Checked claims:
-  - `fxmssSibling_inRange`: every sibling on a leaf's path is in range.
-  - `shr_xor1_u64`: Go's `uint64` sibling index is the spec's.
-  - `wpWotsCSign_res`, `wpFxmssSign_res`: the triples with the result named.
-  - `wpFxmssSign`: Go returns the extended slice and nil exactly when the
-    spec's `fxmssSign` succeeds, with the spec's bytes appended, and
-    `(nil, eG)` when it fails.
+  * `fxmssSibling_inRange` keeps each sibling on a leaf's path in range.
+  * `shr_xor1_u64` computes the sibling index.
+  * `wpWotsCSign_res` gives the result of the WOTS+C step.
+  * `fxmssSign_of_error` and `fxmssSign_of_ok` give the outcome of the
+    specification for each result of that step.
 -/
 
 namespace Perennial
@@ -74,197 +66,57 @@ theorem fxmssSibling_inRange (st : Structure) (index height level : Nat)
 /-- `wpWotsCSign` with the spec's result named `res`, so that callers can case
 on it before applying the triple. -/
 theorem wpWotsCSign_res (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) (t : Loc) (pkSeed : List UInt8)
+    (H : HasherHyps (GF := GF) marshaled) (HP : SliceToNodePtrContract (GF := GF))
+    (t : Loc) (pkSeed : List UInt8)
     (sig : GoSlice) (bs : List UInt8) (digest : Loc) (dg : List UInt8) (dd : DFrac)
-    (skSeed : Loc) (sk : List UInt8) (dk : DFrac) (height : w8) (index : w64) (st : Structure)
+    (ls : Loc) (sk : List UInt8) (dk : DFrac) (height : w8) (index : w64) (st : Structure)
     (eG : GoInterface) (heG : eG ≠ interface.nil) (hdg : dg.length = 32) (hsk : sk.length = 16)
+    (hshape : st.Shape' = W8 0 ∨ st.Shape' = W8 1)
     (res : Except BtcLean.Shrincs.ShrincsError (List UInt8))
     (hres : BtcLean.Shrincs.wotsCSign dg sk pkSeed height.toNat index.toNat
       (decide (st.Shape' = W8 1)) st.Depth'.toNat = res) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦* ofU8 bs ∗
+    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ chainStartsState ∗ sig ↦* ofU8 bs ∗
         ownSliceCap w8 sig (DFrac.own 1) ∗
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
+        ls ↦{dk} leafSecret.mk (array.mk 16 (ofU8 sk)) st ∗
         globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (App (App (App
+      (App (App (App (App (App
         (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"wotsCSign"))
-        (Val #sig)) (Val #digest)) (Val #skSeed)) (Val #height)) (Val #index)) (Val #st))
+        (Val #sig)) (Val #digest)) (Val #ls)) (Val #height)) (Val #index))
     {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
         hasherRep marshaled t pkSeed ∗
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
+        ls ↦{dk} leafSecret.mk (array.mk 16 (ofU8 sk)) st ∗
         match res with
         | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 (bs ++ x) ∗ ownSliceCap w8 s' (DFrac.own 1)
         | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ ∗ sig ↦* ofU8 bs ∗
             ownSliceCap w8 sig (DFrac.own 1) }} := by
-  have := wpWotsCSign marshaled H t pkSeed sig bs digest dg dd skSeed sk dk height index st eG
-    heG hdg hsk
-  rw [hres] at this
-  exact this
-
-/-- For a hasher keyed to `pkSeed`, a 32-byte digest, a 16-byte secret seed, a
-structure whose balanced depth is at most 64, a leaf `(index, height)` in
-`FxmssNodeInRange`, and a non-nil `ErrGrindExhausted`,
-`t.fxmssSign(sig, digest, skSeed, index, height, s)` returns the slice
-extended by the spec's `fxmssSign` bytes and nil when that succeeds, and
-`(nil, eG)` with the original slice untouched when it fails. -/
-theorem wpFxmssSign (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) (HS : SliceU32Semantics) (t : Loc)
-    (pkSeed : List UInt8) (sig : GoSlice) (bs : List UInt8) (digest : Loc) (dg : List UInt8)
-    (dd : DFrac) (skSeed : Loc) (sk : List UInt8) (dk : DFrac) (index : w64) (height : w8)
-    (st : Structure) (eG : GoInterface) (heG : eG ≠ interface.nil) (hdg : dg.length = 32)
-    (hsk : sk.length = 16) (hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64)
-    (hin : FxmssNodeInRange st index.toNat height.toNat) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦* ofU8 bs ∗
-        ownSliceCap w8 sig (DFrac.own 1) ∗
-        digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
-        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (App (App (App
-        (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"fxmssSign"))
-        (Val #sig)) (Val #digest)) (Val #skSeed)) (Val #index)) (Val #height)) (Val #st))
-    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
-        hasherRep marshaled t pkSeed ∗
-        digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
-        match BtcLean.Shrincs.fxmssSign dg sk index.toNat height.toNat pkSeed
-            (decide (st.Shape' = W8 1)) st.Depth'.toNat with
-        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 (bs ++ x) ∗ ownSliceCap w8 s' (DFrac.own 1)
-        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ ∗ sig ↦* ofU8 bs ∗
-            ownSliceCap w8 sig (DFrac.own 1) }} := by
-  have K := H.code
-  have := K.hasher_type; have := K.node_type; have := K.address_type
-  have := K.structure_type; have := K.shape_type
-  iintro %Φ ⟨#Hpkg, Hr, Hs, Hcap, Hd, Hsk, #Hg⟩ HΦ
-  wp_method_call
-  wp_call
-  wp_auto
-  rcases hw : BtcLean.Shrincs.wotsCSign dg sk pkSeed height.toNat index.toNat
-      (decide (st.Shape' = W8 1)) st.Depth'.toNat with err | w
-  · wp_apply wpWotsCSign_res marshaled H t pkSeed sig bs digest dg dd skSeed sk dk height index
-      st eG heG hdg hsk _ hw $$ [Hr Hs Hcap Hd Hsk] as %s1 %e1 ⟨Hr, Hd, Hsk, %he, Hs, Hcap⟩
-    · iframe; iexact Hg
-    obtain ⟨rfl, rfl⟩ := he
-    obtain ⟨i, rfl⟩ : ∃ i, e1 = GoInterface.ok i := by
-      cases e1 with
-      | nil => exact absurd rfl heG
-      | ok i => exact ⟨i, rfl⟩
-    wp_auto
-    have hspec : BtcLean.Shrincs.fxmssSign dg sk index.toNat height.toNat pkSeed
-        (decide (st.Shape' = W8 1)) st.Depth'.toNat = .error err := by
-      unfold BtcLean.Shrincs.fxmssSign; rw [hw]; rfl
-    rw [hspec]
-    iapply HΦ
-    dsimp only
-    iframe
-    ipureintro; exact ⟨rfl, rfl⟩
-  wp_apply wpWotsCSign_res marshaled H t pkSeed sig bs digest dg dd skSeed sk dk height index
-    st eG heG hdg hsk _ hw $$ [Hr Hs Hcap Hd Hsk] as %s1 %e1 ⟨Hr, Hd, Hsk, %he, Hs, Hcap⟩
-  · iframe; iexact Hg
-  subst he
-  wp_auto
-  have hdep : (W8 255 - height).toNat = 255 - height.toNat := by
-    rw [BitVec.toNat_sub, show (W8 255 : w8).toNat = 255 from rfl]
-    have := height.isLt; omega
-  set f := fun l => BtcLean.Shrincs.fxmssNode sk ((index.toNat >>> l) ^^^ 1) (height.toNat + l)
-    pkSeed (decide (st.Shape' = W8 1)) st.Depth'.toNat with hf
-  have hflen : ∀ l, (f l).length = 16 := fun l => BtcLean.Shrincs.fxmssNode_length ..
-  set pre := bs ++ w with hpre
-  ihave IH : iprop(∃ (r iv : w8) (sg : GoSlice),
-      "ri" ∷ «$range_i_ptr» ↦ r ∗ "level" ∷ level_ptr ↦ iv ∗ "sig" ∷ sig_ptr ↦ sg ∗
-      "Hs" ∷ sg ↦* ofU8 (pre ++ BtcLean.Shrincs.concat ((List.range r.toNat).map f)) ∗
-      "Hcap" ∷ ownSliceCap w8 sg (DFrac.own 1) ∗
-      "Hr" ∷ hasherRep marshaled t pkSeed ∗
-      "Hsk" ∷ skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
-      "%Hr" ∷ ⌜r.toNat ≤ 255 - height.toNat⌝) $$ [«$range_i» level sig Hs Hcap Hr Hsk]
-  · iexists _, _, _
-    iframe
-    rw [show (zero_val w8 : w8).toNat = 0 from rfl]
-    simp only [List.range_zero, List.map_nil, BtcLean.Shrincs.concat, List.flatten_nil,
-      List.append_nil]
-    iframe
-    ipureintro; omega
-  wp_for IH
-  by_cases hlt : uint.Z r < uint.Z (W8 255 - height)
-  · have hr : r.toNat < 255 - height.toNat := by
-      have h1 : (r.toNat : Int) < ((W8 255 - height).toNat : Int) := hlt
-      omega
-    simp only [hlt, _root_.decide_true, ↓reduceIte]
-    wp_auto
-    have hidx := shr_xor1_u64 index r
-    have hhr : (height + r).toNat = height.toNat + r.toNat := by
-      rw [BitVec.toNat_add]; omega
-    wp_apply wpFxmssNode marshaled H HS t pkSeed skSeed sk dk st hbal hsk
-      (height.toNat + r.toNat) (index >>> W64 (uint.Z r) ^^^ W64 1) (height + r) hhr
-      (by rw [hidx]; exact fxmssSibling_inRange st _ _ _ hin hr)
-      $$ [Hpkg Hr Hsk] as ⟨Hr, Hsk⟩
-    · iframe
-    rw [hidx, hhr]
-    wp_apply wpAppendNode _ _ sibling_ptr (f r.toNat) (DFrac.own 1) (hflen _)
-      $$ [Hs Hcap sibling] as %s' ⟨Hs, Hcap, sibling⟩
-    · iframe
-    wp_auto
-    wp_for_post
-    iframe
-    iexists (r + W8 1), r, s'
-    have hr1 : (r + W8 1).toNat = r.toNat + 1 := by
-      rw [BitVec.toNat_add, show (W8 1 : w8).toNat = 1 from rfl]; omega
-    rw [hr1, List.range_succ, List.map_append, List.map_singleton]
-    simp only [BtcLean.Shrincs.concat, List.flatten_append, List.flatten_singleton,
-      List.append_assoc]
-    iframe
-    ipureintro; omega
-  have hr : r.toNat = 255 - height.toNat := by
-    have : ¬ (r.toNat : Int) < ((W8 255 - height).toNat : Int) := hlt
-    omega
-  simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
-  wp_auto
-  rw [hr]
-  have hfh : BtcLean.Shrincs.fxmssHeight = 255 := by decide
-  have hspec : BtcLean.Shrincs.fxmssSign dg sk index.toNat height.toNat pkSeed
-      (decide (st.Shape' = W8 1)) st.Depth'.toNat =
-      .ok (w ++ BtcLean.Shrincs.concat ((List.range (255 - height.toNat)).map f)) := by
-    unfold BtcLean.Shrincs.fxmssSign; rw [hw, hfh]; rfl
-  rw [hspec]
-  iapply HΦ
-  dsimp only
-  rw [hpre, List.append_assoc]
-  iframe
-  ipureintro; rfl
-
-/-- `wpFxmssSign` with the spec's result named `res`, so that callers can case
-on it before applying the triple. -/
-theorem wpFxmssSign_res (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) (HS : SliceU32Semantics) (t : Loc)
-    (pkSeed : List UInt8) (sig : GoSlice) (bs : List UInt8) (digest : Loc) (dg : List UInt8)
-    (dd : DFrac) (skSeed : Loc) (sk : List UInt8) (dk : DFrac) (index : w64) (height : w8)
-    (st : Structure) (eG : GoInterface) (heG : eG ≠ interface.nil) (hdg : dg.length = 32)
-    (hsk : sk.length = 16) (hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64)
-    (hin : FxmssNodeInRange st index.toNat height.toNat)
-    (res : Except BtcLean.Shrincs.ShrincsError (List UInt8))
-    (hres : BtcLean.Shrincs.fxmssSign dg sk index.toNat height.toNat pkSeed
-      (decide (st.Shape' = W8 1)) st.Depth'.toNat = res) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗ sig ↦* ofU8 bs ∗
-        ownSliceCap w8 sig (DFrac.own 1) ∗
-        digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
-        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
-      (App (App (App (App (App (App
-        (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"fxmssSign"))
-        (Val #sig)) (Val #digest)) (Val #skSeed)) (Val #index)) (Val #height)) (Val #st))
-    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
-        hasherRep marshaled t pkSeed ∗
-        digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) ∗
-        skSeed ↦{dk} (array.mk 16 (ofU8 sk) : GoArray w8 16) ∗
-        match res with
-        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 (bs ++ x) ∗ ownSliceCap w8 s' (DFrac.own 1)
-        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ ∗ sig ↦* ofU8 bs ∗
-            ownSliceCap w8 sig (DFrac.own 1) }} := by
-  have := wpFxmssSign marshaled H HS t pkSeed sig bs digest dg dd skSeed sk dk index height st
-    eG heG hdg hsk hbal hin
+  have := wpWotsCSign marshaled H HP t pkSeed sig bs digest dg dd ls sk dk height index st
+    eG heG hdg hsk hshape
   rw [hres] at this
   exact this
 
 end
+
+open BtcLean.Shrincs in
+/-- An unsuccessful WOTS+C grind returns the same error from FXMSS signing. -/
+theorem fxmssSign_of_error {dg sk pk : List UInt8} {i h d : Nat} {bal : Bool} {e : ShrincsError}
+    (hw : wotsCSign dg sk pk h i bal d = .error e) :
+    fxmssSign dg sk i h pk bal d = .error e := by
+  unfold fxmssSign
+  rw [hw]
+  rfl
+
+open BtcLean.Shrincs in
+/-- A successful WOTS+C signature is followed by the sibling nodes from leaf to root. -/
+theorem fxmssSign_of_ok {dg sk pk w : List UInt8} {i h d : Nat} {bal : Bool}
+    (hw : wotsCSign dg sk pk h i bal d = .ok w) :
+    fxmssSign dg sk i h pk bal d =
+      .ok (w ++ concat ((List.range (fxmssHeight - h)).map fun l =>
+        fxmssNode sk ((i >>> l) ^^^ 1) (h + l) pk bal d)) := by
+  unfold fxmssSign
+  rw [hw]
+  rfl
+
 end ShrincsGo
 end Perennial

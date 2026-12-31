@@ -18,7 +18,7 @@ import BtcLean.Crypto.Shrincs.Layout.Key
     signature `LayoutKey.sign` returns verifies under the key's public key,
     by the reference's `shrincsVerify`, on either path and in every mode.
   - `sign_length_stateful`, `signStateless_length`: a stateful signature by
-    the leaf at depth `d` is `531 + ceil(min(d, 64) / 8) + 16 d` bytes, and a
+    the leaf at depth `d` is `531 + ceil(min(d, 32) / 8) + 16 d` bytes, and a
     stateless one is 5,777.
   - `sign_header`: a stateful signature starts with its leaf's height, 16
     bytes of `R` and its leaf's index, so it names the leaf that made it.
@@ -217,7 +217,7 @@ theorem shrincsVerify_sign {seed message ctx sig : List UInt8} {t : Layout} {mod
     have hctr : c ≤ t.last := by rw [← hlay]; omega
     have hdepth0 : k.layout.depth ≠ 0 := by omega
     rw [hlay] at hsel hdepth0
-    obtain ⟨L, idx, heq, hL, hpos, hidx, hidx64, -, -⟩ := leafAt_spec t hv c 0 0 hctr
+    obtain ⟨L, idx, heq, hL, hpos, hidx, hidx32, -, -⟩ := leafAt_spec t hv c 0 0 hctr
     simp only [Nat.zero_mul, Nat.zero_add] at heq
     rw [hsel] at heq
     simp only [Prod.mk.injEq] at heq
@@ -264,7 +264,7 @@ theorem shrincsVerify_sign {seed message ctx sig : List UInt8} {t : Layout} {mod
     · cases h
 
 /-- **Stateful size.** A stateful signature by the leaf at depth `d` that a
-counter selects is `531 + ceil(min(d, 64) / 8) + 16 d` bytes. -/
+counter selects is `531 + ceil(min(d, 32) / 8) + 16 d` bytes. -/
 theorem sign_length_stateful {seed message ctx sig : List UInt8} {t : Layout} {mode : Mode}
     {k : LayoutKey} {c index depth : Nat} (hgen : LayoutKey.generate seed t mode = some k)
     (hleaf : t.leaf c = some (index, depth))
@@ -324,7 +324,7 @@ theorem signStateless_length (k : LayoutKey) (message ctx : List UInt8) :
 
 /-- **Stateful size, for the reference.** A signature by the reference's
 `shrincsSign` at the leaf `(index, height)` that the counter selects is
-`531 + ceil(min(d, 64) / 8) + 16 d` bytes, for the leaf's depth
+`531 + ceil(min(d, 32) / 8) + 16 d` bytes, for the leaf's depth
 `d = 255 - height`. -/
 theorem shrincsSign_length_stateful {message ctx seckey sig : List UInt8} {c index height : Nat}
     {optRand : Option (List UInt8)} (hsk : seckey.length = 82)

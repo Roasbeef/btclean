@@ -4,7 +4,7 @@ import Shrincs.Code
   # Pieces of verification: the context prefix and the index width
 
   `contextPrefix(ctx)` returns the two bytes `0x00 ‖ len(ctx)` and
-  `leafIndexSize(depth)` the byte width `(min(depth, 64) + 7) / 8` of a
+  `leafIndexSize(depth)` the byte width `(min(depth, 32) + 7) / 8` of a
   stateful leaf index. This module proves both, and states the one more Go
   operation verification needs that the pinned Perennial leaves open:
   `ArrayEqSemantics`, the equality of two 16-byte arrays, which Go defines
@@ -25,7 +25,7 @@ import Shrincs.Code
     bound message.
   - `node_eq_decide`: equality of 16-byte arrays is the spec's `==`.
   - `wpContextPrefix`: the result holds `[0, len(ctx) mod 256]`.
-  - `wpLeafIndexSize`: the result is `(min depth 64 + 7) / 8`.
+  - `wpLeafIndexSize`: the result is `(min depth 32 + 7) / 8`.
 -/
 
 namespace Perennial
@@ -118,12 +118,12 @@ theorem wpContextPrefix (K : ShrincsCode) (ctx : GoSlice) :
   wp_auto
   iapply HΦ $$ Hp
 
-/-- **`leafIndexSize` is `ceil(min(depth, 64) / 8)`.** `leafIndexSize(depth)`
-returns `(min depth 64 + 7) / 8` as an `int`. -/
+/-- **`leafIndexSize` is `ceil(min(depth, 32) / 8)`.** `leafIndexSize(depth)`
+returns `(min depth 32 + 7) / 8` as an `int`. -/
 theorem wpLeafIndexSize (K : ShrincsCode) (depth : w8) :
     {{ (True : IProp GF) }}
       (App (Val (@! leafIndexSize)) (Val #depth))
-    {{ RET #(W64 ((min depth.toNat 64 + 7) / 8 : Nat)); True }} := by
+    {{ RET #(W64 ((min depth.toNat 32 + 7) / 8 : Nat)); True }} := by
   have := K.leafIndexSize_unfold
   have hmin := (go.PredeclaredSemantics.min_unfold 2 go.uint8).func_unfold
   simp only [List.replicate] at hmin
@@ -131,19 +131,19 @@ theorem wpLeafIndexSize (K : ShrincsCode) (depth : w8) :
   wp_auto
   rw [hmin]
   wp_auto
-  by_cases h : uint.Z depth < uint.Z (W8 64)
+  by_cases h : uint.Z depth < uint.Z (W8 32)
   · simp only [h, _root_.decide_true]
     wp_auto
-    have hd : depth.toNat < 64 := by simpa [uint.Z] using h
+    have hd : depth.toNat < 32 := by simpa [uint.Z] using h
     rw [show uint.Z depth = ((depth.toNat : Nat) : Int) from rfl,
       sdiv_add7_8 _ depth.isLt, Nat.min_eq_left hd.le]
     iapply HΦ; itrivial
   · simp only [h, decide_false]
     wp_auto
-    have hd : 64 ≤ depth.toNat := by
-      have : ¬ depth.toNat < 64 := by simpa [uint.Z] using h
+    have hd : 32 ≤ depth.toNat := by
+      have : ¬ depth.toNat < 32 := by simpa [uint.Z] using h
       omega
-    rw [show uint.Z (W8 64) = ((64 : Nat) : Int) from rfl, sdiv_add7_8 64 (by norm_num),
+    rw [show uint.Z (W8 32) = ((32 : Nat) : Int) from rfl, sdiv_add7_8 32 (by norm_num),
       Nat.min_eq_right hd]
     iapply HΦ; itrivial
 

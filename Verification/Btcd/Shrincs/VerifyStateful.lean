@@ -72,42 +72,42 @@ theorem fromBytesBE_lt (x : List UInt8) :
             ≤ ((acc + 1) * 256) * 256 ^ xs.length := Nat.mul_le_mul_right _ this
           _ = (acc + 1) * (256 ^ xs.length * 256) := by ring
 
-/-- For a signature of 548 to 4619 bytes with first byte `b`, the spec's
+/-- For a signature of 548 to 4615 bytes with first byte `b`, the spec's
 stateful verification, at the height in byte 0, reads the leaf index from the
-`(min d 64 + 7) / 8` bytes after byte 17, where `d = 255 - b`; is `false`
-when `d < 64` and the index is at least `2 ^ d`, or when the rest has a length
+`(min d 32 + 7) / 8` bytes after byte 17, where `d = 255 - b`; is `false`
+when `d < 32` and the index is at least `2 ^ d`, or when the rest has a length
 other than `514 + 16 d`; and is otherwise whether the FXMSS root recovery on
 the rest succeeds and its root equals `sfRoot`. -/
 theorem shrincsVerifyStateful_eq (m s c pkSeed slRoot sfRoot : List UInt8) (b : UInt8)
-    (hb : s.headD 0 = b) (hlen : 548 ≤ s.length ∧ s.length ≤ 4619) :
+    (hb : s.headD 0 = b) (hlen : 548 ≤ s.length ∧ s.length ≤ 4615) :
     BtcLean.Shrincs.shrincsVerifyStateful m s c pkSeed slRoot sfRoot (s.headD 0).toNat =
-      (if 255 - b.toNat < 64 ∧ 2 ^ (255 - b.toNat) ≤ BtcLean.Shrincs.fromBytesBE
-          (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 64 + 7) / 8)) then false
-       else if (s.drop (17 + (min (255 - b.toNat) 64 + 7) / 8)).length ≠
+      (if 255 - b.toNat < 32 ∧ 2 ^ (255 - b.toNat) ≤ BtcLean.Shrincs.fromBytesBE
+          (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 32 + 7) / 8)) then false
+       else if (s.drop (17 + (min (255 - b.toNat) 32 + 7) / 8)).length ≠
           514 + (255 - b.toNat) * 16 then false
        else
          (BtcLean.Shrincs.fxmssPubkeyFromSig (BtcLean.Shrincs.fromBytesBE
-             (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 64 + 7) / 8))) b.toNat
-             (s.drop (17 + (min (255 - b.toNat) 64 + 7) / 8))
+             (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 32 + 7) / 8))) b.toNat
+             (s.drop (17 + (min (255 - b.toNat) 32 + 7) / 8))
              (BtcLean.Shrincs.hMsgSf (BtcLean.Shrincs.slice s 1 17) pkSeed sfRoot b.toNat
                (BtcLean.Shrincs.fromBytesBE (BtcLean.Shrincs.slice s 17
-                 (17 + (min (255 - b.toNat) 64 + 7) / 8)))
+                 (17 + (min (255 - b.toNat) 32 + 7) / 8)))
                (BtcLean.Shrincs.contextPrefix c ++ slRoot ++ m)) pkSeed).isSome &&
          ((BtcLean.Shrincs.fxmssPubkeyFromSig (BtcLean.Shrincs.fromBytesBE
-             (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 64 + 7) / 8))) b.toNat
-             (s.drop (17 + (min (255 - b.toNat) 64 + 7) / 8))
+             (BtcLean.Shrincs.slice s 17 (17 + (min (255 - b.toNat) 32 + 7) / 8))) b.toNat
+             (s.drop (17 + (min (255 - b.toNat) 32 + 7) / 8))
              (BtcLean.Shrincs.hMsgSf (BtcLean.Shrincs.slice s 1 17) pkSeed sfRoot b.toNat
                (BtcLean.Shrincs.fromBytesBE (BtcLean.Shrincs.slice s 17
-                 (17 + (min (255 - b.toNat) 64 + 7) / 8)))
+                 (17 + (min (255 - b.toNat) 32 + 7) / 8)))
                (BtcLean.Shrincs.contextPrefix c ++ slRoot ++ m)) pkSeed).getD
            (List.replicate 16 0) == sfRoot)) := by
   have hmin : BtcLean.Shrincs.shrincsSfSignatureSizeMin = 548 := by decide
-  have hmax : BtcLean.Shrincs.shrincsSfSignatureSizeMax = 4619 := by decide
+  have hmax : BtcLean.Shrincs.shrincsSfSignatureSizeMax = 4615 := by decide
   have hc : BtcLean.Shrincs.wotsCChainsSize = 512 := by decide
   have hsize : BtcLean.Shrincs.leafIndexSize (255 - b.toNat) =
-      (min (255 - b.toNat) 64 + 7) / 8 := rfl
+      (min (255 - b.toNat) 32 + 7) / 8 := rfl
   have hh : BtcLean.Shrincs.fxmssHeight = 255 := rfl
-  have hi : BtcLean.Shrincs.fxmssIndexBits = 64 := rfl
+  have hi : BtcLean.Shrincs.fxmssIndexBits = 32 := rfl
   simp only [BtcLean.Shrincs.shrincsVerifyStateful, hmin, hmax, hlen, hb, hsize, hc, hh, hi,
     _root_.and_self, not_true_eq_false, ↓reduceIte, ge_iff_le, Nat.reduceAdd]
   split_ifs
@@ -150,44 +150,44 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
   wp_auto
   have hslen : s.length = (sint.Z sig.len).toNat := by simpa [ofU8] using Hsl.1
   have hmin : BtcLean.Shrincs.shrincsSfSignatureSizeMin = 548 := by decide
-  have hmax : BtcLean.Shrincs.shrincsSfSignatureSizeMax = 4619 := by decide
+  have hmax : BtcLean.Shrincs.shrincsSfSignatureSizeMax = 4615 := by decide
   have h548 : sint.Z (W64 548) = 548 := rfl
-  have h4619 : sint.Z (W64 4619) = 4619 := rfl
+  have h4615 : sint.Z (W64 4615) = 4615 := rfl
   by_cases hlo : sint.Z sig.len < sint.Z (W64 548)
   · simp only [hlo, _root_.decide_true]
     wp_auto
     have hv : BtcLean.Shrincs.shrincsVerifyStateful m s c pkSeed slRoot sfRoot
         (s.headD 0).toNat = false := by
-      have hn : ¬(548 ≤ s.length ∧ s.length ≤ 4619) := by omega
+      have hn : ¬(548 ≤ s.length ∧ s.length ≤ 4615) := by omega
       simp only [BtcLean.Shrincs.shrincsVerifyStateful, hmin, hmax, hn, not_false_eq_true,
         ↓reduceIte]
     rw [hv]
     iapply HΦ; iframe
   simp only [hlo]
   wp_auto
-  by_cases hhi : sint.Z (W64 4619) < sint.Z sig.len
+  by_cases hhi : sint.Z (W64 4615) < sint.Z sig.len
   · simp only [hhi, _root_.decide_true]
     wp_auto
     have hv : BtcLean.Shrincs.shrincsVerifyStateful m s c pkSeed slRoot sfRoot
         (s.headD 0).toNat = false := by
-      have hn : ¬(548 ≤ s.length ∧ s.length ≤ 4619) := by omega
+      have hn : ¬(548 ≤ s.length ∧ s.length ≤ 4615) := by omega
       simp only [BtcLean.Shrincs.shrincsVerifyStateful, hmin, hmax, hn, not_false_eq_true,
         ↓reduceIte]
     rw [hv]
     iapply HΦ; iframe
   simp only [hhi]
   wp_auto
-  have hlenZ : 548 ≤ sint.Z sig.len ∧ sint.Z sig.len ≤ 4619 := by omega
+  have hlenZ : 548 ≤ sint.Z sig.len ∧ sint.Z sig.len ≤ 4615 := by omega
   obtain ⟨b, rest, rfl⟩ : ∃ b rest, s = b :: rest := by
     match s, hslen with
     | b :: rest, _ => exact ⟨b, rest, rfl⟩
     | [], h => simp at h; omega
   have hrl : rest.length + 1 = (sint.Z sig.len).toNat := by simpa using hslen
-  have hlenok : 548 ≤ (b :: rest).length ∧ (b :: rest).length ≤ 4619 := by
+  have hlenok : 548 ≤ (b :: rest).length ∧ (b :: rest).length ≤ 4615 := by
     simp only [List.length_cons]; omega
   rw [shrincsVerifyStateful_eq m (b :: rest) c pkSeed slRoot sfRoot b rfl hlenok]
   set d := 255 - b.toNat with hdd
-  set k := (min d 64 + 7) / 8 with hk
+  set k := (min d 32 + 7) / 8 with hk
   have hb0 : 0 ≤ sint.Z (W64 0) ∧ sint.Z (W64 0) < sint.Z sig.len := by
     rw [show sint.Z (W64 0) = 0 from rfl]; omega
   simp only [hb0, _root_.and_self, ↓reduceIte]
@@ -200,7 +200,7 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
     rw [BitVec.toNat_sub]
     simp only [this, show (W8 255).toNat = 255 from rfl]
     omega
-  have hk8 : k ≤ 8 := by omega
+  have hk4 : k ≤ 4 := by omega
   wp_apply wpLeafIndexSize K (W8 255 - height)
   rw [hdepth, ← hdd, ← hk]
   have h1 : sint.Z (W64 1) = 1 := rfl
@@ -294,17 +294,18 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
       List.take_replicate]
     rw [show toU8 (List.replicate (min (8 - k) 8) (W8 0)) = List.replicate (min (8 - k) 8) 0 by
       simp [toU8], fromBytesBE_zeros_append]
-  have hIDX64 : IDX < 2 ^ 64 := by
+  have hIDX32 : IDX < 2 ^ 32 := by
     have h1 := fromBytesBE_lt IB
     rw [hIBl] at h1
-    have : 256 ^ k ≤ 2 ^ 64 := by
+    have : 256 ^ k ≤ 2 ^ 32 := by
       rw [show (256 : Nat) = 2 ^ 8 by norm_num, ← pow_mul]
       exact Nat.pow_le_pow_right (by norm_num) (by omega)
     omega
+  have hIDX64 : IDX < 2 ^ 64 := by omega
   rw [hTBv]
   have hdn : uint.Z (W8 255 - height) = (d : Int) := by
     simp only [uint.Z, hdepth, hdd]
-  have h64 : uint.Z (W8 64) = 64 := rfl
+  have h32 : uint.Z (W8 32) = 32 := rfl
   have hshift : (BitVec.ofNat 64 IDX >>> W64 (uint.Z (W8 255 - height)) = W64 0) ↔
       IDX < 2 ^ d := by
     rw [← BitVec.toNat_inj, shiftRight_u64, hdn]
@@ -312,19 +313,19 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
       simp only [W64, BitVec.toNat_ofInt]; omega
     rw [hd64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hIDX64, Nat.shiftRight_eq_div_pow,
       show (W64 0).toNat = 0 from rfl, Nat.div_eq_zero_iff_lt (Nat.two_pow_pos d)]
-  by_cases hbad : d < 64 ∧ 2 ^ d ≤ IDX
-  · have hd : uint.Z (W8 255 - height) < uint.Z (W8 64) := by rw [hdn, h64]; omega
+  by_cases hbad : d < 32 ∧ 2 ^ d ≤ IDX
+  · have hd : uint.Z (W8 255 - height) < uint.Z (W8 32) := by rw [hdn, h32]; omega
     simp only [hd, _root_.decide_true]
     wp_auto
     simp only [hshift, show ¬ IDX < 2 ^ d by omega, decide_false, Bool.not_false]
     wp_auto
     simp only [hbad, _root_.and_self, ↓reduceIte]
     iapply HΦ; iframe
-  by_cases hd : uint.Z (W8 255 - height) < uint.Z (W8 64)
+  by_cases hd : uint.Z (W8 255 - height) < uint.Z (W8 32)
   on_goal 1 =>
     simp only [hd, _root_.decide_true]
     wp_auto
-    simp only [hshift.2 (by rw [hdn, h64] at hd; omega), _root_.decide_true, Bool.not_true]
+    simp only [hshift.2 (by rw [hdn, h32] at hd; omega), _root_.decide_true, Bool.not_true]
     wp_auto
   on_goal 2 =>
     simp only [hd, decide_false]

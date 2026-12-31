@@ -105,6 +105,18 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   shape_type : Shape.TypeAssumptions
   /-- The `Structure` type's facts and method bodies. -/
   structure_type : Structure.TypeAssumptions
+  /-- The seed and layout used by the WOTS+C chains. -/
+  leafSecret_type : leafSecret.TypeAssumptions
+  /-- `fxmssSubtree` unfolds to its body. -/
+  fxmssSubtree_unfold : FuncUnfold fxmssSubtree [] fxmssSubtree.impl
+  /-- `unbalancedNodes` unfolds to its body. -/
+  unbalancedNodes_unfold : FuncUnfold unbalancedNodes [] unbalancedNodes.impl
+  /-- `slRoot` unfolds to its body. -/
+  slRoot_unfold : FuncUnfold slRoot [] slRoot.impl
+  /-- `sphxSign` unfolds to its body. -/
+  sphxSign_unfold : FuncUnfold sphxSign [] sphxSign.impl
+  /-- `parLeaves` unfolds to its body. -/
+  parLeaves_unfold : FuncUnfold parLeaves [] parLeaves.impl
   /-- The `PrivateKey` type's facts and method bodies. -/
   privateKey_type : PrivateKey.TypeAssumptions
   /-- `GenerateKey` unfolds to its body. -/

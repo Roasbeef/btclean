@@ -1,6 +1,6 @@
 // Command shrincsdiff generates a deterministic differential corpus for the
 // SHRINCS Go implementation (btcd PR 2707) so that it can be cross-checked
-// against the Python reference implementation.
+// against the Lean implementation.
 package main
 
 import (
@@ -96,12 +96,13 @@ func chainC(x []byte, start, stop int, pkSeed []byte, h uint8, idx uint64,
 	return x
 }
 
-func leafWidth(depth int) int { return (min(depth, 64) + 7) / 8 }
+func leafWidth(depth int) int { return (min(depth, 32) + 7) / 8 }
 
 // craftStateful builds a public key and a stateful signature that verify for
 // a WOTS+C leaf at (height, index) with a random authentication path. The
 // verifier does not know the tree structure, so the PRF tweak words are
-// arbitrary; this uses a balanced tree of the leaf's depth.
+// arbitrary. We use the balanced shape byte even for synthetic paths
+// deeper than a balanced tree can have.
 func craftStateful(height uint8, index uint64, msg, ctx []byte) (pk, sig []byte) {
 	depth := 255 - int(height)
 	pkSeed, skSeed, slRoot := randBytes(16), randBytes(16), randBytes(16)
@@ -118,10 +119,7 @@ func craftStateful(height uint8, index uint64, msg, ctx []byte) (pk, sig []byte)
 
 	auth := randBytes(16 * depth)
 	for level := 0; level < depth; level++ {
-		var anc uint64
-		if level < 64 {
-			anc = index >> level
-		}
+		anc := index >> level
 		p := addr(height+uint8(level)+1, anc>>1, 18, 0, 0, 0)
 		sib := auth[16*level : 16*level+16]
 		if anc&1 == 0 {
@@ -258,8 +256,9 @@ func commonMutations(b base, extraIndicators []byte) {
 	// Replace the indicator byte.
 	h := b.sig[0]
 	seen := map[byte]bool{}
-	inds := append([]byte{0, 1, 127, 128, 190, 191, 192, 254, 255, h - 1, h + 1},
-		extraIndicators...)
+	inds := append([]byte{
+		0, 1, 127, 128, 190, 191, 192, 222, 223, 224, 254, 255, h - 1, h + 1,
+	}, extraIndicators...)
 	for _, v := range inds {
 		if v == h || seen[v] {
 			continue
@@ -344,16 +343,13 @@ func statefulMutations(b base) {
 		copy(s[idxStart:ctrStart], nb[8-w:])
 		add(b.name+"/index_"+label, b.pk, b.msg, b.ctx, s)
 	}
-	widthMax := uint64(math.MaxUint64)
-	if w < 8 {
-		widthMax = 1<<(8*w) - 1
-	}
-	if depth < 64 {
+	widthMax := uint64(1)<<(8*w) - 1
+	if depth < 32 {
 		oor := uint64(1) << depth
 		if oor <= widthMax {
 			setIndex("2^depth", oor)
 		}
-		if oor+1 <= widthMax && oor+1 != 0 {
+		if oor+1 <= widthMax {
 			setIndex("2^depth+1", oor+1)
 		}
 		setIndex(fmt.Sprintf("2^depth-1_%d", oor-1), oor-1)
@@ -363,12 +359,15 @@ func statefulMutations(b base) {
 	if index != 0 {
 		setIndex("zero", 0)
 	}
-	if depth < 64 {
-		setIndex("plus1_mod", (index+1)&(uint64(1)<<depth-1))
-	} else {
-		setIndex("plus1", index+1)
-	}
+	setIndex("plus1_mod", (index+1)&(uint64(1)<<min(depth, 32)-1))
 	setIndex("top_bit", index^(uint64(1)<<(8*w-1)))
+
+	// The previous draft zero-extended the index up to eight bytes.
+	if depth > 32 {
+		extra := (min(depth, 64)+7)/8 - w
+		old := concat(b.sig[:idxStart], make([]byte, extra), b.sig[idxStart:])
+		add(b.name+"/index_previous_draft", b.pk, b.msg, b.ctx, old)
+	}
 
 	// Re-encode the index with a wrong width.
 	wider := concat(b.sig[:idxStart], []byte{0}, b.sig[idxStart:])
@@ -475,7 +474,8 @@ func key(label string, shape shrincs.Shape, depth uint8) *shrincs.PrivateKey {
 	if k, ok := keyCache[id]; ok {
 		return k
 	}
-	k := must(shrincs.GenerateKey(seedFor(id), shrincs.Structure{Shape: shape, Depth: depth}))
+	layout := must(shrincs.Structure{Shape: shape, Depth: depth}.Tree())
+	k := must(shrincs.GenerateKey(seedFor(id), layout))
 	keyCache[id] = k
 	return k
 }
@@ -500,7 +500,7 @@ func buildVerifyCorpus() {
 		{U, 1, []uint64{0, 1}},
 		{U, 3, []uint64{0, 1, 2, 3}},
 		{U, 8, []uint64{0, 7, 8}},
-		{U, 70, []uint64{0, 8, 63, 70}},
+		{U, 70, []uint64{0, 8, 30, 31, 32, 63, 70}},
 		{U, 255, []uint64{0, 7, 64, 254, 255}},
 		{B, 1, []uint64{0, 1}},
 		{B, 3, []uint64{0, 5, 7}},
@@ -545,15 +545,22 @@ func buildVerifyCorpus() {
 		{"d1_i1", 1, 1},
 		{"d8_i255", 8, 255},
 		{"d9_i256", 9, 256},
-		{"d56_imax", 56, 1<<56 - 1},
-		{"d57_imax", 57, 1<<57 - 1},
-		{"d63_imax", 63, 1<<63 - 1},
+		{"d24_imax", 24, 1<<24 - 1},
+		{"d25_imax", 25, 1<<25 - 1},
+		{"d31_imax", 31, 1<<31 - 1},
+		{"d32_i0", 32, 0},
+		{"d32_i2^31", 32, 1 << 31},
+		{"d32_imax", 32, math.MaxUint32},
+		{"d33_imax", 33, math.MaxUint32},
+		{"d56_imax", 56, math.MaxUint32},
+		{"d57_imax", 57, math.MaxUint32},
+		{"d63_imax", 63, math.MaxUint32},
 		{"d64_i0", 64, 0},
-		{"d64_i2^63", 64, 1 << 63},
-		{"d64_imax", 64, math.MaxUint64},
-		{"d65_imax", 65, math.MaxUint64},
+		{"d64_i2^31", 64, 1 << 31},
+		{"d64_imax", 64, math.MaxUint32},
+		{"d65_imax", 65, math.MaxUint32},
 		{"d200_i12345", 200, 12345},
-		{"d255_imax", 255, math.MaxUint64},
+		{"d255_imax", 255, math.MaxUint32},
 		{"d255_i1", 255, 1},
 	}
 	for _, c := range crafts {
@@ -612,8 +619,8 @@ func buildVerifyCorpus() {
 	add("cross/U3_sig_under_B3_key", k2.PubKey().Serialize(), msg, nil, s1)
 	// Two keys from the same seed with different structures share pk_seed
 	// and sl_root.
-	ka := must(shrincs.GenerateKey(seedFor("same"), shrincs.Structure{Shape: U, Depth: 2}))
-	kb := must(shrincs.GenerateKey(seedFor("same"), shrincs.Structure{Shape: B, Depth: 2}))
+	ka := must(shrincs.GenerateKey(seedFor("same"), shrincs.Unbalanced(2)))
+	kb := must(shrincs.GenerateKey(seedFor("same"), must(shrincs.Balanced(2))))
 	sa := must(ka.Sign(msg, nil, shrincs.WithStateCounter(1)))
 	add("cross/sameseed_U2_sig_valid", ka.PubKey().Serialize(), msg, nil, sa)
 	add("cross/sameseed_U2_sig_under_B2", kb.PubKey().Serialize(), msg, nil, sa)
@@ -709,7 +716,7 @@ func buildSignCorpus() [][]string {
 		{B, 6, []uint64{0, 63}},
 		{U, 64, []uint64{0, 63, 64}},
 		{U, 70, []uint64{1, 69, 70}},
-		{U, 255, []uint64{0, 7, 8, 63, 64, 128, 254, 255}},
+		{U, 255, []uint64{0, 7, 8, 23, 24, 30, 31, 32, 63, 64, 128, 254, 255}},
 		{B, 1, []uint64{0, 1}},
 		{B, 2, []uint64{0, 1, 2, 3}},
 		{B, 4, []uint64{0, 9, 15}},
@@ -777,9 +784,12 @@ func buildSignCorpus() [][]string {
 
 func buildKeygenCorpus() [][]string {
 	U, B := shrincs.ShapeUnbalanced, shrincs.ShapeBalanced
-	structs := []shrincs.Structure{
-		{U, 0}, {U, 1}, {U, 2}, {U, 7}, {U, 8}, {U, 63}, {U, 64}, {U, 65},
-		{U, 128}, {U, 254}, {U, 255},
+	structs := []struct {
+		shape shrincs.Shape
+		depth uint8
+	}{
+		{U, 0}, {U, 1}, {U, 2}, {U, 7}, {U, 8}, {U, 31}, {U, 32}, {U, 33},
+		{U, 63}, {U, 64}, {U, 65}, {U, 128}, {U, 254}, {U, 255},
 		{B, 0}, {B, 1}, {B, 2}, {B, 5}, {B, 7}, {B, 8}, {B, 9}, {B, 10}, {B, 12},
 	}
 	var rows [][]string
@@ -788,8 +798,9 @@ func buildKeygenCorpus() [][]string {
 		if i == 0 {
 			seed = make([]byte, 48)
 		}
-		k := must(shrincs.GenerateKey(seed, s))
-		rows = append(rows, []string{hx(seed), hx([]byte{byte(s.Shape), s.Depth}),
+		layout := must(shrincs.Structure{Shape: s.shape, Depth: s.depth}.Tree())
+		k := must(shrincs.GenerateKey(seed, layout))
+		rows = append(rows, []string{hx(seed), hx([]byte{byte(s.shape), s.depth}),
 			hx(k.Serialize()), hx(k.PubKey().Serialize())})
 	}
 	return rows
@@ -799,33 +810,25 @@ func buildKeygenCorpus() [][]string {
 // format: invalid structures, bad lengths and long contexts.
 func probes() {
 	fmt.Println("== probes ==")
-	seed := seedFor("probe")
-	for _, s := range []shrincs.Structure{{2, 0}, {3, 1}, {255, 0}, {1, 65}, {1, 255},
-		{1, 64}} {
-		if s.Shape == 1 && s.Depth == 64 {
-			// Do not generate: 2**64 leaves. Only probe validation via
-			// ParsePrivateKey and MaxStateCounter.
-			b := make([]byte, 82)
-			b[64], b[65] = 1, 64
-			_, err := shrincs.ParsePrivateKey(b)
-			m, ok := s.MaxStateCounter()
-			fmt.Printf("ParsePrivateKey(structure 01 40): err=%v MaxStateCounter=%d,%v\n",
-				err, m, ok)
-			continue
+	// Validate the large balanced layouts without building their trees.
+	for _, pair := range [][2]byte{
+		{2, 0}, {3, 1}, {255, 0}, {0, 0}, {0, 1}, {0, 255},
+		{1, 0}, {1, 1}, {1, 8}, {1, 31}, {1, 32}, {1, 33},
+		{1, 63}, {1, 64}, {1, 65}, {1, 255},
+	} {
+		s := shrincs.Structure{Shape: shrincs.Shape(pair[0]), Depth: pair[1]}
+		layout, err := s.Tree()
+		b := make([]byte, shrincs.PrivateKeySize)
+		copy(b[64:66], pair[:])
+		_, parseErr := shrincs.ParsePrivateKey(b)
+		fmt.Printf("structure %x: Tree err=%v ParsePrivateKey err=%v\n", pair, err, parseErr)
+		if err == nil {
+			m, ok := layout.MaxStateCounter()
+			fmt.Printf("MaxStateCounter %x = %d %v\n", pair, m, ok)
 		}
-		_, err := shrincs.GenerateKey(seed, s)
-		b := make([]byte, 82)
-		b[64], b[65] = byte(s.Shape), s.Depth
-		_, err2 := shrincs.ParsePrivateKey(b)
-		fmt.Printf("structure %02x%02x: GenerateKey err=%v ParsePrivateKey err=%v\n",
-			byte(s.Shape), s.Depth, err, err2)
-	}
-	for _, s := range []shrincs.Structure{{0, 0}, {0, 1}, {0, 255}, {1, 0}, {1, 1}, {1, 8}, {1, 63}, {1, 64}} {
-		m, ok := s.MaxStateCounter()
-		fmt.Printf("MaxStateCounter %02x%02x = %d %v\n", byte(s.Shape), s.Depth, m, ok)
 	}
 	for _, n := range []int{0, 47, 49} {
-		_, err := shrincs.GenerateKey(make([]byte, n), shrincs.Structure{})
+		_, err := shrincs.GenerateKey(make([]byte, n), shrincs.Tree{})
 		_, err2 := shrincs.ParsePublicKey(make([]byte, n))
 		_, err3 := shrincs.ParsePrivateKey(make([]byte, n+34))
 		fmt.Printf("len %d: GenerateKey seed err=%v ParsePublicKey err=%v ParsePrivateKey(len %d) err=%v\n",
@@ -913,15 +916,16 @@ func tampered(path string) {
 		{"structure_U3_to_U4", 65, 4},
 		{"structure_U3_to_U0", 65, 0},
 		{"structure_shape2", 64, 2},
-		{"structure_B65", 64, 1},
+		{"structure_B33", 65, 33},
+		{"structure_B65", 65, 65},
 	}
 	var rows [][]string
 	for _, c := range cases {
 		sk := clone(good)
 		switch {
 		case c.off < 0:
-		case c.name == "structure_B65":
-			sk[64], sk[65] = 1, 65
+		case c.name == "structure_B33" || c.name == "structure_B65":
+			sk[64], sk[65] = 1, c.val
 		case c.name == "slroot_flip" || c.name == "sfroot_flip" || c.name == "pkseed_flip":
 			sk[c.off] ^= 1
 		default:

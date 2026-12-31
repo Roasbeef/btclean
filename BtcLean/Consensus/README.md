@@ -1477,6 +1477,45 @@ is valid exactly when every block passes every rule Core enforces, the
 validity is decidable by a function proved equal to it, and preference over
 valid block chains inherits the header-chain theorems.
 
+## Selecting Waystone
+
+[Waystone.lean](Waystone.lean) selects the script rule for the candidate
+block. Set `waystoneHeight := some first` on a copy of `ChainParams` to
+apply the [pinned drafts](../Script/Pq/Wayscript/README.md) at height
+`first` and above. The default is `none` on every network. The draft
+leaves deployment open. The height is an input to the model.
+
+- `params.scriptCheckAt height hash` supplies the `ScriptCheck` argument
+  for `Tx.isAdmissible` and `UtxoSet.applyChecked`. It first applies the
+  usual flags, including block hash exceptions. When WITNESS and the fork
+  are active it also checks native v2 programs of exactly 32 bytes.
+- `params.scriptsRule` checks the same spent coins as the other block
+  rules. `connectBlockVerdict`, `connectBlocks` and `checkValidChain`
+  use it, as do `fastConnectBlockVerdict` and `fastConnectBlocks`.
+  The per-input budget is independent of the block sigop cost rule.
+- [Tests.WaystoneConsensus](../../Tests/WaystoneConsensus.lean) runs
+  signed inputs and a synthetic chain on both sides of activation.
+  Replay it with `lake build Tests.WaystoneConsensus Tests.AxiomAudit`.
+
+### Checked claims
+
+- `scriptCheckAt_other` preserves every non-P2MR verdict. Under full flags
+  and activation, `scriptCheckAt_wayscript` agrees with the standalone
+  interpreter on aligned inputs. `scriptsRule_inactive` gives the old rule
+  before activation.
+- [WaystoneChain.lean](WaystoneChain.lean) proves `connectBlock_inactive`
+  for both acceptance and rejection. `connectBlock_withoutWaystone`
+  preserves the entire successor state of an accepted block.
+  `checkValidChain_withoutWaystone` shows that every accepted chain still
+  passes with the deployment removed.
+
+**Why it matters.** The same block fold can compare two deployments on
+identical data, including spends of coins created earlier in the block.
+The proofs establish a soft-fork restriction relative to this model.
+The [Core correspondence limits](#connecting-a-block) still apply.
+The Go proofs for the base script loop do not establish equivalence for
+a btcd implementation of the proposed fork.
+
 ## Fresh outpoints and repeated txids
 
 `BlockFreshOutpoints.lean` and `ChainFreshOutpoints.lean` settle the

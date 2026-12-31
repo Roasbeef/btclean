@@ -30,6 +30,10 @@ package «btclean» where
 -- revisions are the ones Perennial pins, so both projects can share them.
 require "leanprover-community" / "mathlib" @ git "v4.34.1"
 
+-- The Waystone wire verifier lives in the Lean subpackage of libp521.
+require libp521 from git
+  "https://github.com/Roasbeef/libp521.git" @ "47c384f55873fecb2a3d7465b7fdfad188acca7f" / "lean"
+
 -- Perennial (Goose's Go semantics and its Iris program logic) at the commit
 -- the Goose replay pins. Only the non-default `GoProof` library imports it.
 require perennial from git

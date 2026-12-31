@@ -2,6 +2,22 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md)
 
+On `wayscript-execution`, the [Wayscript rule](../BtcLean/Script/Pq/Wayscript/README.md)
+uses the [32-bit SHRINCS model](../BtcLean/Crypto/Shrincs/README.md) and
+the pinned libp521 verifier. The [Go verification guide](../Verification/Btcd/Shrincs/README.md)
+covers btcd `285334a`, including the generation and signing port for
+[issue #66](https://github.com/Roasbeef/btclean/issues/66). Check
+`lake build GoProof` for the Go proofs and audits. The verifier can also
+be checked independently with `lake build Shrincs.VerifyAudit`.
+The [existing validators](../BtcLean/Consensus/README.md#selecting-waystone)
+now select the fork with `ChainParams.waystoneHeight`. Presets keep `none`.
+Run `lake build Tests.WaystoneConsensus` for the activation cases.
+The [rule review](../BtcLean/Script/Pq/Wayscript/RuleReview.md) covers
+output commitments, large items, CAT and the signature changes.
+The `wpBlockScripts` references below concern the base script rule with
+Waystone inactive. These entries supersede the older SHRINCS and Waystone
+status below.
+
 Updated December 18, 2026, on branch `shrincs-repin`. The section [Status on December 18](#status-on-december-18-2026-the-shrincs-re-pin) is new and covers only SHRINCS: it describes `shrincs-repin` at `e2b14d1f`, which re-pins the SHRINCS Go proofs at btcd `d9681dc` and is pushed but not merged. For SHRINCS it supersedes the sections below; for everything else they stand as written on December 8, and master's commits after them (`49ff853..974a06a3`: PRs 58, 60, 62 and 64) are not described here. The December 8 edition follows.
 
 On December 8 this edition described the tree at `49ff853` (the last code commit; this document's commit follows it) which is pushed: `origin/master` carries it, followed by commits that edit only this document. The section [Status on December 7](#status-on-december-7-2026) is current, and its first part, [Start here](#start-here), is the short version for a new session. It adds the SHRINCS work and two batches of five units each on top, and it supersedes the open lists but not the rest of the Script and consensus account of [Status on December 6](#status-on-december-6-2026), which still describes that work at `1ac6b3a`. Where the older material below disagrees with a newer section, the newer one wins. The plan is a [ladder](../wiki/verification-ladder.md): an independent Lean rule, then a Go-source proof that a btcd fork returns the same verdict, then binary proofs against the same rule. The earlier route, an instruction-level proof of the unchanged btcd ELF, led into the Go runtime and is now a later rung. Its checked leaves remain and are listed below.

@@ -1525,6 +1525,25 @@ elab "#assert_axioms " id:ident : command => do
 
 /-! ## A post-quantum base layer (a proposal, not consensus) -/
 
+#assert_axioms BtcLean.Script.Pq.Wayscript.cost_empty
+#assert_axioms BtcLean.Script.Pq.Wayscript.cost_unknown
+#assert_axioms BtcLean.Script.Pq.Wayscript.charge_ok
+#assert_axioms BtcLean.Script.Pq.Wayscript.charge_empty
+#assert_axioms BtcLean.Script.Pq.Wayscript.message_default
+#assert_axioms BtcLean.Script.Pq.Wayscript.p521_iff
+#assert_axioms BtcLean.Script.Pq.Wayscript.verifyInput
+#assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt
+#assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt_base
+#assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt_other
+#assert_axioms BtcLean.Consensus.ChainParams.scriptCheckAt_wayscript
+#assert_axioms BtcLean.Consensus.ChainParams.scriptsRule_inactive
+#assert_axioms BtcLean.Consensus.ChainParams.scriptsRule_base
+#assert_axioms BtcLean.Consensus.BlockConnects.withoutWaystone
+#assert_axioms BtcLean.Consensus.connectBlock_withoutWaystone
+#assert_axioms BtcLean.Consensus.connectBlock_inactive
+#assert_axioms BtcLean.Consensus.BlocksConnect.withoutWaystone
+#assert_axioms BtcLean.Consensus.checkValidChain_withoutWaystone
+
 #assert_axioms BtcLean.Script.Pq.keyScheme?_eq_some_p521
 #assert_axioms BtcLean.Script.Pq.keyScheme?_eq_some_shrincs
 #assert_axioms BtcLean.Script.Pq.keyScheme?_ecc_ne_shrincs

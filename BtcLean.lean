@@ -71,6 +71,7 @@ import BtcLean.Script.Taproot.ControlBlockBuild
 import BtcLean.Script.Interpreter
 import BtcLean.Script.Spend
 import BtcLean.Script.Ext
+import BtcLean.Script.Pq.Wayscript
 import BtcLean.Script.Pq
 import BtcLean.Script.Interpreter.MultiSig
 import BtcLean.Script.Interpreter.ConditionStack
@@ -226,9 +227,11 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
 import BtcLean.Consensus.HeaderChain.WorkBound
 import BtcLean.Consensus.HeaderChain.MaxChainWork
 import BtcLean.Consensus.ChainState
+import BtcLean.Consensus.Waystone
 import BtcLean.Consensus.ConnectBlock
 import BtcLean.Consensus.BlockFreshOutpoints
 import BtcLean.Consensus.ValidChain
+import BtcLean.Consensus.WaystoneChain
 import BtcLean.Consensus.BlockChainWorkBound
 import BtcLean.Consensus.ChainFreshOutpoints
 import BtcLean.Consensus.PreBip34CoinbaseRepeats

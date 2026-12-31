@@ -6,8 +6,11 @@ a stateless SLH-DSA path (FORS and a five-layer hypertree of XMSS trees) for
 when the signer's state is lost or used up. Each path's signature is bound to
 the other path's root.
 
-This directory transcribes the Python reference `impl/shrincs.py` of the
-SHRINCS BIP (`SHRINCS/shrincs-bip`, commit `d1c8fdc`) function for function.
+The verifier follows the [BIP363 Python reference](https://github.com/SHRINCS/bips/blob/19e39029f73ff8a1b096ec67798d8d9675955406/bip-0363/impl/shrincs.py).
+At depth `d`, the signature carries `ceil(min(d, 32) / 8)` index bytes.
+Balanced trees stop at depth 32. An unbalanced tree can still reach
+depth 255. Its deepest signature shrinks from 4,619 to 4,615 bytes.
+The counter and the index fields in hash inputs stay eight bytes wide.
 Byte strings are `List UInt8` and every integer is a `Nat`, since the
 reference states that every quantity is a mathematical integer. Each Lean
 function's doc-string names the Python function it transcribes; the names
@@ -49,11 +52,12 @@ Where the transcription differs in structure from the reference:
 How the reference's assertions and exceptions are modelled:
 
 - `shrincsVerify` is total and returns `false` on every malformed input.
-  For a context longer than 255 bytes the reference either raises
-  `OverflowError` or returns `False`: it always raises on the stateless
-  path, and on the stateful path it raises only after the size, index-range
-  and FXMSS-length checks pass, returning `False` when one fails first.
-  Lean returns `false`. Every other input gets the reference's answer.
+  The reference also rejects contexts over 255 bytes and public keys of
+  any length other than 48. The signing theorem takes a context of at most
+  255 bytes as a hypothesis.
+- As in btcd, depth zero selects stateless signing. The BIP reference
+  requires a positive depth for key generation and signing. Two fixture
+  rows exercise this extension and pass the reference verifier.
 - Every assertion reachable from `shrincs_verify` is implied by the checks
   before it: the chain-iteration bounds hold because chain indexes are
   four-bit digits, and `fxmss_pubkey_from_sig`'s length and index-range
@@ -84,7 +88,7 @@ Checked claims:
   `shrincsSfSignatureSizeMax_eq` and the other `_eq` theorems (`Params`):
   the derived constants have the values the BIP states: 35 WOTS-TW chains,
   32 WOTS+C chains summing to 240, 5,777-byte stateless signatures and 548
-  to 4,619-byte stateful ones.
+  to 4,615-byte stateful ones.
 - `bxmssMaxDepth_le_fxmssIndexBits`, `shrincsSfSignatureSizeMax_lt`: the
   reference's two module-level assertions hold.
 - `hashF_length`, `hashH_length`, `hMsgSl_length` and the other `_length`
@@ -119,11 +123,9 @@ Checked claims:
   that the stateful leaf height and index they encode fit one and eight
   bytes on the signing side. Key generation and verification need no
   hypothesis; signing needs a counter below `2 ^ 64`.
-  `shrincsSfLeafSelect_counter_overflow` shows why that bound is there, in a
-  balanced structure of depth 64: the counter `2 ^ 64` selects a leaf whose
-  chain-0 WOTS+C secret-derivation address is out of range and encodes as
-  leaf 0's. The Python reference raises `OverflowError` there; that is not
-  checked in Lean.
+  `shrincsSfLeafSelect_counter_overflow` examines the raw helper at depth
+  64, outside the accepted layouts. The signer rejects that balanced
+  depth before it calls the helper.
 - `chainSteps_add`, `chainSteps_trans` (`Chain`): iterating a chain from
   `start` to `mid` and on to `stop` is iterating it from `start` to `stop`.
 - `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key
@@ -151,17 +153,14 @@ Checked claims:
   input ranges). On the stateful path the hypothesis that signing returned a
   signature covers WOTS+C grinding: when the grind is exhausted, signing
   returns `WotsCGrindExhausted` and there is nothing to verify.
-- Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
-  accepts every signature of btcd's `signatures_valid.csv` (6, the file
-  the reference generates at `d1c8fdc`) and
-  `reference_extra.csv` (20) and rejects eleven altered copies of each, and
-  Lean signing reproduces every stateful signature byte for byte. By
-  default Lean key generation also reproduces the first row of `keygen.csv`
-  and Lean signing the stateless signature of `signatures_valid.csv`; with
-  `BTCLEAN_FULL_SHRINCS=1` it reproduces all 6 keygen rows and every
-  stateless signature.
-  `BTCLEAN_SHRINCS_BIP_VECTORS` runs the same checks on the official vectors
-  regenerated at the BIP commit and checked against its fingerprints.
+- [Vector tests](../../../Tests/ShrincsVectors.lean) use the fixtures
+  refreshed by btcd at `d6721aa`. Lean checks six signatures from
+  `signatures_valid.csv` and 23 from `reference_extra.csv`, rejects eleven
+  altered inputs per row and reproduces all stateful signatures. By
+  default it also reproduces the first key and one stateless signature.
+  With `BTCLEAN_FULL_SHRINCS=1` it reproduces all six key pairs and every
+  stateless signature. `BTCLEAN_SHRINCS_BIP_VECTORS` takes a local copy of
+  the btcd testdata directory and checks the pinned fixture digests.
 
 ## Layouts: `Join`, one-sided keys and their signer
 
@@ -201,7 +200,7 @@ Checked claims:
   mode. `sign` has no auxiliary randomness (btcd's `WithAuxRand`), so
   hedged stateless signatures are not covered.
 - `sign_length_stateful`, `signStateless_length` (`Correct`): a stateful
-  signature by a leaf at depth `d` is `531 + ceil(min(d, 64) / 8) + 16 d`
+  signature by a leaf at depth `d` is `531 + ceil(min(d, 32) / 8) + 16 d`
   bytes and a stateless one 5,777; `shrincsSign_length_stateful` and
   `shrincsSign_length_stateless` give the same sizes for `shrincsSign`.
 - `sign_header` (`Correct`): a stateful signature starts with its leaf's
@@ -221,17 +220,17 @@ uses, rather than over a second model of the scheme.
 
 `Verification/Shrincs/gocorpus/` holds a deterministic generator that
 drives btcd's Go package (`github.com/btcsuite/btcd/shrincs`, commit
-`3212ee8`) and writes three CSV files. Its README gives their digests and
+`d6721aa`) and writes three CSV files. Its README gives their digests and
 how to run it. With `BTCLEAN_SHRINCS_GO_CORPUS=<dir>`, `lake test` compares
 the Lean transcription against them:
 
-- 3,693 verify cases: valid signatures from both paths and systematic
+- 4,654 verify cases: valid signatures from both paths and systematic
   mutations of them. These include stateful signatures crafted at leaf
-  depths 56 to 255 with indexes up to `2 ^ 64 - 1`, public keys of the wrong
+  depths 31, 32, 33 and 255 with indexes up to `2 ^ 32 - 1`, public keys of the wrong
   length, and 256-byte contexts. `shrincsVerify` must give Go's answer on
   every one.
-- 20 key generations over both shapes, which `shrincsKeygen` must reproduce.
-- 62 signatures, with counters up to `2 ^ 64 - 1` and contexts up to 255
+- 23 key generations over both shapes, which `shrincsKeygen` must reproduce.
+- 67 signatures, with counters up to `2 ^ 64 - 1` and contexts up to 255
   bytes. Lean must verify each one and reproduce it byte for byte.
 
 At the pinned digests the two implementations agree on every row.

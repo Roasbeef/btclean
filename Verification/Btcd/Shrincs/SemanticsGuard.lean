@@ -1,167 +1,299 @@
-import Shrincs.SemanticsConsistent
-import Shrincs.GenerateKey
-import Shrincs.Sign
+import Shrincs.VerifyGuard
+import Shrincs.GenerateKeyCached
+import Shrincs.CacheCode
 import Shrincs.SignVerify
 
 /-!
-  # Regression guard for the semantics hypotheses
+  # Semantics guard for signing and generation
 
-  The consistency results in `SemanticsConsistent.lean` cover the three
-  semantics hypotheses of `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of`
-  as they are stated now. A wider hypothesis could be inconsistent; for
-  example, a `uint32` slice step stated for every type, named ones included,
-  would give a named type two different steps for one instruction. This
-  module pins each hypothesis to its present statement and checks that the
-  extended model supplies every argument of the three headlines, and of the
-  composed `wpGenerateSignVerify`, other than `RecordApprovedSpec` and, for
-  `wpSign_of` and `wpGenerateSignVerify`, `GodebugFips140NotOnly`.
+  Check the exact public calls under the same extended model as the verifier.
+  Code assumptions, including the synchronization library, transfer from the
+  base model. RecordApproved, processor count and the three conversions
+  that the model does not supply stay explicit.
 
-  Each headline check applies the theorem to all of its arguments, each
-  bound with its present type, and ascribes the result a separation-logic
-  entailment. A hypothesis added in any position, the last included, then
-  either meets an argument of another type or leaves a `∀` where the
-  entailment is expected, and an existing hypothesis replaced by one of a
-  different type no longer accepts the typed argument. So if a semantics
-  hypothesis or code bundle is widened, a headline gains a hypothesis, or a
-  hypothesis is restated, the build fails here, and the consistency result
-  has to be redone before the change can land.
-
-  The checks are `example`s, so this module adds no declarations.
+  Checked claims:
+  * The tree, key, cache, synchronization and cloning code assumptions
+    hold after extending the model.
+  * The public triples require the stated inputs and package resources.
 -/
 
-namespace Perennial
+namespace Perennial.ShrincsGo.SemanticsModel
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Iris.ProofMode
 open github_com.btcsuite.btcd.shrincs
+open TxscriptCrypto TxscriptHash.S256Go
 
-namespace ShrincsGo
-namespace SemanticsModel
+section code
+variable [GooseExts] [GoGlobalContext] [L : GoLocalContext] [sem : go.Semantics]
 
-section props
-variable [GooseExts] [GoLocalContext] [GoGlobalContext]
+/-- The extended model preserves the translated definitions in `TreeCode`. -/
+theorem treeCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : TreeCode) : @TreeCode _ _ (extend L conv)
+      (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, K
 
--- `SliceU32Semantics` is exactly the three steps, for `[]elem` and
--- `[n]elem` only.
-example : SliceU32Semantics ↔
-    ((∀ (elem : go.GoType) (p hi : val) (lo : w32),
-        ⟦Slice (go.SliceType elem), (p, #lo, hi)⟧ ⤳[under]
-          (Slice (go.SliceType elem) (p, #(W64 (uint.Z lo)), hi))) ∧
-      (∀ (elem : go.GoType) (p : val) (lo : w64) (hi : w32),
-        ⟦Slice (go.SliceType elem), (p, #lo, #hi)⟧ ⤳[under]
-          (Slice (go.SliceType elem) (p, #lo, #(W64 (uint.Z hi))))) ∧
-      (∀ (n : Int) (elem : go.GoType) (p hi : val) (lo : w32),
-        ⟦Slice (go.ArrayType n elem), (p, #lo, hi)⟧ ⤳[under]
-          (Slice (go.ArrayType n elem) (p, #(W64 (uint.Z lo)), hi)))) :=
-  ⟨fun h => ⟨h.low, h.high, h.lowArray⟩, fun ⟨h1, h2, h3⟩ => ⟨h1, h2, h3⟩⟩
+/-- The extended model preserves the translated definitions in `KeyCode`. -/
+theorem keyCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : KeyCode) : @KeyCode _ _ (extend L conv)
+      (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, K
 
--- `ArrayEqSemantics` is exactly `==` on `[16]byte`.
-example : ArrayEqSemantics = ∀ (v1 v2 : GoArray w8 16),
-    ⟦GoOp GoEquals (go.ArrayType 16 go.byte), (#v1, #v2)⟧ ⤳[under] #(decide (v1 = v2)) :=
-  rfl
+/-- The extended model preserves the translated definitions in `GenerateCode`. -/
+theorem generateCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : GenerateCode) : @GenerateCode _ _ (extend L conv)
+      (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, K
 
-end props
+/-- The extended model preserves the translated definitions in `CacheCode`. -/
+theorem cacheCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : CacheCode) : @CacheCode _ _ (extend L conv)
+      (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, K
+
+/-- The extended model preserves the translated definitions in `sync.Assumptions`. -/
+theorem syncCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : sync.Assumptions) : @sync.Assumptions _ _ (extend L conv)
+      (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, K
+
+/-- Cloning a node slice calls the same Go definition in the extended model. -/
+theorem cloneCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (K : FuncUnfold slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty)) :
+    @FuncUnfold _ (semanticsExtend conv hU).sem_fn _ slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty) := by
+  shrincs_transport L, conv, hU, K
+
+end code
 
 section heap
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF] [sem : go.Semantics]
 
--- `SliceToNodeContract` is exactly the triple for `node(s)` on 16 bytes.
-example : SliceToNodeContract (GF := GF) = ∀ (s : GoSlice) (bs : List w8) (dq : DFrac),
-    bs.length = 16 →
-    {{ (s ↦*{dq} bs : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte) node.ty))) (Val #s))
-    {{ RET #(array.mk 16 bs : GoArray w8 16); s ↦*{dq} bs }} :=
-  rfl
+-- The runtime supplies a positive processor count bounded by the WaitGroup representation.
+example : MaxProcsContract (GF := GF) =
+    ({{ (True : IProp GF) }}
+      (App (Val (@! runtime.GOMAXPROCS)) (Val #(W64 0)))
+     {{ (n : w64), RET #n; ⌜0 < sint.Z n ∧ sint.Z n < 2 ^ 31⌝ }}) := rfl
 
--- The extended model supplies every argument of `wpVerify_of` except
--- `RecordApprovedSpec`, which stays a hypothesis. The function takes every
--- remaining argument of `wpVerify_of`, each typed as the headline states it,
--- and the result is ascribed a separation-logic entailment. A hypothesis
--- added anywhere, a trailing one after `hsf` included, either meets a binder
--- of another type or leaves a `∀` where the entailment is expected, and a
--- restated hypothesis no longer matches its typed binder; both fail here.
+set_option maxHeartbeats 400000 in
+-- The full key and top-layer postcondition elaborates under the extended heap.
 example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
-    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
-    (M : Sha256MarshalCode)
-    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
-      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU)) : True := by
-  obtain ⟨-, K', KS', E', M', HS, HC, HE⟩ := semanticsHypotheses_consistent hU K KS E M
-  have := fun (msg sig ctx : GoSlice) (m s c : List UInt8) (ds dq : DFrac) (hdq : ✓ dq) (pk : Loc)
-      (pkSeed slRoot sfRoot : List UInt8) (hps : pkSeed.length = 16)
-      (hsl : slRoot.length = 16) (hsf : sfRoot.length = 16) =>
-    (@wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE msg sig ctx m s c ds dq hdq pk
-      pkSeed slRoot sfRoot hps hsl hsf :
-      Iris.BI.BIBase.Entails _ _)
-  trivial
-
--- The extended model supplies every argument of `wpGenerateKey_of` except
--- `RecordApprovedSpec`, which stays a hypothesis. The function takes every
--- remaining argument of `wpGenerateKey_of`, each typed as the headline
--- states it, and the result is ascribed a separation-logic entailment, so a
--- hypothesis added anywhere, a trailing one included, or a restated one fails
--- here.
-example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
-    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
-    (M : Sha256MarshalCode)
-    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
-      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU)) : True := by
-  obtain ⟨-, K', KS', E', M', HS, -, -⟩ := semanticsHypotheses_consistent hU K KS E M
-  have := fun (seed : GoSlice) (sd : List UInt8) (dq : DFrac) (st : Structure)
-      (eSeed eS : GoInterface) (heS : eS ≠ interface.nil) =>
-    (@wpGenerateKey_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS seed sd dq st eSeed eS heS :
-      Iris.BI.BIBase.Entails _ _)
-  trivial
-
--- The extended model supplies every argument of `wpSign_of` except
--- `RecordApprovedSpec` and `GodebugFips140NotOnly`, which stay hypotheses.
--- `GodebugFips140NotOnly` does not mention the local context, so the one
--- hypothesis serves both models. The result is ascribed an entailment for the
--- same reason as above.
-example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
-    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
-    (M : Sha256MarshalCode) (H : HmacCode) (P : PrfMsgCode)
-    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
+    (KS : Sha256Code) (E : GenericSha256Executed) (M : Sha256MarshalCode)
+    (T : TreeCode) (C : KeyCode) (S : sync.Assumptions)
+    (hR : @RecordApprovedSpec _ _ _ _ hlc GF
       (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
-    (hoff : TxscriptHash.GodebugFips140NotOnly) : True := by
-  obtain ⟨-, K', KS', E', M', HS, HC, -, H', P'⟩ := signHypotheses_consistent hU K KS E M H P
+    (hp : @SliceToNodePtrContract _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice))
+    (mp : @MaxProcsContract _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (G : GenerateCode) (CL : FuncUnfold slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty)) : True := by
+  obtain ⟨-, K', KS', E', M', -, -, -⟩ := semanticsHypotheses_consistent hU K KS E M
+  have G' := generateCode_extend nodeOfSlice hU G
+  have CL' := cloneCode_extend nodeOfSlice hU CL
+  have T' := treeCode_extend nodeOfSlice hU T
+  have C' := keyCode_extend nodeOfSlice hU C
+  have S' := syncCode_extend nodeOfSlice hU S
+  let semExt := semanticsExtend nodeOfSlice hU
+  let hExt : HeapGS hlc GF := extendHeapGS hG nodeOfSlice
+  let _ : go.Semantics := semExt
+  have := fun (seed : GoSlice) (sd : List UInt8)
+      (dq : DFrac) (st : Structure) (hv : validStructure st)
+      (eSeed : GoInterface) =>
+    (@wpGenerateKey_of _ _ _ _ hlc GF hExt semExt S' K' KS' E' hR M'
+      T' C' G' hp mp CL' seed sd dq st hv eSeed :
+      {{ (sha256Pkg ∗ chainStartsState ∗ chainEndsState ∗ seed ↦*{dq} ofU8 sd ∗
+          globalAddr ErrInvalidSeedSize ↦□ eSeed : IProp GF) }}
+        (App (App (App (Val (@! GenerateKey)) (Val #seed)) (Val #(prescribedTree st)))
+          (Val #slice.nil))
+      {{ (l : Loc) (e : GoInterface), RET (PairV #l #e); seed ↦*{dq} ofU8 sd ∗
+          if sd.length ≠ 48 then ⌜l = null ∧ e = eSeed⌝ else
+          match BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) with
+          | .error _ => False
+          | .ok (seckey, pubkey) => ⌜e = interface.nil⌝ ∗
+              ∃ (once : sync.Once) (leaves : GoSlice), ⌜once.done'.v' ≠ W32 0⌝ ∗
+                l ↦ privateKeyOf seckey pubkey st once leaves ∗
+                topCache once leaves (BtcLean.Shrincs.slice sd 0 16)
+                  (BtcLean.Shrincs.slice sd 32 48)
+                  (DFrac.own 1) }})
+  trivial
+
+set_option maxHeartbeats 400000 in
+-- The signer carries the options, key fractions and error globals across the extension.
+example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
+    (KS : Sha256Code) (E : GenericSha256Executed) (M : Sha256MarshalCode)
+    (T : TreeCode) (C : KeyCode) (S : sync.Assumptions)
+    (hR : @RecordApprovedSpec _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (hp : @SliceToNodePtrContract _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice))
+    (mp : @MaxProcsContract _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (H : HmacCode) (P : PrfMsgCode) (hoff : TxscriptHash.GodebugFips140NotOnly) : True := by
+  obtain ⟨-, K', KS', E', M', HS, -, HE, H', P'⟩ :=
+    signHypotheses_consistent hU K KS E M H P
+  have T' := treeCode_extend nodeOfSlice hU T
+  have C' := keyCode_extend nodeOfSlice hU C
+  have S' := syncCode_extend nodeOfSlice hU S
+  let semExt := semanticsExtend nodeOfSlice hU
+  let hExt : HeapGS hlc GF := extendHeapGS hG nodeOfSlice
+  let _ : go.Semantics := semExt
   have := fun (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
       (sd : List UInt8) (hsd : sd.length = 48) (st : Structure) (seckey pubkey : List UInt8)
-      (hk : BtcLean.Shrincs.shrincsKeygen sd (TxscriptCrypto.toU8 [st.Shape', st.Depth']) =
-        .ok (seckey, pubkey))
+      (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey))
       (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
-      (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) =>
-    (@wpSign_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC P' H' hoff msg ctx m c dq hdq sk
-      sd hsd st seckey pubkey hk opts ps dop eCtx eG heG :
-      Iris.BI.BIBase.Entails _ _)
+      (once : sync.Once) (leaves : GoSlice) (eCtx eG eSf eSl : GoInterface)
+      (heG : eG ≠ interface.nil) =>
+    (@wpSign_of _ _ _ _ hlc GF hExt semExt S' K' KS' E' hR M'
+      HS hp mp T' C' HE P' H' hoff msg ctx m c dq hdq sk
+      sd hsd st seckey pubkey hk opts ps dop once leaves eCtx eG eSf eSl heG :
+      {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+          msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+          sk ↦{dq} privateKeyOf seckey pubkey st once leaves ∗
+          topCache once leaves (BtcLean.Shrincs.slice sd 0 16) (BtcLean.Shrincs.slice sd 32 48) dq ∗
+          opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
+          globalAddr disabledRoot ↦□ (array.mk 16 (ofU8 disabledBytes) : node) ∗
+          globalAddr ErrStatefulDisabled ↦□ eSf ∗ globalAddr ErrStatelessDisabled ↦□ eSl ∗
+          globalAddr ErrContextTooLong ↦□ eCtx ∗
+          globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
+        (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
+          (Val #msg)) (Val #ctx)) (Val #opts))
+      {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
+          msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+          opts ↦*{dop} ps.map Prod.fst ∗
+          (∃ done xs, sk ↦{dq} privateKeyOf seckey pubkey st done xs ∗
+            topCache done xs (BtcLean.Shrincs.slice sd 0 16) (BtcLean.Shrincs.slice sd 32 48) dq) ∗
+          signResult st m c seckey (BtcLean.Shrincs.slice pubkey 16 32)
+            (BtcLean.Shrincs.slice pubkey 32 48) (applyOpts (ps.map Prod.snd))
+            s' e eCtx eG eSf eSl }})
   trivial
 
--- The extended model supplies every argument of `wpGenerateSignVerify`
--- except `RecordApprovedSpec` and `GodebugFips140NotOnly`, as for `wpSign_of`.
--- The composed theorem is itself an entailment, so the result is ascribed one
--- for the same reason as above.
+set_option maxHeartbeats 400000 in
+-- The nested calls check all four postconditions in the extended model.
 example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
-    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
-    (M : Sha256MarshalCode) (H : HmacCode) (P : PrfMsgCode)
-    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
+    (KS : Sha256Code) (E : GenericSha256Executed) (M : Sha256MarshalCode)
+    (T : TreeCode) (C : KeyCode) (S : sync.Assumptions)
+    (hR : @RecordApprovedSpec _ _ _ _ hlc GF
       (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
-    (hoff : TxscriptHash.GodebugFips140NotOnly) : True := by
-  obtain ⟨-, K', KS', E', M', HS, HC, HE, H', P'⟩ := signHypotheses_consistent hU K KS E M H P
-  have := fun (seed : GoSlice) (sd : List UInt8) (hsd : sd.length = 48) (dsd : DFrac)
-      (st : Structure)
-      (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+    (hp : @SliceToNodePtrContract _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice))
+    (mp : @MaxProcsContract _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (G : GenerateCode) (CL : FuncUnfold slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty))
+    (H : HmacCode) (P : PrfMsgCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
+    (ha : @SliceToBytesContract _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU) 560)
+    (hb : @SliceToBytesContract _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU) 512) : True := by
+  obtain ⟨-, K', KS', E', M', HS, HC, HE, H', P'⟩ :=
+    signHypotheses_consistent hU K KS E M H P
+  have G' := generateCode_extend nodeOfSlice hU G
+  have CL' := cloneCode_extend nodeOfSlice hU CL
+  have T' := treeCode_extend nodeOfSlice hU T
+  have C' := keyCode_extend nodeOfSlice hU C
+  have S' := syncCode_extend nodeOfSlice hU S
+  let semExt := semanticsExtend nodeOfSlice hU
+  let hExt : HeapGS hlc GF := extendHeapGS hG nodeOfSlice
+  let _ : go.Semantics := semExt
+  have := fun (seed : GoSlice) (sd : List UInt8)
+      (hsd : sd.length = 48) (dsd : DFrac) (st : Structure)
+      (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
       (msg ctx : GoSlice) (m c : List UInt8) (hc : c.length ≤ 255)
       (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
-      (eSeed eS eCtx eG : GoInterface) (heS : eS ≠ interface.nil) (heG : eG ≠ interface.nil) =>
-    (@wpGenerateSignVerify _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE P' H' hoff seed sd hsd dsd st hv
-      msg ctx m c hc opts ps dop eSeed eS eCtx eG heS heG :
-      Iris.BI.BIBase.Entails _ _)
+      (eSeed eCtx eG eSf eSl : GoInterface) (heG : eG ≠ interface.nil)
+      (heSf : eSf ≠ interface.nil) (heSl : eSl ≠ interface.nil) =>
+    (@wpGenerateSignVerify _ _ _ _ hlc GF hExt semExt S' K' KS' E' hR M'
+      HS HC hp ha hb HE mp T' C' G' CL' P' H' hoff
+      seed sd hsd dsd st hv msg ctx m c hc opts ps dop eSeed eCtx eG eSf eSl heG heSf heSl :
+      (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+          seed ↦*{dsd} ofU8 sd ∗ msg ↦* ofU8 m ∗ ctx ↦* ofU8 c ∗
+          opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
+          globalAddr ErrInvalidSeedSize ↦□ eSeed ∗ globalAddr disabledRoot ↦□
+            (array.mk 16 (ofU8 disabledBytes) : node) ∗
+          globalAddr ErrStatefulDisabled ↦□ eSf ∗ globalAddr ErrStatelessDisabled ↦□ eSl ∗
+          globalAddr ErrContextTooLong ↦□ eCtx ∗ globalAddr ErrGrindExhausted ↦□ eG :
+          IProp GF) ⊢
+        WP (App (App (App (Val (@! GenerateKey)) (Val #seed)) (Val #(prescribedTree st)))
+            (Val #slice.nil)) {{ v,
+          ∃ sk : Loc, ⌜v = PairV #sk #interface.nil⌝ ∗
+          WP (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
+              (Val #msg)) (Val #ctx)) (Val #opts)) {{ w,
+            ∃ (sig : GoSlice) (e : GoInterface), ⌜w = PairV #sig #e⌝ ∗
+            (⌜e = interface.nil⌝ -∗
+              WP (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"PubKey"))
+                  (Val #())) {{ p,
+                ∃ pk : Loc, ⌜p = #pk⌝ ∗
+                WP (App (App (App (App (Val (@! Verify)) (Val #msg)) (Val #sig)) (Val #ctx))
+                    (Val #pk)) {{ r, ⌜r = #true⌝ }} }}) }} }})
   trivial
 
 end heap
 
-end SemanticsModel
-end ShrincsGo
-end Perennial
+section cache
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {GF : BundledGFunctors} [hG : HeapGS HasLC.hasLC GF] [sem : go.Semantics]
+
+-- Check the cached result independently of the transport, so elaboration
+-- can use one heap instance when reading the nested cache predicates.
+example [sync.Assumptions] (K : ShrincsCode) (KS : Sha256Code)
+    (E : GenericSha256Executed) (hR : RecordApprovedSpec (GF := GF) (hG := hG))
+    (M : Sha256MarshalCode)
+    (T : TreeCode) (C : KeyCode) (G : GenerateCode) (HP : SliceToNodePtrContract (GF := GF))
+    (MP : MaxProcsContract (GF := GF))
+    (HC : FuncUnfold slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty))
+    (seed : GoSlice) (sd : List UInt8) (dq : DFrac) (st : Structure) (hv : validStructure st)
+    (CC : CacheCode) (opts : GoSlice) (f : GoFunc) (dop : DFrac)
+    (eSeed eU : GoInterface) (heU : eU ≠ interface.nil) :
+    {{ (sha256Pkg ∗ chainStartsState ∗ chainEndsState ∗ seed ↦*{dq} ofU8 sd ∗
+        globalAddr ErrInvalidSeedSize ↦□ eSeed ∗ globalAddr ErrNodeCacheUnsupported ↦□ eU ∗
+        opts ↦*{dop} [f] ∗ cacheOptionFn f : IProp GF) }}
+      (App (App (App (Val (@! GenerateKey)) (Val #seed)) (Val #(prescribedTree st)))
+        (Val #opts))
+    {{ (l : Loc) (e : GoInterface), RET (PairV #l #e); seed ↦*{dq} ofU8 sd ∗
+        opts ↦*{dop} [f] ∗ if sd.length ≠ 48 then ⌜l = null ∧ e = eSeed⌝ else
+        if st.Shape' = W8 1 ∧ 30 < st.Depth'.toNat then ⌜l = null ∧ e = eU⌝ else
+        match BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) with
+        | .error _ => False
+        | .ok (seckey, pubkey) => ⌜e = interface.nil⌝ ∗
+            ∃ (once : sync.Once) (leaves : GoSlice) (cache : Loc),
+              ⌜once.done'.v' ≠ W32 0⌝ ∗
+              l ↦ { privateKeyOf seckey pubkey st once leaves with cache' := cache } ∗
+              topCache once leaves (BtcLean.Shrincs.slice sd 0 16) (BtcLean.Shrincs.slice sd 32 48)
+                (DFrac.own 1) ∗
+              if st.Depth' = W8 0 then ⌜cache = null⌝ else
+                ⌜cache ≠ null⌝ ∗ ownCache st (BtcLean.Shrincs.slice sd 0 16)
+                  (BtcLean.Shrincs.slice sd 32 48) cache }} :=
+  wpGenerateKeyCached_of K KS E hR M T C G HP MP HC seed sd dq st hv CC opts f dop eSeed eU heU
+
+set_option maxHeartbeats 400000 in
+-- This application transports the cache, sync and slice definitions together.
+example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
+    (KS : Sha256Code) (E : GenericSha256Executed) (M : Sha256MarshalCode)
+    (T : TreeCode) (C : KeyCode) (S : sync.Assumptions)
+    (hR : @RecordApprovedSpec _ _ _ _ HasLC.hasLC GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (hp : @SliceToNodePtrContract _ _ _ _ HasLC.hasLC GF (extendHeapGS hG nodeOfSlice))
+    (mp : @MaxProcsContract _ _ _ _ HasLC.hasLC GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (CC : CacheCode) (G : GenerateCode) (CL : FuncUnfold slices.Clone [node.ty.SliceType, node.ty]
+      (slices.Clone.impl node.ty.SliceType node.ty)) : True := by
+  obtain ⟨-, K', KS', E', M', -, -, -⟩ := semanticsHypotheses_consistent hU K KS E M
+  have CC' := cacheCode_extend nodeOfSlice hU CC
+  have G' := generateCode_extend nodeOfSlice hU G
+  have CL' := cloneCode_extend nodeOfSlice hU CL
+  have T' := treeCode_extend nodeOfSlice hU T
+  have C' := keyCode_extend nodeOfSlice hU C
+  have S' := syncCode_extend nodeOfSlice hU S
+  let semExt := semanticsExtend nodeOfSlice hU
+  let hExt : HeapGS HasLC.hasLC GF := extendHeapGS hG nodeOfSlice
+  let _ : go.Semantics := semExt
+  have := fun (seed : GoSlice) (sd : List UInt8)
+      (dq : DFrac) (st : Structure) (hv : validStructure st)
+      (opts : GoSlice) (f : GoFunc) (dop : DFrac)
+      (eSeed eU : GoInterface) (heU : eU ≠ interface.nil) =>
+    (@wpGenerateKeyCached_of _ _ _ _ GF hExt semExt S' K' KS' E' hR M'
+      T' C' G' hp mp CL' seed sd dq st hv CC' opts f dop eSeed eU heU :
+      Iris.BI.BIBase.Entails _ _)
+  trivial
+
+end cache
+end Perennial.ShrincsGo.SemanticsModel

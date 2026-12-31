@@ -665,8 +665,12 @@ versions. [Lean rule](OpSuccess.lean) · [Machine proofs and cross-checks](../..
 
 ## A proposed output type: a post-quantum base layer
 
-**A proposal with no BIP text, not consensus.** [`Pq/`](Pq/README.md) is a
-separate rule set for the output type of Delving Bitcoin topic 3338: an
+The [Waystone and Wayscript rule](Pq/Wayscript/README.md) verifies native
+P2MR inputs at witness version 2. Leaf `0xc2` runs the three concrete
+signature verifiers and their four combinations. Its [cost comparison](Pq/Wayscript/Costs.md)
+covers Hashstone and the earlier validation-cost model.
+
+The [earlier Pq rule](Pq/README.md) models Delving Bitcoin topic 3338, an
 output script `<version> <32-byte merkle root>` with no key path, whose
 leaves are ECC leaves (P-521 signatures) or PQC leaves (P-521 and SHRINCS
 signatures, by key type). The consensus rule above is unchanged. P-521 and
@@ -907,8 +911,11 @@ encoder and ECDSA together end to end for the outputs most coins sit in.
 
 ## The script rule of a block, item by item
 
-`Spend/BlockItems.lean` restates the `scripts` conjunct of `BlockConnects`
-in the shape of btcd's `checkBlockScripts`, which builds one work item per
+`Spend/BlockItems.lean` restates the base script rule in the shape of
+btcd's `checkBlockScripts`. It is the `scripts` conjunct of `BlockConnects`
+when [Waystone](../Consensus/README.md#selecting-waystone) is inactive.
+The proposed additional P2MR checks are outside the btcd proof.
+The btcd validator builds one work item per
 input whose outpoint index is not `0xffffffff`, for every transaction of
 the block, coinbase included (`itemInputs tx`). Core skips a
 coinbase-shaped transaction and checks every input of the others. A
@@ -928,7 +935,7 @@ Checked claims:
   of every transaction passes `scriptCheck` under the block's flags with
   its transaction's coin list.
 - `scripts_iff_items`, `scripts_iff_items_of_blockSpentCoinsCore?_eq_some`:
-  under `InputsIndexed`, the `scripts` conjunct of `BlockConnects` holds
+  under `InputsIndexed`, the base script rule holds
   exactly when Core's coin lists exist and every item passes with them.
 
 Why it matters: this is the Lean end of the link between Core's block

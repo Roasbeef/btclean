@@ -17,7 +17,7 @@ import BtcLean.Crypto.Shrincs.Bytes
     indexes sum to 240.
   - `shrincsSlSignatureSize_eq`: a stateless signature is 5,777 bytes.
   - `shrincsSfSignatureSizeMin_eq`, `shrincsSfSignatureSizeMax_eq`: a
-    stateful signature is 548 to 4,619 bytes.
+    stateful signature is 548 to 4,615 bytes.
   - `bxmssMaxDepth_le_fxmssIndexBits`, `shrincsSfSignatureSizeMax_lt`: the
     two module-level assertions of the reference hold.
   - The remaining `_eq` theorems pin every other derived constant.
@@ -44,9 +44,9 @@ def sphxForsCount : Nat := 10
 /-- `FXMSS_HEIGHT`: the height of the FXMSS tree's coordinate system. -/
 def fxmssHeight : Nat := 255
 /-- `BXMSS_MAX_DEPTH`: the largest supported depth of a balanced FXMSS tree. -/
-def bxmssMaxDepth : Nat := 64
+def bxmssMaxDepth : Nat := 32
 /-- `FXMSS_INDEX_BITS`: the widest FXMSS leaf index, in bits. -/
-def fxmssIndexBits : Nat := 64
+def fxmssIndexBits : Nat := 32
 /-- `STATELESS_SIGNATURE_BUDGET` (informational): stateless signatures per key. -/
 def statelessSignatureBudget : Nat := 2 ^ 40
 /-- `SHRINCS_SECURITY_BITS` (informational): the target security level. -/
@@ -83,7 +83,7 @@ signature. -/
 def shrincsSfSignatureSizeMin : Nat := 1 + 16 + 1 + fxmssSignatureSizeMin
 /-- `SHRINCS_SF_SIGNATURE_SIZE_MAX`: the bytes of the longest stateful
 signature. -/
-def shrincsSfSignatureSizeMax : Nat := 1 + 16 + 8 + fxmssSignatureSizeMax
+def shrincsSfSignatureSizeMax : Nat := 1 + 16 + 4 + fxmssSignatureSizeMax
 /-- `FORS_DIGEST_SIZE`: the bytes of the FORS message digest. -/
 def forsDigestSize : Nat := ceilDiv (sphxForsCount * sphxForsHeight) 8
 /-- `FORS_SIGNATURE_SIZE`: the bytes of a FORS signature. -/
@@ -152,8 +152,8 @@ theorem fxmssSignatureSize_eq : fxmssSignatureSizeMin = 530 ∧
     fxmssSignatureSizeMax = 4594 := by decide
 /-- The shortest stateful signature is 548 bytes. -/
 theorem shrincsSfSignatureSizeMin_eq : shrincsSfSignatureSizeMin = 548 := by decide
-/-- The longest stateful signature is 4,619 bytes. -/
-theorem shrincsSfSignatureSizeMax_eq : shrincsSfSignatureSizeMax = 4619 := by decide
+/-- The longest stateful signature is 4,615 bytes. -/
+theorem shrincsSfSignatureSizeMax_eq : shrincsSfSignatureSizeMax = 4615 := by decide
 /-- The FORS digest is 17 bytes and a FORS signature 2,240 bytes. -/
 theorem forsSize_eq : forsDigestSize = 17 ∧ forsSignatureSize = 2240 := by decide
 /-- The stateless digest reads a 36-bit tree index from 5 bytes and a leaf

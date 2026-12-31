@@ -174,7 +174,7 @@ The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
 [`Engine/Loop/ExecWitnessTop.lean`](Verification/Btcd/Txscript/Engine/Loop/ExecWitnessTop.lean).
 They are checked by `lake build GoProof`, with an axiom audit that admits only
-Lean's three standard axioms and the `bv_decide` certificates of the codecs.
+Lean's three standard axioms and `bv_decide` certificates.
 
 What they assume, in short (the full list, hypothesis by hypothesis, is in
 [The Go-source statement](Verification/Btcd/README.md#the-go-source-statement)):
@@ -280,11 +280,11 @@ statement of what stands.
   block's non-coinbase transactions, given the coins they spend.
   A separate rule set in `Script/Ext/` models proposed opcodes (`OP_CAT`,
   `OP_CHECKSIGFROMSTACK`, `OP_CHECKCONTRACTVERIFY`, part of `OP_TX`), which
-  are not consensus; the consensus rule is unchanged. A second separate
-  rule set in `Script/Pq/` models a proposed post-quantum output type (a
-  root-only tree of leaves checked with P-521 and SHRINCS signatures, both
-  verification functions being parameters), which has no BIP text and is
-  not consensus either.
+  are outside the consensus interpreter. The [Wayscript rule](BtcLean/Script/Pq/Wayscript/README.md)
+  executes native Waystone spends with BIP340, P-521, SHRINCS and their
+  combinations. The [rule review](BtcLean/Script/Pq/Wayscript/RuleReview.md)
+  covers large items, signature budgets and future opcodes.
+  The earlier parameterized Pq rule remains available for channel proofs.
 - [`Chainstate/`](BtcLean/Chainstate/README.md): The set of spendable
   coins and the single action every transaction performs on it, with the
   accounting identity the supply-limit theorem in `Consensus/` is built on,
@@ -299,6 +299,8 @@ statement of what stands.
   four test networks stay below 21 million bitcoin; the testnet, testnet4,
   signet and regtest parameters plug into the same rules, which include
   testnet4's timewarp check and signet's block signature.
+  An [optional Waystone height](BtcLean/Consensus/README.md#selecting-waystone)
+  activates Wayscript in the same validators. Every preset leaves it disabled.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux/riscv64 instructions for transaction finality, Script
   tokenization through one-byte returns, and an executed code separator

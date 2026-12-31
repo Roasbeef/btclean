@@ -64,11 +64,9 @@ import Perennial.Golang.Theory.Chan.Idioms.Broadcast
   The proof is about partial correctness: when `Validate` returns, its result
   is the one stated. It does not show that `Validate` returns.
 
-  Assumed: `NumCPUSpec`, that `runtime.NumCPU()` returns some `int`. Perennial
-  at the pinned revision does not translate `runtime.NumCPU`; the snapshot
-  names it (`BlockchainGoose/External.lean`) and no `FuncUnfold` instance is
-  given, so every call goes through this hypothesis. The number of
-  goroutines it yields does not enter the result.
+  `NumCPUSpec` assumes that `runtime.NumCPU()` returns some `int`.
+  Perennial supplies the name without a body. The number of goroutines
+  it yields does not enter the result.
 
   Checked claims:
   * `alloc_tokens`, `all_mem_of_nodup`: the ghost tokens, and the counting

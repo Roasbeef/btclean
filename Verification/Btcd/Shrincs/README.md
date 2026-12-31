@@ -1,46 +1,58 @@
 # Proving btcd's SHRINCS package against the Lean spec
 
-btcd PR 2707 adds `shrincs`, a Go implementation of the SHRINCS hash-based
-signature scheme (Roasbeef/btcd branch `shrincs`, commit
-`d9681dc004b46e1e959136a6adc5630b62b5000f`). The Lean spec is
-[`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
-proves, with Goose and Perennial, that pieces of the Go package compute what
-the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
-`Verify`.
+[btcd PR 2707](https://github.com/btcsuite/btcd/pull/2707) adds the
+`shrincs` package. The proofs use [the Go source at
+285334a](https://github.com/Roasbeef/btcd/tree/285334a0fda70ae547c9f831b5c2a735f31fa917/shrincs)
+from [btcd PR 46](https://github.com/Roasbeef/btcd/pull/46), on top of
+the 32-bit version at `d6721aa`. The public entry points are
+`wpGenerateKey_of`, `wpGenerateKeyCached_of`, `wpSign_of` and `wpVerify_of`.
+[SignVerify.lean](SignVerify.lean) composes the default calls against the
+[Lean spec](../../../BtcLean/Crypto/Shrincs).
+
+To check the proofs from the repository root, run
+
+```sh
+lake build Shrincs.VerifyAudit
+lake build Shrincs.Audit Shrincs.SemanticsGuard ClosedOwnershipAudit
+lake build GoProof
+```
+
+The first command checks the verifier independently. The last builds the
+whole Go proof library, including the blockchain and script modules.
 
 ## Snapshot
 
 [`generate_shrincs.py`](../generate_shrincs.py) translates the package at the
 pinned commit with the pinned Goose (Perennial
 `4b18a8f4bb14e57a2eec31007f881afa45711f2e`, Go 1.26.11, `-tags purego`) and
-writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it regenerates
-into a temporary directory and compares;
+writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it compares the
+regenerated snapshot with the checked-in files.
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
-replays, where the third argument is a checkout of the btcd branch `shrincs`.
-Goose translates every declaration of the
-package's `purego` build except two statements it refuses at this commit:
-`roots[j] = rows[0][0]` in `newBalancedCache` and `sk.pub.sfRoot = c.root` in
-`generateKey`. The generator expects exactly those refusals (`REFUSED`) and
-drops the two bodies. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
+replays. The third argument is a btcd checkout containing the pinned commit.
+At this pin the two cached root copies in `newBalancedCache` and
+`generateKey` go through local variables. Three slice and row bounds use
+explicit Go `int` conversions after the byte arithmetic. Goose runs with its
+normal checks enabled. The replay requires a body for every function the
+proofs unfold.
+
+`prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
 [`generate_hmac.py`](../generate_hmac.py) translates on the path
 `hmac.New(sha256.New, key)` takes
 ([`HmacGoose.lean`](../Txscript/Crypto/Hash/HmacGoose.lean)). The generator
 drops the package initialiser and the package `Assumptions` class, which name
 `crypto/hmac`'s own initialiser and `Assumptions`
-([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). The package's `init`, which
-fills `chainEnds`, is translated, but the dropped initialiser is what runs
-it, so the WOTS key recovery and everything above it take the filled
-`chainEnds` as a precondition, `chainEndsState` (see [Not proved
-yet](#not-proved-yet)).
+([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). The translated `init` fills the chain tables. The proof takes their values
+as preconditions because the package initializer that runs `init` is
+outside the snapshot.
 
 ## Assumptions
 
-Every theorem takes the hypothesis `K : ShrincsCode`
-([Code.lean](Code.lean)). Its fields say which code runs, not what it
-computes: each package function the proofs call unfolds to Goose's
-translation of its body (`FuncUnfold`), the package types satisfy their
-snapshot `TypeAssumptions`, and the package variable `binary.BigEndian` has
-a non-null address. They replace the dropped package `Assumptions` class.
+[Code.lean](Code.lean) records which Go bodies run and the layouts of
+the named types. The signing proofs also use `TreeCode`, `KeyCode`,
+`GenerateCode`, `CacheCode`, the translated `sync` definitions and the
+instantiation of `slices.Clone` for a node slice. The generator omits the
+aggregate package assumptions, so the proofs list the definitions they use.
+
 The theorems through the WOTS-TW indexes rest on nothing else. The hasher
 theorems below also take the Script proofs' SHA-256 hypotheses
 (`Sha256Code`, `GenericSha256Executed`, `RecordApprovedSpec`; see
@@ -61,10 +73,11 @@ but have no consistency proof yet. Their preconditions also hold
 `chainEndsState`, the package variable `chainEnds` as the unproved package
 initialiser leaves it.
 
-[Audit.lean](Audit.lean), when it builds (see Not proved yet), checks that
-every theorem below depends only on
-`propext`, `Classical.choice` and `Quot.sound`, plus the natively checked
-`bv_decide` certificate that `Hasher.lean`'s `andNot63` records.
+[Audit.lean](Audit.lean) imports [VerifyAudit.lean](VerifyAudit.lean).
+Both check dependencies against `propext`, `Classical.choice` and
+`Quot.sound`, plus the natively checked `bv_decide` certificates.
+[ClosedOwnershipAudit.lean](../ClosedOwnershipAudit.lean) checks that the
+proof modules are in scope for the ownership audit.
 
 ## Big-endian encoding
 
@@ -538,7 +551,7 @@ asks of the assembly kernels.
 
 [VerifyParts.lean](VerifyParts.lean) proves the small pieces both paths use:
 `contextPrefix(ctx)` is `[0, len(ctx)]` (`wpContextPrefix`),
-`leafIndexSize(depth)` is `(min(depth, 64) + 7) / 8` (`wpLeafIndexSize`), and
+`leafIndexSize(depth)` is `(min(depth, 32) + 7) / 8` (`wpLeafIndexSize`), and
 the four slices `[contextPrefix(ctx), ctx, root[:], msg]` concatenate to the
 spec's bound message `contextPrefix ctx ‖ root ‖ msg` (`boundMessage_eq`). It
 also states a third semantics hypothesis:
@@ -554,17 +567,18 @@ also states a third semantics hypothesis:
 the FORS digest and indexes with `digestMessage`, recovers the FORS key and
 the hypertree root and compares the root with `pk.slRoot`.
 
-[VerifyStateful.lean](VerifyStateful.lean): `verifyStateful` checks the
-length against 548 and 4619, reads the height from byte 0, computes the
-`uint8` depth `255 - height`, reads `R` and copies the `leafIndexSize` index
-bytes into the low end of a zeroed `[8]byte` that `BigEndian.Uint64`
-decodes, rejects `index >> depth != 0` when `depth < 64`, checks the FXMSS
-part's length `514 + 16 * depth`, hashes the bound message with `hMsgSF` and
-compares the recovered FXMSS root with `pk.sfRoot`. Each Go step agrees with
-the spec: `255 - height` cannot wrap, the zero padding does not change the
-big-endian value and the index is below `2 ^ 64`, `index >> depth == 0` is
-`index < 2 ^ depth` for a depth below 64, and the length arithmetic on `int`
-stays far below `2 ^ 63`.
+[VerifyStateful.lean](VerifyStateful.lean) proves that `verifyStateful`
+agrees with the spec on every signature slice. It checks the length against
+548 and 4615, reads the height from byte 0 and computes `depth = 255 - height`.
+The index after the 16-byte `R` takes at most four bytes, even for an
+unbalanced tree of depth 255. Go copies those bytes into the low end of a
+zeroed `[8]byte` and decodes the result with `BigEndian.Uint64`.
+
+Zero padding preserves the value, so the decoded index is below `2 ^ 32`.
+At depths below 32, Go rejects indices with `index >> depth != 0`, exactly
+those at least `2 ^ depth`. At depth 32 or above every four-byte index fits.
+Go then checks the FXMSS length `514 + 16 * depth`, hashes the bound
+message with `hMsgSF` and compares the recovered root with `pk.sfRoot`.
 
 [Verify.lean](Verify.lean): `Verify` returns `false` for an empty signature
 or a context longer than 255 bytes, passes `sig[1:]` to `verifyStateless`
@@ -639,141 +653,106 @@ assumed. The code assumptions are carried over by the same procedure, field
 by field, so every field of `ShrincsCode` (the signing fields included) and of
 `HmacCode` (with the `crypto.internal.fips140only.Assumptions` bundle it holds)
 is covered, and a field it cannot carry fails the build.
-[SemanticsGuard.lean](SemanticsGuard.lean), when it builds (see Not proved
-yet), pins each hypothesis to its present
-statement and checks that the model supplies every argument of `wpVerify_of`
-and `wpGenerateKey_of` except `RecordApprovedSpec`, and every argument of
-`wpSign_of` and of the composed `wpGenerateSignVerify` except
-`RecordApprovedSpec` and `GodebugFips140NotOnly`. Each check
-applies the headline to all of its arguments, each bound with its present type,
-and ascribes the result an entailment. So a hypothesis added to any of the
-three headlines, in any position, a widened `SliceU32Semantics`,
-`ArrayEqSemantics`, `SliceToNodeContract` or code bundle, and an existing
-hypothesis replaced by one of a different type (a data-side one such as
-`hk` or `heS` included) each break the build.
+[VerifyGuard.lean](VerifyGuard.lean) checks the verifier's full triple,
+including `chainEndsState` and the pointer and wide-array conversion
+contracts. [SemanticsGuard.lean](SemanticsGuard.lean) applies the generation,
+signing and composed theorems to the extended model. Each example fixes the
+arguments and the resulting ownership and return conditions.
 
-Checked claims:
-- `semanticsExtend`: if `L` satisfies `go.Semantics` and its underlying-type
-  function is idempotent, `extend L conv` satisfies `go.Semantics`.
-- `addedStep_det`, `isGoStepPureDet_of_addedStep`: the added steps are
-  deterministic, and each is a deterministic pure step of the extended
-  context.
-- `semanticsHypotheses_consistent`: replacing only the local context of a
-  ghost state that satisfies `go.Semantics` (with an idempotent
-  underlying-type function) and the four code assumptions gives one where
-  the step relation is unchanged outside the added steps, the code
-  assumptions still hold, and `SliceU32Semantics`, `SliceToNodeContract` and
-  `ArrayEqSemantics` hold. This covers `wpVerify_of` and `wpGenerateKey_of`.
-- `signHypotheses_consistent`: the same, starting also from `HmacCode` and
-  `PrfMsgCode`, and with both of them also holding in the new ghost state.
-  This covers `wpSign_of`.
-- `hmacCode_extend`, `prfMsgCode_extend`: the HMAC and randomizer code
-  assumptions carry over to the extended context.
-- `sliceToNodeContract_of_step`: `SliceToNodeContract` holds in any context
-  whose conversion from `[]byte` to `node` steps to `nodeOfSlice`.
+Checked claims
 
-What this does not cover: it assumes a model of `go.Semantics`, which
-Perennial does not provide, and an idempotent underlying-type function, which
-Go's is. Two non-code hypotheses stay outside it. `RecordApprovedSpec`, taken
-by all three headlines, is a triple about the body of
-`fips140.RecordApproved`, and a triple is not carried between contexts by the
-field-by-field transport. `GodebugFips140NotOnly`, taken by `wpSign_of`, says
-the opaque constant `crypto.fips140.godebugFips140` is not `only`; it does not
-mention the local context, so it is the same proposition in both models, but
-it is a fact about the process environment that no model of the step relation
-supplies. The guards take both as hypotheses. The result covers the three
-headlines `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of`, and
-`wpGenerateSignVerify`, whose hypotheses are their union; the guards check
-those four. The intermediate theorems take subsets of the same hypotheses:
-the key triples of [Keys.lean](Keys.lean) take `ShrincsCode` alone (its two
-parser fields are carried over by the same transport), and `wpSign_parsed`
-takes exactly the code and semantics hypotheses of `wpSign_of`, so
-`signHypotheses_consistent` covers it, though no guard pins it.
+- `semanticsExtend` transports every field of `go.Semantics`.
+  `addedStep_det` and `isGoStepPureDet_of_addedStep` establish determinism.
+- `semanticsHypotheses_consistent` supplies `SliceU32Semantics`,
+  `SliceToNodeContract` and `ArrayEqSemantics` under the stated conditions.
+  `signHypotheses_consistent` carries the HMAC and message randomizer code.
+- `treeCode_extend`, `keyCode_extend`, `generateCode_extend`,
+  `cacheCode_extend`, `syncCode_extend` and `cloneCode_extend` carry the
+  remaining code definitions.
 
-The conversion contracts `wpVerify_of` takes since the d9681dc re-pin,
-`SliceToNodePtrContract` and `SliceToBytesContract` at 560 and 512, are
-outside this result: the extension adds no step for `(*node)(s)` or
-`[n]byte(s)`. `SemanticsGuard.lean` still pins `wpVerify_of`'s older
-statement, which it will have to drop or cover when signing builds again.
+A change to the Go call, the step assumptions, or a package resource can
+invalidate the composition. The guards catch these changes at build time.
+The [remaining assumptions](#not-proved-yet) still apply.
 
-Why it matters: a contradictory hypothesis would make a headline vacuous.
-This shows that the semantics hypotheses of the three headlines, together
-with their code assumptions, hold in a model of Perennial's semantics
-whenever there is a model of `go.Semantics` and the code assumptions with an
-idempotent underlying-type function.
+## Leaf selection and tree layouts
 
-## `leafSelect`
+[TreeConstructors.lean](TreeConstructors.lean) checks how `Structure.Tree`
+constructs the two prescribed layouts. [LeafSelect.lean](LeafSelect.lean)
+checks the corresponding methods on `Tree`. The counter is a Go `uint64`.
+At depth `d`, the serialized index uses `ceil(min(d, 32) / 8)` bytes.
+A balanced tree stops at depth 32. Counter `2^32 - 1` still names a leaf
+at that depth and `2^32` does not. The unbalanced layout reaches depth
+255. At depth zero neither shape has a stateful leaf.
 
-[LeafSelect.lean](LeafSelect.lean): `s.leafSelect(ctr)` picks the stateful
-leaf `(index, height)` that a `uint64` state counter signs with, or reports
-that the counter is past the tree's last leaf. It reads `s.balanced()` and
-`s.MaxStateCounter()`.
+Checked claims
 
-Checked claims:
-- `wpLeafSelect`: `s.leafSelect(ctr)` returns
-  `shrincsSfLeafSelect (shape ‖ depth) (some ctr)`, as the index, the height
-  and whether the spec selects a leaf, for every `uint64` counter and every
-  shape of 0 or 1.
-- `leafSelect_go`: the spec's selection unfolded into the order Go computes
-  it.
-- `shrincsSfLeafSelect_lt`: a selected leaf's index fits in `uint64` and its
-  height in `uint8`, so Go's result words hold it exactly.
-- `wpBalanced`, `wpMaxStateCounter`: the two helpers `leafSelect` calls.
-
-The shape must be 0 or 1. Go's `balanced()` treats every shape other than 1
-as unbalanced, while the spec selects no leaf for an unknown shape; a
-structure that passed `validate` has shape 0 or 1.
-
-Why it matters: the stateful signer's choice of leaf is the spec's, so a
-counter never maps to a leaf the spec would not sign with.
+- `wpStructureTree` and `wpStructureTreeInvalid` handle valid structures
+  and the invalid-structure error.
+- `wpMaxStateCounter`, `wpLeafAt`, `wpLeafSelect` and `wpLeafSelectPtr`
+  connect the Go methods to `shrincsSfLeafSelect`.
+- `leafSelect_inRange` establishes the bounds needed for signing.
 
 ## Key generation
 
-[WotsKeygen.lean](WotsKeygen.lean): `wotsTWPubKey` and `wotsCPubKey` derive
-each chain's secret start with `prf`, run the chain through all 15 steps and
-compress the tips. [TreeKeygen.lean](TreeKeygen.lean): `xmssNode` and
-`fxmssNode` build tree nodes from those leaves by recursion.
-[GenerateKey.lean](GenerateKey.lean): `GenerateKey(seed, s)` validates its
-inputs, copies the seed's three 16-byte windows into the key and computes
-the two roots.
+[GenerateKey.lean](GenerateKey.lean) follows a call to
+`GenerateKey(seed, tree)` with both signing paths enabled.
+[GenerateKeyCached.lean](GenerateKeyCached.lean) passes the translated
+`WithNodeCache()` option. Both calls check a 48-byte seed. A valid tree is
+already present when Go enters the function.
 
-Checked claims:
-- `wpWotsTWPubKey`: the result is `wotsTwPubkeyGen sk pkSeed layer tree
-  keypair`.
-- `wpWotsCPubKey`: the result is `wotsCPubkeyGen sk pkSeed height index
-  (shape = 1) depth`.
-- `wpXmssNode`: the result is `xmssNode sk index height pkSeed layer tree`
-  when the subtree's leaf indices fit in `uint32`.
-- `wpFxmssNode`: the result is `fxmssNode sk index height pkSeed (shape = 1)
-  depth` for a node in `FxmssNodeInRange` and a balanced depth of at most
-  64, so the doubled `uint64` index never wraps.
-- `wpValidate`: `s.validate()` returns nil exactly for shape 0, or shape 1
-  with depth at most 64.
-- `wpGenerateKey`: for a 48-byte seed, `GenerateKey` returns the
-  `ErrInvalidStructure` value exactly when `shrincsKeygen seed (shape ‖
-  depth)` fails, and otherwise a fresh private key holding the spec's secret
-  and public key (`privateKeyOf seckey pubkey s`); for any other seed length
-  it returns the `ErrInvalidSeedSize` value.
-- `wpGenerateKey_of`: the same with `UnmarshalContract` discharged; it rests
-  on `ShrincsCode`, `Sha256MarshalCode`, the Script proofs' SHA-256
-  hypotheses and `SliceU32Semantics`.
-- `shrincsKeygen_invalid`, `shrincsKeygen_valid`: the spec's two outcomes,
-  unfolded.
+Checked claims
 
-These triples are partial correctness: they say what `GenerateKey` returns
-if it returns, not that it terminates. Their precondition holds `sha256Pkg`,
-the initialised `crypto/sha256` package, and the two error-global facts
-`globalAddr ErrInvalidSeedSize ↦□ eSeed` and
-`globalAddr ErrInvalidStructure ↦□ eS`.
+- `wpWotsChains` runs the translated four-lane chains. `wpWotsTWPubKey`
+  and `wpWotsCPubKey` derive the leaf keys.
+- `wpSlRoot` reduces a clone of the top leaves. `wpFxmssNode` computes
+  the stateful root for either prescribed layout.
+- `wpGenerateKey_of` returns the key material of `shrincsKeygen` and
+  the completed top layer, or the invalid-seed error for a wrong length.
+- `wpGenerateKeyCached_of` checks the same key material with an installed
+  cache when depth is positive. The balanced cache holds at most 20 top
+  levels and 10 bottom levels. At depths 31 and 32 the option returns
+  `ErrNodeCacheUnsupported`, while default key generation can use the tree.
 
-The spec takes a seed of any length and slices it; Go rejects a seed that
-is not 48 bytes, so that case is stated as Go's behavior, not as an
-equality. The package initializer that sets the error globals is not
-translated, so their values are parameters, and the structure error must be
-non-nil, as `errors.New` guarantees.
+## Parallel leaves and the top layer
 
-Why it matters: a key btcd generates is the key the spec generates from the
-same seed and structure, so the verifier proofs above apply to it.
+[ParLeaves.lean](ParLeaves.lean) proves the sequential branch and the
+translated pool of goroutines. The pool uses one hasher per worker.
+The count comes from the smaller of the row length and the processor count.
+
+Checked claims
+
+- [WorkerPool.start](WorkerPool.lean) assigns one pending slot per successful
+  claim on the atomic index. Each worker returns its previous slot before
+  claiming another. The final join recovers the entire output row.
+- [wpWaitGroupGo](WaitGroup.lean) checks the increment, fork and deferred
+  completion. `wpParLeaves` joins all workers before returning the slice.
+- [wpOnce](Once.lean) checks a fresh call and a completed call.
+  [wpTopLayerLeavesSplit](TopLayer.lean) lets a caller keep the two mutable
+  fields while sharing the seeds with a background reader.
+- [shareTopLayer and wpTopLayerShared](TopLayerShared.lean) use Perennial's
+  shared `sync.Once` invariant. Competing first callers can read the
+  published 512 WOTS keys once the winning closure completes.
+
+## Optional node cache
+
+[BuildNodeCache.lean](BuildNodeCache.lean) checks the separate method a
+caller can use after parsing a private key. The cache is local to a Go key.
+Neither its maps nor the top layer are serialized.
+
+Checked claims
+
+- `wpNewNodeCache` builds fixed rows for an unbalanced tree or calls
+  `wpNewBalancedCache` for a balanced tree. `wpBuildNodeCache` checks the
+  root before attaching it. A mismatched root returns `ErrNodeCacheMismatch`.
+  An existing cache or a depth-zero tree needs no work.
+- [wpBalancedCacheAuthPath](BalancedCacheAuthPath.lean) checks the current
+  subtree, a matching prefetch and a jump to a different subtree. The proof
+  follows the background fork, channel send and receive, and the copy of
+  siblings from the bottom and top rows.
+- `wpNodeCacheAuthPath` restores the cache after writing the path.
+  [wpNodeCacheAuthPathShared](NodeCacheShared.lean) uses the mutex invariant
+  to protect those maps between callers. Installation still needs exclusive
+  access to the key.
 
 ## HMAC-SHA-256 and the message randomizers
 
@@ -808,276 +787,93 @@ Checked claims:
 Why it matters: the signers derive their randomizers with these two
 functions, so a signing proof starts from these triples.
 
-## Signing: WOTS, the trees and FXMSS
+## Signing and path selection
 
-[WotsSign.lean](WotsSign.lean), [TreeSign.lean](TreeSign.lean) and
-[FxmssSign.lean](FxmssSign.lean) prove the signers below `Sign`. Each appends
-its signature to a caller's slice, so each triple states that the slice
-grows by the spec's signature.
+[WotsSign.lean](WotsSign.lean) implements the two WOTS variants using
+the same lane operations as recovery. [AuthPath.lean](AuthPath.lean)
+checks the common path writer. [TreeSign.lean](TreeSign.lean) and
+[SphxSign.lean](SphxSign.lean) use it for the FORS roots and the five
+hypertree layers. The stateful path takes an index and depth in a Go
+`Leaf`. The specification uses a height, equal to 255 minus the depth.
 
-Checked claims:
-- `wpWotsTWSign`: `wotsTWSign` appends `wotsTwSign`.
-- `wpWotsCGrind`: the WOTS+C grind returns the spec's counter and digits
-  when `wotsCGrindToConstantSum` succeeds (`wpWotsCGrind_ok`) and reports
-  exhaustion when it fails (`wpWotsCGrind_error`); `wotsCGrind_found` and
-  `wotsCGrind_notFound` unfold the spec's search.
-- `wpWotsCSign`: `wotsCSign` appends `wotsCSign` and returns nil, or returns
-  `(nil, ErrGrindExhausted)` when the spec's grind fails.
-- `wpXmssSign`, `wpHypertreeSign`: the XMSS and hypertree signers append
-  `xmssSign` and `hypertreeSign`.
-- `wpForsNode`, `wpForsSign`: a FORS node is the spec's `forsNode`, and the
-  FORS signer appends `forsSign`.
-- `wpFxmssSign`: the FXMSS signer appends `fxmssSign` for a leaf in
-  `FxmssNodeInRange` and a balanced depth of at most 64, or returns the
-  grind error; `fxmssSibling_inRange` keeps every sibling it computes in
-  range.
+Checked claims
 
-Why it matters: these are the pieces both signing paths assemble, so `Sign`
-is proved by composing them.
+- `wpWotsTWSign`, `wpWotsCGrind` and `wpWotsCSign` cover the chain steps,
+  the selected counter, and grind exhaustion. `wpForsTreeSign` and
+  `wpSphxSign` write the stateless signature body.
+- `wpSignStateless` prepends byte 255 and binds the stateful root.
+  `wpSignStateful` binds the stateless root and appends the authentication
+  path. `wpSignStatefulCached` uses the same signature specification.
+- [wpSignCore](Sign.lean) applies the option functions in order.
+  It returns `ErrContextTooLong` for a context longer than 255 bytes.
+  Supplying a counter first checks that the stateful root is enabled,
+  even for an exhausted counter. If there is no leaf, Go checks the
+  stateless root before falling back. `signResult` records this order.
+- `wpSign_of` starts from the generated key bytes. `wpSign_parsed` starts
+  from an 82-byte key with an empty top layer. [wpSignCached_parsed](SignCached.lean)
+  covers the same parsed key with an installed node cache.
+  `wpSignCachedSplit` returns the resources for a subsequent call, including
+  when the first call was stateful and the top layer is still empty.
+- [shareCachedKey](SignCachedShared.lean) takes the completed Once flag
+  and cache returned by cached generation. `wpSignCachedShared` lets
+  concurrent signers read that key and the same published top leaves.
+  Each caller supplies its own message, context and option resources.
 
-## Signing: the stateless and stateful paths
+The proof compares the actual signature bytes, so callers can check
+agreement even when the key has been parsed or an authentication path was
+read from a cache.
 
-[SignStateless.lean](SignStateless.lean) and
-[SignStateful.lean](SignStateful.lean) prove the two private signing paths.
-A private key whose fields hold `skSeed`, `skPRF`, `pkSeed`, `slRoot`,
-`sfRoot` and a structure is written `privateKeyMk`.
+## Key bytes and parsing
 
-Checked claims:
-- `wpSignStateless`: `signStateless(msg, ctx, auxRand)` returns `255 ‖
-  slhDsaSign (sfRoot ‖ msg) ctx skSeed skPRF pkSeed slRoot aux`, where a nil
-  `auxRand` is `none` and a pointer to 16 bytes `a` is `some a`
-  (`auxRep`). It holds for every context length.
-- `wpSignStateful`: `signStateful(msg, ctx, index, height)` returns
-  `statefulSign`, the spec's stateful branch of `shrincsSign` at that leaf,
-  or `(nil, ErrGrindExhausted)` when the WOTS+C grind fails. The leaf must
-  be in `FxmssNodeInRange` and a balanced depth at most 64.
+[Keys.lean](Keys.lean) covers the prescribed layouts. The 48-byte public
+key is `pkSeed ‖ slRoot ‖ sfRoot`. The 82-byte private key is
+`skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot`.
 
-Both rest on `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
-`SliceU32Semantics`, `PrfMsgCode`, `HmacCode` and `GodebugFips140NotOnly`;
-the stateless path also takes `SliceToNodeContract`.
+Checked claims
 
-Why it matters: `Sign` only chooses between these two functions, so its
-result is theirs.
+- `wpPubKey` and `wpStructure` read the public fields and tree structure.
+  `wpPrivateKeySerialize_of` and `wpPublicKeySerialize_bytes` recover the
+  specified secret and public bytes.
+- `wpParsePublicKey` checks the length. `wpParsePrivateKey` checks the
+  length and validates bytes 64 and 65 for a non-custom layout.
+- `wpParsePublicKey_serialize` and `wpParsePrivateKey_serialize` check
+  both round trips. A parsed private key starts with empty caches.
 
-## `Sign`
-
-[Sign.lean](Sign.lean): `sk.Sign(msg, ctx, opts...)` rejects a context over
-255 bytes, applies its options to a `signOptions` value, asks `leafSelect`
-for a leaf when a state counter was given, and calls `signStateful` for a
-selected leaf and `signStateless` otherwise.
-
-An option is a Go closure, so the triple describes each one by a model: a
-function on `(counter, randomness)` that the closure carries out
-(`signOptionFn`). `WithStateCounter(c)` sets the counter to `some c` and
-`WithAuxRand(r)` sets the randomness to `some r`; the options passed to
-`Sign` produce `applyOpts`, their models applied in order from `(none,
-none)`. The spec's `stateCtr` is the Go counter as a natural number, and its
-`optRand` is the auxiliary randomness. A caller-supplied `SignOption` is
-covered only if it satisfies `signOptionFn f g` for some model `g`; the two
-constructors are proved to.
-
-Checked claims:
-- `wpWithStateCounter`, `wpWithAuxRand`: the two option constructors return
-  closures with the models above.
-- `leafSelect_inRange`: a leaf the spec's `shrincsSfLeafSelect` selects for a
-  valid structure is in `FxmssNodeInRange`, so `signStateful`'s triple
-  applies.
-- `shrincsSign_eq`: on a secret key laid out from 16-byte fields and a valid
-  structure, `shrincsSign` is the stateless signature when no leaf is
-  selected and `statefulSign` otherwise.
-- `wpSign`: for a private key `privateKeyMk` with 16-byte fields and a valid
-  structure, `Sign` returns `(nil, ErrContextTooLong)` for a context over
-  255 bytes, and otherwise the spec's `shrincsSign` on the secret key `skSeed
-  ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot` with the options'
-  counter and randomness: the signature with a nil error, or `(nil,
-  ErrGrindExhausted)` when the spec fails.
-- `wpSign_of`: the same for the key `GenerateKey` returns
-  (`privateKeyOf seckey pubkey st` for a 48-byte seed), stated on the spec's
-  `seckey` itself, with `UnmarshalContract` discharged; `shrincsKeygen_ok`
-  recovers the key's layout from the spec's `shrincsKeygen`. It is partial
-  correctness. Its precondition holds `sha256Pkg` and `fips140Pkg`, and its
-  hypotheses include `GodebugFips140NotOnly`, `HmacCode` and `PrfMsgCode`
-  besides `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
-  `SliceU32Semantics` and `SliceToNodeContract`.
-- `shrincsVerify_goSign`: the spec accepts the signature `wpSign_of`
-  describes. If the spec's `shrincsSign` returns a signature for such a key
-  and a context of at most 255 bytes, `shrincsVerify` accepts it under the
-  public key the Go key holds, which is what `wpVerify_of` says `Verify`
-  returns. It is a statement about the spec's values only.
-
-The triple is partial correctness. A counter that selects no leaf makes
-both Go and the spec sign statelessly. The package initializer is not
-translated, so the two error globals are parameters, and
-`ErrGrindExhausted` must be non-nil. The differences from the spec are
-listed in [Where Go and the spec differ](#where-go-and-the-spec-differ).
-
-Why it matters: a btcd signature is the spec's signature. Composing the
-three triples `wpGenerateKey_of`, `wpSign_of` and `wpVerify_of` with
-`shrincsVerify_goSign` shows that a signature btcd produces under a key it
-generated is one btcd's verifier accepts; `wpGenerateSignVerify` below states
-this as one theorem.
-
-## Keys: getters, serialization and parsing
-
-[Keys.lean](Keys.lean): the getters `PubKey` and `Structure`, the two
-`Serialize` methods and the two parsers. A serialized public key is the 48
-bytes `pkSeed ‖ slRoot ‖ sfRoot` that `shrincsVerify` takes, and a serialized
-private key is the 82 bytes `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖
-sfRoot` of the spec's secret key. `parsedPublicKey bs` and
-`parsedPrivateKey bs` are the keys whose fields hold the byte windows of `bs`
-(the structure is bytes 64 and 65, `parsedStructure bs`), and the public key
-of `privateKeyOf seckey pubkey st` is `parsedPublicKey pubkey`. Every triple
-here rests on `ShrincsCode` alone, except `wpSign_parsed`, which takes the
-hypotheses of `wpSign_of`.
-
-Checked claims:
-- `wpPubKey`, `wpStructure`: `sk.PubKey()` returns a pointer to a fresh copy
-  of the public key the private key holds, and `sk.Structure()` returns its
-  structure.
-- `wpPublicKeySerialize`, `wpPrivateKeySerialize`: `Serialize` returns a fresh
-  slice holding the 48-byte and the 82-byte layouts above.
-- `wpPublicKeySerialize_bytes`, `wpPrivateKeySerialize_of`: the public key
-  `parsedPublicKey bs` of a 48-byte `bs` serializes to `bs`, and the private
-  key `GenerateKey` returns serializes to the spec's `seckey`.
-- `wpParsePublicKey`: `ParsePublicKey(b)` returns `(nil, ErrInvalidKeySize)`
-  unless `b` holds 48 bytes, and otherwise a fresh `parsedPublicKey b` with a
-  nil error.
-- `wpParsePrivateKey`: `ParsePrivateKey(b)` returns `(nil,
-  ErrInvalidKeySize)` unless `b` holds 82 bytes, `(nil, ErrInvalidStructure)`
-  when bytes 64 and 65 are not shape 0 or shape 1 with depth at most 64, and
-  otherwise a fresh `parsedPrivateKey b` with a nil error.
-- `parsedPublicKey_append`, `parsedPrivateKey_append`, `parsedPublicKey_bytes`:
-  parsing the bytes `Serialize` writes gives the key's fields back, and the
-  fields of a parsed 48-byte key join to the bytes.
-- `wpParsePublicKey_serialize`, `wpParsePrivateKey_serialize`: the programs
-  `ParsePublicKey(pk.Serialize())` and, for a valid structure,
-  `ParsePrivateKey(sk.Serialize())` return a fresh key equal to the original
-  with a nil error.
-- `parsedPrivateKey_wellFormed`: an 82-byte string parses to a key with five
-  16-byte fields that joins back, with the structure bytes, to the string, so
-  a key `ParsePrivateKey` returns meets `wpSign`'s precondition.
-- `wpSign_parsed`: `Sign` with `parsedPrivateKey bs`, for valid structure
-  bytes, returns the spec's `shrincsSign m c bs`.
-- `structure_fields`, `slice_append_slice`, `slice_two`, `split48`, `split82`,
-  `slice16_length`, `privateKeyOf_pub`: the supporting points-to split and
-  byte-window lemmas.
-
-Like the other triples, these take the error globals' values as parameters
-(`ErrInvalidKeySize`'s `eKey`, and a non-nil `ErrInvalidStructure` value for
-`ParsePrivateKey`, which tests `err != nil`).
-
-Why it matters: a key btcd writes out and reads back is the same key, and a
-key read from bytes signs as the spec signs with those bytes, so the signing
-and verification triples apply to keys that pass through storage.
+Parsing trusts the roots in the encoding. Only generation proves how the
+roots relate to the seeds. The separate cache installer checks the
+stateful root before storing the cache pointer.
 
 ## Generate, sign, verify
 
-[SignVerify.lean](SignVerify.lean): one statement for the calls a user makes
-in order. It composes the triples in the logic, the postcondition of each call
-holding the weakest precondition of the next, rather than as one Goose
-program.
+[wpGenerateSignVerify](SignVerify.lean) composes four calls in Iris.
+Given a 48-byte seed, a valid prescribed tree, modeled sign options and a
+context of at most 255 bytes, it follows `GenerateKey`, `Sign`, `PubKey`
+and `Verify`. If signing returns a nil error, the verifier returns true.
+The proof uses `shrincsVerify_goSign` to relate the signature bytes to the
+public key. A disabled path and grind exhaustion return errors and never
+supply a signature to that implication.
 
-Checked claims:
-- `wpGenerateSignVerify`: for a 48-byte seed, a valid structure and a context
-  of at most 255 bytes, `GenerateKey(seed, st)` returns a key `sk` with a nil
-  error; `sk.Sign(msg, ctx, opts...)` returns `(sig, e)`; and if `e` is nil,
-  `sk.PubKey()` returns a key `pk` for which `Verify(msg, sig, ctx, pk)`
-  returns `true`.
-
-Its code and semantics hypotheses are exactly the union of those of
-`wpGenerateKey_of`, `wpSign_of` and `wpVerify_of`, with the error-global
-values `eSeed`, `eS`, `eCtx` and `eG` as parameters and `eS`, `eG` non-nil. The
-valid structure replaces `wpSign_of`'s `shrincsKeygen` success hypothesis,
-and the context bound is the one `shrincsVerify_goSign` needs. The message and
-context are owned in full so that `Sign` and `Verify` can each take them.
-
-Why it matters: it states, as one theorem about btcd's code, that a
-signature btcd makes under a key it generated is one its verifier accepts.
-
-## Where Go and the spec differ
-
-Each difference below is stated in the triples as Go's behavior, or
-excluded by a precondition.
-
-- Seed length. `GenerateKey` rejects a seed that is not 48 bytes with
-  `ErrInvalidSeedSize`. The spec's `shrincsKeygen` takes a seed of any length
-  and slices it.
-- Context length. `Sign` returns `ErrContextTooLong` and `Verify` returns
-  `false` for a context over 255 bytes. The spec has no such check and writes
-  the length into one byte.
-- Structure validation in `Sign`. `Sign` does not call `validate`, so its
-  triple requires a valid structure, which `GenerateKey` and
-  `ParsePrivateKey` establish. The spec's `shrincsSign` rejects an invalid
-  structure.
-- `leafSelect` shapes. Go's `balanced()` treats every shape other than 1 as
-  unbalanced, while the spec selects no leaf for an unknown shape. The two
-  differ only on shapes above 1, which `validate` excludes.
-- Key lengths. `ParsePublicKey` and `ParsePrivateKey` reject bytes that are
-  not 48 and 82 long with `ErrInvalidKeySize`. The spec has no parser; it
-  takes the byte strings as they are.
-- Parsed secret keys. `ParsePrivateKey` does not recompute `slRoot`, `sfRoot`
-  or `pkSeed` from the seeds; it returns whatever key the 82 bytes hold, so
-  `wpSign_parsed` states `Sign`'s result as `shrincsSign` on those bytes, not
-  as the signature of a generated key.
-- HMAC key length. The HMAC triples cover keys of 14 to 64 bytes. A shorter
-  key makes `Sum` call `fips140.RecordNonApproved`, which has no translation,
-  and a longer key is hashed first, which the spec does not do. SHRINCS uses
-  16- and 64-byte keys.
+The caller manages the state counter. The proof does not allocate counters
+or establish a security property for their reuse.
 
 ## Not proved yet
 
-- The package initializer is not translated (issue #54), so the error
-  globals' values are parameters of the triples rather than proved facts, and the triples
-  that test an error against nil take it to be non-nil. Goose's
-  `initialize'` for the package allocates the five error globals, runs the
-  initializers of `crypto/hmac`, `crypto/sha256`, `encoding`,
-  `encoding/binary`, `hash`, `errors` and `math`, and then stores
-  `errors.New(...)` into `ErrInvalidStructure`, `ErrInvalidSeedSize`,
-  `ErrInvalidKeySize`, `ErrContextTooLong` and `ErrGrindExhausted`; it is
-  dropped because it calls `crypto/hmac`'s initializer. A generator-written
-  store function for the five globals, in the manner of
-  `spendPathSchnorrInit` in `generate_secp.py`, would give their values as
-  `errors.New` results, which Perennial proves non-nil (`IsPointerError`). It
-  is not done here for two reasons. Its proof calls `errors.New`, whose
-  Perennial proof takes the package class `errors.Assumptions`, a code bundle
-  the consistency result does not yet carry over. And `generate_shrincs.py`
-  regenerates with the pinned Go 1.26.11 toolchain, which was not installed
-  where this work was done, so a changed snapshot could not be checked
-  against the generator's output. The triples would still hold the globals' points-to in their
-  preconditions; what the initializer proof would remove is the parameters
-  and the non-nil hypotheses.
-- `chainEnds` comes from the same dropped initializer. Goose translates the
-  package's `init` (`init.«0».impl`), which fills `chainEnds` with 35
-  fifteens, but nothing runs it without `initialize'`, so the triples from
-  the WOTS key recovery up to `wpVerify_of` hold `chainEndsState` in their
-  precondition instead of deriving it.
-- `SliceToNodePtrContract` and `SliceToBytesContract` have no consistency
-  proof (issue #65). Unlike `SliceToNodeContract`, they are not derived from a
-  conversion step in the model of
-  [Consistency of the semantics hypotheses](#consistency-of-the-semantics-hypotheses);
-  extending `SemanticsModel.lean` with steps for `(*node)(s)` and `[n]byte(s)`
-  would cover them.
-- The composition `wpGenerateSignVerify` is a statement in the logic, not a
-  triple for a translated Go function, and all triples are partial
-  correctness.
-- Signing and key generation do not build against the snapshot at
-  `d9681dc` (issue #66). Verification does: `lake build Shrincs.Verify` succeeds, as do
-  `Hmac`, `PrfMsg` and `SemanticsConsistent`. The first failure is
-  [LeafSelect.lean](LeafSelect.lean): `Structure.balanced`,
-  `Structure.leafSelect` and `Structure.MaxStateCounter` are gone, and leaf
-  selection now lives on `Tree` (`Tree.Leaf`, `Tree.MaxStateCounter`). Every
-  other signing and key-generation module imports it, so `WotsKeygen`,
-  `TreeKeygen`, `GenerateKey`, `WotsSign`, `TreeSign`, `FxmssSign`,
-  `SignStateless`, `SignStateful`, `Sign`, `Keys`, `SignVerify`,
-  `SemanticsGuard`, `ClosedOwnershipAudit` and `Audit` are blocked behind it, and whatever breaks in
-  them past that point is not yet known. Because `Audit` does not build, the
-  axioms of the theorems this re-pin added were checked with
-  `#print axioms` by hand; all are within `propext`, `Classical.choice`,
-  `Quot.sound` and `andNot63`'s `bv_decide` certificate.
-- The concurrent and cached paths the re-pinned package adds have no proofs:
-  `parLeaves`, which builds leaves on goroutines; `nodeCache` and
-  `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose
-  refuses; and `PrivateKey.topOnce`, a `sync.Once`. `generateKey`'s body is
-  also refused, so key generation needs a btcd change (copying through a
-  local) or a Goose fix before it can be proved. Issue #66 tracks these
-  with the signing repair.
+- These are partial-correctness statements for translated Go. They give
+  the specified result on return. They do not prove scheduler fairness,
+  completion time, runtime resource availability or compiled machine code.
+  `MaxProcsContract` states that `runtime.GOMAXPROCS(0)` returns a positive
+  integer below `2^31`. That external runtime call bounds the worker count.
+- [Issue #54](https://github.com/Roasbeef/btclean/issues/54) tracks package
+  initialization. The error globals, disabled-root value and WOTS chain
+  tables are preconditions where read. The SHA-256 proofs retain
+  `RecordApprovedSpec`. The randomizer proof also assumes
+  `GodebugFips140NotOnly`.
+- [Issue #65](https://github.com/Roasbeef/btclean/issues/65) tracks the
+  conversion rules for a pointer to a node and the 560-byte and 512-byte
+  arrays. The guards check their exact types. Their consistency with
+  Perennial's abstract step relation remains open.
+- The specification covers the two prescribed tree layouts and the
+  both-path key generator. Custom joined trees have an additional wire
+  encoding. The separate constructors for single-path keys are outside
+  these generation theorems. The signer checks the disabled-root markers
+  on the actual key it receives.

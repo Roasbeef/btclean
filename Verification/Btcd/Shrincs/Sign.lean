@@ -1,45 +1,20 @@
+import Shrincs.ParLeaves
+import Shrincs.Once
 import Shrincs.SignStateful
+import Shrincs.SignStateless
 import Shrincs.LeafSelect
 
 /-!
-  # Signing: `Sign`
+  # Public signing and path selection
 
-  `sk.Sign(msg, ctx, opts...)` returns `ErrContextTooLong` for a context over
-  255 bytes, runs each option on a zeroed `signOptions`, asks `leafSelect`
-  for a leaf when the options set a state counter, and calls `signStateful`
-  at a selected leaf and `signStateless` with the options' randomness
-  otherwise. This module proves it returns the spec's `shrincsSign`.
-
-  An option is a Go closure. The triple describes each by a model, a function
-  on the pair `(counter, randomness)` (`SignOpts`), and `signOptionFn f g`
-  says that calling `f` on a `signOptions` describing `s` leaves one
-  describing `g s`. `WithStateCounter(c)` has the model `setCtr c` and
-  `WithAuxRand(r)` the model `setAux r`; the options passed to `Sign` give
-  `applyOpts`, their models applied in order. The spec's `stateCtr` is the
-  counter's value as a natural number and its `optRand` is the randomness.
-
-  Go's `Sign` does not validate the key's structure, so the triple requires
-  it to be valid (shape 0, or shape 1 with depth at most 64), as
-  `GenerateKey` and `ParsePrivateKey` establish. The context check is Go's
-  own: the spec has none.
+  Go applies the options in order. A counter requests the stateful
+  path. If it has run out of leaves, signing falls back to the stateless
+  path. The two root checks happen at different points in this process.
 
   Checked claims:
-  - `wpWithStateCounter`, `wpWithAuxRand`: the option constructors return
-    closures with the models `setCtr` and `setAux`.
-  - `leafSelect_inRange`: a leaf the spec selects for a valid structure is
-    in `FxmssNodeInRange`.
-  - `shrincsSign_eq`: `shrincsSign` on a key laid out from 16-byte fields is
-    the stateless signature or `statefulSign`, as the leaf selection says.
-  - `shrincsKeygen_ok`: the layout of a key the spec's `shrincsKeygen`
-    returns.
-  - `wpLeafSelectPtr`: `leafSelect` through a pointer.
-  - `wpSign`: `Sign` returns `shrincsSign` with the options' counter and
-    randomness, or `ErrContextTooLong` for a long context.
-  - `wpSign_of`: the same for a key from `GenerateKey`, with
-    `UnmarshalContract` discharged.
-  - `shrincsVerify_goSign`: the spec's `shrincsVerify` accepts the signature
-    `wpSign_of` describes, under the public key of a key from `GenerateKey`.
-    It is a statement about the spec's values only.
+  * `wpSign` models option application, path selection and both error checks.
+  * `wpSign_of` specializes the result to the key returned by the spec.
+  * `shrincsVerify_goSign` verifies every successful signature.
 -/
 
 namespace Perennial
@@ -69,11 +44,11 @@ def applyOpts (gs : List (SignOpts → SignOpts)) : SignOpts :=
 /-- The bytes 0 and 1 differ. -/
 theorem w8_zero_ne_one : (W8 0 : w8) ≠ W8 1 := by decide
 
-/-- For an unbalanced structure, or a balanced one of depth at most 64, and a
+/-- For an unbalanced structure, or a balanced one of depth at most 32, and a
 counter below `2 ^ 64`, the leaf `(i, h)` the spec's `shrincsSfLeafSelect`
 selects is in `FxmssNodeInRange`. -/
 theorem leafSelect_inRange [GooseExts] (st : Structure) (c : Nat) (hc : c < 2 ^ 64)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) {i h : Nat}
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)) {i h : Nat}
     (hs : BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth']) (some c) =
       some (i, h)) :
     FxmssNodeInRange st i h := by
@@ -99,21 +74,21 @@ theorem leafSelect_inRange [GooseExts] (st : Structure) (c : Nat) (hc : c < 2 ^ 
     split_ifs at hs <;> cases hs <;>
       simp only [_root_.false_or, not_lt] at * <;>
       refine ⟨by omega, by omega, fun _ => ?_, fun h => absurd rfl h⟩
-    · rw [show 255 - (255 - st.Depth'.toNat) = 64 by omega]; exact hc
+    · omega
     · rw [show 255 - (255 - st.Depth'.toNat) = st.Depth'.toNat by omega]
       have := Nat.one_le_two_pow (n := st.Depth'.toNat)
       omega
 
 /-- For a secret key laid out as `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖
 depth ‖ sfRoot` with 16-byte fields and a structure that is unbalanced or
-balanced of depth at most 64, the spec's `shrincsSign` is the stateless
+balanced of depth at most 32, the spec's `shrincsSign` is the stateless
 signature `255 ‖ slhDsaSign (sfRoot ‖ m)` when `shrincsSfLeafSelect` selects
 no leaf, and `statefulSign` at the leaf it selects otherwise. -/
 theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List UInt8)
     (st : Structure) (ctr : Option Nat) (aux : Option (List UInt8))
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) :
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32)) :
     BtcLean.Shrincs.shrincsSign m c
         (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot) ctr aux =
       match BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth']) ctr with
@@ -124,7 +99,7 @@ theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List
   have e1 := w8_eq_iff_toNat st.Shape' 1 (by norm_num)
   have e0 := w8_eq_iff_toNat st.Shape' 0 (by norm_num)
   simp only [Nat.cast_one, Nat.cast_zero] at e0 e1
-  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 64) := by
+  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 32) := by
     rw [← e0, ← e1]; exact hv
   have hb : decide (st.Shape' = W8 1) = decide (st.Shape'.toNat = 1) :=
     _root_.decide_eq_decide.mpr e1
@@ -156,61 +131,12 @@ theorem shrincsSign_eq [GooseExts] (m c skSeed skPrf pkSeed slRoot sfRoot : List
     BtcLean.Shrincs.fxmssShapeBalanced, BtcLean.Shrincs.bxmssMaxDepth,
     BtcLean.Shrincs.fxmssHeight]
   have n1 : ¬(st.Shape'.toNat ≠ 0 ∧ st.Shape'.toNat ≠ 1) := by omega
-  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 64) := by omega
+  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 32) := by omega
   simp only [n1, n2, ↓reduceIte]
   rcases hsel : BtcLean.Shrincs.shrincsSfLeafSelect
     [{ toBitVec := st.Shape' }, { toBitVec := st.Depth' }] ctr with _ | ⟨i, h⟩
   · rfl
   · simp only [statefulSign, BtcLean.Shrincs.fxmssHeight]
-
-/-- A secret key the spec's `shrincsKeygen` returns for a 48-byte seed and
-the structure bytes of `st` comes from a valid structure, is laid out as
-`skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot` with 16-byte
-fields, and the Go private key `privateKeyOf` builds from the pair holds those
-fields. The public key is 48 bytes long. -/
-theorem shrincsKeygen_ok [GooseExts] (sd : List UInt8) (hsd : sd.length = 48) (st : Structure)
-    {seckey pubkey : List UInt8}
-    (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey)) :
-    (st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64)) ∧ pubkey.length = 48 ∧
-    ∃ skSeed skPrf pkSeed slRoot sfRoot : List UInt8,
-      skSeed.length = 16 ∧ skPrf.length = 16 ∧ pkSeed.length = 16 ∧ slRoot.length = 16 ∧
-      sfRoot.length = 16 ∧
-      seckey = skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot ∧
-      privateKeyOf seckey pubkey st = privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st := by
-  have hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64) := by
-    by_contra hv
-    rw [shrincsKeygen_invalid sd _ _ hv] at hk
-    cases hk
-  obtain ⟨sec', pub', hk', hpk⟩ := shrincsKeygen_valid sd hsd st hv
-  rw [hk] at hk'
-  cases hk'
-  have hl : ∀ a b, b ≤ 48 → (BtcLean.Shrincs.slice sd a b).length = b - a := fun a b hb =>
-    BtcLean.Shrincs.slice_length (by omega)
-  have l0 : (BtcLean.Shrincs.slice sd 0 16).length = 16 := hl 0 16 (by norm_num)
-  have l1 : (BtcLean.Shrincs.slice sd 16 32).length = 16 := hl 16 32 (by norm_num)
-  have l2 : (BtcLean.Shrincs.slice sd 32 48).length = 16 := hl 32 48 le_rfl
-  have lX := BtcLean.Shrincs.xmssNode_length (BtcLean.Shrincs.slice sd 0 16) 0 9
-    (BtcLean.Shrincs.slice sd 32 48) 4 0
-  have lF := BtcLean.Shrincs.fxmssNode_length (BtcLean.Shrincs.slice sd 0 16) 0 255
-    (BtcLean.Shrincs.slice sd 32 48) (decide (st.Shape' = W8 1)) st.Depth'.toNat
-  have e1 := w8_eq_iff_toNat st.Shape' 1 (by norm_num)
-  have e0 := w8_eq_iff_toNat st.Shape' 0 (by norm_num)
-  simp only [Nat.cast_one, Nat.cast_zero] at e0 e1
-  have hb : decide (st.Shape' = W8 1) = decide (st.Shape'.toNat = 1) :=
-    _root_.decide_eq_decide.mpr e1
-  have hv' : st.Shape'.toNat = 0 ∨ (st.Shape'.toNat = 1 ∧ st.Depth'.toNat ≤ 64) := by
-    rw [← e0, ← e1]; exact hv
-  have n1 : ¬(st.Shape'.toNat ≠ 0 ∧ st.Shape'.toNat ≠ 1) := by omega
-  have n2 : ¬(st.Shape'.toNat = 1 ∧ st.Depth'.toNat > 64) := by omega
-  have hk2 := hk
-  simp only [BtcLean.Shrincs.shrincsKeygen, toU8, List.map, UInt8.toNat_ofBitVec,
-    BtcLean.Shrincs.fxmssShapeUnbalanced, BtcLean.Shrincs.fxmssShapeBalanced,
-    BtcLean.Shrincs.bxmssMaxDepth, BtcLean.Shrincs.sphxXmssHeight,
-    BtcLean.Shrincs.sphxLayerCount, BtcLean.Shrincs.fxmssHeight, n1, n2, ↓reduceIte] at hk2
-  obtain ⟨hsec, hpub⟩ := Prod.mk.inj (Except.ok.inj hk2)
-  refine ⟨hv, ?_, _, _, _, _, _, l0, l1, l2, lX, lF, ?_, hpk⟩
-  · rw [← hpub]; simp [l2, lX, BtcLean.Shrincs.fxmssNode_length]
-  · rw [← hsec, hb]; rfl
 
 /-- **The spec accepts the signature `wpSign_of` describes.** For a 48-byte
 seed and a structure for which the spec's `shrincsKeygen` returns `(seckey,
@@ -329,64 +255,91 @@ theorem wpWithAuxRand (K : ShrincsCode) (r : List UInt8) (hr : r.length = 16) :
     · ipureintro; exact ⟨Hn, rfl, hr⟩
     · iexact aux
 
-/-- `leafSelect` called through a pointer to a structure `s` whose shape is 0
-or 1 returns the spec's selection, as `wpLeafSelect` states, and gives the
-points-to back. -/
-theorem wpLeafSelectPtr (K : ShrincsCode) (sp : Loc) (s : Structure) (dq : DFrac) (ctr : w64)
-    (hshape : s.Shape' = W8 0 ∨ s.Shape' = W8 1) :
-    {{ (sp ↦{dq} s : IProp GF) }}
-      (App (Val (sp @!! go.GoType.PointerType Structure.ty @!! go!"leafSelect")) (Val #ctr))
-    {{ RET (PairV (PairV #(W64 ((BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [s.Shape', s.Depth'])
-            (some ctr.toNat)).getD (0, 0)).1) #(W8 ((BtcLean.Shrincs.shrincsSfLeafSelect
-            (toU8 [s.Shape', s.Depth']) (some ctr.toNat)).getD (0, 0)).2))
-          #((BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [s.Shape', s.Depth'])
-            (some ctr.toNat)).isSome)); sp ↦{dq} s }} := by
-  have := K.structure_type; have := K.shape_type
-  wp_start as Hs
-  wp_auto
-  wp_apply wpLeafSelect K s ctr hshape
-  iapply HΦ; iframe
 
-/-- **`Sign` is the spec's `shrincsSign`.** For a private key whose fields
-hold the 16-byte `skSeed`, `skPRF`, `pkSeed`, `slRoot`, `sfRoot` and a valid
-structure `st`, and option functions `ps` with models whose result is
-`applyOpts`, `sk.Sign(msg, ctx, opts...)` returns `(nil, ErrContextTooLong)`
-for a context over 255 bytes, and otherwise the spec's `shrincsSign` on the
-secret key `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot` with the
-options' counter and randomness: the signature with a nil error, or `(nil,
-ErrGrindExhausted)` when the spec fails. Every input is given back. -/
-theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
+/-- Go reserves the all-zero node as the disabled-root marker. -/
+def disabledBytes : List UInt8 := List.replicate 16 0
+
+/-- Error precedence for the public signer. A supplied counter checks
+the stateful root before Go tests whether the counter has expired. -/
+noncomputable def signResult (st : Structure) (m c secret sl sf : List UInt8)
+    (opts : SignOpts) (s : GoSlice) (e eCtx eG eSf eSl : GoInterface) : IProp GF :=
+  let ctr := opts.1.map (·.toNat)
+  let sel := BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth']) ctr
+  iprop(if 255 < c.length then ⌜s = slice.nil ∧ e = eCtx⌝ else
+    if opts.1.isSome && (sf == disabledBytes) then ⌜s = slice.nil ∧ e = eSf⌝ else
+    if sel.isNone && (sl == disabledBytes) then ⌜s = slice.nil ∧ e = eSl⌝ else
+    match BtcLean.Shrincs.shrincsSign m c secret ctr opts.2 with
+    | .ok x => ⌜e = interface.nil⌝ ∗ s ↦* ofU8 x ∗ ownSliceCap w8 s (DFrac.own 1)
+    | .error _ => ⌜s = slice.nil ∧ e = eG⌝)
+
+set_option maxRecDepth 8192 in
+/-- The signer returns either the exact signature bytes or the error
+selected by the Go context, root and grind checks. -/
+theorem wpSignCore (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
+    (HS : SliceU32Semantics) (HP : SliceToNodePtrContract (GF := GF))
+    (PL : ParLeavesContract (GF := GF) marshaledSha256) (O : OnceContract (GF := GF))
+    (T : TreeCode) (C : KeyCode) (HE : ArrayEqSemantics)
     (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
-    (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
+    (msg ctx : GoSlice) (m c : List UInt8) (dq dt : DFrac) (hdq : ✓ dq) (sk : Loc)
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
     (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
     (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
-    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
-    (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) :
-    {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
+    (once : sync.Once) (leaves : GoSlice)
+    (eCtx eG eSf eSl : GoInterface) (_heG : eG ≠ interface.nil)
+    (cache : Loc) (R : IProp GF)
+    (state : ∀ (index : w64) (height : w8) (_hin : FxmssNodeInRange st index.toNat height.toNat)
+    (_hbal : st.Shape' = W8 1 → 255 - height.toNat = st.Depth'.toNat)
+    (res : Except BtcLean.Shrincs.ShrincsError (List UInt8))
+    (_hres : statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
+      st.Depth'.toNat index.toNat height.toNat = res),
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        signingRep sk (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache)
+          dq dt ∗ R ∗
+        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
+      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateful"))
+        (Val #msg)) (Val #ctx)) (Val #(⟨index, W8 255 - height⟩ : Leaf)))
+    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        signingRep sk (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache)
+          dq dt ∗ R ∗
+        match res with
+        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
+        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }}) :
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        signingRep sk (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache) dq dt ∗
+        topCache once leaves skSeed pkSeed dt ∗ R ∗
         opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
+        globalAddr disabledRoot ↦□ (array.mk 16 (ofU8 disabledBytes) : node) ∗
+        globalAddr ErrStatefulDisabled ↦□ eSf ∗ globalAddr ErrStatelessDisabled ↦□ eSl ∗
         globalAddr ErrContextTooLong ↦□ eCtx ∗
         globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
       (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
         (Val #msg)) (Val #ctx)) (Val #opts))
     {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
         msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗
         opts ↦*{dop} ps.map Prod.fst ∗
-        if 255 < c.length then ⌜s' = slice.nil ∧ e = eCtx⌝ else
-        match BtcLean.Shrincs.shrincsSign m c
-            (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot)
-            ((applyOpts (ps.map Prod.snd)).1.map (·.toNat)) (applyOpts (ps.map Prod.snd)).2 with
-        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
-        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
+        (∃ done xs, signingRep sk (signingKey skSeed skPrf pkSeed slRoot sfRoot st done xs cache)
+          dq dt ∗
+          topCache done xs skSeed pkSeed dt) ∗ R ∗
+        signResult st m c
+          (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot)
+          slRoot sfRoot (applyOpts (ps.map Prod.snd))
+          s' e eCtx eG eSf eSl }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type; have := K.publicKey_type
   have := K.privateKey_type; have := K.structure_type; have := K.shape_type
   have := K.signOptions_type; have := K.signOption_type
-  iintro %Φ ⟨#Hpkg, #Hfips, Hm, Hc, Hsk, Ho, #Hps, #Hec, #Hg⟩ HΦ
+  have := T.tree_type; have := T.treeKind_type; have := T.leaf_type
+  have := C.cache_type; have := K.leafSecret_type
+  have hE := HE
+  unfold ArrayEqSemantics at hE
+  iintro %Φ ⟨#Hpkg, #Hfips, #Hstart, #Hend, Hm, Hc, Hsk, Htop, HR, Ho, #Hps, #Hz,
+    #Hsf, #Hsl, #Hec, #Hg⟩ HΦ
+  unfold signResult
   wp_method_call
   wp_call
   wp_auto
@@ -453,25 +406,59 @@ theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCod
     have htk : ps.take (sint.Z n).toNat = ps := List.take_of_length_le (by omega)
     rw [htk]
     have hsh : st.Shape' = W8 0 ∨ st.Shape' = W8 1 := hv.imp id And.left
-    have hbal : st.Shape' = W8 1 → st.Depth'.toNat ≤ 64 := fun h1' => by
-      rcases hv with h | h
-      · exact absurd (h.symm.trans h1') w8_zero_ne_one
-      · exact h.2
     have hseq := shrincsSign_eq m c skSeed skPrf pkSeed slRoot sfRoot st
     rcases hA : applyOpts (ps.map Prod.snd) with ⟨A1, A2⟩
     unfold optsRep
     icases Hrep with ⟨Hcr, Har⟩
     unfold ctrRep
+    icases (signingRep_fields K T C _ _ _ _).1 $$ Hsk with
+      ⟨Hsks, Hskp, Hpub, Hst, Hleaf, Hcache, Honce, Hleaves, %Hsknn⟩
+    icases (publicKey_fields K _ _ _).1 $$ Hpub with ⟨Hpks, Hslr, Hsfr, %Hpn⟩
+    have hq := signingRep_fields (GF := GF) K T C sk
+      (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache) dq dt
+    have hp := publicKey_fields (GF := GF) K (structFieldRef PrivateKey go!"pub" sk)
+      (publicKeyOf pkSeed slRoot sfRoot) dq
+    simp only [show (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache).pub' =
+        publicKeyOf pkSeed slRoot sfRoot from rfl,
+      show (publicKeyOf pkSeed slRoot sfRoot).slRoot' = array.mk 16 (ofU8 slRoot) from rfl,
+      show (publicKeyOf pkSeed slRoot sfRoot).sfRoot' = array.mk 16 (ofU8 sfRoot) from rfl,
+      show (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache).tree' =
+        prescribedTree st from rfl] at hp hq ⊢
+    ihave Hclose : iprop(
+        structFieldRef PublicKey go!"slRoot" (structFieldRef PrivateKey go!"pub" sk)
+          ↦{dq} (array.mk 16 (ofU8 slRoot) : node) -∗
+        structFieldRef PublicKey go!"sfRoot" (structFieldRef PrivateKey go!"pub" sk)
+          ↦{dq} (array.mk 16 (ofU8 sfRoot) : node) -∗
+        structFieldRef PrivateKey go!"tree" sk ↦{dq} prescribedTree st -∗
+        signingRep sk (signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves cache) dq dt)
+        $$ [Hsks Hskp Hpks Hleaf Hcache Honce Hleaves]
+    · iintro Hslr Hsfr Hst
+      ihave Hpub := hp.2 $$ [Hpks Hslr Hsfr]
+      · iframe; ipureintro; exact Hpn
+      iapply hq.2
+      iframe
+      ipureintro; exact Hsknn
     icases Hcr with (%Hcn | ⟨%cv, %Hcv, #Hcp⟩)
     · obtain ⟨hn, rfl⟩ := Hcn
       simp only [hn, _root_.decide_true, Bool.not_true]
       wp_auto
-      wp_apply wpSignStateless H M HS HC P HM hoff msg ctx m c dq hdq sk skSeed skPrf pkSeed
-        slRoot sfRoot st h0 h4 so.auxRand' A2 DFrac.discard $$ [Hm Hc Hsk Har]
-        as %s' ⟨Hs, Hcap, Hm, Hc, Hsk, -⟩
-      · iframe
+      simp only [Option.isSome_none, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+        Option.map_none, show BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth'])
+          none = none from rfl, Option.isNone_none, Bool.true_and]
+      ihave Hsk := Hclose $$ Hslr Hsfr Hst
+      rw [node_eq_decide]
+      by_cases hl : (slRoot == disabledBytes) = true
+      · simp only [hl, ↓reduceIte]; wp_auto
+        iapply HΦ; iframe; ipureintro; exact ⟨rfl, rfl⟩
+      simp only [Bool.eq_false_iff.mpr hl, Bool.false_eq_true, ↓reduceIte]
+      wp_auto
+      wp_apply wpSignStatelessSplit H M HS HP PL O T C P HM hoff msg ctx m c dq dt hdq sk
+        skSeed skPrf pkSeed slRoot sfRoot st once leaves h2 h0 h4 so.auxRand' A2
+            DFrac.discard cache
+        $$ [Hm Hc Hsk Htop Har] as %s' ⟨Hs, Hcap, Hm, Hc, -, Hsk⟩
+      · iframe; iframe Hstart Hend
       iapply HΦ
-      rw [hseq _ _ h0 h1 h2 h3 h4 hv, Option.map_none,
+      rw [hseq _ _ h0 h1 h2 h3 h4 hv,
         show BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth']) none = none from rfl]
       dsimp only
       iframe
@@ -479,88 +466,181 @@ theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCod
     · obtain ⟨hn, rfl⟩ := Hcv
       simp only [hn, decide_false, Bool.not_false]
       wp_auto
-      icases (privateKey_fields K _ _ _).1 $$ Hsk with ⟨Hsks, Hskp, Hpub, Hst, %Hsknn⟩
-      wp_apply wpLeafSelectPtr K _ st dq cv hsh $$ [Hst] as Hst
+      rw [node_eq_decide]
+      simp only [Option.isSome_some, Bool.true_and, Option.map_some]
+      by_cases hf : (sfRoot == disabledBytes) = true
+      · simp only [hf, ↓reduceIte]; wp_auto
+        ihave Hsk := Hclose $$ Hslr Hsfr Hst
+        iapply HΦ; iframe; ipureintro; exact ⟨rfl, rfl⟩
+      simp only [Bool.eq_false_iff.mpr hf, Bool.false_eq_true, ↓reduceIte]
+      wp_auto
+      wp_apply wpLeafSelectPtr T _ st dq cv hv $$ [Hst] as Hst
       · iframe
-      ihave Hsk := (privateKey_fields K sk
-        (privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st) dq).2 $$ [Hsks Hskp Hpub Hst]
-      · iframe; ipureintro; exact Hsknn
       rcases hsel : BtcLean.Shrincs.shrincsSfLeafSelect (toU8 [st.Shape', st.Depth'])
         (some cv.toNat) with _ | ⟨i, h⟩
-      · simp only [Option.isSome_none]
+      · simp only [Option.isSome_none, Option.isNone_none, Bool.true_and]
         wp_auto
-        wp_apply wpSignStateless H M HS HC P HM hoff msg ctx m c dq hdq sk skSeed skPrf pkSeed
-          slRoot sfRoot st h0 h4 so.auxRand' A2 DFrac.discard $$ [Hm Hc Hsk Har]
-          as %s' ⟨Hs, Hcap, Hm, Hc, Hsk, -⟩
-        · iframe
+        ihave Hsk := Hclose $$ Hslr Hsfr Hst
+        rw [node_eq_decide]
+        by_cases hl : (slRoot == disabledBytes) = true
+        · simp only [hl, ↓reduceIte]; wp_auto
+          iapply HΦ; iframe; ipureintro; exact ⟨rfl, rfl⟩
+        simp only [Bool.eq_false_iff.mpr hl, Bool.false_eq_true, ↓reduceIte]
+        wp_auto
+        wp_apply wpSignStatelessSplit H M HS HP PL O T C P HM hoff msg ctx m c dq dt hdq sk
+          skSeed skPrf pkSeed slRoot sfRoot st once leaves h2 h0 h4 so.auxRand' A2
+            DFrac.discard cache
+          $$ [Hm Hc Hsk Htop Har] as %s' ⟨Hs, Hcap, Hm, Hc, -, Hsk⟩
+        · iframe; iframe Hstart Hend
         iapply HΦ
-        rw [hseq _ _ h0 h1 h2 h3 h4 hv,
-          show Option.map (fun x => BitVec.toNat x) (some cv) = some cv.toNat from rfl, hsel]
+        rw [hseq _ _ h0 h1 h2 h3 h4 hv, hsel]
         dsimp only
         iframe
         ipureintro; rfl
-      · simp only [Option.isSome_some, Option.getD_some]
+      · simp only [Option.isSome_some, Option.isNone_some, Bool.false_and,
+          Bool.false_eq_true, ↓reduceIte, Option.map_some, Option.getD_some, leafOfPosition]
         wp_auto
+        ihave Hsk := Hclose $$ Hslr Hsfr Hst
         have hlt := shrincsSfLeafSelect_lt _ _ _ cv.isLt hsh hsel
         have hi : (W64 (i : Int)).toNat = i := by simp only [W64, BitVec.toNat_ofInt]; omega
         have hh : (W8 (h : Int)).toNat = h := by simp only [W8, BitVec.toNat_ofInt]; omega
         have hin : FxmssNodeInRange st (W64 (i : Int)).toNat (W8 (h : Int)).toNat := by
-          rw [hi, hh]; exact leafSelect_inRange st cv.toNat cv.isLt hv hsel
+          rw [hi, hh]
+          exact leafSelect_inRange st cv.toNat cv.isLt
+            hv hsel
         have hres : statefulSign m c skSeed skPrf pkSeed slRoot sfRoot (decide (st.Shape' = W8 1))
             st.Depth'.toNat (W64 (i : Int)).toNat (W8 (h : Int)).toNat =
             BtcLean.Shrincs.shrincsSign m c
               (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot)
-              (Option.map (fun x => BitVec.toNat x) (some cv)) A2 := by
+              (some cv.toNat) A2 := by
           rw [hseq _ _ h0 h1 h2 h3 h4 hv,
-            show Option.map (fun x => BitVec.toNat x) (some cv) = some cv.toNat from rfl, hsel,
+            hsel,
             hi, hh]
-        wp_apply wpSignStateful_res H M HS P HM hoff msg ctx m c dq hdq sk skSeed skPrf pkSeed
-          slRoot sfRoot st h0 h3 (W64 (i : Int)) (W8 (h : Int)) eG heG hbal hin _ hres
-          $$ [Hm Hc Hsk] as %s' %e ⟨Hm, Hc, Hsk, Hr⟩
-        · iframe; iexact Hg
+        have he : W8 ((255 - h : Nat) : Int) = W8 255 - W8 (h : Int) := by
+          rw [Nat.cast_sub (by omega : h ≤ 255), Nat.cast_ofNat]
+          word
+        rw [he]
+        have hbal : st.Shape' = W8 1 →
+            255 - (W8 (h : Int)).toNat = st.Depth'.toNat := by
+          intro h1
+          rw [hh]
+          rw [leafSelect_go _ _ _ cv.isLt hsh, ite_eq_left h1] at hsel
+          have := st.Depth'.isLt
+          split at hsel <;> cases hsel
+          omega
+        wp_apply state (W64 (i : Int)) (W8 (h : Int)) hin hbal _ hres
+          $$ [Hm Hc Hsk HR] as %s' %e ⟨Hm, Hc, Hsk, HR, Hr⟩
+        · iframe; iframe Hstart Hend Hg
         iapply HΦ
         iframe
 
-/-- **`Sign` is the spec's `shrincsSign`, on the code and SHA-256 hypotheses
-alone.** For a private key that `GenerateKey` built from a 48-byte seed `sd`
-and the structure `st` (`privateKeyOf seckey pubkey st`, where the spec's
-`shrincsKeygen` returned `(seckey, pubkey)`), and option functions `ps` whose
-models give the options `applyOpts`, `sk.Sign(msg, ctx, opts...)` returns
-`(nil, ErrContextTooLong)` for a context over 255 bytes, and otherwise the
-spec's `shrincsSign m c seckey` with the counter and randomness of those
-options: the signature with a nil error, or `(nil, ErrGrindExhausted)` when
-the spec fails. Every input is given back. -/
-theorem wpSign_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
+/-- Signing without a node cache traverses the tree on each stateful call. -/
+theorem wpSign (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
+    (HS : SliceU32Semantics) (HP : SliceToNodePtrContract (GF := GF))
+    (PL : ParLeavesContract (GF := GF) marshaledSha256) (O : OnceContract (GF := GF))
+    (T : TreeCode) (C : KeyCode) (HE : ArrayEqSemantics)
     (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
     (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
-    (sd : List UInt8) (hsd : sd.length = 48) (st : Structure) (seckey pubkey : List UInt8)
-    (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey))
+    (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
+    (h0 : skSeed.length = 16) (h1 : skPrf.length = 16) (h2 : pkSeed.length = 16)
+    (h3 : slRoot.length = 16) (h4 : sfRoot.length = 16)
+    (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 32))
     (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
-    (eCtx eG : GoInterface) (heG : eG ≠ interface.nil) :
-    {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyOf seckey pubkey st ∗
+    (once : sync.Once) (leaves : GoSlice)
+    (eCtx eG eSf eSl : GoInterface) (heG : eG ≠ interface.nil) :
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves ∗
+        topCache once leaves skSeed pkSeed dq ∗
         opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
+        globalAddr disabledRoot ↦□ (array.mk 16 (ofU8 disabledBytes) : node) ∗
+        globalAddr ErrStatefulDisabled ↦□ eSf ∗ globalAddr ErrStatelessDisabled ↦□ eSl ∗
         globalAddr ErrContextTooLong ↦□ eCtx ∗
         globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
       (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
         (Val #msg)) (Val #ctx)) (Val #opts))
     {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
         msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
-        sk ↦{dq} privateKeyOf seckey pubkey st ∗
         opts ↦*{dop} ps.map Prod.fst ∗
-        if 255 < c.length then ⌜s' = slice.nil ∧ e = eCtx⌝ else
-        match BtcLean.Shrincs.shrincsSign m c seckey
-            ((applyOpts (ps.map Prod.snd)).1.map (·.toNat)) (applyOpts (ps.map Prod.snd)).2 with
-        | .ok x => ⌜e = interface.nil⌝ ∗ s' ↦* ofU8 x ∗ ownSliceCap w8 s' (DFrac.own 1)
-        | .error _ => ⌜s' = slice.nil ∧ e = eG⌝ }} := by
-  obtain ⟨hv, -, skSeed, skPrf, pkSeed, slRoot, sfRoot, h0, h1, h2, h3, h4, hsec, hpk⟩ :=
-    shrincsKeygen_ok sd hsd st hk
-  rw [hpk, hsec]
-  exact wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
-      M HS HC P HM hoff msg ctx m c dq hdq sk
-    skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4 hv opts ps dop eCtx eG heG
+        (∃ done xs, sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st done xs ∗
+          topCache done xs skSeed pkSeed dq) ∗
+        signResult st m c
+          (skSeed ++ skPrf ++ pkSeed ++ slRoot ++ toU8 [st.Shape', st.Depth'] ++ sfRoot)
+          slRoot sfRoot (applyOpts (ps.map Prod.snd))
+          s' e eCtx eG eSf eSl }} := by
+  have hn : ∀ once leaves, signingKey skSeed skPrf pkSeed slRoot sfRoot st once leaves null =
+      privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st once leaves := fun _ _ => rfl
+  have h := wpSignCore H M HS HP PL O T C HE P HM hoff msg ctx m c dq dq hdq sk
+    skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4 hv opts ps dop once leaves
+    eCtx eG eSf eSl heG
+    null iprop(True) (by
+      intro index height hin _ res hres
+      simp only [hn, signingRep_same]
+      iintro %Φ ⟨#Hpkg, #Hfips, #Hs, #He, Hm, Hc, Hsk, -, #Hg⟩ HΦ
+      iapply wpSignStateful_res H M HP PL T C P HM hoff msg ctx m c dq hdq sk
+        skSeed skPrf pkSeed slRoot sfRoot st once leaves h0 h3 h2 index height eG heG hv hin
+        res hres $$ [Hm Hc Hsk]
+      · iframe; iframe Hpkg Hfips Hs He Hg
+      inext
+      iintro %s %e ⟨Hm, Hc, Hsk, Hr⟩
+      iapply HΦ
+      iframe)
+  simp only [hn, signingRep_same] at h
+  iintro %Φ ⟨#Hpkg, #Hfips, #Hs, #He, Hm, Hc, Hsk, Htop, Ho, #Hps, #Hz,
+    #Hsf, #Hsl, #Hec, #Hg⟩ HΦ
+  iapply h $$ [Hm Hc Hsk Htop Ho]
+  · iframe; iframe Hpkg Hfips Hs He Hps Hz Hsf Hsl Hec Hg
+  inext
+  iintro %s %e ⟨Hm, Hc, Ho, Hsk, -, Hr⟩
+  iapply HΦ
+  iframe
+
+/-- The public signer uses the exact key bytes returned by key generation
+and preserves the memoized top layer for the next invocation. -/
+theorem wpSign_of [sync.Assumptions] (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (M : Sha256MarshalCode)
+    (HS : SliceU32Semantics) (HP : SliceToNodePtrContract (GF := GF))
+    (MP : MaxProcsContract (GF := GF))
+    (T : TreeCode) (C : KeyCode) (HE : ArrayEqSemantics)
+    (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
+    (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
+    (sd : List UInt8) (hsd : sd.length = 48) (st : Structure) (seckey pubkey : List UInt8)
+    (hk : BtcLean.Shrincs.shrincsKeygen sd (toU8 [st.Shape', st.Depth']) = .ok (seckey, pubkey))
+    (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
+    (once : sync.Once) (leaves : GoSlice)
+    (eCtx eG eSf eSl : GoInterface) (heG : eG ≠ interface.nil) :
+    {{ (sha256Pkg ∗ fips140Pkg ∗ chainStartsState ∗ chainEndsState ∗
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        sk ↦{dq} privateKeyOf seckey pubkey st once leaves ∗
+        topCache once leaves (BtcLean.Shrincs.slice sd 0 16) (BtcLean.Shrincs.slice sd 32 48) dq ∗
+        opts ↦*{dop} ps.map Prod.fst ∗ ([∗list] p ∈ ps, signOptionFn p.1 p.2) ∗
+        globalAddr disabledRoot ↦□ (array.mk 16 (ofU8 disabledBytes) : node) ∗
+        globalAddr ErrStatefulDisabled ↦□ eSf ∗ globalAddr ErrStatelessDisabled ↦□ eSl ∗
+        globalAddr ErrContextTooLong ↦□ eCtx ∗
+        globalAddr ErrGrindExhausted ↦□ eG : IProp GF) }}
+      (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"Sign"))
+        (Val #msg)) (Val #ctx)) (Val #opts))
+    {{ (s' : GoSlice) (e : GoInterface), RET (PairV #s' #e);
+        msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
+        opts ↦*{dop} ps.map Prod.fst ∗
+        (∃ done xs, sk ↦{dq} privateKeyOf seckey pubkey st done xs ∗
+          topCache done xs (BtcLean.Shrincs.slice sd 0 16) (BtcLean.Shrincs.slice sd 32 48) dq) ∗
+        signResult st m c seckey (BtcLean.Shrincs.slice pubkey 16 32)
+          (BtcLean.Shrincs.slice pubkey 32 48) (applyOpts (ps.map Prod.snd))
+          s' e eCtx eG eSf eSl }} := by
+  obtain ⟨hv, -, skSeed, skPrf, pkSeed, slRoot, sfRoot, h0, h1, h2, h3, h4, hsec,
+    hskSeed, hpkSeed, hpub, hpk⟩ := shrincsKeygen_ok sd hsd st hk
+  simp only [hpk, ← hskSeed, ← hpkSeed]
+  rw [hsec, hpub,
+    BtcLean.Shrincs.slice_eq_of_eq_append (a := pkSeed) (m := slRoot) (b := sfRoot)
+      (i := 16) (j := 32) rfl h2 (by omega),
+    BtcLean.Shrincs.slice_eq_of_eq_append (a := pkSeed ++ slRoot) (m := sfRoot) (b := [])
+      (i := 32) (j := 48) (by simp) (by simp [h2, h3]) (by omega)]
+  have H : HasherHyps (GF := GF) marshaledSha256 :=
+    ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
+  exact wpSign H M HS HP (wpParLeaves H M MP) wpOnce T C HE P HM hoff msg ctx m c dq hdq sk
+    skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4 hv opts ps dop once leaves
+    eCtx eG eSf eSl heG
 
 end
 end ShrincsGo
